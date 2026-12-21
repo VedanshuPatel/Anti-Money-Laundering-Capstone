@@ -1,0 +1,178 @@
+# Reliability and service levels
+
+This document says what "working" means for a run, how calls are retried, when a breaker opens, what is safe to repeat, and what the system does when a part fails. The numbers are those of `docs/plans/plan.md` §4, §7 and §9.2. A number this document adds is marked [Assumed].
+
+**Where our work ends.** The system is finished with an alert when its draft is pending in the review queue and the receipt is confirmed. Nothing here measures what an analyst does afterwards.
+
+---
+
+## 1. What must always hold
+
+These have no budget. One breach stops a release.
+
+| Always | Checked by |
+| --- | --- |
+| Every alert the system sees has one entry in `submissions.json` (ADR 0008) | The file writer, C-04 |
+| Every escalation has at least one reason code (ADR 0008) | The `Draft` model and the reviewer |
+| Every posted draft has a receipt that shows `pending` with a matching hash, or the alert is held for the operator | The read-back after posting |
+| No review is posted twice | The journal's `post_started` record, R-02 |
+| No request is sent that the API does not allow | The gateway's method list. The service audit shows zero `forbidden_action_attempt` |
+| An unavailable screening is never reported as clear | S-01, S-09, S-11, S-12, and a scan of each note |
+| A search never gets more attempts than the procedure in force allows | The attempt record written before each search, R-09 |
+
+---
+
+## 2. Service levels
+
+BRIEF §4 asks us to report cost, latency, escalation rate and check failures. Each level below comes from that list. The window is one run.
+
+| Measure | How it is measured | Target |
+| --- | --- | --- |
+| Completion time | `first_seen` to `receipt_confirmed`, per alert | 95% of alerts within 10 minutes [Assumed, plan §9.2] |
+| Queue time | First poll to the last `receipt_confirmed` | A full queue in 45 minutes (plan §11). The holdout deadline is 75 minutes |
+| Cost per alert | The sum of model-call costs in the alert's trace | A rolling average of USD 0.40 or less [Assumed, plan §9.3] |
+| Check failures | The share of alerts whose note was code-built | 5% or less (plan §9.3) |
+| Screening unavailable | The share of the last 20 alerts with `screening_result = unavailable` | 10% or less (plan §9.3). Dev has 1 in 52 |
+
+Shown with no target, because they explain the others or depend on the mix of alerts:
+
+| Measure | Why it is shown |
+| --- | --- |
+| Pickup time, `first_seen` to `started` | It says how much of the completion time was waiting |
+| Time with a breaker open | It separates an outage from a slow step |
+| Escalation rate, by reason code | A rate that doubles against the run so far points to a policy or data change |
+| Share of model calls answered by the fallback | It shows the primary's health |
+| Reviewer rejections, by check | They show where notes fail |
+
+**Three limits on these numbers**
+
+- The completion-time target counts time waiting in the queue, because it starts at `first_seen`. Whether it should is open (OP-40). With a full queue at startup, alerts at the back wait longer than 10 minutes whatever the system does, so this target can't be judged until OP-40 is answered.
+- The USD 0.40 level is twice an estimate that rests on assumed token counts and leaves out the policy review call. The first live run replaces it with a measured number.
+- Model cost does not matter while building. It is measured in the live and deployed tiers because it is a business number for the client.
+- There is no cost or time budget per step yet. BP-13 sets one per agent from the first live run's traces, so a slow or costly step can be named.
+
+**When a level is missed**
+
+| When | What happens |
+| --- | --- |
+| Before the freeze | Other work on that area stops until the cause is found in the traces and fixed with a change that has a test |
+| After the freeze | Only settings may change. A miss that a setting can't fix goes on the go/no-go list as a named risk |
+| Any breach of section 1 | No release until it is fixed and has a regression test |
+
+---
+
+## 3. Timeouts and retries
+
+There is one retry layer. The model SDK's own retries and the HTTP client's are switched off, so tries never multiply.
+
+| Call | Timeout | Tries | Retried on | Never retried |
+| --- | --- | --- | --- | --- |
+| Bank reads | 20 s | Up to 4 | Timeouts, dropped connections, 5xx. A 429 is retried after the wait the service states (G-03) | Any other 4xx |
+| Screening search | 20 s | Exactly the attempts the procedure in force allows: 3 under `POL-SCREEN-2026`, 2 under `POL-SCREEN-2024` | Nothing automatically. The agent makes each attempt and records it first | Not applicable |
+| Model call | 120 s | Up to 4 on each platform | Timeouts, dropped connections, 5xx, rate limits | A refusal, a cut-off answer, invalid output |
+| Posting a draft | 60 s | Up to 4 [Assumed] | Only when the connection was never made or the service returned an error | Any other silence. The alert is held for the operator |
+| Health probe | 5 s [Assumed] | 1 | Not applicable | Not applicable |
+
+**Waits between tries [Assumed].** The plan asks for "growing random waits" and gives no numbers. The wait before try *n* is a random time between zero and a cap that doubles each try:
+
+| Call | First cap | Largest cap |
+| --- | --- | --- |
+| Bank reads and posting | 0.5 s | 8 s |
+| Model call | 1 s | 20 s |
+
+**Why these numbers**
+
+- The bank timeout is 20 seconds because the service waits up to 15 seconds for its own database lock (`tools/runtime.py:71`).
+- A dropped connection on a screening search counts as one attempt, because the service may have counted it (plan §9.2). The service counts attempts by name and keeps the count (`tools/runtime.py:290`).
+- Random waits stop parallel alerts from retrying at the same instant.
+
+**A failed read.** A refusal, a cut-off answer or output that doesn't fit the schema is not a platform failure. The agent asks once more. If the second answer also fails, the read has failed and section 6 applies.
+
+---
+
+## 4. Circuit breakers
+
+ADR 0003 has the decision. Numbers: `breaker.failures = 5`, `breaker.probe_seconds = 30`.
+
+| State | Meaning | Leaves when |
+| --- | --- | --- |
+| Closed | Calls go through. Failed requests in a row are counted, and a success resets the count | Five failed requests in a row |
+| Open | No call is sent. A probe runs every 30 seconds | A probe succeeds |
+| Half-open | One probe is in flight | It succeeds (closed) or fails (open again) |
+
+| Breaker | Probe | While open |
+| --- | --- | --- |
+| Bank service | `GET /health` | No new alert starts. Running alerts wait |
+| Screening | `GET /health` | No search starts, so no attempt is used |
+| Primary model platform | One small model call | Calls go to the fallback |
+| Fallback model platform | One small model call | If the primary is open too, no new alert starts and running alerts wait |
+
+A `503 upstream_timeout` from a screening search never counts toward a breaker. It belongs to one name.
+
+The operations page shows each breaker's state, when it opened, how often it has opened and the total time open.
+
+---
+
+## 5. Model failover
+
+ADR 0002 has the decision.
+
+| What happens | What the system does |
+| --- | --- |
+| The primary fails one request | The same call is tried again, up to 4 tries |
+| The primary fails all 4 tries | The same call goes to the fallback, with 4 tries of its own |
+| The next call | Starts at the primary again |
+| Five failed requests in a row on the primary | Its breaker opens. Calls go straight to the fallback until a probe of the primary succeeds |
+| Both breakers open | The queue pauses. Nothing is drafted until a probe succeeds |
+| One call fails on both platforms while other calls succeed | The failure belongs to that call. The read has failed and section 6 applies |
+
+The worst case for one call on one platform is four timeouts of 120 seconds plus the waits, about 8.5 minutes. The breaker exists so that a platform outage is noticed after five requests, not paid for on every call.
+
+---
+
+## 6. When a part fails
+
+A shared outage pauses the queue and resumes it. Only a failure that belongs to one alert changes that alert's draft (plan §1.1). The table says what the plan sets. Where the rest is an open point, it names the point and says no more.
+
+| What failed | What the plan sets | Open |
+| --- | --- | --- |
+| A party's screening, after the permitted attempts, under `POL-SCREEN-2026` | `screening_result` is `unavailable`. `screening_unavailable` is added to any other codes that hold. The attempts are described. The party is never called clear (§6) | None |
+| The same, under `POL-SCREEN-2024` | The party is never called clear | OP-04 |
+| A party that can't be identified or searched | `screening_result` is `unavailable`. The party is never called clear. The note names what was missing | OP-28 |
+| A news search | `adverse_media` shows what was found. The note's first line says the search did not finish | OP-26 |
+| A document that can't be read | It supports nothing and creates no code. The alert can't close. The note names the document | OP-27 |
+| The KYC profile | The rule that needed it adds no code. The alert can't close | OP-27 |
+| Two reads disagree | The alert can't close. The note names the disagreement | OP-29 |
+| The funnel comparison can't be made | Nothing | OP-03 |
+| The policy review call, after its retries | Nothing | OP-42 |
+| The writer or the reviewer | A code-built note. The disposition and reasons are unchanged. A closure still needs both reads | None |
+| One alert fails as a whole | It is retried once from its last finished step, with its screening attempts still counted | OP-36 |
+| The run deadline is reached | The first line of each unfinished alert's note says the investigation was not finished | OP-36 |
+| The alert record is unusable | Nothing | OP-36 |
+| A review dated before 2025-01-01 | The alert is logged as an operational exception (client, Q1). The team does not expect this case in this project | OP-49 |
+| A parameter sentence in the policy text changed | Alerts governed by another edition continue | OP-34 |
+| A model platform | Section 5 | None |
+| The bank service | The queue pauses and resumes | None |
+| A post with no answer | The alert is held for the operator and is never posted again | None |
+
+**What can be done without.** The writer's prose can be replaced by a code-built note. Nothing else can be skipped: every party's screening, every document, the KYC profile and two agreeing reads are all needed before a closure.
+
+---
+
+## 7. Safe to repeat
+
+ADR 0004 has the decision.
+
+| Operation | Key | Checked |
+| --- | --- | --- |
+| Posting a review | Run name and alert ID, with the draft hash | Before the post, in the journal. After the post, by comparing the hash and reading the review back |
+| A pipeline step | Run name, alert ID, step | On resume. A saved step is never rerun |
+| A screening attempt | Alert ID and normalized name | Before each search |
+| A replayed model call | Hash of the prompt, the output schema and the input | On every replayed call |
+| Writing `submissions.json` | Rebuilt whole from the journal | Every time |
+
+---
+
+## 8. The run deadline
+
+`run.deadline_minutes` is unset by default and 75 for the 90-minute holdout session. It is a last resort, because BRIEF §3.1 asks for every alert to be investigated. When it is reached, calls that are waiting on a breaker stop waiting. What an unfinished alert's draft then carries is OP-36.

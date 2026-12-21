@@ -1,0 +1,24 @@
+# One circuit breaker per dependency, including screening
+
+Each dependency has its own breaker: the bank service's read and write calls, the screening search, and each model platform. A breaker opens after five failed requests in a row (`breaker.failures`) and probes every 30 seconds (`breaker.probe_seconds`). While one is open, no new alert starts and running calls wait, so a shared outage pauses the queue instead of escalating every alert (plan §1.1).
+
+| Breaker | Counts as a failure | Probe | While open |
+| --- | --- | --- | --- |
+| Bank service | Timeout, dropped connection, 5xx | `GET /health` | Reads and posts wait |
+| Screening | A search that could not reach the service or got no answer | `GET /health` | No search starts, so no attempt is used |
+| Model, one per platform | Timeout, dropped connection, 5xx, rate limit | One small call, the same as preflight's | Calls go to the other platform. If both are open, calls wait |
+
+A refusal, a cut-off answer and invalid output never count: the platform answered.
+
+**Screening.** A `503 upstream_timeout` from the screening search never counts toward the breaker. It belongs to one name, and `POL-SCREEN-2026` §6 already says what to do: "Make at most three attempts in total for the same search. If the service still fails, record screening as unavailable". The breaker changes none of that. It never adds an attempt, never removes one already used, and never lets a party be called clear.
+
+## Considered Options
+
+- **No breaker on screening.** If the search endpoint could not be reached at all, every party on every alert would use up its attempts and every alert would escalate with `screening_unavailable`. On dev, 10 wrong escalations out of 31 benign alerts already fail the closure gate [Measured, plan §1.1].
+- **Count `503 upstream_timeout` too.** Rejected. One name set to fail would pause screening for every alert.
+
+## Consequences
+
+- Whether a search that never reached the service counts as one of the procedure's attempts is open (OP-48).
+- A party whose attempts were used before the breaker opened stays `unavailable`, as §6 requires.
+- Time with a breaker open counts toward the completion-time target and is shown separately on the operations page (plan §9.2).

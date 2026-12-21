@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Planning docs (local only)
+docs/plans/
+
+# Custom Claude skills (local only)
+.claude/skills/
+
+# macOS
+.DS_Store

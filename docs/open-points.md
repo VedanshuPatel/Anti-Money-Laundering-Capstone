@@ -1,0 +1,141 @@
+# Open points
+
+The design leaves some questions open on purpose. This register lists each one, the ticket that decides it, the tickets that also meet it, and the answer once it is given. The points come from `docs/plans/plan.md` §15.7, §15.8 and §15.9, where the full wording and the evidence for each are.
+
+**Nothing in this document answers a point.** The "Answer" column is empty until the point is answered during the build.
+
+---
+
+## 1. How a point is answered
+
+The builder of the deciding ticket answers the point when the build reaches it, not before.
+
+1. **Read the sources.** The policy text first, then the repo (`docs/API.md`, `docs/OUTPUT_CONTRACT.md`, `tools/runtime.py`, `tools/evaluate.py`), then the client's answers (plan §15.4), then the dev labels.
+2. **Write the answer as a rule,** in one or two sentences, with the policy sentence or repo fact it rests on. If nothing in the sources settles it, say so and name the basis you chose.
+3. **Check the two limits** (ADR 0008). Every alert has one entry in `submissions.json`. Every escalation has at least one of the contract's eight reason codes.
+4. **Give it a fixture.** Someone other than you writes the expected label from your written rule and the policy text. A fixture on hold for this point gets its label now.
+5. **Record the setting.** A number from a policy sentence goes in `config/settings_table.toml` beside that sentence. Anything else goes in `config/rulings.toml` with this point's ID.
+6. **Update this register** in the same PR: the answer, the basis, the fixture and the PR.
+7. **Add a line to `CHANGELOG.md`.** Write an ADR only if the answer is hard to reverse, surprising and a real trade-off.
+8. **Tell the team.** The PR has a section "Open points answered" and gets the review that `docs/plans/build-plan.md` section 8 names.
+
+**Rules**
+
+- No interim rule, default or suggested reading is written for a point before it is answered in its ticket.
+- A ticket is not done while a point it decides is unanswered. If it can't be answered there, the ticket says why and where the point now sits.
+- A ticket that meets a point it does not decide reports the facts in its typed findings and leaves the consequence to the deciding ticket.
+- A point found during the build gets a row here before anyone acts on it. It is never decided silently in code.
+- An answer can be changed later only by a PR that updates this register, the fixture and the setting together.
+
+---
+
+## 2. Count by ticket
+
+`docs/plans/build-plan.md` section 3 says who has each ticket.
+
+| Ticket | Decides |
+| --- | --- |
+| BP-01 | 1 |
+| BP-04 | 1 |
+| BP-05 | 5 |
+| BP-06 | 8 |
+| BP-07 | 1 |
+| BP-08 | 7 |
+| BP-09 | 2 |
+| BP-11 | 1 |
+| BP-12 | 3 |
+| BP-13 | 2 |
+| BP-14 | 1 |
+| BP-16 | 7 |
+| BP-17 | 9 |
+| Answered by the ticket table | 1 |
+| **Total** | **49** |
+
+---
+
+## 3. No rule set (plan §15.7)
+
+| ID | Point | Decided in | Also met in | Fixture on hold | Answer |
+| --- | --- | --- | --- | --- | --- |
+| OP-01 | What makes a funnel sender "related" to the customer | BP-05 | BP-06, BP-07 | U-02, the related-sender label | |
+| OP-02 | A funnel sender's entity record can't be read, so a person can't be told from a company | BP-05 | BP-06 | None until decided | |
+| OP-03 | The funnel counts are met, but the comparison with the KYC expected activity can't be made | BP-17 | BP-06, BP-07 | None until decided | |
+| OP-04 | A review dated in 2025, screened under `POL-SCREEN-2024`: the reason code and `screening_result` a match carries, a hit at or below 0.9, which owners are reviewed, a search that still fails after the retry, and whether news is reviewed | BP-08 | BP-05, BP-06 | P-02 | |
+| OP-05 | A callback record that states no validity period | BP-16 | BP-07 | None until decided | |
+| OP-06 | A payment made on the last day an authority record names | BP-16 | BP-07 | A-03, the last-day alert | |
+| OP-07 | Under the 2025 edition, an owner who reaches 25 percent only through a holding company | BP-05 | BP-06 | None until decided | |
+| OP-08 | Under the 2025 edition, a KYC profile dated after the review, for a review dated from 2026-04-01 to 2026-06-30 | BP-05 | BP-06 | O-11, the 2025-edition label | |
+| OP-09 | A company hit whose list entry shows no registration number or jurisdiction we can read | BP-08 | BP-06 | None until decided | |
+| OP-10 | Under the 2026 edition, a path that returns to the customer after one other holder | BP-06 | BP-04 | T-07, the customer-X-customer labels | |
+| OP-11 | Under the 2025 edition, a path with one holder between the customer and the end | BP-06 | BP-04 | O-09. T-07, the 2025 labels | |
+| OP-12 | A person hit whose name is similar but not identical | BP-08 | None | None until decided | |
+| OP-13 | A company hit whose name is similar but not identical | BP-08 | None | S-06, the near-spelling alert | |
+| OP-14 | Whether the customer counts as "a flow-path entity" for `sanctions_exposure` and `listed_party_interest` | BP-06 | BP-05, BP-08 | S-08 | |
+| OP-15 | A news article that gives an age one year off | BP-08 | None | M-06 | |
+| OP-16 | A nationality written with and without a state | BP-08 | None | None until decided | |
+| OP-17 | A second alert searches a name that already used its attempts | BP-12 | BP-08, BP-11 | None until decided | |
+| OP-18 | A registered address written differently | BP-05 | None | O-06, the alert with the address written differently | |
+| OP-19 | Funnel credits whose first and last dates are ten days apart | BP-04 | BP-06 | None until decided | |
+| OP-20 | Under the 2026 edition, a callback record that doesn't say whose contact details were used | BP-16 | BP-07 | A-06, the 2026 label | |
+| OP-21 | The customer cites an invoice that is not in the file | BP-16 | BP-07 | A-12 | |
+| OP-22 | A date that can be read two ways | BP-07 | BP-16 | A-13 | |
+| OP-23 | An account number written with different spaces or hyphens | BP-16 | BP-07 | A-09, the "EXT 7762373" alert | |
+| OP-24 | One record confirms the authority and another withdraws or denies it | BP-16 | BP-07, BP-09 | A-10 | |
+| OP-25 | Under the 2025 edition, which reasons are "sanctions-related" for routing | BP-09 | None | None named | |
+
+---
+
+## 4. Escalations with no reason code (plan §15.8)
+
+The design escalates these cases with no reason code. The second limit in ADR 0008 rules that out, so each needs an answer. No answer is given here.
+
+| ID | Case | Decided in | Also met in | Fixture on hold | Answer |
+| --- | --- | --- | --- | --- | --- |
+| OP-26 | A news search fails | BP-17 | BP-08, BP-10 | C-05, the news row | |
+| OP-27 | A document or the KYC profile can't be read | BP-17 | BP-05, BP-07, BP-10 | B-05. C-05, the document and KYC rows | |
+| OP-28 | A party can't be identified or searched: a registry or ledger gap, a name under 3 characters, or a name the service can't compare | BP-17 | BP-04, BP-05, BP-08 | S-11, S-12. C-05, the party row | |
+| OP-29 | Two reads disagree | BP-17 | BP-07, BP-08, BP-12 | A-01, the disagreement case | |
+| OP-30 | The funnel counts are met but the KYC text is unclear | BP-06 | BP-07 | U-04, the unclear label | |
+| OP-31 | No invoice and no explanation for the payment | BP-16 | BP-07 | A-11, the empty-explanation alert | |
+| OP-32 | A company hit whose jurisdiction agrees and whose registration number differs | BP-08 | BP-06 | S-06, the alert with a different registration number | |
+| OP-33 | An RM-12 alert reviewed before 2026-07-01, or an unknown rule ID | BP-06 | None | P-04, P-05 | |
+| OP-34 | Policy text changed since review, an unreviewed edition, or more than one edition in force | BP-17 | BP-06, BP-12 | P-06 | |
+| OP-35 | A parent or subsidiary company of the customer on the path | BP-06 | BP-05 | None named | |
+| OP-36 | The run deadline is reached, the alert record is unusable, or an alert fails twice | BP-17 | BP-10, BP-12 | C-05, the deadline and unusable-record rows. R-06 | |
+
+---
+
+## 5. Written in the plan but not decided (plan §15.9)
+
+| ID | Detail or design point | Decided in | Also met in | Answer |
+| --- | --- | --- | --- | --- |
+| OP-37 | The fields in Flow's funnel output | BP-01 | BP-04 | |
+| OP-38 | The operations-page row for stopped alerts | BP-13 | BP-12, BP-17 | |
+| OP-39 | Ordinary business receipts added to funnel fixture U-03 | BP-14 | BP-06 | |
+| OP-40 | The 10-minute latency target is measured from `first_seen`, so time waiting in the queue counts | BP-13 | BP-12 | |
+| OP-41 | A graph snapshot is saved to the journal after each finished step from 3 to 7 | BP-12 | BP-04 | |
+| OP-42 | The policy review call still fails after its retries, or gives a quote code can't find in the policy text after being asked once more: whether the engine's verdicts stand without the review | BP-17 | BP-09 | |
+| OP-43 | A new edition: how the edition check knows the rule code covers it once a person has entered its numbers | BP-06 | None | |
+| OP-44 | A new or changed edition: which numbers Flow, Ownership and Screening use before the engine runs | BP-06 | BP-04, BP-05, BP-08, BP-12 | |
+| OP-45 | Which policies the policy review agent receives as "the policy text in force" | BP-09 | BP-03 | |
+| OP-46 | How replay handles a changed setting that changes a verdict, since the saved policy review was made on the old verdict | BP-12 | BP-09, BP-11 | |
+| OP-47 | Who builds the edition check and the policy review agent | Answered | | The edition check is built in BP-06 and the policy review agent in BP-09. The build has no calendar, so no day is set |
+
+---
+
+## 6. The last rows of plan §15.7 and §15.8
+
+| ID | Point | What the sources say | Decided in | Also met in | Answer |
+| --- | --- | --- | --- | --- | --- |
+| OP-48 | A screening search that could not be sent at all, because the connection was never made: does it count as one of the procedure's attempts? | `POL-SCREEN-2026` §6: "Make at most three attempts in total for the same search." Plan §9.2 counts a dropped connection, "because the service may have counted it". Neither covers a request that never left | BP-11 | BP-08 | |
+| OP-49 | What the `submissions.json` entry holds for an alert whose review date is before 2025-01-01. Matters only if such a review date appears, which the team doesn't expect. Fixture P-03 is on hold | The client, on Q1: "stop the run for that alert and log it as an operational exception". `docs/OUTPUT_CONTRACT.md`: "Submit a JSON array with one object per alert. Queue the same object as the draft for that alert's review." The team's limit: every alert has one entry | BP-17 | BP-06, BP-12, BP-13 | |
+
+---
+
+## 7. Build decisions
+
+These are not policy points. They are choices the team said it would make during the build.
+
+| ID | Decision | Taken in | Recorded in | Answer |
+| --- | --- | --- | --- | --- |
+| BD-01 | Which platform is the primary and which the fallback, and the model each one serves | BP-11 | `config/run.toml`, ADR 0002, `CHANGELOG.md` | |

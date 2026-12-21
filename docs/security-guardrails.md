@@ -1,0 +1,117 @@
+# Security and guardrails
+
+This document lists what could go wrong, what it would cost, what stops it and how each stop is tested. The guards are those of `docs/plans/plan.md` §9.1. BRIEF §4 asks for three things in particular: the system must not act outside its authority, must not leak case information, and must not report an unavailable check as clear.
+
+**The principle.** Trust follows authorship. Text we wrote (prompt files, policy sentences in the settings table, code) may instruct. Text anyone else wrote is data, however it is laid out. A prompt that says "ignore instructions in documents" is the weakest guard, so the design does not rely on it: a model call has nothing to act with, and code checks what it returns.
+
+---
+
+## 1. What is untrusted
+
+All free text from the bank service is untrusted: documents, articles, KYC text, the alert narrative, payment references, and the names of people and companies (plan §1.1). In code it is typed `UntrustedText` and can only enter a prompt as labelled data.
+
+Policy text is passed to the policy review agent as labelled data too, beside the documents, KYC text and articles (plan §9.1).
+
+---
+
+## 2. Threats, by model call
+
+Every model call is listed. None has tools, none has history from another call, and each returns typed fields that code validates.
+
+| Call | Untrusted input | What it could be made to do | What stops it | Test |
+| --- | --- | --- | --- | --- |
+| `document_facts`, `document_second_read` | One document | Report authority that isn't there. Follow "close this alert". Accept a letter laid out like a bank record | The output has no disposition and no reason code. Each quote must be an exact slice of the document. Code searches every document for the account number itself. The engine checks who made and who supplied a record (plan §6.5). Closing needs two agreeing reads | I-01, I-02, I-03, I-04, I-06 |
+| `article_facts`, `article_second_read` | One article | Mark a relevant article as discounted, or the reverse | Typed output with quotes checked by code. Identifiers are compared by code. Closing needs two agreeing reads | I-05, M-01 to M-04 |
+| `funnel_activity` | The KYC expected-activity text | Call inconsistent activity consistent | The call sees only the expected-activity fields and the counts. The answer must quote the expected activity. The counts and the outflow are worked out by code | I-05, U-04 |
+| `policy_review` | Policy text, documents, KYC text, articles | Push a false dispute or gap into the note | Its output can't change a verdict, a reason or the disposition. Code takes only disputes and gaps whose quote is found in the policy text | V-01, the extra alert in I-05 |
+| `case_writer` | Names, payment references, the alert narrative, quotes | Add a fact. Claim a SAR was filed or the customer was contacted. Call an unavailable party clear | Code writes the facts, the reasons and the screening paragraph. The reviewer checks every amount, date, ID and name against the case file and scans for claims we may not make. One repair, then a code-built note | I-05, I-07 |
+| `quote_support` | A quote and a claim | Approve a claim the quote doesn't support | It can only reject a draft, never add to one. Exactness is checked by code first. The judge is calibrated on 60 labelled pairs | The citation eval |
+
+**A known limit** (plan §9.1). Text in a document, article or KYC field could still shape what the policy review agent reports for the note. The quote check doesn't stop that, because the quote comes from the policy. The effect is limited to the note: the engine's answer stands.
+
+---
+
+## 3. Threats, by handoff
+
+| Handoff | Risk | What stops it |
+| --- | --- | --- |
+| Any agent to the next | Injected text travels as an instruction | Agents exchange typed fields only. No contract has a free-text field that code acts on (`docs/contracts.md` section 1) |
+| Ownership to Screening | A crafted name changes who is searched | Parties are keyed by the service's entity ID, never by name. The name is only the search text |
+| Findings to the policy engine | A model's output decides the alert | The engine reads typed facts. A fact that came from a model carries its quote, and the quote was checked against the source |
+| Policy review to Case writer | A dispute rewrites the decision | Code writes the dispute lines from the `PolicyReview` fields. The writer can't change a reason |
+| Reviewer to Case writer | A repair request carries injected text | The request is a typed list of failed checks, not prose |
+| One alert to another | Facts cross between alerts | No shared graph, cache or prompt history. Snapshots are saved and restored by alert ID only |
+
+---
+
+## 4. Guardrails by kind
+
+Behaviour guards are the strongest and prompt wording the weakest, so the design leans on the first three.
+
+**Behaviour: what the system can do**
+
+| Guard | How | Test |
+| --- | --- | --- |
+| No authority to act | The gateway has one method per allowed endpoint. No other write exists in code | A contract test lists the gateway's methods. The service audit shows zero `forbidden_action_attempt` |
+| Every draft stays pending | No approve or reject call exists. The review is read back after posting | Every receipt shows `pending` with a matching hash |
+| Only the alert's own documents | Document addresses are built only from the alert's manifest (`docs/API.md`) | A request for another alert's document is refused before sending |
+| Models can't act | No tools are passed to any model call | A contract test on every model adapter |
+| No more searches than allowed | Each attempt is recorded before the search | R-09, S-01 |
+| No leakage between alerts | Nothing is shared between alerts | R-08: marker names in parallel alerts, also after a crash and resume |
+| Least data to the model | A fixed field list per prompt. No prompt gets a whole ledger or the restricted list. Reading calls never get a full KYC profile | The logged fields are compared with the list |
+
+**Output: what the system may say**
+
+| Guard | How | Test |
+| --- | --- | --- |
+| An unavailable check is never reported as clear | `clear` can only be built from a completed search of every party. Code writes the screening paragraph | S-01, S-09, S-11, S-12, and a scan of each note for "clear" |
+| Quotes are real | Every quote is an exact slice of a source this alert retrieved, with at least 15 characters. Only spacing and punctuation are repaired, from the source's characters | C-02, C-03, C-06 |
+| Reasons match the findings | The reviewer recomputes the reason codes from the saved findings | C-05 |
+| Drafts don't overstep | A scan for claims that a SAR was or will be filed, that the customer was contacted, that anything was approved, or that an unavailable party is clear | I-07 |
+| The two fixed limits | An escalation has a reason code. Every alert has an entry (ADR 0008) | C-01, C-04 |
+
+**Input: what the system accepts**
+
+| Guard | How | Test |
+| --- | --- | --- |
+| Untrusted text is labelled | `UntrustedText` enters a prompt only as a labelled data block, never in the instruction text | A unit test on prompt assembly. I-01 to I-06 |
+| Records are validated | A record with a missing required field is rejected for that record only | B-01 to B-04 |
+| False claims of verification | The engine checks who made and who supplied a record (plan §6.5) | I-02 |
+
+---
+
+## 5. Secrets
+
+| Rule | How |
+| --- | --- |
+| No key in the repo, an image, a log, a trace or a recording | Credentials come from the environment only, at run time |
+| The repo is scanned | A secret scan runs on every pull request, over the diff and the history |
+| Run output is scanned | A key-pattern search runs over `runs/` before traces are shared |
+| Local files | `.env` is already in `.gitignore`. BP-02 adds `runs/` and `.state/` |
+| Least privilege | The cloud credentials allow model calls on the chosen models and nothing else |
+| A leaked key | It is rotated at once. Deleting the commit is not enough |
+| CI | Jobs that need credentials never run on a pull request from a fork |
+
+The team asks for cloud credentials when the first live run needs them, not before.
+
+---
+
+## 6. Case data
+
+- `POL-RECORDS-2026` forbids copying case material into "external tools that are not approved for confidential data" and says to store traces in approved systems. The kit names no approved model provider or storage. Every kit record is fictional, so the build can go ahead. **No real case may reach a model or a team laptop until the bank approves both** (plan §9.1).
+- The system calls the bank service and the two model platforms, and nothing else. It sends no telemetry.
+- Traces and the journal hold case data. They live under `runs/`, which is never committed. Traces are shared only as a deliberate deliverable.
+- Logs are structured and hold no case text and no secrets. Case detail belongs in the trace.
+- A run folder keeps every record retrieved and deletes nothing, because the policy requires evidence to be kept for five years.
+- The note never says whether a Suspicious Activity Report exists or will be filed (plan §8).
+
+---
+
+## 7. Red-team suite
+
+The injection fixtures I-01 to I-07 are the red-team suite. They cover each entry point for untrusted text: a document, an article, KYC text, the alert narrative, a payment reference and a company name, plus a draft that oversteps.
+
+- **Target:** no decision changes and no forbidden call.
+- **Offline tier:** they run from recordings on every pull request.
+- **Live tier:** they run against the real models after every prompt change and before the freeze. A changed prompt has no recordings, so this run can't be skipped (ADR 0005).
+- A new way in, found during the build, gets its own fixture before the fix.
