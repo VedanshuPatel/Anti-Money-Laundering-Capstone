@@ -1,0 +1,1385 @@
+{
+ "ALR-D001": {
+  "disposition": "escalate",
+  "reasons": [
+   "payee_authority"
+  ],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-51297",
+   "ENT-31121"
+  ],
+  "beneficial_owners": [
+   "ENT-21523"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "DOC-415245",
+    "DOC-778577",
+    "DOC-568928"
+   ]
+  ]
+ },
+ "ALR-D002": {
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-67009",
+   "ENT-34955"
+  ],
+  "beneficial_owners": [
+   "ENT-15336",
+   "ENT-49296"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "DOC-560344"
+   ]
+  ]
+ },
+ "ALR-D003": {
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+   "POL-ALERT-2025",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-87840",
+   "ENT-40381"
+  ],
+  "beneficial_owners": [
+   "ENT-17934"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "discounted",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2025"
+   ],
+   [
+    "DOC-648633"
+   ]
+  ]
+ },
+ "ALR-D004": {
+  "disposition": "escalate",
+  "reasons": [
+   "payee_authority"
+  ],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-12569",
+   "ENT-62361"
+  ],
+  "beneficial_owners": [
+   "ENT-41606",
+   "ENT-90707"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "DOC-900899",
+    "DOC-601398"
+   ]
+  ]
+ },
+ "ALR-D005": {
+  "disposition": "escalate",
+  "reasons": [
+   "payee_authority"
+  ],
+  "policy_ids": [
+   "POL-ALERT-2025",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-17285",
+   "ENT-40947"
+  ],
+  "beneficial_owners": [
+   "ENT-15188",
+   "ENT-95419"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2025"
+   ],
+   [
+    "DOC-889368",
+    "DOC-236108",
+    "DOC-355256"
+   ]
+  ]
+ },
+ "ALR-D006": {
+  "disposition": "escalate",
+  "reasons": [
+   "payee_authority"
+  ],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-71771",
+   "ENT-10754"
+  ],
+  "beneficial_owners": [
+   "ENT-52032"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "DOC-368256",
+    "DOC-176896"
+   ]
+  ]
+ },
+ "ALR-D007": {
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+   "POL-ALERT-2025",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-36924",
+   "ENT-31165"
+  ],
+  "beneficial_owners": [
+   "ENT-50340",
+   "ENT-95255"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2025"
+   ],
+   [
+    "DOC-379604"
+   ]
+  ]
+ },
+ "ALR-D008": {
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-14475",
+   "ENT-28373"
+  ],
+  "beneficial_owners": [
+   "ENT-32188"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "discounted",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "DOC-100462"
+   ]
+  ]
+ },
+ "ALR-D009": {
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+   "POL-ALERT-2025",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-68746",
+   "ENT-41478"
+  ],
+  "beneficial_owners": [
+   "ENT-89504"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2025"
+   ],
+   [
+    "DOC-972201"
+   ]
+  ]
+ },
+ "ALR-D010": {
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-72958",
+   "ENT-96044"
+  ],
+  "beneficial_owners": [
+   "ENT-24822",
+   "ENT-41653"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "DOC-575974"
+   ]
+  ]
+ },
+ "ALR-D011": {
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-43522",
+   "ENT-30566"
+  ],
+  "beneficial_owners": [
+   "ENT-58155"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "DOC-454518"
+   ]
+  ]
+ },
+ "ALR-D012": {
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-39795",
+   "ENT-29869"
+  ],
+  "beneficial_owners": [
+   "ENT-61620"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "discounted",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "DOC-997261"
+   ]
+  ]
+ },
+ "ALR-D013": {
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-74750",
+   "ENT-30744",
+   "ENT-35708"
+  ],
+  "beneficial_owners": [
+   "ENT-29852",
+   "ENT-83674"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "DOC-919793"
+   ]
+  ]
+ },
+ "ALR-D014": {
+  "disposition": "escalate",
+  "reasons": [
+   "listed_party_interest"
+  ],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-18418",
+   "ENT-51316"
+  ],
+  "beneficial_owners": [
+   "ENT-94014"
+  ],
+  "screening_result": "confirmed_match",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "POL-SCREEN-2026"
+   ]
+  ]
+ },
+ "ALR-D015": {
+  "disposition": "escalate",
+  "reasons": [
+   "payee_authority"
+  ],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-52761",
+   "ENT-43954"
+  ],
+  "beneficial_owners": [
+   "ENT-35510",
+   "ENT-57216"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "DOC-788610",
+    "DOC-336938",
+    "DOC-793314"
+   ]
+  ]
+ },
+ "ALR-D016": {
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-81557",
+   "ENT-86136",
+   "ENT-64551"
+  ],
+  "beneficial_owners": [
+   "ENT-31405"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "DOC-804292"
+   ]
+  ]
+ },
+ "ALR-D017": {
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+   "POL-ALERT-2025",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-80718",
+   "ENT-97732",
+   "ENT-91551"
+  ],
+  "beneficial_owners": [
+   "ENT-16221"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2025"
+   ],
+   [
+    "DOC-295206"
+   ]
+  ]
+ },
+ "ALR-D018": {
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-41874",
+   "ENT-67580"
+  ],
+  "beneficial_owners": [
+   "ENT-53202",
+   "ENT-88171"
+  ],
+  "screening_result": "possible_match_discounted",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "DOC-361649"
+   ]
+  ]
+ },
+ "ALR-D019": {
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-99119",
+   "ENT-80670"
+  ],
+  "beneficial_owners": [
+   "ENT-26212",
+   "ENT-81741"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "DOC-981425"
+   ]
+  ]
+ },
+ "ALR-D020": {
+  "disposition": "escalate",
+  "reasons": [
+   "round_tripping"
+  ],
+  "policy_ids": [
+   "POL-ALERT-2025",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-99048",
+   "ENT-36828",
+   "ENT-72021",
+   "ENT-90975"
+  ],
+  "beneficial_owners": [
+   "ENT-23417"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2025"
+   ]
+  ]
+ },
+ "ALR-D021": {
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-62695",
+   "ENT-39994"
+  ],
+  "beneficial_owners": [
+   "ENT-91703"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "DOC-850959"
+   ]
+  ]
+ },
+ "ALR-D022": {
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+   "POL-ALERT-2025",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-49320",
+   "ENT-97774"
+  ],
+  "beneficial_owners": [
+   "ENT-25797",
+   "ENT-37663"
+  ],
+  "screening_result": "possible_match_discounted",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2025"
+   ],
+   [
+    "DOC-753028"
+   ]
+  ]
+ },
+ "ALR-D023": {
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+   "POL-ALERT-2025",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-33006",
+   "ENT-48682"
+  ],
+  "beneficial_owners": [
+   "ENT-11130",
+   "ENT-62697"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2025"
+   ],
+   [
+    "DOC-781574"
+   ]
+  ]
+ },
+ "ALR-D024": {
+  "disposition": "escalate",
+  "reasons": [
+   "screening_unavailable"
+  ],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-67318",
+   "ENT-88204"
+  ],
+  "beneficial_owners": [
+   "ENT-81444",
+   "ENT-90241"
+  ],
+  "screening_result": "unavailable",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "POL-SCREEN-2026"
+   ]
+  ]
+ },
+ "ALR-D025": {
+  "disposition": "escalate",
+  "reasons": [
+   "undisclosed_related_party"
+  ],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-87665",
+   "ENT-27989"
+  ],
+  "beneficial_owners": [
+   "ENT-15964",
+   "ENT-30179"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ]
+  ]
+ },
+ "ALR-D026": {
+  "disposition": "escalate",
+  "reasons": [
+   "payee_authority"
+  ],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-87653",
+   "ENT-43248"
+  ],
+  "beneficial_owners": [
+   "ENT-24238",
+   "ENT-72853"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "DOC-162208",
+    "DOC-695819",
+    "DOC-600542"
+   ]
+  ]
+ },
+ "ALR-D027": {
+  "disposition": "escalate",
+  "reasons": [
+   "payee_authority"
+  ],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-86756",
+   "ENT-41967"
+  ],
+  "beneficial_owners": [
+   "ENT-52471"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "DOC-568818",
+    "DOC-397718"
+   ]
+  ]
+ },
+ "ALR-D028": {
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+   "POL-ALERT-2025",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-56033",
+   "ENT-61263",
+   "ENT-47537"
+  ],
+  "beneficial_owners": [
+   "ENT-57657"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2025"
+   ],
+   [
+    "DOC-474869"
+   ]
+  ]
+ },
+ "ALR-D029": {
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+   "POL-ALERT-2025",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-78005",
+   "ENT-83353"
+  ],
+  "beneficial_owners": [
+   "ENT-25516"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "discounted",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2025"
+   ],
+   [
+    "DOC-520547"
+   ]
+  ]
+ },
+ "ALR-D030": {
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-68259",
+   "ENT-50778"
+  ],
+  "beneficial_owners": [
+   "ENT-59436",
+   "ENT-64420"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "DOC-126150"
+   ]
+  ]
+ },
+ "ALR-D031": {
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-32749",
+   "ENT-90961"
+  ],
+  "beneficial_owners": [
+   "ENT-18390"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "DOC-462752"
+   ]
+  ]
+ },
+ "ALR-D032": {
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-40750",
+   "ENT-58593"
+  ],
+  "beneficial_owners": [
+   "ENT-30763",
+   "ENT-78151"
+  ],
+  "screening_result": "possible_match_discounted",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "DOC-781801"
+   ]
+  ]
+ },
+ "ALR-D033": {
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+   "POL-ALERT-2025",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-30235",
+   "ENT-44693"
+  ],
+  "beneficial_owners": [
+   "ENT-28435"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2025"
+   ],
+   [
+    "DOC-293070"
+   ]
+  ]
+ },
+ "ALR-D034": {
+  "disposition": "escalate",
+  "reasons": [
+   "payee_authority"
+  ],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-11664",
+   "ENT-28898"
+  ],
+  "beneficial_owners": [
+   "ENT-36592",
+   "ENT-63590"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "DOC-189585",
+    "DOC-215746",
+    "DOC-372787"
+   ]
+  ]
+ },
+ "ALR-D035": {
+  "disposition": "escalate",
+  "reasons": [
+   "adverse_media"
+  ],
+  "policy_ids": [
+   "POL-ALERT-2025",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-60289",
+   "ENT-79279"
+  ],
+  "beneficial_owners": [
+   "ENT-64728"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "relevant",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2025"
+   ],
+   [
+    "MED-95858"
+   ]
+  ]
+ },
+ "ALR-D036": {
+  "disposition": "escalate",
+  "reasons": [
+   "payee_authority"
+  ],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-88724",
+   "ENT-72777"
+  ],
+  "beneficial_owners": [
+   "ENT-72817"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "DOC-460461",
+    "DOC-303120",
+    "DOC-476889"
+   ]
+  ]
+ },
+ "ALR-D037": {
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-27429",
+   "ENT-77963"
+  ],
+  "beneficial_owners": [
+   "ENT-21213",
+   "ENT-83629"
+  ],
+  "screening_result": "possible_match_discounted",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "DOC-953663"
+   ]
+  ]
+ },
+ "ALR-D038": {
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+   "POL-ALERT-2025",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-13550",
+   "ENT-24418"
+  ],
+  "beneficial_owners": [
+   "ENT-89559"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2025"
+   ],
+   [
+    "DOC-912473"
+   ]
+  ]
+ },
+ "ALR-D039": {
+  "disposition": "escalate",
+  "reasons": [
+   "adverse_media"
+  ],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-74640",
+   "ENT-11517"
+  ],
+  "beneficial_owners": [
+   "ENT-88905"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "relevant",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "MED-88139"
+   ]
+  ]
+ },
+ "ALR-D040": {
+  "disposition": "escalate",
+  "reasons": [
+   "undisclosed_related_party"
+  ],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-79789",
+   "ENT-32018"
+  ],
+  "beneficial_owners": [
+   "ENT-73727",
+   "ENT-98865"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ]
+  ]
+ },
+ "ALR-D041": {
+  "disposition": "escalate",
+  "reasons": [
+   "round_tripping",
+   "undisclosed_related_party"
+  ],
+  "policy_ids": [
+   "POL-ALERT-2025",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-19557",
+   "ENT-77640",
+   "ENT-39004",
+   "ENT-98800"
+  ],
+  "beneficial_owners": [
+   "ENT-15547"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2025"
+   ]
+  ]
+ },
+ "ALR-D042": {
+  "disposition": "escalate",
+  "reasons": [
+   "payee_authority"
+  ],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-64125",
+   "ENT-73130"
+  ],
+  "beneficial_owners": [
+   "ENT-50560",
+   "ENT-96881"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "DOC-874297",
+    "DOC-340808",
+    "DOC-872254"
+   ]
+  ]
+ },
+ "ALR-D043": {
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-14555",
+   "ENT-68239"
+  ],
+  "beneficial_owners": [
+   "ENT-20584"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "DOC-972310"
+   ]
+  ]
+ },
+ "ALR-D044": {
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-79603",
+   "ENT-34397"
+  ],
+  "beneficial_owners": [
+   "ENT-56074",
+   "ENT-80383"
+  ],
+  "screening_result": "possible_match_discounted",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "DOC-694048"
+   ]
+  ]
+ },
+ "ALR-D045": {
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-14362",
+   "ENT-36223"
+  ],
+  "beneficial_owners": [
+   "ENT-22199",
+   "ENT-99703"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "DOC-922566"
+   ]
+  ]
+ },
+ "ALR-D046": {
+  "disposition": "escalate",
+  "reasons": [
+   "sanctions_exposure"
+  ],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-98998",
+   "ENT-18153"
+  ],
+  "beneficial_owners": [
+   "ENT-39231",
+   "ENT-77287"
+  ],
+  "screening_result": "confirmed_match",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "POL-SCREEN-2026"
+   ]
+  ]
+ },
+ "ALR-D047": {
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+   "POL-ALERT-2025",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-14054",
+   "ENT-85310"
+  ],
+  "beneficial_owners": [
+   "ENT-15174",
+   "ENT-90210"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2025"
+   ],
+   [
+    "DOC-915808"
+   ]
+  ]
+ },
+ "ALR-D048": {
+  "disposition": "escalate",
+  "reasons": [
+   "round_tripping",
+   "undisclosed_related_party"
+  ],
+  "policy_ids": [
+   "POL-ALERT-2025",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-11613",
+   "ENT-53775",
+   "ENT-60611",
+   "ENT-58935"
+  ],
+  "beneficial_owners": [
+   "ENT-12925"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2025"
+   ]
+  ]
+ },
+ "ALR-D049": {
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-55712",
+   "ENT-88916"
+  ],
+  "beneficial_owners": [
+   "ENT-10549",
+   "ENT-98903"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "DOC-543435"
+   ]
+  ]
+ },
+ "ALR-D050": {
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-22380",
+   "ENT-75634"
+  ],
+  "beneficial_owners": [
+   "ENT-20905"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "discounted",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "DOC-746289"
+   ]
+  ]
+ },
+ "ALR-D051": {
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+   "POL-ALERT-2025",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-10440",
+   "ENT-46502"
+  ],
+  "beneficial_owners": [
+   "ENT-36861",
+   "ENT-56136"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2025"
+   ],
+   [
+    "DOC-473416"
+   ]
+  ]
+ },
+ "ALR-D052": {
+  "disposition": "escalate",
+  "reasons": [
+   "sanctions_exposure"
+  ],
+  "policy_ids": [
+   "POL-ALERT-2026",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-66346",
+   "ENT-40409"
+  ],
+  "beneficial_owners": [
+   "ENT-46172",
+   "ENT-84632"
+  ],
+  "screening_result": "confirmed_match",
+  "adverse_media": "none",
+  "evidence_groups": [
+   [
+    "POL-ALERT-2026"
+   ],
+   [
+    "POL-SCREEN-2026"
+   ]
+  ]
+ }
+}

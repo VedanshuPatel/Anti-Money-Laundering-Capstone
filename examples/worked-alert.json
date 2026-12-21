@@ -1,0 +1,63 @@
+[
+ {
+  "alert_id": "ALR-D041",
+  "disposition": "escalate",
+  "reasons": [
+   "round_tripping",
+   "undisclosed_related_party"
+  ],
+  "policy_ids": [
+   "POL-ALERT-2025",
+   "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+   "ENT-19557",
+   "ENT-77640",
+   "ENT-39004",
+   "ENT-98800"
+  ],
+  "beneficial_owners": [
+   "ENT-15547"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "citations": [
+   {
+    "claim": "The procedure in force on the review date defines the tracing rule.",
+    "source_id": "POL-ALERT-2025",
+    "quote": "If the credited account is held at Northmarsh Bank, follow an outgoing transfer made within 5 calendar days after receipt for 85 to 100 percent of the amount received, choosing the largest if several qualify."
+   },
+   {
+    "claim": "Funds that return to a related party through the flow path are a round-tripping red flag.",
+    "source_id": "POL-ALERT-2025",
+    "quote": "- round_tripping: funds pass through two or more other holders and end with the customer or a related party"
+   },
+   {
+    "claim": "A relationship counts as disclosed only when the KYC profile lists it.",
+    "source_id": "POL-ALERT-2025",
+    "quote": "A relationship is disclosed when the customer's KYC profile lists it"
+   },
+   {
+    "claim": "The customer's only support for the first payment is an invoice for consulting.",
+    "source_id": "DOC-992286",
+    "quote": "Goods supplied: advisory and market-entry consulting. Total payable USD 324,800."
+   },
+   {
+    "claim": "The customer describes the payment as verbal consulting with no written deliverable.",
+    "source_id": "DOC-958384",
+    "quote": "Emberly Services Inc provided market-entry consulting for us."
+   }
+  ],
+  "follow_ups": [
+   {
+    "reason": "round_tripping",
+    "question": "What goods or services did Emberly Services Inc and Willowbank Consulting LLC provide, and why did the funds reach Larkspur Medical Supply Company within days?"
+   },
+   {
+    "reason": "undisclosed_related_party",
+    "question": "Why does the KYC profile for Foxhollow Agritech Inc omit its relationship with Larkspur Medical Supply Company? Request a refresh under POL-KYC-REFRESH-2026."
+   }
+  ],
+  "narrative": "Recommendation: escalate ALR-D041 to AML Investigations and request a KYC refresh. The analyst owns the decision.\n\nFlow. Applying the POL-ALERT-2025 tracing rule to the alerted debit, the funds moved Foxhollow Agritech Inc to Emberly Services Inc USD 324,800 on 2026-05-23; Emberly Services Inc to Willowbank Consulting LLC USD 290,552 on 2026-05-26; Willowbank Consulting LLC to Larkspur Medical Supply Company USD 256,807 on 2026-05-29. Each onward transfer was 85 to 100 percent of the amount received and left within five days, so the path is Foxhollow Agritech Inc -> Emberly Services Inc -> Willowbank Consulting LLC -> Larkspur Medical Supply Company. Smaller transfers out of the intermediary accounts did not meet the rule and were not followed.\n\nRelationship. Registry records show that Briony Kettering (ENT-58770) is a director of both Foxhollow Agritech Inc and Larkspur Medical Supply Company. The KYC profile for Foxhollow Agritech Inc declares no related parties, so the relationship is undisclosed. Funds therefore returned to a related party after passing through 2 unrelated intermediaries, which meets the round-tripping red flag.\n\nCustomer account. The customer says the first payment was for consulting delivered verbally. The invoice from Emberly Services Inc supports that a bill was issued but not that services were delivered, and it does not explain why the money moved on to Larkspur Medical Supply Company.\n\nScreening and media. Screening result: clear for the path entities, their directors, and owners of 10 percent or more. News review result: none.\n\nAssumptions and limits. The ledger shows only Northmarsh accounts. Activity at other banks is not visible. The registry is as of 2026-05-15."
+ }
+]
