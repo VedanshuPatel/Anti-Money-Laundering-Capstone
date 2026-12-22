@@ -25,7 +25,7 @@ from aml_agent.contracts import (
     Step,
     UntrustedText,
 )
-from aml_agent.guardrails.document_evidence import check_reading, contains_identifier
+from aml_agent.guardrails.document_evidence import check_reading, contains_identifier, has_quote
 from aml_agent.ports import BankGateway, ModelClient
 from aml_agent.prompts.assembly import assemble_call
 from aml_agent.prompts.registry import PromptRegistry
@@ -122,6 +122,8 @@ async def run(
         }
         activity_ctx = ModelCallContext(alert_id=alert.alert_id, step=Step.FUNNEL_ACTIVITY, agent="documents")
         judgment = await _read(model, prompts, "funnel_activity", activity_data, activity_ctx, ActivityJudgment)
+        if judgment is not None and not has_quote(judgment.quote, comparison.expected_activity.text):
+            judgment = None
         return previous.model_copy(update={"activity_judgment": judgment})
     if previous is not None and not second_read_ids:
         return previous
