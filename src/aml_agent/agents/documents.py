@@ -54,11 +54,13 @@ async def _read[Output: ModelOutput](
     if definition.output_model is not expected:
         raise ConfigInvalid(f"Unexpected output model for {prompt_id}")
     call = assemble_call(definition, data, context)
+    # A failed retry must not discard the facts already checked against the document.
+    answer: ModelOutput | None = None
     for attempt in range(2):
         try:
             result = await model.complete(call)
         except ModelUnavailable:
-            return None
+            break
         except (ModelInvalidOutput, ModelTruncated, ModelRefused):
             continue
         answer = result.parsed
@@ -70,10 +72,10 @@ async def _read[Output: ModelOutput](
                 and not any(item.value == data["credited_account"].text for item in answer.account_numbers)
             ):
                 continue
-        if not isinstance(answer, expected):
-            raise ConfigInvalid(f"Unexpected output for {prompt_id}")
-        return answer
-    return None
+        break
+    if answer is not None and not isinstance(answer, expected):
+        raise ConfigInvalid(f"Unexpected output for {prompt_id}")
+    return answer
 
 
 def _differences(first: DocReading | None, second: DocReading | None) -> tuple[str, ...]:
