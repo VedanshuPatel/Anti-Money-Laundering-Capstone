@@ -42,3 +42,18 @@ async def test_run_reports_the_result_of_the_articles_found(kind, outcome):
     result = await _review(world, model)
 
     assert result.media_outcome == outcome
+
+
+async def test_run_reads_one_article_once_and_compares_each_namesake():
+    source, answer = story()
+    world = _world(source)
+    namesakes = [person("P", "Mira Holt"), person("Q", "Mira Holt", birth="1997-05-16")]
+    requests = [party(p, checks=("media",)) for p in namesakes]
+    model = FakeModelClient({"article_facts": [answer, answer]})
+
+    result = await exercise(world, requests, namesakes, reader=_reader(model))
+
+    assert (len(model.calls), [(a.subject_id, a.relevance) for a in result.articles]) == (
+        1,
+        [("P", "relevant"), ("Q", "discounted")],
+    )
