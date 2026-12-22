@@ -73,7 +73,13 @@ async def test_run_shares_each_name_search_but_resolves_each_person_separately()
         pytest.param("Vale Ltd", "missing", "unavailable", "screening_registry_missing", id="missing-record"),
         pytest.param("Vale Ltd", "invalid", "unavailable", "screening_invalid", id="invalid-response"),
         pytest.param("Vale Ltd", "unsent", "unavailable", "screening_not_sent", id="OP-48-unsent"),
-        pytest.param("Vale Ltd", "no-id", "possible_match_discounted", "screening_unresolved", id="OP-09-no-id"),
+        pytest.param(
+            "Vale Ltd",
+            "no-id",
+            "possible_match_discounted",
+            "screening_company_list_identifiers_missing",
+            id="OP-09-no-id",
+        ),
     ],
 )
 async def test_run_flags_incomplete_checks(name, fault, status, flag):
