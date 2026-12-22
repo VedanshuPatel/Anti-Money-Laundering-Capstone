@@ -1,0 +1,8 @@
+# Client and team rulings that no single policy number states (docs/architecture.md section 7).
+# Each names its source: a client answer, or an open point with its answer.
+# BP-06 builds the loader. Until then nothing reads this file, and the rule code cites the open point.
+
+[funnel.window_edge]
+value = "inclusive"
+rule = "Credits are within ten days when the last is dated at most ten days after the first."
+source = "OP-19"
