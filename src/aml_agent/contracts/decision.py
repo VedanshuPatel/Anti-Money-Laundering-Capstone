@@ -2,9 +2,9 @@
 
 from collections.abc import Mapping
 from enum import StrEnum
-from typing import Self
+from typing import Literal, Self
 
-from pydantic import model_validator
+from pydantic import StrictInt, model_validator
 
 from aml_agent.contracts.base import Contract, Flag, JsonScalar, ModelOutput, Source
 from aml_agent.contracts.codes import Disposition, ReasonCode
@@ -121,6 +121,19 @@ class PolicyReview(ModelOutput):
 
 
 # ---------- reviewer ----------
+class QuoteCheck(Contract):
+    """The model's assessment of one indexed claim against its own quote."""
+
+    index: StrictInt
+    verdict: Literal["supported", "contradicted", "insufficient"]
+
+
+class QuoteSupport(ModelOutput):
+    """Evidence checks in citation order. The reviewer owns the draft-level result."""
+
+    checks: tuple[QuoteCheck, ...]
+
+
 class ReviewCheck(StrEnum):
     """The reviewer's six checks, in order (plan §8)."""
 

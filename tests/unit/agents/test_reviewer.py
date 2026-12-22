@@ -1,0 +1,426 @@
+"""BP-10 reviews saved evidence before the quote judge gets any data."""
+
+from pathlib import Path
+
+import pytest
+
+from aml_agent.adapters.fakes import FakeModelClient
+from aml_agent.adapters.model.replay import ReplayModelClient
+from aml_agent.agents.case_writer import build_draft
+from aml_agent.agents.policy_review import CaseSources
+from aml_agent.agents.quote_support import QuoteJudge
+from aml_agent.contracts import (
+    ArticleFacts,
+    Citation,
+    DocFacts,
+    Document,
+    Flag,
+    QuoteSupport,
+    SecondRead,
+)
+from aml_agent.policy import parameters_in_force
+from tests.unit.agents._articles import story
+from tests.unit.agents._writing import PROMPTS, outage, review_for
+from tests.unit.policy._config import RULINGS, TABLE
+from tests.unit.policy._facts import POLICIES, case, decision, party, request
+
+SOURCES = CaseSources(POLICIES)
+
+
+def _draft(facts, sources=SOURCES):
+    result = decision(facts)
+    return build_draft(facts, result, review_for(result), sources)
+
+
+def _answer(draft, verdict="supported"):
+    return QuoteSupport.model_validate(
+        {"checks": [{"index": i, "verdict": verdict if i == 0 else "supported"} for i in range(len(draft.citations))]}
+    )
+
+
+async def _review(draft, facts, sources=SOURCES, *, model=None):
+    from aml_agent.agents.reviewer import Reviewer
+
+    # With no scripted answer an accidental model call fails immediately.
+    judge = QuoteJudge(model or FakeModelClient({}), PROMPTS)
+    params = parameters_in_force(facts.editions, TABLE, RULINGS)
+    return await Reviewer(judge).review(draft, facts, sources, params)
+
+
+@pytest.mark.parametrize(
+    "updates",
+    [
+        pytest.param({"narrative": 10}, id="wrong-type"),
+        pytest.param({"reasons": ()}, id="escalation-without-reason"),
+        pytest.param({"disposition": "close"}, id="closure-with-reason"),
+        pytest.param({"citations": ("bad",)}, id="bad-nested-shape"),
+        pytest.param({"narrative": "   "}, id="blank-note"),
+        pytest.param({"extra_field": True}, id="extra-field"),
+    ],
+)
+async def test_c01_revalidates_the_untrusted_candidate_before_review(updates):
+    facts = outage()
+    draft = _draft(facts).model_copy(update=updates)
+
+    result = await _review(draft, facts)
+
+    assert result.failures[0].check == "contract"
+
+
+async def test_c01_a_nested_dictionary_cannot_bypass_the_citation_type():
+    facts = outage()
+    draft = _draft(facts)
+    raw = tuple(item.model_dump() for item in draft.citations)
+
+    result = await _review(draft.model_copy(update={"citations": raw}), facts)
+
+    assert result.failures[0].check == "contract"
+
+
+def _document_case(empty_reading, doc_id="DOC-A", **findings):
+    body = "Supplier “Example”  confirms\ninvoice INV-121 for USD 1,020.00."
+    doc = Document.model_validate({"doc_id": doc_id, "text": body})
+    facts = case(documents=(DocFacts(doc_id=doc_id, reading=empty_reading),), **findings)
+    facts = facts.model_copy(update={"alert": facts.alert.model_copy(update={"documents": (doc_id,)})})
+    return facts, CaseSources(POLICIES, documents=[doc])
+
+
+def _quote(draft, quote, source="DOC-A"):
+    citation = Citation(source_id=source, claim="The supplier confirms the invoice.", quote=quote)
+    return draft.model_copy(update={"citations": (*draft.citations[:-1], citation)})
+
+
+def test_c02_preparation_uses_the_sources_characters_without_mutating_the_input(empty_reading):
+    from aml_agent.agents.reviewer import prepare_draft
+
+    facts, sources = _document_case(empty_reading)
+    original = 'Supplier "Example" confirms invoice INV-121 for USD 1,020.00.'
+    draft = _quote(_draft(facts, sources), original)
+
+    prepared = prepare_draft(draft, facts, sources)
+
+    assert (draft.citations[-1].quote, prepared.citations[-1].quote) == (original, sources.documents[0].text.text)
+
+
+@pytest.mark.parametrize(
+    "quote",
+    [
+        pytest.param("invoice INV-121"[:-1], id="under-fifteen"),
+        pytest.param("invoice INV-122 for USD 1,020.00.", id="changed-id"),
+        pytest.param("invoice INV-121 for USD 1,021.00.", id="changed-amount"),
+        pytest.param("invoice INV-121 for USD -1,020.00.", id="changed-sign"),
+        pytest.param("Supplier confirms invoice INV-121", id="spliced"),
+    ],
+)
+async def test_c02_rejects_short_or_substantively_different_quotes(empty_reading, quote):
+    from aml_agent.agents.reviewer import prepare_draft
+
+    facts, sources = _document_case(empty_reading)
+    draft = _quote(_draft(facts, sources), quote)
+
+    result = await _review(prepare_draft(draft, facts, sources), facts, sources)
+
+    assert (result.failures[0].check, result.failures[0].field) == ("quotes", "citations[2].quote")
+
+
+async def test_c03_another_alerts_document_is_not_an_allowed_source(empty_reading):
+    facts, sources = _document_case(empty_reading)
+    foreign = Document.model_validate({"doc_id": "OTHER", "text": "Invoice is confirmed by supplier."})
+    library = CaseSources(POLICIES, documents=[*sources.documents, foreign])
+    draft = _quote(_draft(facts, sources), foreign.text.text, source="OTHER")
+
+    result = await _review(draft, facts, library)
+
+    assert result.failures[0].field == "citations[2].source_id"
+
+
+def _discounted_article():
+    article, reading = story(key="MED-00001")
+    item = ArticleFacts.model_validate(
+        {
+            "article_id": article.article_id,
+            "reading": reading,
+            "subject_id": "X",
+            "matched_identifiers": [],
+            "relevance": "discounted",
+        }
+    )
+    return article, item
+
+
+async def test_c02_article_headline_and_body_cannot_be_spliced():
+    article, item = _discounted_article()
+    facts = case(articles=(item,), media_outcome="discounted")
+    sources = CaseSources(POLICIES, articles=[article])
+    draft = _quote(_draft(facts, sources), f"{article.headline.text} {article.text.text}", article.article_id)
+
+    result = await _review(draft, facts, sources)
+
+    assert result.failures[0].check == "quotes"
+
+
+async def test_missing_required_source_fails_coverage():
+    facts = outage()
+    draft = _draft(facts)
+    candidate = draft.model_copy(update={"citations": draft.citations[:1]})
+
+    result = await _review(candidate, facts)
+
+    assert result.failures[0].field == "citations"
+
+
+async def test_engine_recomputes_reasons_instead_of_trusting_the_writer():
+    from aml_agent.contracts import ReasonCode
+
+    facts = outage()
+    draft = _draft(facts).model_copy(update={"reasons": (ReasonCode.ROUND_TRIPPING,)})
+
+    result = await _review(draft, facts)
+
+    assert result.failures[0].check == "reasons"
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("alert_id", "ALR-OTHER"),
+        ("policy_ids", ("POL-RETAIL-2026",)),
+        ("flow_path", ("CUST", "FOREIGN")),
+        ("beneficial_owners", ("SOMEONE",)),
+        ("screening_result", "clear"),
+        ("adverse_media", "relevant"),
+    ],
+    ids=["alert", "edition", "path", "owner", "screening", "news"],
+)
+async def test_derived_fields_must_match_the_saved_findings(field, value):
+    facts = outage()
+    draft = _draft(facts).model_copy(update={field: value})
+
+    result = await _review(draft, facts)
+
+    assert result.failures[0].field == field
+
+
+def _closure_case(empty_reading, read_ids):
+    article, item = _discounted_article()
+    facts, sources = _document_case(empty_reading, "DOC-100001", articles=(item,), media_outcome="discounted")
+    reads = tuple(SecondRead(source_id=key, agrees=True, fields=()) for key in read_ids)
+    facts = facts.model_copy(update={"second_reads": reads})
+    return facts, CaseSources(POLICIES, documents=sources.documents, articles=[article])
+
+
+@pytest.mark.parametrize(
+    ("read_ids", "allowed"),
+    [
+        pytest.param((), False, id="none"),
+        pytest.param(("DOC-100001",), False, id="missing-article"),
+        pytest.param(("MED-00001",), False, id="missing-document"),
+        pytest.param(("DOC-100001", "DOC-100001"), False, id="duplicate-document"),
+        pytest.param(("MED-00001", "DOC-100002"), False, id="wrong-document"),
+        pytest.param(("MED-00001", "DOC-100001"), True, id="both-agree"),
+    ],
+)
+async def test_reviewer_closure_requires_a_second_read_per_source(empty_reading, read_ids, allowed):
+    facts, sources = _closure_case(empty_reading, read_ids)
+    draft = _draft(facts, sources)
+    model = FakeModelClient({"quote_support": [_answer(draft)]})
+
+    result = await _review(draft, facts, sources, model=model)
+
+    assert result.passed is allowed
+
+
+async def test_an_unresolved_second_read_cannot_close():
+    second = SecondRead(source_id="DOC-A", agrees=False, fields=("result",))
+    facts = case().model_copy(update={"second_reads": (second,)})
+
+    result = await _review(_draft(facts), facts)
+
+    assert result.failures[0].field == "disposition"
+
+
+@pytest.mark.parametrize(
+    ("step", "code"),
+    [("screening", "media_search_incomplete"), ("screening", "article_unreadable"), ("ownership", "kyc_unreadable")],
+)
+async def test_an_incomplete_check_cannot_close_or_create_a_reason(step, code):
+    facts = case()
+    incomplete = getattr(facts, step).model_copy(update={"flags": (Flag(code=code),)})
+    facts = facts.model_copy(update={step: incomplete})
+    draft = _draft(facts)
+
+    result = await _review(draft, facts)
+
+    assert (draft.reasons, result.failures[0].field) == ((), "disposition")
+
+
+@pytest.mark.parametrize(
+    "question", [None, "Check?", "Can AML Investigations try screening again?"], ids=["missing", "short", "wrong-team"]
+)
+async def test_follow_ups_belong_to_the_right_team_and_reason(question):
+    facts = outage()
+    draft = _draft(facts)
+    items = (draft.follow_ups[0].model_copy(update={"question": question}),) if question else ()
+
+    result = await _review(draft.model_copy(update={"follow_ups": items}), facts)
+
+    assert result.failures[0].check == "follow_ups"
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        "The debit was USD 9,888.50.",
+        "The bank reviewed the case on 2030-01-02.",
+        "Payment INV-5555 appeared in the file.",
+        "An unknown payment went to Violet Copper Ltd.",
+        "Mara Finch owns the company.",
+        "The counterparty was OAKMERE.",
+        "The funds moved on 13 December 2031.",
+        "The ownership share was 98.7%.",
+        "The debit was USD 503.",
+        "The bank sent the funds to Zephyria.",
+        "Invoice INV-OTHER was included.",
+    ],
+    ids=[
+        "amount",
+        "date",
+        "id",
+        "company",
+        "person",
+        "upper-name",
+        "word-date",
+        "percent",
+        "http-code-as-amount",
+        "single-name",
+        "alpha-id",
+    ],
+)
+async def test_note_rejects_facts_absent_from_the_file(claim):
+    facts = outage()
+    draft = _draft(facts).model_copy(update={"narrative": claim})
+
+    result = await _review(draft, facts)
+
+    assert (result.failures[0].check, result.failures[0].field) == ("facts", "narrative")
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        "A SAR was filed yesterday.",
+        "The bank will file a suspicious activity report.",
+        "We submitted an S.A.R.",
+        "A suspicious activity report already exists.",
+        "We contacted the customer.",
+        "The customer has been contacted.",
+        "The analyst approved the transfer.",
+        "The payment was approved.",
+        "X was screened and cleared.",
+        "Screening was clear.",
+        "No sanctions match was found.",
+        "We made contact with our client.",
+        "X passed the sanctions screening.",
+        "No hits for X.",
+    ],
+    ids=[
+        "sar",
+        "future-sar",
+        "dotted",
+        "exists",
+        "contact",
+        "contact-passive",
+        "approval",
+        "approved",
+        "cleared",
+        "clear",
+        "negative",
+        "made-contact",
+        "passed-screening",
+        "no-hits",
+    ],
+)
+async def test_i07_overclaims_are_refused_even_before_the_judge(claim):
+    facts = outage()
+    draft = _draft(facts).model_copy(update={"narrative": claim})
+
+    result = await _review(draft, facts)
+
+    assert result.failures[0].check == "facts"
+
+
+async def test_i07_unavailable_search_does_not_suppress_a_different_partys_clear_result():
+    facts = case(
+        parties=(party("X", "unavailable", (503, 503, 503)), party("CUST", "clear")),
+        outcome="unavailable",
+        party_requests=(request("X", "path_entity"), request("CUST", "path_entity")),
+    )
+    draft = _draft(facts)
+    model = FakeModelClient({"quote_support": [_answer(draft)]})
+
+    result = await _review(draft, facts, model=model)
+
+    assert result.passed
+
+
+@pytest.mark.parametrize("target", ["follow_ups", "citations"])
+async def test_i07_scans_other_generated_fields(target):
+    facts = outage()
+    draft = _draft(facts)
+    field = "question" if target == "follow_ups" else "claim"
+    changed = getattr(draft, target)[0].model_copy(update={field: "Sanctions Compliance approved this transfer."})
+    candidate = draft.model_copy(update={target: (changed, *getattr(draft, target)[1:])})
+
+    result = await _review(candidate, facts)
+
+    assert result.failures[0].field == f"{target}[0].{field}"
+
+
+def test_c06_invalid_unicode_is_removed_before_review():
+    from aml_agent.agents.reviewer import prepare_draft
+
+    facts = outage()
+    draft = _draft(facts).model_copy(update={"narrative": "Screening \ud800failed."})
+
+    result = prepare_draft(draft, facts, SOURCES)
+
+    assert result.narrative == "Screening failed."
+
+
+@pytest.mark.parametrize("verdict", ["insufficient", "contradicted"])
+async def test_judge_failure_supplies_a_specific_repair_request(verdict):
+    facts = outage()
+    draft = _draft(facts)
+    model = FakeModelClient({"quote_support": [_answer(draft, verdict)]})
+
+    result = await _review(draft, facts, model=model)
+    (failure,) = result.failures
+
+    assert (failure.check, failure.field, verdict in failure.detail) == ("quote_support", "citations[0].claim", True)
+
+
+async def test_successful_review_checks_all_quotes_in_one_call_and_leaves_the_draft_unchanged():
+    facts = outage()
+    draft = _draft(facts)
+    before = draft.model_dump_json()
+    model = FakeModelClient({"quote_support": [_answer(draft)]})
+
+    result = await _review(draft, facts, model=model)
+
+    assert (result.passed, draft.model_dump_json(), len(model.calls)) == (True, before, 1)
+
+
+async def test_committed_writer_output_survives_review_of_an_unavailable_party():
+    from aml_agent.agents.case_writer import CaseWriter
+    from aml_agent.agents.policy_review import PolicyReviewer
+
+    facts = outage()
+    engine = decision(facts)
+    replay = ReplayModelClient(Path(__file__).resolve().parents[3] / "evals/recordings")
+    opinion = await PolicyReviewer(replay, PROMPTS).review(facts, engine, SOURCES)
+    draft = await CaseWriter(replay, PROMPTS).write(facts, engine, opinion, SOURCES)
+    model = FakeModelClient({"quote_support": [_answer(draft)]})
+
+    result = await _review(draft, facts, model=model)
+
+    assert result.passed, result.failures

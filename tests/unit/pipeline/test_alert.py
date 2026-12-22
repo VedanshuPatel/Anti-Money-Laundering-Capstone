@@ -9,6 +9,8 @@ from aml_agent.adapters.store.sqlite_journal import open_journal
 from aml_agent.contracts import GuardrailViolation, ServiceUnavailable, Step
 from aml_agent.pipeline.posting import Outcome
 from tests.contract.suites.samples import alert_row
+from tests.unit.agents._articles import story
+from tests.unit.agents._flow_worlds import Case
 from tests.unit.pipeline._cases import (
     ALERT,
     OTHER,
@@ -22,6 +24,7 @@ from tests.unit.pipeline._cases import (
     reading,
     world,
 )
+from tests.unit.policy._config import live_policies
 from tests.unit.policy._facts import rulings
 
 STAGES = {
@@ -113,6 +116,40 @@ async def test_run_screens_with_the_name_threshold_of_the_rulings(threshold, res
     await run.start()
 
     assert [draft.screening_result for draft in await run.journal.posted_drafts()] == [result]
+
+
+def _mixed_roles(associate):
+    # Use real ownership and screening. The article supplies age but no city or nationality.
+    case = Case()
+    for policy in live_policies():
+        case.world.policy(policy.policy_id, policy.text.text)
+    case.world.person("Mira Holt", entity_id="P", date_of_birth="1982-05-16")
+    case.world.company("Valley Ltd", entity_id="A", directors=["P"])
+    case.world.company("Harbor Ltd", entity_id="B", owners=[("P", 100)])
+    case.account("A", "NMB-A")
+    case.account("B", "EXT-B")
+    case.pay("TX-1", "NMB-C", "NMB-A")
+    case.pay("TX-2", "NMB-A", "EXT-B", offset=1)
+    article, reading = story(city=None, associate=associate)
+    case.world.article(article.headline.text, article.text.text, published=article.published)
+    model = FakeModelClient({"article_facts": [reading], "article_second_read": [reading]})
+    return Run(case.gateway(), model=model)
+
+
+@pytest.mark.parametrize(
+    ("associate", "expected"),
+    [
+        pytest.param("Harbor Ltd", "discounted", id="owns-only"),
+        pytest.param("Valley Ltd", "relevant", id="directs"),
+    ],
+)
+async def test_run_person_article_counts_only_the_company_the_person_directs(associate, expected):
+    run = _mixed_roles(associate)
+
+    await run.start()
+
+    facts, _ = run.writer.given[0]
+    assert facts.screening.media_outcome == expected
 
 
 async def test_run_notes_where_each_document_came_from():

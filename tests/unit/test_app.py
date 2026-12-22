@@ -57,7 +57,7 @@ def test_environment_given_to_main_overrides_the_file(tmp_path):
 def test_run_command_says_what_is_not_built_and_fails(tmp_path, capsys):
     code = main(["run", "--config", _config(tmp_path)], environ={})
 
-    assert (code, "not built yet" in capsys.readouterr().err) == (1, True)
+    assert (code, "batch runner" in capsys.readouterr().err) == (1, True)
 
 
 def test_preflight_command_with_no_credentials_names_the_variable_and_stops(tmp_path, capsys):

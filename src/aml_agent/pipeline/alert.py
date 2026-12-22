@@ -13,7 +13,9 @@ from pydantic import BaseModel, JsonValue
 
 from aml_agent.agents import documents, flow, ownership, screening_media
 from aml_agent.agents.articles import ArticleReader
+from aml_agent.agents.citations import repair_citations
 from aml_agent.agents.policy_review import CaseSources
+from aml_agent.agents.reviewer import code_review, prepare_draft
 from aml_agent.contracts import (
     AlertDetail,
     Article,
@@ -28,10 +30,16 @@ from aml_agent.contracts import (
     EditionResult,
     FlowFindings,
     GuardrailViolation,
+    ModelInvalidOutput,
+    ModelRefused,
+    ModelTruncated,
+    ModelUnavailable,
     OwnershipFindings,
     Policy,
     PolicyFamily,
     PolicyReview,
+    ReviewCheck,
+    ReviewFailure,
     ScreeningFindings,
     SecondRead,
     Step,
@@ -40,6 +48,7 @@ from aml_agent.contracts import (
 )
 from aml_agent.contracts.base import Contract
 from aml_agent.graph import CaseGraph
+from aml_agent.guardrails.draft_text import conduct_failures
 from aml_agent.pipeline.parts import Parts
 from aml_agent.pipeline.posting import Outcome, post_once
 from aml_agent.pipeline.tracing import tracing_step
@@ -123,10 +132,11 @@ class AlertPipeline:
         prompts: PromptRegistry,
         settings_table: SettingsTable,
         rulings: Rulings,
-        parts: Parts,
+        parts: Parts | None = None,
     ) -> None:
         self._bank, self._model, self._journal, self._trace, self._clock = bank, model, journal, trace, clock
-        self._prompts, self._table, self._rulings, self._parts = prompts, settings_table, rulings, parts
+        self._prompts, self._table, self._rulings = prompts, settings_table, rulings
+        self._parts = parts or Parts.from_agents(model, prompts)
         # Shared, so that searches for one name run one at a time across alerts. Attempts are counted per alert (OP-17).
         self._screening = ScreeningSession(bank, journal, clock)
 
@@ -225,7 +235,9 @@ class AlertPipeline:
         )
         if decision.disposition is Disposition.CLOSE:
             facts = await self._read_again(case, editions, facts, decision, self._article_reader(editions))
-        return await self._step(case, Step.DRAFT, Draft, lambda: self._draft(facts, decision, review, sources))
+        return await self._step(
+            case, Step.DRAFT, Draft, lambda: self._draft(facts, decision, review, sources, parameters)
+        )
 
     async def _editions(self, case: _Case) -> SavedEditions:
         listed = (await self._bank.list_policies(case.ctx)).policies
@@ -279,12 +291,16 @@ class AlertPipeline:
         originals: list[Article] = []
         procedure = edition_of(editions.result, PolicyFamily.SCREENING)
         assert procedure is not None  # parameters_in_force found one
+        registry = case.graph.entity_records()
         findings = await screening_media.run(
             owners.party_requests,
             alert_id=case.alert.alert_id,
             session=self._screening,
             review_date=case.alert.review_date,
-            registry=case.graph.entity_records(),
+            registry=registry,
+            directors_by_company={
+                key: links.directors for key in registry if (links := case.graph.relationships(key)) is not None
+            },
             parameters=screening_media.ScreeningParameters(procedure.policy_id, parameters.screening.max_attempts),
             rulings=self._rulings.screening,
             owners_by_entity=owners.owners_by_entity,
@@ -361,19 +377,49 @@ class AlertPipeline:
             update={"documents": second.documents, "screening": second.screening, "second_reads": second.reads}
         )
 
-    async def _draft(self, facts: CaseFacts, decision: Decision, review: PolicyReview, sources: CaseSources) -> Draft:
-        """Step 8. No draft is queued that the reviewer has not passed, the one code writes included."""
-        draft = await self._parts.case_writer(facts, decision, review, sources, ())
-        for _ in range(REPAIRS):
-            result = await self._parts.reviewer(draft, facts)
-            if result.passed:
-                return draft
-            draft = await self._parts.case_writer(facts, decision, review, sources, result.failures)
-        if (await self._parts.reviewer(draft, facts)).passed:
-            return draft
-        final = self._parts.code_note(facts, decision, review, sources)
-        if (await self._parts.reviewer(final, facts)).passed:
-            return final
+    async def _draft(
+        self, facts: CaseFacts, decision: Decision, review: PolicyReview, sources: CaseSources, parameters: Parameters
+    ) -> Draft:
+        """Step 8. Even a code-built note must pass the checks on the saved evidence."""
+
+        def fallback() -> Draft:
+            return prepare_draft(self._parts.code_note(facts, decision, review, sources), facts, sources)
+
+        failures: tuple[ReviewFailure, ...] = ()
+        repairing_evidence = False
+        use_code = False
+        try:
+            for attempt in range(REPAIRS + 2):
+                if use_code:
+                    draft = fallback()
+                else:
+                    proposed = await self._parts.case_writer(facts, decision, review, sources, failures)
+                    draft = prepare_draft(proposed, facts, sources)
+                result = await self._parts.reviewer(draft, facts, sources, parameters)
+                if result.passed:
+                    return draft
+                failures = result.failures
+                if failures[0].check == ReviewCheck.QUOTE_SUPPORT:
+                    # Only code chooses citations. Recheck the revised draft once, including source coverage.
+                    repairing_evidence = True
+                    revised = repair_citations(draft.citations, failures)
+                    if revised != draft.citations:
+                        candidate = draft.model_copy(update={"citations": revised})
+                        if (await self._parts.reviewer(candidate, facts, sources, parameters)).passed:
+                            return candidate
+                    break
+                if use_code:
+                    break
+                use_code = attempt >= REPAIRS or (
+                    attempt > 0
+                    and failures[0].check == ReviewCheck.FACTS
+                    and any(conduct_failures(draft, facts, sources.passages(facts)))
+                )
+        except (ModelUnavailable, ModelInvalidOutput, ModelRefused, ModelTruncated):
+            # The writer and fallback share code-selected citations. An outage cannot undo a rejection.
+            final = fallback()
+            if not repairing_evidence and code_review(final, facts, sources, parameters).passed:
+                return final
         raise GuardrailViolation(f"no draft for {facts.alert.alert_id} passed the review")
 
     def _article_reader(
