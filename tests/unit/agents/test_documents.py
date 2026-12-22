@@ -136,3 +136,15 @@ async def test_run_refuses_second_read_outside_manifest_before_fetch(empty_readi
 
     with pytest.raises(GuardrailViolation, match="manifest"):
         await case.read(previous=first, second_read_ids=(*case.alert.documents, "DOC-OUTSIDE"))
+
+
+async def test_run_second_read_sees_only_the_selected_source_and_context(empty_reading: DocReading):
+    model = FakeModelClient({"document_facts": [empty_reading] * 2, "document_second_read": [empty_reading]})
+    case = await _case(model, INVOICE, LETTER)
+    first = await case.read()
+
+    await case.read(previous=first, second_read_ids=(case.alert.documents[1],))
+
+    assert [(call.prompt.prompt_id, call.data) for call in model.calls[2:]] == [
+        ("document_second_read", model.calls[1].data)
+    ]
