@@ -167,3 +167,32 @@ async def test_run_selects_screening_from_review_date(review_date, expected):
     )
 
     assert [(p.entity_id, p.status) for p in result.parties] == expected
+
+
+@pytest.mark.parametrize(
+    ("review_date", "supplied"),
+    [
+        ("2025-12-31", ("POL-SCREEN-2026", 3)),
+        ("2026-01-01", ("POL-SCREEN-2024", 2, 0.9)),
+    ],
+)
+async def test_run_rejects_an_edition_inconsistent_with_review_date(review_date, supplied):
+    from datetime import date
+
+    from aml_agent.agents.screening_media import ScreeningParameters
+    from aml_agent.contracts import ConfigInvalid
+    from tests.unit.agents._screening import company
+
+    payee = company("C", "Ocean Freight Ltd")
+    parameters = ScreeningParameters(*supplied)
+    request = party(payee, role="path_entity")
+
+    with pytest.raises(ConfigInvalid, match="review date"):
+        await exercise(
+            WorldBuilder(),
+            [request],
+            [payee],
+            review_date=date.fromisoformat(review_date),
+            parameters=parameters,
+            direct_payee_id="C",
+        )
