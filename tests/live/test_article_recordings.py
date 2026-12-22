@@ -3,21 +3,16 @@
 From the repository root: uv run --env-file .env pytest -m live tests/live/test_article_recordings.py
 """
 
-import os
 from pathlib import Path
 
 import pytest
-from anthropic import AsyncAnthropicFoundry
 
-from aml_agent.adapters.fakes import FakeClock, FakeModelClient
-from aml_agent.adapters.model.foundry import FoundryModelClient
+from aml_agent.adapters.fakes import FakeModelClient
 from aml_agent.adapters.model.replay import ReplayModelClient
 from aml_agent.agents.articles import ArticleReader
-from aml_agent.contracts import Article, CallContext, ModelCallContext, UntrustedText
+from aml_agent.contracts import Article, CallContext, UntrustedText
 from aml_agent.guardrails.article_evidence import check_article
-from aml_agent.prompts.assembly import assemble_call
 from aml_agent.prompts.registry import PromptRegistry
-from aml_agent.runtime.config import load_run_settings
 from tests.unit.agents._articles import story
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -72,29 +67,7 @@ async def test_article_recordings_replay_both_prompts_offline(tmp_path):
 
 @pytest.mark.live
 @pytest.mark.slow
-async def test_record_article_prompts_on_foundry():
-    if not os.environ.get("ANTHROPIC_FOUNDRY_API_KEY"):
-        pytest.skip("Foundry credentials are required to record the article prompts")
-    settings = load_run_settings(CONFIG / "run.toml", {"AML_RUN__NAME": "article-recordings"})
-    probe = assemble_call(
-        PromptRegistry(CONFIG / "prompts").load("preflight"),
-        {},
-        ModelCallContext(alert_id="none", step="live", agent="live"),
-    )
-    async with AsyncAnthropicFoundry(
-        resource=os.environ["ANTHROPIC_FOUNDRY_RESOURCE"], api_key=os.environ["ANTHROPIC_FOUNDRY_API_KEY"]
-    ) as sdk:
-        model = FoundryModelClient(
-            sdk,
-            os.environ.get("FOUNDRY_MODEL") or settings.llm.primary.model,
-            probe_call=probe,
-            clock=FakeClock(),
-            breaker_failures=settings.breaker.failures,
-            probe_seconds=settings.breaker.probe_seconds,
-        )
-        try:
-            result = await _record_and_replay(ROOT / "evals/recordings", model, _fixture_article())
-        finally:
-            await model.breaker.aclose()
+async def test_record_article_prompts_on_foundry(recording_model):
+    result = await _record_and_replay(ROOT / "evals/recordings", recording_model, _fixture_article())
 
     assert result == ("cleared", "cleared")
