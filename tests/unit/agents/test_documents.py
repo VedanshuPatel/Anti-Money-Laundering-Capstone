@@ -69,3 +69,15 @@ async def test_run_searches_for_exact_account_independently(empty_reading: DocRe
     findings = await case.read()
 
     assert findings.account_found_in == (case.alert.documents[1],)
+
+
+async def test_run_reads_again_when_model_misses_credited_account(empty_reading: DocReading):
+    text = f"Use the settlement account {ACCOUNT}."
+    raw = empty_reading.model_dump()
+    raw["account_numbers"] = [{"value": ACCOUNT, "quote": text}]
+    answer = DocReading.model_validate(raw)
+    case = await _case(FakeModelClient({"document_facts": [empty_reading, answer]}), text)
+
+    findings = await case.read()
+
+    assert findings.documents[0].reading == answer
