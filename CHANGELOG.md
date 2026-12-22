@@ -59,6 +59,9 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Open points answered**
 
+- OP-17: each alert has its own screening attempts, whatever another alert used for the same name. Fixture in `tests/unit/agents/test_screening_search.py` (BP-12).
+- OP-41: the graph is saved with every finished step. Fixture in `tests/unit/pipeline/test_alert.py` (BP-12).
+- OP-46: every run makes a fresh policy review call and never replays one. In CI, which holds no credentials, a changed verdict has no recording, so replay stops until the live tier makes a fresh call. Fixture in `tests/unit/adapters/model/test_replay.py` (BP-12).
 - OP-04 uses the same screening and news checks for every in-scope review (P-02). Review dates before 2025-01-01 stop that alert and produce an operational exception. Alert procedure selection remains date-based.
 - OP-09 allows closure if an unresolved company name match is the only concern. The narrative must explain that the list lacks both registration number and jurisdiction and ask for verification (`OP-09-missing`).
 - OP-12 uses a provisional 0.90 person name threshold for sanctions and news. Keep the other identifiers and flag a list name below the threshold when birth date and nationality agree (`OP-12-near-name`).
@@ -93,6 +96,14 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Other**
 
+- `Poller` works the queue: it starts each new or unfinished alert once, runs at most `run.workers` at a time and starts none while a breaker holds the work up. With `queue.stop_when_empty` it ends after three polls with nothing to do. An alert that fails is recorded and the others go on (BP-12).
+- A changed queue row is recorded with `record_exception` and not `hold_for_operator`, so an earlier reason for holding the alert is kept. An unfinished alert that changed before a restart is held with `alert_changed` and nothing is posted (BP-12).
+- `Journal.seen_alerts` added. A restart still expects an entry for an alert that has left the queue (BP-12).
+- `submissions.json` is rebuilt after every alert. The run is not finished while an alert it has seen has no entry (BP-12).
+- `aml-agent preflight` checks the service, the policy text and both model platforms. It exits 0 when a run may start, 1 when it may not and 2 on a bad setting. One platform down, or a policy that differs from the reviewed text, is a warning (BP-12).
+- `AlertPipeline` runs one alert through every step, saves each one, and starts again from the last one saved. A draft is posted once and read back. After a stop between the post and the receipt, the alert is held for the operator. Each bank request and model call has a trace entry (BP-12).
+- The policy review, the case writer and the reviewer are passed to the pipeline as `Parts` and are not built yet. What a failed check does to a draft is BP-17's, so the pipeline must not run on real alerts before then (BP-12).
+- `SqliteJournal` and `JsonlTraceSink` added in `aml_agent.adapters.store` (BP-12). The journal saves each write whole, outlives a crash, and refuses a damaged file or a second run on the same folder. The shared journal suite now also covers releasing a screening attempt and saving its result.
 - The Ownership agent in `aml_agent.agents.ownership`, with registry and KYC records and effective ownership in `aml_agent.graph`. On the dev build half, read through the kit's API, beneficial owners match the labels on 28 of 28 alerts. The build-half evals now run the real Flow, Ownership and Screening agents through `HttpBankGateway`, with no stand-ins (BP-05).
 - The engine lists an unreadable ownership record or a missing share as a failed check, and its flag `group_company_on_path` is now `direct_link_on_path`, since it also covers a person with a small share (BP-05).
 - BP-16 checks the supplier's role, invoice and account pairing, and explicit collection authority. Unclear dates cannot qualify for the open-ended letter exception. Attached currency symbols retain invoice discrepancy flags.
@@ -103,7 +114,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 - In-memory fakes of the five interfaces in `aml_agent.adapters.fakes`: `FakeBankGateway`, `FakeModelClient`, `MemoryJournal`, `MemoryTraceSink` and `FakeClock`. Each passes its interface's shared suite in `tests/contract/suites/` (BP-01).
 - `WorldBuilder` makes a small bank world in the kit's format for tests. The kit service loads what it builds.
 - Run settings: typed models and a loader in `aml_agent.runtime.config`, and `config/run.toml`. A missing or invalid setting raises `ConfigInvalid` naming the setting, never its value, before anything runs. Environment variables `AML_<SECTION>__<KEY>` override the file. `llm.primary` and `llm.fallback` are required and have no default until BD-01 is answered.
-- `aml-agent run` and `aml-agent preflight` (also `python -m aml_agent`) load the run settings and stop with exit code 2 on a bad one. Both are stubs that exit 1 until BP-11 and BP-12 wire them.
+- `aml-agent run` and `aml-agent preflight` (also `python -m aml_agent`) load the run settings and stop with exit code 2 on a bad one. `run` is a stub that exits 1 until every agent it needs is built (BP-12).
 - The package skeleton of `docs/architecture.md` §1, with an empty package for each later ticket.
 - pytest-asyncio added to the dev group, with `asyncio_mode = "auto"`.
 - CI runs on every pull request with no credentials: ruff, mypy, pytest, the repo checks and the image build. `All checks` passes only when every one of them does. The build-half gate job is there and off until BP-12 (BP-02).

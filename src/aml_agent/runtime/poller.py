@@ -1,0 +1,146 @@
+"""Watch the queue and work every alert in it (plan §4, docs/architecture.md section 6).
+
+One task polls. Each alert is one task, and no more than `workers` run at once. The journal says what is left to do,
+so a new alert and one that an earlier run left unfinished are started the same way, in the order first seen.
+"""
+
+import asyncio
+import logging
+from collections.abc import Awaitable, Callable, Sequence
+
+from aml_agent.contracts import AlertSummary, BankError, CallContext, SeenStatus
+from aml_agent.ports import BankGateway, Clock, Journal
+from aml_agent.resilience.breaker import CircuitBreaker
+from aml_agent.runtime.config import QueueSettings
+
+QUIET_POLLS = 3
+"""How many polls with nothing new and nothing in progress end a run with `queue.stop_when_empty`."""
+
+_log = logging.getLogger(__name__)
+
+
+async def until_healthy(needed: Sequence[CircuitBreaker], one_of: Sequence[CircuitBreaker]) -> None:
+    """Return when every breaker in `needed` and at least one in `one_of` is closed, all at the same moment."""
+    while True:
+        for breaker in needed:
+            await breaker.wait_until_closed()
+        if one_of and not any(breaker.is_closed for breaker in one_of):
+            waits = [asyncio.ensure_future(breaker.wait_until_closed()) for breaker in one_of]
+            try:
+                await asyncio.wait(waits, return_when=asyncio.FIRST_COMPLETED)
+            finally:
+                for wait in waits:
+                    wait.cancel()
+        elif all(breaker.is_closed for breaker in needed):
+            return
+
+
+class Poller:
+    """`work` takes one alert to its end. `after_alert` runs each time one ends. `ready` returns when one may start."""
+
+    def __init__(
+        self,
+        *,
+        bank: BankGateway,
+        journal: Journal,
+        clock: Clock,
+        queue: QueueSettings,
+        workers: int,
+        work: Callable[[str], Awaitable[object]],
+        after_alert: Callable[[], Awaitable[None]],
+        ready: Callable[[], Awaitable[None]],
+    ) -> None:
+        self._bank, self._journal, self._clock, self._queue = bank, journal, clock, queue
+        self._work, self._after_alert, self._ready = work, after_alert, ready
+        self._free = asyncio.Semaphore(workers)
+        self._tasks: dict[str, asyncio.Task[None]] = {}
+        self._reported: set[str] = set()
+        self._queue_was_filled = False
+        self.seen: set[str] = set(queue.only or ())
+        """Every alert that must have an entry in `submissions.json`."""
+
+    async def run(self) -> None:
+        """Poll until stopped, or with `stop_when_empty` until the queue is done."""
+        quiet = 0
+        # An alert an earlier run saw may have left the queue. It still needs its entry.
+        self.seen.update(await self._journal.seen_alerts())
+        try:
+            while True:
+                self._raise_if_broken()
+                answered = await self._poll()
+                started = await self._start_unfinished()
+                busy = started or any(not task.done() for task in self._tasks.values())
+                quiet = 0 if busy or not self._queue_was_filled else quiet + answered
+                if self._queue.stop_when_empty and quiet >= QUIET_POLLS:
+                    self._raise_if_broken()
+                    return
+                await self._clock.sleep(self._queue.poll_seconds)
+        finally:
+            await self._stop()
+
+    def _raise_if_broken(self) -> None:
+        """An alert that fails is recorded and ends normally. A task that raises means the journal or a file failed."""
+        for task in self._tasks.values():
+            if task.done() and not task.cancelled() and (error := task.exception()) is not None:
+                raise error
+
+    def _chosen(self, alert_id: str) -> bool:
+        return self._queue.only is None or alert_id in self._queue.only
+
+    async def _poll(self) -> bool:
+        """Read the queue and record each alert. False when it could not be read, which never ends a run."""
+        try:
+            found = await self._bank.list_alerts(CallContext.outside_alert("poller"))
+        except BankError as error:
+            _log.warning("the queue could not be read: %s", type(error).__name__)
+            return False
+        self._queue_was_filled = self._queue_was_filled or bool(found.alerts or found.invalid)
+        for record in found.invalid:
+            if record.record_id is None or self._chosen(record.record_id):
+                self.seen.update([record.record_id] if record.record_id else [])
+                await self._report(record.record_id or "none", "queue_row_unreadable", ", ".join(record.fields))
+        for row in found.alerts:
+            if self._chosen(row.alert_id):
+                await self._record(row)
+        return True
+
+    async def _record(self, row: AlertSummary) -> None:
+        self.seen.add(row.alert_id)
+        if await self._journal.record_seen(row) is SeenStatus.CHANGED:
+            # A finished alert gets no second draft. An unfinished one goes on.
+            await self._report(row.alert_id, "queue_row_changed", "The queue row differs from the one first seen")
+
+    async def _report(self, alert_id: str, kind: str, detail: str) -> None:
+        """Record an exception once per run, however many polls show it."""
+        if f"{kind} {alert_id}" not in self._reported:
+            self._reported.add(f"{kind} {alert_id}")
+            await self._journal.record_exception(alert_id, kind, detail)
+
+    async def _start_unfinished(self) -> bool:
+        waiting = [
+            alert_id
+            for alert_id in await self._journal.unfinished_alerts()
+            if alert_id not in self._tasks and self._chosen(alert_id)
+        ]
+        for alert_id in waiting:
+            self.seen.add(alert_id)
+            self._tasks[alert_id] = asyncio.create_task(self._alert(alert_id), name=f"alert-{alert_id}")
+        return bool(waiting)
+
+    async def _alert(self, alert_id: str) -> None:
+        async with self._free:
+            await self._ready()
+            await self._journal.mark_started(alert_id)
+            try:
+                await self._work(alert_id)
+            except Exception as error:
+                # The others go on. The error's text may hold case data, so only its type is kept.
+                _log.error("alert %s failed: %s", alert_id, type(error).__name__)
+                await self._journal.record_exception(alert_id, "alert_failed", type(error).__name__)
+            await self._after_alert()
+
+    async def _stop(self) -> None:
+        """Cancel what is still running. A restart resumes it from its last saved step."""
+        for task in self._tasks.values():
+            task.cancel()
+        await asyncio.gather(*self._tasks.values(), return_exceptions=True)

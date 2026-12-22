@@ -54,11 +54,16 @@ def test_environment_given_to_main_overrides_the_file(tmp_path):
     assert seen == ["holdout-1"]
 
 
-@pytest.mark.parametrize("command", ["run", "preflight"])
-def test_stub_command_says_it_is_not_built_and_fails(tmp_path, capsys, command):
-    code = main([command, "--config", _config(tmp_path)], environ={})
+def test_run_command_says_what_is_not_built_and_fails(tmp_path, capsys):
+    code = main(["run", "--config", _config(tmp_path)], environ={})
 
     assert (code, "not built yet" in capsys.readouterr().err) == (1, True)
+
+
+def test_preflight_command_with_no_credentials_names_the_variable_and_stops(tmp_path, capsys):
+    code = main(["preflight", "--config", _config(tmp_path)], environ={})
+
+    assert (code, "is not set" in capsys.readouterr().err) == (2, True)
 
 
 def test_unknown_command_exits_with_usage_error():

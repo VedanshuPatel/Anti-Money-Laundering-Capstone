@@ -1,4 +1,4 @@
-"""The kit's service module, loaded from tools/runtime.py without editing or running it."""
+"""The kit's own modules, loaded from tools/ without editing or running them."""
 
 import importlib.util
 from functools import cache
@@ -7,8 +7,16 @@ from tests.contract._docs import REPO_ROOT
 
 
 @cache
-def kit_runtime():
-    spec = importlib.util.spec_from_file_location("kit_runtime", REPO_ROOT / "tools" / "runtime.py")
+def _load(name):
+    spec = importlib.util.spec_from_file_location(f"kit_{name}", REPO_ROOT / "tools" / f"{name}.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def kit_runtime():
+    return _load("runtime")
+
+
+def kit_checker():
+    return _load("evaluate")

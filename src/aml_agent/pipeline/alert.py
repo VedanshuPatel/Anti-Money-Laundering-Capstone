@@ -1,0 +1,377 @@
+"""One alert, step by step (plan §3.2, docs/architecture.md section 5).
+
+Each finished step is saved with the graph as it then stands. A run starts from what is saved: a saved step is read
+back and never run again. Nothing is kept here between alerts.
+"""
+
+import asyncio
+from collections.abc import Awaitable, Callable, Coroutine, Mapping, Sequence
+from dataclasses import dataclass
+from typing import Any
+
+from pydantic import BaseModel, JsonValue
+
+from aml_agent.agents import documents, flow, ownership, screening_media
+from aml_agent.agents.articles import ArticleReader
+from aml_agent.contracts import (
+    AlertDetail,
+    CallContext,
+    CaseFacts,
+    Decision,
+    Disposition,
+    DocFacts,
+    DocumentFindings,
+    Draft,
+    EditionResult,
+    FlowFindings,
+    GuardrailViolation,
+    OwnershipFindings,
+    PolicyFamily,
+    PolicyReview,
+    ScreeningFindings,
+    SecondRead,
+    Step,
+    TraceEntry,
+    UntrustedText,
+)
+from aml_agent.contracts.base import Contract
+from aml_agent.graph import CaseGraph
+from aml_agent.pipeline.parts import Parts
+from aml_agent.pipeline.posting import Outcome, post_once
+from aml_agent.pipeline.tracing import tracing_step
+from aml_agent.policy import (
+    Parameters,
+    Rulings,
+    SettingsTable,
+    check_editions,
+    decide,
+    edition_of,
+    parameters_in_force,
+    recount,
+)
+from aml_agent.policy.editions import FAMILY_PREFIX
+from aml_agent.policy.settings_table import Alert2026Parameters
+from aml_agent.ports import BankGateway, Clock, Journal, ModelClient, TraceSink
+from aml_agent.prompts.registry import PromptRegistry
+from aml_agent.resilience.screening import ScreeningSession
+
+COMPONENT = "pipeline"
+REPAIRS = 2
+"""How often the writer may correct a draft the reviewer refused (plan §8)."""
+
+
+class SavedEditions(Contract):
+    """The edition check, with the text of each procedure in force, so a restart fetches no policy again.
+
+    `alert` is the alert every later step works from. A restart compares it with the one the bank then gives.
+    """
+
+    alert: AlertDetail
+    result: EditionResult
+    texts: tuple[UntrustedText, ...]
+
+
+class SecondReads(Contract):
+    documents: DocumentFindings
+    screening: ScreeningFindings
+    reads: tuple[SecondRead, ...]
+
+
+@dataclass
+class _Case:
+    alert: AlertDetail
+    ctx: CallContext
+    graph: CaseGraph
+    saved: Mapping[Step, JsonValue]
+
+
+async def _both[A, B](first: Coroutine[Any, Any, A], second: Coroutine[Any, Any, B]) -> tuple[A, B]:
+    """Run two steps side by side. If one fails, the other still finishes and is saved."""
+    one, two = await asyncio.gather(first, second, return_exceptions=True)
+    if isinstance(one, BaseException):
+        raise one
+    if isinstance(two, BaseException):
+        raise two
+    return one, two
+
+
+class AlertPipeline:
+    """One per run, shared by its workers. `bank` and `model` are the traced clients that the parts also use."""
+
+    def __init__(
+        self,
+        *,
+        bank: BankGateway,
+        model: ModelClient,
+        journal: Journal,
+        trace: TraceSink,
+        clock: Clock,
+        prompts: PromptRegistry,
+        settings_table: SettingsTable,
+        rulings: Rulings,
+        parts: Parts,
+    ) -> None:
+        self._bank, self._model, self._journal, self._trace, self._clock = bank, model, journal, trace, clock
+        self._prompts, self._table, self._rulings, self._parts = prompts, settings_table, rulings, parts
+        # Shared, so that searches for one name run one at a time across alerts. Attempts are counted per alert (OP-17).
+        self._screening = ScreeningSession(bank, journal, clock)
+
+    async def run(self, alert_id: str) -> Outcome:
+        """Take an unfinished alert from its last saved step to a confirmed receipt."""
+        if any(draft.alert_id == alert_id for draft in await self._journal.posted_drafts()):
+            # The run stopped after it began to post. The review may be queued, and the service can't tell us.
+            await self._journal.hold_for_operator(alert_id, "post_unconfirmed")
+            return Outcome.HELD
+        case = await self._open(alert_id)
+        editions = await self._step(case, Step.EDITIONS, SavedEditions, lambda: self._editions(case))
+        if editions.alert != case.alert:
+            # The saved findings are about the alert as it was. They can't be mixed with what it says now.
+            await self._journal.hold_for_operator(alert_id, "alert_changed")
+            return Outcome.HELD
+        parameters = parameters_in_force(editions.result, self._table, self._rulings)
+        if parameters is None:
+            await self._journal.record_exception(alert_id, "review_date_out_of_range", "No procedure is in force")
+            return Outcome.STOPPED
+        draft = await self._investigate(case, editions, parameters)
+        with tracing_step("post"):
+            return await post_once(case.ctx, draft, bank=self._bank, journal=self._journal)
+
+    async def _open(self, alert_id: str) -> _Case:
+        progress = await self._journal.load_progress(alert_id)
+        ctx = CallContext(alert_id=alert_id, component=COMPONENT)
+        # Read on every start, also a restart: the gateway serves only documents on a manifest it has read.
+        with tracing_step("alert"):
+            alert = await self._bank.get_alert(ctx, alert_id)
+        started = progress.last_step is not None
+        graph = CaseGraph.restore(alert_id, progress.graph_snapshot) if started else CaseGraph(alert_id)
+        return _Case(alert, ctx, graph, progress.findings)
+
+    async def _step[T: BaseModel](self, case: _Case, step: Step, shape: type[T], work: Callable[[], Awaitable[T]]) -> T:
+        """The saved findings of a step, or run it and save it. Both ways the caller gets what the journal holds."""
+        if step in case.saved:
+            return shape.model_validate(case.saved[step])
+        started_at, start = self._clock.now(), self._clock.monotonic()
+        with tracing_step(step):
+            findings = (await work()).model_dump(mode="json")
+        await self._journal.save_step(case.alert.alert_id, step, findings, case.graph.snapshot())
+        self._trace.write(
+            TraceEntry(
+                alert_id=case.alert.alert_id,
+                step=step,
+                agent=COMPONENT,
+                input_source="step",
+                output=findings,
+                started_at=started_at,
+                duration_ms=round((self._clock.monotonic() - start) * 1000),
+                retries=0,
+            )
+        )
+        return shape.model_validate(findings)
+
+    # ---------- the steps ----------
+    async def _investigate(self, case: _Case, editions: SavedEditions, parameters: Parameters) -> Draft:
+        """Steps 3 to 8, in the order of plan §3.2."""
+        reader = self._article_reader(editions)
+        found = await self._step(case, Step.FLOW, FlowFindings, lambda: self._flow(case, parameters))
+        owners, read = await _both(
+            self._step(
+                case,
+                Step.OWNERSHIP,
+                OwnershipFindings,
+                lambda: self._ownership(case, parameters, found),
+            ),
+            self._step(case, Step.DOCUMENTS, DocumentFindings, lambda: self._documents(case, editions, found)),
+        )
+        screening, read = await _both(
+            self._step(
+                case,
+                Step.SCREENING,
+                ScreeningFindings,
+                lambda: self._screen(case, editions, parameters, owners, reader),
+            ),
+            self._funnel_activity(case, editions, parameters, found, owners, read),
+        )
+        facts = CaseFacts(
+            alert=case.alert,
+            editions=editions.result,
+            flow=found,
+            ownership=owners,
+            screening=screening,
+            documents=read,
+        )
+        decision = await self._step(case, Step.DECISION, Decision, lambda: _done(decide(facts, parameters)))
+        review = await self._step(
+            case, Step.POLICY_REVIEW, PolicyReview, lambda: self._parts.policy_review(facts, decision, editions.texts)
+        )
+        if decision.disposition is Disposition.CLOSE:
+            facts = await self._read_again(case, editions, facts, decision, reader)
+        return await self._step(case, Step.DRAFT, Draft, lambda: self._draft(facts, decision, review))
+
+    async def _editions(self, case: _Case) -> SavedEditions:
+        prefixes = tuple(FAMILY_PREFIX.values())
+        listed = (await self._bank.list_policies(case.ctx)).policies
+        policies = [
+            await self._bank.get_policy(case.ctx, item.policy_id)
+            for item in listed
+            if item.policy_id.startswith(prefixes)
+        ]
+        result = check_editions(case.alert.review_date, case.alert.rule_id, policies, self._table)
+        in_force = [policy.text for policy in policies if policy.policy_id in result.policy_ids]
+        return SavedEditions(alert=case.alert, result=result, texts=tuple(in_force))
+
+    async def _flow(self, case: _Case, parameters: Parameters) -> FlowFindings:
+        numbers = flow.FlowParameters.of(parameters)
+        return await flow.run(case.alert, numbers, case.graph, bank=self._bank, clock=self._clock)
+
+    async def _ownership(self, case: _Case, parameters: Parameters, found: FlowFindings) -> OwnershipFindings:
+        numbers = ownership.OwnershipParameters.of(parameters)
+        return await ownership.run(case.alert, found, numbers, case.graph, bank=self._bank, clock=self._clock)
+
+    async def _documents(self, case: _Case, editions: SavedEditions, found: FlowFindings) -> DocumentFindings:
+        if found.credited_account is None or found.payment_date is None:
+            # With no payment to compare them with, the documents can support nothing.
+            unread = tuple(DocFacts(doc_id=doc_id, reading=None) for doc_id in case.alert.documents)
+            return DocumentFindings(documents=unread, account_found_in=(), activity_judgment=None, disagreements=())
+        return await self._read_documents(case, editions, found)
+
+    async def _read_documents(
+        self, case: _Case, editions: SavedEditions, found: FlowFindings, **later: Any
+    ) -> DocumentFindings:
+        # Only the funnel comparison gets here with no payment, and it reads no document.
+        return await documents.run(
+            case.alert,
+            bank=self._bank,
+            model=self._model,
+            prompts=self._prompts,
+            credited_account=found.credited_account or "",
+            payment_date=found.payment_date or case.alert.alert_date,
+            policy_reference=_text(editions, PolicyFamily.ALERT),
+            clock=self._clock,
+            **later,
+        )
+
+    async def _screen(
+        self,
+        case: _Case,
+        editions: SavedEditions,
+        parameters: Parameters,
+        owners: OwnershipFindings,
+        reader: ArticleReader,
+    ) -> ScreeningFindings:
+        procedure = edition_of(editions.result, PolicyFamily.SCREENING)
+        assert procedure is not None  # parameters_in_force found one
+        findings = await screening_media.run(
+            owners.party_requests,
+            alert_id=case.alert.alert_id,
+            session=self._screening,
+            review_date=case.alert.review_date,
+            registry=case.graph.entity_records(),
+            parameters=screening_media.ScreeningParameters(procedure.policy_id, parameters.screening.max_attempts),
+            rulings=self._rulings.screening,
+            owners_by_entity=owners.owners_by_entity,
+            reader=reader,
+        )
+        if findings is None:
+            raise GuardrailViolation("Screening refused a review date that has procedures in force")
+        return findings
+
+    async def _funnel_activity(
+        self,
+        case: _Case,
+        editions: SavedEditions,
+        parameters: Parameters,
+        found: FlowFindings,
+        owners: OwnershipFindings,
+        read: DocumentFindings,
+    ) -> DocumentFindings:
+        """Step 5b: one comparison, only when the counts and the outflow hold without the senders that don't count."""
+        if not isinstance(parameters.alert, Alert2026Parameters) or found.funnel is None:
+            return read
+        result = recount(found.funnel, owners.funnel_senders, parameters.alert, self._rulings)
+        if result.span is None or not result.met:
+            return read
+        comparison = documents.FunnelComparison(
+            credit_count=result.span.credits,
+            sender_count=result.span.senders,
+            counts_met=result.span.counts_met,
+            outflow_met=result.span.outflow_met,
+            expected_activity=owners.expected_activity,
+        )
+        return await self._step(
+            case,
+            Step.FUNNEL_ACTIVITY,
+            DocumentFindings,
+            lambda: self._read_documents(case, editions, found, previous=read, comparison=comparison),
+        )
+
+    async def _read_again(
+        self, case: _Case, editions: SavedEditions, facts: CaseFacts, decision: Decision, reader: ArticleReader
+    ) -> CaseFacts:
+        """Step 7: before a closure, a second read of every document and article the decision must cite."""
+        doc_ids = tuple(item for item in decision.required_citations if item in facts.alert.documents)
+        known = {article.article_id for article in facts.screening.articles}
+        article_ids = tuple(item for item in decision.required_citations if item in known)
+
+        async def work() -> SecondReads:
+            read, screening = facts.documents, facts.screening
+            if doc_ids:
+                read = await self._read_documents(
+                    case, editions, facts.flow, previous=facts.documents, second_read_ids=doc_ids
+                )
+            if article_ids:
+                again = await screening_media.run(
+                    (),
+                    alert_id=case.alert.alert_id,
+                    session=self._screening,
+                    review_date=case.alert.review_date,
+                    registry={},
+                    reader=reader,
+                    previous=facts.screening,
+                    second_read_ids=article_ids,
+                )
+                screening = again if again is not None else screening
+            differ = {item.source_id: item.fields for item in (*read.disagreements, *screening.disagreements)}
+            reads = tuple(
+                SecondRead(source_id=item, agrees=item not in differ, fields=differ.get(item, ()))
+                for item in (*doc_ids, *article_ids)
+            )
+            return SecondReads(documents=read, screening=screening, reads=reads)
+
+        second = await self._step(case, Step.SECOND_READS, SecondReads, work)
+        return facts.model_copy(
+            update={"documents": second.documents, "screening": second.screening, "second_reads": second.reads}
+        )
+
+    async def _draft(self, facts: CaseFacts, decision: Decision, review: PolicyReview) -> Draft:
+        """Step 8. No draft is queued that the reviewer has not passed, the one code writes included."""
+        draft = await self._parts.case_writer(facts, decision, review, ())
+        for _ in range(REPAIRS):
+            result = await self._parts.reviewer(draft, facts)
+            if result.passed:
+                return draft
+            draft = await self._parts.case_writer(facts, decision, review, result.failures)
+        for final in (draft, self._parts.code_note(facts, decision, review)):
+            if (await self._parts.reviewer(final, facts)).passed:
+                return final
+        raise GuardrailViolation(f"no draft for {facts.alert.alert_id} passed the review")
+
+    def _article_reader(self, editions: SavedEditions) -> ArticleReader:
+        policy = _text(editions, PolicyFamily.SCREENING)
+        news = [part for part in policy.text.split("\n## ")[1:] if part.startswith("7.")]
+        excerpt = UntrustedText(text=f"## {news[0].strip()}", source_id=policy.source_id) if news else policy
+        return ArticleReader(self._model, self._prompts, excerpt)
+
+
+async def _done[T](value: T) -> T:
+    return value
+
+
+def _text(editions: SavedEditions, family: PolicyFamily) -> UntrustedText:
+    """The text of a family's procedure in force."""
+    procedure = edition_of(editions.result, family)
+    texts: Sequence[UntrustedText] = [
+        text for text in editions.texts if procedure and text.source_id == procedure.policy_id
+    ]
+    if not texts:
+        raise GuardrailViolation(f"the {family} procedure in force has no saved text")
+    return texts[0]

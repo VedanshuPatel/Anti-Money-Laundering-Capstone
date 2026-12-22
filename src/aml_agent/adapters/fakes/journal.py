@@ -56,6 +56,9 @@ class MemoryJournal:
             return SeenStatus.NEW
         return SeenStatus.UNCHANGED if first == row else SeenStatus.CHANGED
 
+    async def seen_alerts(self) -> tuple[str, ...]:
+        return tuple(self._seen)
+
     async def mark_started(self, alert_id: str) -> None:
         self._started.add(alert_id)
 

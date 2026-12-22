@@ -2,8 +2,11 @@
 
 import pytest
 
-from aml_agent.contracts import RunInfo, RunMismatch, SeenStatus, Step
-from tests.contract.suites.samples import RUN, alert_row, draft
+from aml_agent.contracts import JournalCorrupt, RunInfo, RunMismatch, SeenStatus, Step
+from tests.contract.suites.samples import RUN, alert_row, answer, attempt, draft
+
+ALERT = "ALR-W001"
+NAME = "corran mills"
 
 
 class JournalSuite:
@@ -44,6 +47,20 @@ class JournalSuite:
         await journal.record_seen(alert_row())
 
         assert await journal.record_seen(alert_row(review_date="2026-06-11")) is SeenStatus.CHANGED
+
+    async def test_seen_alerts_of_a_new_run_are_none(self, journal):
+        await journal.open_run(RUN)
+
+        assert await journal.seen_alerts() == ()
+
+    async def test_seen_alerts_include_an_alert_that_is_finished(self, journal):
+        await journal.open_run(RUN)
+        await journal.record_seen(alert_row("ALR-W002"))
+        await journal.record_seen(alert_row("ALR-W001"))
+
+        await journal.mark_receipt_confirmed("ALR-W002")
+
+        assert await journal.seen_alerts() == ("ALR-W002", "ALR-W001")
 
     # ---------- steps ----------
     async def test_load_progress_of_a_new_alert_has_no_step(self, journal):
@@ -108,7 +125,105 @@ class JournalSuite:
 
         assert await journal.screening_attempts("ALR-W002", "corran mills") == 0
 
+    async def test_screening_attempts_are_kept_per_name(self, journal):
+        await journal.open_run(RUN)
+        await journal.record_screening_attempt(ALERT, NAME, 1)
+
+        assert await journal.screening_attempts(ALERT, "vale harbor") == 0
+
+    async def test_screening_attempts_never_go_down_when_an_earlier_number_is_recorded(self, journal):
+        await journal.open_run(RUN)
+        await journal.record_screening_attempt(ALERT, NAME, 2)
+
+        await journal.record_screening_attempt(ALERT, NAME, 1)
+
+        assert await journal.screening_attempts(ALERT, NAME) == 2
+
+    # ---------- an unsent search (OP-48) ----------
+    async def test_release_screening_attempt_gives_its_number_back(self, journal):
+        await journal.open_run(RUN)
+        await journal.record_screening_attempt(ALERT, NAME, 1)
+        await journal.record_screening_attempt(ALERT, NAME, 2)
+
+        await journal.release_screening_attempt(ALERT, NAME, 2)
+
+        assert await journal.screening_attempts(ALERT, NAME) == 1
+
+    async def test_release_screening_attempt_never_recorded_is_refused(self, journal):
+        await journal.open_run(RUN)
+
+        with pytest.raises(JournalCorrupt):
+            await journal.release_screening_attempt(ALERT, NAME, 1)
+
+    async def test_release_screening_attempt_before_the_last_is_refused(self, journal):
+        await journal.open_run(RUN)
+        await journal.record_screening_attempt(ALERT, NAME, 1)
+        await journal.record_screening_attempt(ALERT, NAME, 2)
+
+        with pytest.raises(JournalCorrupt):
+            await journal.release_screening_attempt(ALERT, NAME, 1)
+
+    async def test_release_screening_attempt_with_a_saved_result_is_refused(self, journal):
+        await journal.open_run(RUN)
+        await journal.record_screening_attempt(ALERT, NAME, 1)
+        await journal.save_screening_result(ALERT, attempt(1, 503), None)
+
+        with pytest.raises(JournalCorrupt):
+            await journal.release_screening_attempt(ALERT, NAME, 1)
+
+    # ---------- screening results ----------
+    async def test_load_screening_results_of_a_name_never_searched_is_empty(self, journal):
+        await journal.open_run(RUN)
+
+        assert await journal.load_screening_results(ALERT, NAME) == ((), None)
+
+    async def test_load_screening_results_returns_each_attempt_in_order_with_the_answer(self, journal):
+        await journal.open_run(RUN)
+        await journal.record_screening_attempt(ALERT, NAME, 1)
+        await journal.save_screening_result(ALERT, attempt(1, 503), None)
+        await journal.record_screening_attempt(ALERT, NAME, 2)
+        await journal.save_screening_result(ALERT, attempt(2), answer())
+
+        assert await journal.load_screening_results(ALERT, NAME) == ((attempt(1, 503), attempt(2)), answer())
+
+    async def test_load_screening_results_never_returns_another_alerts_answer(self, journal):
+        await journal.open_run(RUN)
+        await journal.record_screening_attempt(ALERT, NAME, 1)
+        await journal.save_screening_result(ALERT, attempt(1), answer())
+
+        assert await journal.load_screening_results("ALR-W002", NAME) == ((), None)
+
+    async def test_save_screening_result_of_an_attempt_never_recorded_is_refused(self, journal):
+        await journal.open_run(RUN)
+
+        with pytest.raises(JournalCorrupt):
+            await journal.save_screening_result(ALERT, attempt(1), answer())
+
+    async def test_save_screening_result_twice_for_one_attempt_is_refused(self, journal):
+        await journal.open_run(RUN)
+        await journal.record_screening_attempt(ALERT, NAME, 1)
+        await journal.save_screening_result(ALERT, attempt(1, 503), None)
+
+        with pytest.raises(JournalCorrupt):
+            await journal.save_screening_result(ALERT, attempt(1), answer())
+
+    async def test_save_screening_result_after_an_answer_is_refused(self, journal):
+        await journal.open_run(RUN)
+        await journal.record_screening_attempt(ALERT, NAME, 1)
+        await journal.save_screening_result(ALERT, attempt(1), answer())
+        await journal.record_screening_attempt(ALERT, NAME, 2)
+
+        with pytest.raises(JournalCorrupt):
+            await journal.save_screening_result(ALERT, attempt(2), answer())
+
     # ---------- posting ----------
+    async def test_posted_drafts_come_back_in_the_order_posted(self, journal):
+        await journal.open_run(RUN)
+        await journal.mark_post_started("ALR-W002", draft("ALR-W002"), "hash-2")
+        await journal.mark_post_started("ALR-W001", draft("ALR-W001"), "hash-1")
+
+        assert await journal.posted_drafts() == (draft("ALR-W002"), draft("ALR-W001"))
+
     async def test_posted_drafts_include_a_draft_whose_post_started(self, journal):
         await journal.open_run(RUN)
         await journal.record_seen(alert_row())

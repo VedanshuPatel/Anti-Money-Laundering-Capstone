@@ -466,10 +466,11 @@ The journal is the one durable store of the run. Resume and "post once" both dep
 | `load_screening_results(alert_id, name_key)` | The completed attempts in order and the saved answer. A restart keeps the original times and search IDs. A reservation without an outcome still consumes its number (R-09) |
 | `mark_post_started(alert_id, draft, draft_hash)` | Written before the review is posted |
 | `save_receipt(alert_id, review_id, draft_hash)`, `mark_receipt_confirmed(alert_id)` | The receipt, then the read-back that shows it pending |
-| `hold_for_operator(alert_id, why)` | A draft that may or may not be queued, or a queue row that changed |
-| `record_exception(alert_id, kind, detail)` | An operational exception, such as a review date out of range |
+| `hold_for_operator(alert_id, why)` | A draft that may or may not be queued, or an unfinished alert that changed between two runs |
+| `record_exception(alert_id, kind, detail)` | An operational exception, such as a review date out of range, a queue row that changed or an alert that failed |
 | `posted_drafts()` | The drafts from which `submissions.json` is rebuilt |
 | `unfinished_alerts()` | What a restart resumes |
+| `seen_alerts()` | Every alert the run has seen, also in an earlier start. Each needs an entry in `submissions.json` |
 
 Every method is a coroutine, because the SQLite journal's one writer task is fed by a queue.
 
@@ -484,6 +485,8 @@ Progress          last_step, findings, graph_snapshot
 `record_seen` returns a `SeenStatus`, so the poller can flag a queue row that changed (plan §4). `save_step` takes the step's findings as JSON data, and `load_progress` returns them the same way. The pipeline validates them back into their contract.
 
 Errors: `RunMismatch`, `JournalCorrupt`. Adapters: `SqliteJournal` (one writer task fed by a queue, plan §4), `MemoryJournal`.
+
+`open_journal` opens the SQLite journal and keeps the file locked until it is closed. A second run on the same folder is refused with `JournalCorrupt`, because two runs could each post the same review. So is a file that is damaged or has another table layout.
 
 ### 5.4 `TraceSink`
 

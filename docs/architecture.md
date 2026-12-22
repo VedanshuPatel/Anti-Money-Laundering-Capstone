@@ -20,7 +20,7 @@ src/aml_agent/
   resilience/     Retry with jitter, circuit breaker
   observability/  Trace entries, metrics, operations page, audit match
   agents/         flow, ownership, screening_media, documents, policy_review, case_writer, reviewer
-  pipeline/       The step order for one alert
+  pipeline/       The step order for one alert, posting, and the bank and model clients that trace every call
   runtime/        Poller, preflight, submissions writer, typed configuration
   adapters/
     model/        bedrock, foundry, failover, replay
