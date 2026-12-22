@@ -116,6 +116,17 @@ def test_amount_written_as_text_loads_as_exact_decimal():
     assert load_record(Transaction, {**TRANSACTION, "amount_usd": "120.10"}).amount_usd == Decimal("120.10")
 
 
+@pytest.mark.parametrize("written", ["2026-05-23T14:30:00", "2026-05-23 14:30", "2026-05-23T23:59:59Z"])
+def test_transaction_timestamp_loads_as_its_date_part(written):
+    assert load_record(Transaction, {**TRANSACTION, "date": written}).date == date(2026, 5, 23)
+
+
+@pytest.mark.parametrize("written", ["05/06/2026", "2026-05-23Tnoon", "2026-02-30T10:00:00", ""])
+def test_transaction_unreadable_date_is_rejected(written):
+    with pytest.raises(RecordInvalid):
+        load_record(Transaction, {**TRANSACTION, "date": written})
+
+
 def test_record_date_loads_as_date():
     assert load_record(Transaction, TRANSACTION).date == date(2026, 5, 23)
 

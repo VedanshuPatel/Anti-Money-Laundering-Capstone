@@ -20,18 +20,26 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 - BP-01 wrote down what `docs/contracts.md` named without fields, keeping the version at 1.0.0 because no code had implemented it: the field types (§2); the funnel's shape (OP-37); the named parts and the document and article readings (§2.1); the model-call, record, journal and trace shapes (§5); and the error bases (§6). No field the document already named was renamed. `HitComparison`'s identifier results are the field `identifiers`, and `ActivityJudgment` is `judgment` and `quote`.
 - `Draft` is `alert_id` followed by `FIELDS` of `tools/evaluate.py`, in that order. The checker reads `alert_id` separately.
 
+- A ledger transaction dated with a timestamp now loads as its date part (B-02). It was refused before. No field changed (BP-04).
+- Contract version 1.0.0 to 1.0.1, wording only: `docs/contracts.md` §2.2 and the `FlowFindings` docstring now give both reasons `funnel` can be `None` (OP-37). No field changed, and the output contract is untouched. The new snapshot is `tests/contract/snapshots/contracts-1.0.1.json` (BP-04).
+
 **Prompts**
 
 - Document facts: 0.3.2 to 0.4.0, aligned with the DocReading contract (BP-03).
 
 **Settings and rulings**
 
-- None yet.
+- `funnel.window_edge = "inclusive"` added in `config/rulings.toml`. Source: OP-19. BP-06 builds the loader.
 
 **Open points answered**
 
 - OP-47: the edition check is built in BP-06 and the policy review agent in BP-09.
 - OP-37: Flow's funnel output holds raw ledger facts only. That means the credits in the lookback with their senders, the debits to three days after it, a mark on the triggering transactions, and whether the raw counts are met. The total and the outflow share come at step 5b (client, Q12). No fixture, because it is a shape.
+- OP-19: funnel credits whose first and last dates are ten days apart are within ten days. Fixture: the OP-19 cases in `tests/unit/agents/test_flow_funnel.py` (BP-04).
+- OP-37, added to: the funnel is also absent, with the flag `funnel_ledger_unreadable`, when the customer's own ledger can't be read (BP-04).
+- OP-50: a funnel sender whose account can't be read counts as a sender of its own in the raw counts. Fixture in `tests/unit/agents/test_flow_funnel.py` (BP-04).
+- OP-51: when nothing readable qualifies and a ledger record can't be loaded, the path ends as `incomplete`. Fixture in `tests/unit/agents/test_flow_trace.py` (BP-04).
+- OP-52 to OP-55: when a split payment is flagged, zero and negative amounts in the funnel, a loop within one holder, and which debit is traced. Fixtures in `tests/unit/agents/` (BP-04).
 
 **Other**
 
@@ -46,6 +54,8 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 - `repo_checks/` holds the import rule, the dataset rule, the dev-wording check, the secret scan and the image check. Each runs with `python -m repo_checks.<name>`.
 - `Dockerfile` and `.dockerignore`: the image holds `src/` and `config/` only, on Python 3.12.
 - `evals/dev_split.json` splits the 52 dev alerts into a build half of 28 and a checkpoint half of 24. `listed_party_interest` and `screening_unavailable` are on one dev alert each, so they are in the build half only.
+- The case graph in `aml_agent.graph`: the schema of plan §3.4, the tracing query, and snapshot and restore. NetworkX added as a dependency (BP-04).
+- The Flow agent in `aml_agent.agents.flow`. It takes the numbers of the edition in force as `FlowParameters`, which BP-06 fills. On the dev build half, read through the kit's API, 28 of 28 flow paths match.
 - The live and deployed tiers are workflows started by hand. BP-11 confirms the credential names.
 
 - The build plan and its documents are written: `docs/plans/build-plan.md`, `docs/architecture.md`, `docs/contracts.md`, `docs/adr/0001` to `0008`, `docs/test-strategy.md`, `docs/reliability-slo.md`, `docs/security-guardrails.md`, `docs/runbooks.md`, `docs/open-points.md` and `GLOSSARY.md`.

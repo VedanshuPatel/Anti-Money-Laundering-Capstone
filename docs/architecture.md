@@ -210,11 +210,12 @@ BRIEF §4 asks for the schema in the architecture. It is plan §3.4's, held in `
 | `OWNS` | Company or Person → Company | Percentage |
 | `DIRECTS` | Person → Company | Source record |
 | `REGISTERED_AT` | Company → Address | Source record |
-| `DECLARED_RELATED` and the other KYC-declared edges | Company → Company or Person | Kept apart from registry facts |
+| `DECLARED_RELATED` | Company → Company or Person | Kept apart from registry facts |
+| `DECLARED_OWNS`, `DECLARED_DIRECTS` | Person → Company | KYC-declared owners and directors, kept apart from registry facts |
 | `CANDIDATE_HIT` | Company or Person → List entry | Score and each identifier comparison |
 | `MENTIONED_IN` | Company or Person → Article | Relevance result |
 
-Every edge records its endpoint, record ID, as-of date, retrieval time and the agent that asked. Computed edges list the edges they came from. Graph queries serve tracing, effective ownership, beneficial owners, related parties and listed interest.
+Every edge records its endpoint, record ID, as-of date, retrieval time and the agent that asked. Computed edges list the edges they came from. An account also notes each span its ledger was read for and the records in it that could not be loaded, so a resumed alert does not read the ledger again. Graph queries serve tracing, effective ownership, beneficial owners, related parties and listed interest.
 
 ---
 
