@@ -37,7 +37,8 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 - BD-01: the primary platform is Microsoft Foundry with `claude-sonnet-5-6`, and the fallback is Amazon Bedrock with `us.openai.gpt-6.2-sol`. Both are set in `config/run.toml` (BP-11).
 - BP-08 sets `screening.in_scope_policy` to `POL-SCREEN-2026` in `config/rulings.toml` for all in-scope reviews, including 2025 (OP-04, client Q1).
 - BP-08 sets `screening.company_missing` to `discount_and_flag` with `flag = "screening_company_list_identifiers_missing"`, `blocks_closure = false` and `report_in = "narrative"` (OP-09, Q9).
-- Five further BP-08 rulings await confirmation. Under `screening`, `company_conflict` is `discount_and_flag` (OP-32), `person_name_agrees` and `company_name_agrees` are 1.0 (OP-12 and OP-13) and `country_normalize` is `us_state_suffix` (OP-16). `media.age_tolerance` is zero years (OP-15).
+- BP-08 sets `screening.person_name_agrees` to 1.0 with `flag = "screening_person_name_differs"`, `blocks_closure = false` and `report_in = "narrative"` (OP-12).
+- Four further BP-08 rulings await confirmation. Under `screening`, `company_conflict` is `discount_and_flag` (OP-32), `company_name_agrees` is 1.0 (OP-13) and `country_normalize` is `us_state_suffix` (OP-16). `media.age_tolerance` is zero years (OP-15).
 - `funnel.window_edge = "inclusive"` added in `config/rulings.toml`. Source: OP-19. BP-06 builds the loader.
 - `funnel.window_edge = "inclusive"` added in `config/rulings.toml`. Source: OP-19.
 - BP-07 sets `authority.ambiguous_date` to `unstated` under OP-22. Neither alert policy specifies a date order (plan §15.7).
@@ -48,7 +49,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 - OP-04 uses the same screening and news checks for every in-scope review (P-02). Review dates before 2025-01-01 stop that alert and produce an operational exception. Alert procedure selection remains date-based.
 - OP-09 allows closure if an unresolved company name match is the only concern. The narrative must explain that the list lacks both registration number and jurisdiction and ask for verification (`OP-09-missing`).
-- OP-12 discounts similar person names below a full score (`OP-12-near-name`).
+- OP-12 requires a full score and exact normalized agreement with a listed name or alias. A name difference despite matching birth date and nationality goes in the narrative (`OP-12-near-name`).
 - OP-13 discounts similar company names below a full score (S-06).
 - OP-15 counts only exact age on publication day (M-06).
 - OP-16 treats a US nationality with and without a state as the same country (`OP-16-country`).

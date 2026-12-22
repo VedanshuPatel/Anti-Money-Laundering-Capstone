@@ -178,6 +178,8 @@ Ownership supplies the registry records for comparison and the effective ownersh
 
 For OP-09, a matching company name with neither a readable registration number nor a jurisdiction on the list gives an unresolved, discounted hit. The `screening_company_list_identifiers_missing` flag identifies the company by `subject_id`. This observation adds no reason code and allows `close` if all other checks permit it. The opening of `narrative` names the company, explains why the match could not be confirmed and asks for the missing identifiers. Keep this question in the note, since `follow_ups` requires a reason code (plan §8). Preserve the observation even when an independent reason requires escalation.
 
+For OP-12, a person's name must score 1.0 and match the normalized words of the listed name or an alias. Confirmation still requires the date of birth and either nationality or a matching alias (Q8). If the name differs but birth date and nationality agree, `screening_person_name_differs` identifies the person for the narrative. The comparison retains the score and each identifier result. This hit alone adds no reason code and does not block closure.
+
 Identifiers include alias, age, city and named associate. Articles retain their publication date for age and resolution checks. Flags identify gaps in coverage. An independent read adds disagreements without replacing first readings. All new fields are optional for previously stored findings.
 
 ### 3.4 Document and profile (model), BP-07
