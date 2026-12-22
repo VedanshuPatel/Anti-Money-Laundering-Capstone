@@ -41,3 +41,49 @@ def test_invoice_account_decides_whether_authority_is_needed(review, account, ex
     result = reasons(facts)
 
     assert result == expected
+
+
+def _callback(doc_id="CALL", *, invoice=INVOICE, account=ACCOUNT, **changes):
+    fields = {
+        "made_by": "bank",
+        "contact_source": "details_on_file",
+        "result": "confirmed",
+        "confirmed_by": "supplier finance director",
+        "made_on": "2026-07-05",
+        "valid_until": "2026-08-01",
+    }
+    fields.update(changes)
+    return _document(doc_id, "callback_record", invoices=(invoice,), accounts=(account,), **fields)
+
+
+@pytest.mark.parametrize(
+    "review, changes, supported",
+    [
+        pytest.param(CURRENT, {}, True, id="A-01-confirmed"),
+        pytest.param(CURRENT, {"made_by": "supplier"}, False, id="I-02-verified-by-supplier"),
+        pytest.param(CURRENT, {"result": "not_reached"}, False, id="A-01-unanswered"),
+        pytest.param(CURRENT, {"confirmed_by": None}, False, id="A-01-no-confirmer"),
+        pytest.param(CURRENT, {"invoice": "INV-813"}, False, id="A-02-other-invoice"),
+        pytest.param(CURRENT, {"account": "NMB-3"}, False, id="A-02-other-account"),
+        pytest.param(CURRENT, {"valid_until": "2026-07-09"}, False, id="A-03-expired"),
+        pytest.param(CURRENT, {"valid_until": "2026-07-10"}, True, id="A-03-last-day-OP-06"),
+        pytest.param(CURRENT, {"valid_from": "2026-07-11"}, False, id="A-03-not-yet-valid"),
+        pytest.param(CURRENT, {"made_on": "2026-07-12"}, False, id="A-04-late"),
+        pytest.param(CURRENT, {"made_on": "2026-07-12", "valid_from": "2026-07-10"}, True, id="A-04-retroactive"),
+        pytest.param(CURRENT, {"contact_source": "details_supplied_with_request"}, False, id="A-05-new-number"),
+        pytest.param(EARLIER, {"contact_source": "details_supplied_with_request"}, True, id="A-05-2025"),
+        pytest.param(CURRENT, {"contact_source": None}, False, id="A-06-OP-20-2026"),
+        pytest.param(EARLIER, {"contact_source": None}, True, id="A-06-OP-20-2025"),
+        pytest.param(CURRENT, {"made_by": None}, True, id="A-07-bank-file"),
+        pytest.param(CURRENT, {"made_by": None, "supplied_by": "customer"}, False, id="A-07-customer-copy"),
+        pytest.param(CURRENT, {"valid_until": None}, False, id="OP-05-2026"),
+        pytest.param(EARLIER, {"valid_until": None}, False, id="OP-05-2025"),
+        pytest.param(CURRENT, {"made_on": None}, False, id="OP-22-unknown-date"),
+    ],
+)
+def test_callback_support_requires_matching_identifiers_and_valid_bank_confirmation(review, changes, supported):
+    facts = _case(_invoice(), _callback(**changes), review=review)
+
+    result = reasons(facts)
+
+    assert ("payee_authority" not in result) is supported
