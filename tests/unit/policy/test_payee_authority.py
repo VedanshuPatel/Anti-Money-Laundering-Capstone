@@ -273,3 +273,12 @@ def test_direct_support_for_one_invoice_does_not_cover_a_second_cited_invoice(se
     result = reasons(facts)
 
     assert result == expected
+
+
+def test_callback_outside_the_alert_manifest_cannot_supply_authority():
+    facts = _case(_invoice(), _callback())
+    manifest = facts.alert.model_copy(update={"documents": ("INV",)})
+
+    result = decision(facts.model_copy(update={"alert": manifest}))
+
+    assert (set(result.reasons), "CALL" in result.required_citations) == ({"payee_authority"}, False)
