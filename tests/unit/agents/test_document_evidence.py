@@ -76,3 +76,16 @@ def test_check_reading_discards_masked_suffix(empty_reading: DocReading, fragmen
     checked = check_reading(DocReading.model_validate(raw), quote)
 
     assert checked.account_numbers == ()
+
+
+def test_check_reading_keeps_explicit_end_date(empty_reading: DocReading):
+    from aml_agent.guardrails.document_evidence import check_reading
+
+    text = "Authority for the period ending 2026-10-01."
+    raw = empty_reading.model_dump()
+    raw["valid_until"] = {"value": "2026-10-01", "quote": text}
+    reading = DocReading.model_validate(raw)
+
+    checked = check_reading(reading, text)
+
+    assert checked.valid_until == reading.valid_until
