@@ -85,7 +85,8 @@ class FlowFindings(Contract):
     """The traced path and the funnel's raw facts.
 
     `path` lists holders in order, starting with the customer. On failure it lists the holders known so far and
-    `stop_reason` is `incomplete`. `funnel` is None when the alert procedure in force has no funnel test.
+    `stop_reason` is `incomplete`. `funnel` is None when the alert procedure in force has no funnel test, or, with the
+    flag `funnel_ledger_unreadable`, when the customer's own ledger can't be read.
     """
 
     path: tuple[str, ...]
