@@ -1,6 +1,7 @@
 """Assess the triggering payment under POL-ALERT §4 and §5 using only saved facts."""
 
 from collections.abc import Iterator
+from dataclasses import dataclass
 from datetime import date
 
 from aml_agent.contracts import (
@@ -42,6 +43,40 @@ def _valid(record: DocReading, paid: date) -> bool:
     return made is not None and start is not None and end is not None and start <= paid <= end
 
 
+@dataclass(frozen=True)
+class _Record:
+    doc_id: str
+    made: date | None
+    supports: bool
+
+
+def _records(matching: dict[str, DocReading], numbers: set[str], paid: date, modern: bool) -> Iterator[_Record]:
+    for doc_id, record in matching.items():
+        if not any(item.value in numbers for item in record.invoice_numbers):
+            continue
+        if record.kind.value != DocKind.CALLBACK_RECORD or not _bank_check(record, modern):
+            continue
+        made = record.made_on.value
+        if record.result.value == AuthorityResult.CONFIRMED:
+            if record.confirmed_by.value and record.confirmed_by.value.strip() and _valid(record, paid):
+                yield _Record(doc_id, made, True)
+        elif record.result.value in (AuthorityResult.DENIED, AuthorityResult.WITHDRAWN):
+            # A withdrawal takes effect when made. A later record needs explicit retrospective coverage.
+            if made is None or made <= paid or _valid(record, paid):
+                yield _Record(doc_id, made, False)
+
+
+def _latest(records: list[_Record]) -> _Record | None:
+    """OP-24: conflicting decisions with no reliable order cannot support payment."""
+    if not records or any(record.made is None for record in records):
+        return None
+    last = max(record.made for record in records if record.made)
+    latest = [record for record in records if record.made == last]
+    if len({record.supports for record in latest}) > 1:
+        return None
+    return min(latest, key=lambda record: record.doc_id)
+
+
 def _assess(facts: CaseFacts, parameters: Parameters, *, modern: bool) -> Verdict:
     account, paid = facts.flow.credited_account, facts.flow.payment_date
     readings = {doc.doc_id: doc.reading for doc in facts.documents.documents if doc.reading}
@@ -65,16 +100,9 @@ def _assess(facts: CaseFacts, parameters: Parameters, *, modern: bool) -> Verdic
         if doc_id in facts.documents.account_found_in and account and r.names_account(account)
     }
     direct = any(r in invoices for r in matching.values())
-    confirmed = any(
-        record.kind.value == DocKind.CALLBACK_RECORD
-        and _bank_check(record, modern)
-        and record.result.value == AuthorityResult.CONFIRMED
-        and record.confirmed_by.value
-        and any(item.value in numbers for item in record.invoice_numbers)
-        and paid is not None
-        and _valid(record, paid)
-        for record in matching.values()
-    )
+    records = list(_records(matching, numbers, paid, modern)) if in_scope and paid and not direct else []
+    latest = _latest(records)
+    confirmed = latest is not None and latest.supports
     applies = bool(in_scope and account and paid and not unreadable and not direct and not confirmed)
     return Verdict(
         code=ReasonCode.PAYEE_AUTHORITY,
@@ -86,6 +114,9 @@ def _assess(facts: CaseFacts, parameters: Parameters, *, modern: bool) -> Verdic
             "invoices": ", ".join(sorted(numbers)),
             "direct": direct,
             "confirmed": confirmed,
+            "deciding_record": latest.doc_id if latest else None,
+            "supporting_records": ", ".join(sorted(record.doc_id for record in records if record.supports)),
+            "opposing_records": ", ".join(sorted(record.doc_id for record in records if not record.supports)),
             "missing_invoice": missing and not unreadable,
             "unclear_payment_purpose": not (in_scope or other or unreadable),
         },
@@ -96,6 +127,8 @@ def _assess(facts: CaseFacts, parameters: Parameters, *, modern: bool) -> Verdic
 def authority_flags(facts: CaseFacts, verdicts: tuple[Verdict, ...]) -> Iterator[Flag]:
     """Carry evidence gaps to the case writer without manufacturing a reason code."""
     authority = next(v for v in verdicts if v.code == ReasonCode.PAYEE_AUTHORITY)
+    if authority.inputs["supporting_records"] and authority.inputs["opposing_records"]:
+        yield Flag(code="authority_conflict", subject_id=facts.alert.alert_id)
     for code in ("missing_invoice", "unclear_payment_purpose"):
         if authority.inputs[code]:
             yield Flag(code=code, subject_id=facts.alert.alert_id)
