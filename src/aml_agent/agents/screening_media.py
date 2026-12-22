@@ -7,7 +7,7 @@ from datetime import date
 from fractions import Fraction
 
 from aml_agent.agents.articles import ArticleReader, review_news
-from aml_agent.agents.screening_hits import compare_hit
+from aml_agent.agents.screening_hits import compare_hit, comparison_flag
 from aml_agent.contracts import (
     AdverseMedia,
     ArticleFacts,
@@ -110,18 +110,8 @@ async def _screen(
                 entries[hit.entry_id] = hit
     hits = tuple(compare_hit(entity, hit, forms=forms) for hit in entries.values())
     for comparison in hits:
-        if not comparison.unresolved:
-            continue
-        entry = entries[comparison.entry_id]
-        # OP-09 concerns missing list data. A registry gap or conflicting number has a different basis.
-        code = "screening_unresolved"
-        if (
-            entry.type == "company"
-            and not (entry.registration_id or "").strip()
-            and not (entry.jurisdiction or "").strip()
-        ):
-            code = "screening_company_list_identifiers_missing"
-        flags.append(Flag(code=code, subject_id=party.entity_id))
+        if code := comparison_flag(entries[comparison.entry_id], comparison):
+            flags.append(Flag(code=code, subject_id=party.entity_id))
     return PartyResult(
         entity_id=party.entity_id,
         status=_status(hits, incomplete),

@@ -55,3 +55,21 @@ def compare_hit(entity: Entity, hit: ScreeningHit, *, forms: tuple[str, ...] = (
     return HitComparison(
         entry_id=hit.entry_id, score=hit.score, identifiers=ids, confirmed=confirmed, unresolved=unresolved
     )
+
+
+def comparison_flag(entry: ScreeningHit, comparison: HitComparison) -> str | None:
+    """Identify the observations the case writer should explain in the narrative."""
+    ids = comparison.identifiers
+    if (
+        entry.type == "person"
+        and ids.get(Identifier.NAME) == IdentifierMatch.DIFFER
+        and ids.get(Identifier.DATE_OF_BIRTH) == IdentifierMatch.AGREE
+        and ids.get(Identifier.NATIONALITY) == IdentifierMatch.AGREE
+    ):
+        return "screening_person_name_differs"
+    if not comparison.unresolved:
+        return None
+    # OP-09 concerns missing list data. A registry gap or conflicting number has a different basis.
+    if entry.type == "company" and not (entry.registration_id or "").strip() and not (entry.jurisdiction or "").strip():
+        return "screening_company_list_identifiers_missing"
+    return "screening_unresolved"
