@@ -1,6 +1,6 @@
 # Contracts: agents and adapter interfaces
 
-Contract version: **1.1.0**.
+Contract version: **1.2.0**.
 
 This document fixes what each agent takes and returns, what it may call, what it must never do, and what it does when it fails. It also fixes the five interfaces between our code and the outside world. The data shapes come from `docs/plans/plan.md` §3.1 and are not redesigned here.
 
@@ -54,9 +54,10 @@ OwnershipFindings owners_by_entity, beneficial_owners, related[RelatedParty], di
   RelatedParty    entity_id, basis[director | owner | address], disclosed, source_edges
   PartyRequest    entity_id, name, name_forms, checks[screen | media], role, found_through[entity_id]
   FunnelSender    entity_id, type[person | company | unknown]
-ScreeningFindings parties[PartyResult], outcome, listed_ownership_by_entity, articles[ArticleFacts], media_outcome
-  PartyResult     entity_id, status, attempts[Attempt], list_version, hits[HitComparison]
-  HitComparison   entry_id, score, identifiers{identifier: agree | differ | missing}
+ScreeningFindings parties[PartyResult], outcome, listed_ownership_by_entity, articles[ArticleFacts], media_outcome,
+                  flags[Flag], disagreements[Disagreement]
+  PartyResult     entity_id, status, attempts[Attempt], list_version, hits[HitComparison], found_through[entity_id]
+  HitComparison   entry_id, score, identifiers{identifier: agree | differ | missing}, confirmed, unresolved
 DocumentFindings  documents[DocFacts], account_found_in[doc_id], activity_judgment, disagreements
   ActivityJudgment  judgment[consistent | inconsistent | unclear], quote
 Decision          policy_ids, verdicts[Verdict], reasons, disposition, failed_checks, flags, required_citations
@@ -99,7 +100,7 @@ DirectLink        entity_id, relation[owns_customer | directs_customer | owned_b
 KycDifference     subject_id, relation[owner | director | related_party], kind[registry_only | kyc_only | pct_differs],
                   kyc_pct, registry_pct
 Attempt           n, name_key, http_status, search_id, at
-ArticleFacts      article_id, subject_id, reading, matched_identifiers, relevance[relevant | discounted]
+ArticleFacts      article_id, subject_id, reading, matched_identifiers, relevance[relevant | discounted], published
 ArticleReading    subject_name, subject_kind[person | company], age, nationality, city, jurisdiction, registration_id,
                   named_associates, allegation, subject_role[accused | victim | other],
                   status[alleged | charged | convicted | withdrawn | cleared]
@@ -163,13 +164,29 @@ The "Open points" row lists the points the agent's ticket decides or meets. `doc
 | | |
 | --- | --- |
 | Job | Search each party, resolve hits on identifiers, read articles (plan §6.3, §6.4) |
-| Input | `PartyRequest[]` from Ownership, the parameters of the screening edition in force |
+| Input | `PartyRequest[]` from Ownership, the alert's `review_date` and any screening parameters supplied by the edition check |
 | Output | `ScreeningFindings` |
 | May call | `search_screening`, `search_media`, `get_article` |
 | Must never | Report a failed search as clear. Drop a party. Make a search the procedure does not allow: each attempt is counted in the journal before the call |
 | On failure | The party is marked `unavailable` |
 | Model calls | `article_facts`, and `article_second_read` at step 7 |
 | Open points | OP-04, OP-09, OP-12, OP-13, OP-14, OP-15, OP-16, OP-17, OP-26, OP-28, OP-29, OP-32, OP-44, OP-48 |
+
+Under OP-04 and client Q1, Ownership, the edition check and Screening use `POL-SCREEN-2026` for all in-scope reviews, including 2025. The alert procedure still follows the review date. If a review before 2025-01-01 reaches Screening, it records `review_date_out_of_range` in the journal and returns `None` before any search. The caller stops only that alert. OP-49 covers the submission entry.
+
+Ownership supplies the registry records for comparison and the effective ownership percentages alongside the requests. Screening makes no registry calls. `found_through` preserves the companies through which Ownership found the party. A comparison records `confirmed` per entry (absent in older results) and marks a candidate needing follow-up as `unresolved`. An unavailable search does not erase other hits.
+
+For OP-09, a matching company name with neither a readable registration number nor a jurisdiction on the list gives an unresolved, discounted hit. The `screening_company_list_identifiers_missing` flag identifies the company by `subject_id`. This observation adds no reason code and allows `close` if all other checks permit it. The opening of `narrative` names the company, explains why the match could not be confirmed and asks for the missing identifiers. Keep this question in the note, since `follow_ups` requires a reason code (plan §8). Preserve the observation even when an independent reason requires escalation.
+
+OP-12 and OP-13 use provisional, inclusive similarity thresholds of 0.90 for people and companies. Pass `rulings.screening` to the agent to apply the configured thresholds to both list hits and news. A list hit must meet the threshold on the bank score and on a local comparison with the listed name or an alias. The local comparison uses the unrounded `SequenceMatcher` ratio on sorted, normalized words. News compares the extracted subject name with the registry name, folding case, accents and whitespace while retaining word order and company suffixes. News still requires two additional identifier categories for a person or one for a company.
+
+Under OP-12, confirming a person on the list also requires the date of birth and either nationality or an exact normalized alias (Q8). If the name falls below the threshold but birth date and nationality agree, `screening_person_name_differs` identifies the person for the narrative. The comparison retains the score and each identifier result. This hit alone adds no reason code and does not block closure.
+
+Under OP-13 and OP-32, a company on the list must meet the name threshold and have either an agreeing registration number or an agreeing jurisdiction. When the other identifier differs, keep `confirmed = true`, preserve both comparisons and set `screening_company_identifier_conflict` for the company. The case writer includes the factual sentences from `company_conflict_notes(findings)` in `narrative`. A missing identifier is not a conflict. OP-16 ignores a US state qualifier only for nationality. Company jurisdictions retain the state.
+
+OP-15 compares age in completed years on the publication date with zero tolerance. An age mismatch contributes no identifier.
+
+Identifiers include alias, age, city and named associate. Articles retain their publication date for age and resolution checks. Flags identify gaps in coverage. An independent read preserves the first reading. A shorter description of the same recognised allegation, such as fraud for wire fraud, counts as agreement. Distinct subtypes, missing evidence and changed identifiers still count as disagreements. All new fields are optional for previously stored findings.
 
 ### 3.4 Document and profile (model), BP-07
 
@@ -391,7 +408,7 @@ InvalidRecord     record_type, record_id, fields
 | `BadRequest` | 400 | No |
 | `ServiceUnavailable` | A timeout, dropped connection, 5xx or rate limit on a read persisted through the tries allowed, and the breaker is not open | Already retried |
 | `ScreeningTimeout` | `503 upstream_timeout` on a screening search | Never. The agent counts it as one attempt |
-| `ScreeningNotSent` | A screening search could not be sent at all | Never. Whether it counts as an attempt is OP-48 |
+| `ScreeningNotSent` | A screening search could not be sent at all | Never. Release its reservation and reuse that number on the next try (OP-48) |
 | `PostUnconfirmed` | The review was sent and no answer came back | Never. Held for the operator |
 | `RecordInvalid` | A record is missing a required field or has an unreadable value | No |
 
@@ -416,6 +433,9 @@ The journal is the one durable store of the run. Resume and "post once" both dep
 | `load_progress(alert_id)` | The last finished step, its saved findings and the latest snapshot, for that alert only |
 | `record_screening_attempt(alert_id, name_key, n)` | Written before the search is sent |
 | `screening_attempts(alert_id, name_key)` | How many attempts this alert has used for that name |
+| `release_screening_attempt(alert_id, name_key, n)` | Release the last reservation on `ScreeningNotSent` and retry with the same number. Stop after three pre-send failures per search invocation. A lost response or crash keeps its reservation |
+| `save_screening_result(alert_id, attempt, response)` | Complete the current reservation with the attempt and its parsed answer, if any, in one transaction |
+| `load_screening_results(alert_id, name_key)` | The completed attempts in order and the saved answer. A restart keeps the original times and search IDs. A reservation without an outcome still consumes its number (R-09) |
 | `mark_post_started(alert_id, draft, draft_hash)` | Written before the review is posted |
 | `save_receipt(alert_id, review_id, draft_hash)`, `mark_receipt_confirmed(alert_id)` | The receipt, then the read-back that shows it pending |
 | `hold_for_operator(alert_id, why)` | A draft that may or may not be queued, or a queue row that changed |

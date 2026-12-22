@@ -43,7 +43,7 @@ class ScreeningTimeout(BankError):  # noqa: N818
 
 
 class ScreeningNotSent(BankError):  # noqa: N818
-    """A screening search could not be sent at all. Whether it counts as an attempt is OP-48."""
+    """The gateway confirmed the request was never sent. Release the reservation under OP-48."""
 
 
 class PostUnconfirmed(BankError):  # noqa: N818

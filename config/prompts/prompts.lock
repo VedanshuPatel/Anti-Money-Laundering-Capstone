@@ -13,3 +13,11 @@ sha256 = "a3ae60118def02791cc4b84099cf4822afa18343022ee2cd8482acaa06b14fc1"
 [prompts.preflight]
 version = "0.1.0"
 sha256 = "dc6e95c07d246db0f81c9a7831153216d90922b77243d3e71c48be83823deaeb"
+
+[prompts.article_facts]
+version = "0.1.0"
+sha256 = "ce0b4485d2c84a36fb955a032881edb595fd42ad0513d5a712ad4efc9fb58e80"
+
+[prompts.article_second_read]
+version = "0.1.0"
+sha256 = "520b24fe3c6d1b21923d3872169e0638167d8f9e85b32dc5da48fe3263b12757"

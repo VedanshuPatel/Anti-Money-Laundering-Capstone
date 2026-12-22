@@ -1,0 +1,28 @@
+"""Check evidence from one article before comparing it with the registry."""
+
+import re
+
+from aml_agent.contracts import Article, ArticleReading, Stated
+from aml_agent.guardrails.document_evidence import has_quote
+
+
+def check_article(reading: ArticleReading, article: Article) -> ArticleReading:
+    """Clear unsupported facts. A quote cannot cross the headline/body boundary."""
+
+    def supported(quote: str | None, literal: object | None) -> bool:
+        if not quote or not (has_quote(quote, article.headline.text) or has_quote(quote, article.text.text)):
+            return False
+        if literal is None:
+            return True
+        text = str(literal).strip()
+        return bool(text and re.search(rf"(?<![\w-]){re.escape(text)}(?![\w-])", quote, re.IGNORECASE))
+
+    data = reading.model_dump()
+    for name in ArticleReading.model_fields:
+        fact = getattr(reading, name)
+        if isinstance(fact, Stated) and fact.value is not None:
+            literal = None if name in {"subject_kind", "subject_role", "status"} else fact.value
+            if not supported(fact.quote, literal):
+                data[name] = {"value": None, "quote": None}
+    data["named_associates"] = [a for a in reading.named_associates if supported(a.quote, a.value)]
+    return ArticleReading.model_validate(data)

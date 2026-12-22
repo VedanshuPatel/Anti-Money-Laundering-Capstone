@@ -38,3 +38,60 @@ source = "OP-11"
 value = true
 rule = "The customer counts as a flow-path entity for sanctions_exposure and listed_party_interest. Nobody extra is screened."
 source = "OP-14"
+
+[screening.in_scope_policy]
+open_point = "OP-04"
+value = "POL-SCREEN-2026"
+fixture = "P-02"
+rule = "Apply POL-SCREEN-2026 to every in-scope review, including 2025. For a review date before 2025-01-01, stop that alert and log an operational exception."
+source = "Client Q1 (plan §15.4), as confirmed for BP-08. The alert procedure still depends on the review date."
+
+[screening.company_missing]
+open_point = "OP-09"
+value = "discount_and_flag"
+flag = "screening_company_list_identifiers_missing"
+blocks_closure = false
+report_in = "narrative"
+fixture = "OP-09-missing"
+rule = "When the company name agrees but the list gives neither a readable registration number nor a jurisdiction, discount the hit. This alone adds no reason code and permits closure if all other checks allow it. At the top of the narrative, identify the company, explain why the match remains unconfirmed and ask for the missing identifiers."
+source = "POL-SCREEN-2026 §3 needs positive identification. BP-08 applies Q9 to companies."
+
+[screening.person_name_agrees]
+open_point = "OP-12"
+value = 0.90
+flag = "screening_person_name_differs"
+blocks_closure = false
+report_in = "narrative"
+fixture = "OP-12-near-name"
+rule = "Use an inclusive 0.90 person name threshold for sanctions and news. Each check still needs its other identifiers. Flag a list name below the threshold when birth date and nationality agree."
+source = "Provisional BP-08 team threshold pending calibration. POL-SCREEN-2026 §§3 and 7 and Q8 govern the additional identifiers."
+
+[screening.company_name_agrees]
+open_point = "OP-13"
+value = 0.90
+fixture = "S-06 (near spelling)"
+rule = "Use an inclusive 0.90 company name threshold for sanctions and news. Keep the legal suffix in the article comparison and require the identifiers for the applicable check."
+source = "Provisional BP-08 team threshold pending calibration. POL-SCREEN-2026 §§3 and 7 and Q10 give no numeric cutoff."
+
+[media.age_tolerance]
+open_point = "OP-15"
+value = 0
+fixture = "M-06"
+rule = "Count age only when it equals completed years on publication day. A one-year difference contributes no identifier."
+source = "POL-SCREEN-2026 §7 gives no tolerance. All four matching examples in plan §6.4 have exact ages."
+
+[screening.country_normalize]
+open_point = "OP-16"
+value = "us_state_suffix"
+fixture = "OP-16-country"
+rule = "Ignore a parenthesised state after United States for nationality comparisons. Keep the full jurisdiction for companies."
+source = "POL-SCREEN-2026 §3 compares nationality. A US state qualifier leaves the country unchanged."
+
+[screening.company_conflict]
+open_point = "OP-32"
+value = "confirm_and_flag"
+flag = "screening_company_identifier_conflict"
+report_in = "narrative"
+fixture = "S-06 (registration conflict)"
+rule = "After the company name agrees, confirm the hit when either registration number or jurisdiction agrees. If the other identifier differs, keep the match and state which identifier agreed and which differed in the narrative."
+source = "Team ruling on N2. The specific registration number or jurisdiction test in POL-SCREEN-2026 §3 takes priority over the general instruction to discount differences."

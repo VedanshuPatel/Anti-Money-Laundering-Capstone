@@ -4,7 +4,7 @@ from typing import Protocol
 
 from pydantic import JsonValue
 
-from aml_agent.contracts import AlertSummary, Draft, Progress, RunInfo, SeenStatus, Step
+from aml_agent.contracts import AlertSummary, Attempt, Draft, Progress, RunInfo, ScreeningSearch, SeenStatus, Step
 
 
 class Journal(Protocol):
@@ -36,6 +36,20 @@ class Journal(Protocol):
 
     async def screening_attempts(self, alert_id: str, name_key: str) -> int:
         """How many attempts this alert has used for that name."""
+        ...
+
+    async def release_screening_attempt(self, alert_id: str, name_key: str, n: int) -> None:
+        """Release only the pending reservation the gateway confirmed was never sent (OP-48)."""
+        ...
+
+    async def save_screening_result(self, alert_id: str, attempt: Attempt, response: ScreeningSearch | None) -> None:
+        """Save the outcome of a reserved attempt and its checked answer together."""
+        ...
+
+    async def load_screening_results(
+        self, alert_id: str, name_key: str
+    ) -> tuple[tuple[Attempt, ...], ScreeningSearch | None]:
+        """Return completed attempts in order and the answer, if one was received."""
         ...
 
     async def mark_post_started(self, alert_id: str, draft: Draft, draft_hash: str) -> None:

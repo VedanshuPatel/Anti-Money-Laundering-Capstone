@@ -98,8 +98,10 @@ def test_news_outcome_gives_adverse_media_only_when_relevant(outcome, expected):
     assert reasons(case(media_outcome=outcome)) == expected
 
 
-# ---------- POL-SCREEN-2024 (OP-04 is BP-08's) ----------
-def test_screening_codes_are_not_decided_under_the_2024_edition():
-    facts = case("2025-08-01", alert_date="2025-07-30", parties=[party("X")])
+# ---------- OP-04: client Q1 includes 2025 reviews ----------
+def test_2025_review_uses_the_2026_screening_attempt_limit():
+    facts = case("2025-08-01", alert_date="2025-07-30", parties=[party("X", "unavailable", (503, 503, 503))])
 
-    assert "screening_rules_undecided" in codes(decision(facts).failed_checks)
+    result = reasons(facts)
+
+    assert result == {"screening_unavailable"}

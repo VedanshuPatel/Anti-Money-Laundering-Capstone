@@ -1,13 +1,15 @@
 """What the Screening and media agent finds (plan §3.1, §6.3, §6.4; docs/contracts.md section 3.3)."""
 
 from collections.abc import Mapping
+from datetime import date
 from enum import StrEnum
 from typing import Annotated
 
 from pydantic import AwareDatetime, Field
 
-from aml_agent.contracts.base import Contract, ExactFraction, ModelOutput, Quoted, Stated
+from aml_agent.contracts.base import Contract, ExactFraction, Flag, ModelOutput, Quoted, Stated
 from aml_agent.contracts.codes import AdverseMedia, ScreeningResult
+from aml_agent.contracts.documents import Disagreement
 
 
 class Attempt(Contract):
@@ -26,6 +28,10 @@ class Identifier(StrEnum):
     NATIONALITY = "nationality"
     REGISTRATION_ID = "registration_id"
     JURISDICTION = "jurisdiction"
+    ALIAS = "alias"
+    AGE = "age"
+    CITY = "city"
+    NAMED_ASSOCIATE = "named_associate"
 
 
 class IdentifierMatch(StrEnum):
@@ -40,6 +46,8 @@ class HitComparison(Contract):
     entry_id: str
     score: float
     identifiers: Mapping[Identifier, IdentifierMatch]
+    confirmed: bool | None = None
+    unresolved: bool = False
 
 
 class PartyResult(Contract):
@@ -50,6 +58,7 @@ class PartyResult(Contract):
     attempts: tuple[Attempt, ...]
     list_version: str | None
     hits: tuple[HitComparison, ...]
+    found_through: tuple[str, ...] = ()
 
 
 class SubjectKind(StrEnum):
@@ -100,6 +109,7 @@ class ArticleFacts(Contract):
     reading: ArticleReading | None
     matched_identifiers: tuple[Identifier, ...]
     relevance: Relevance
+    published: date | None = None
 
 
 class ScreeningFindings(Contract):
@@ -110,3 +120,5 @@ class ScreeningFindings(Contract):
     listed_ownership_by_entity: Mapping[str, ExactFraction]
     articles: tuple[ArticleFacts, ...]
     media_outcome: AdverseMedia
+    flags: tuple[Flag, ...] = ()
+    disagreements: tuple[Disagreement, ...] = ()

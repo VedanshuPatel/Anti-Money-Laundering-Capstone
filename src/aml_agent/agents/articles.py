@@ -1,0 +1,199 @@
+"""Search the bank's news corpus and read each article in isolation."""
+
+import re
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+
+from aml_agent.agents.media import match_article, resolve_articles, same_allegation
+from aml_agent.agents.screening_hits import name_threshold
+from aml_agent.contracts import (
+    AdverseMedia,
+    Article,
+    ArticleFacts,
+    ArticleReading,
+    BankError,
+    CallContext,
+    Company,
+    ConfigInvalid,
+    Disagreement,
+    Entity,
+    Flag,
+    GuardrailViolation,
+    ModelCallContext,
+    ModelInvalidOutput,
+    ModelRefused,
+    ModelTruncated,
+    ModelUnavailable,
+    PartyRequest,
+    PartyRole,
+    Person,
+    Relevance,
+    ScreeningFindings,
+    Step,
+    UntrustedText,
+)
+from aml_agent.guardrails.article_evidence import check_article
+from aml_agent.policy.rulings import ScreeningRulings
+from aml_agent.ports import BankGateway, ModelClient
+from aml_agent.prompts.assembly import assemble_call
+from aml_agent.prompts.registry import PromptRegistry
+
+
+@dataclass(frozen=True)
+class ArticleReader:
+    model: ModelClient
+    prompts: PromptRegistry
+    policy_reference: UntrustedText
+
+    async def read(self, ctx: CallContext, article: Article, *, second: bool = False) -> ArticleReading | None:
+        definition = self.prompts.load("article_second_read" if second else "article_facts")
+        if definition.output_model is not ArticleReading:
+            raise ConfigInvalid("Invalid article prompt output model")
+        call = assemble_call(
+            definition,
+            {
+                "headline": article.headline,
+                "article_text": article.text,
+                "policy_reference": self.policy_reference,
+            },
+            ModelCallContext(
+                alert_id=ctx.alert_id, step=Step.SECOND_READS if second else Step.SCREENING, agent=ctx.component
+            ),
+        )
+        for _ in range(2):
+            try:
+                answer = (await self.model.complete(call)).parsed
+            except ModelUnavailable:
+                return None
+            except (ModelInvalidOutput, ModelTruncated, ModelRefused):
+                continue
+            if not isinstance(answer, ArticleReading):
+                raise ConfigInvalid("Unexpected article output")
+            return answer
+        return None
+
+
+async def _fetch(ctx: CallContext, bank: BankGateway, article_id: str) -> Article | None:
+    try:
+        article = await bank.get_article(ctx, article_id)
+    except BankError:
+        return None
+    if article.article_id != article_id:
+        raise GuardrailViolation("The article returned by the bank does not match the search result")
+    return article
+
+
+def _changes(first: ArticleReading | None, second: ArticleReading | None) -> tuple[str, ...]:
+    if first is None or second is None:
+        return ("reading",)
+    changed = []
+    for field in ArticleReading.model_fields:
+        if field == "allegation":
+            differs = not same_allegation(first, second)
+        elif field == "named_associates":
+            differs = {a.value for a in first.named_associates} != {a.value for a in second.named_associates}
+        else:
+            differs = getattr(first, field).value != getattr(second, field).value
+        if differs:
+            changed.append(field)
+    return tuple(changed)
+
+
+async def reread_articles(
+    ctx: CallContext, bank: BankGateway, reader: ArticleReader, previous: ScreeningFindings, ids: Sequence[str]
+) -> ScreeningFindings:
+    """Step 7 checks only the deciding articles selected by the caller for a proposed close."""
+    originals = {item.article_id: item.reading for item in previous.articles}
+    if not set(ids).issubset(originals):
+        raise GuardrailViolation("Second reads require articles in the original findings")
+    changes = {item.source_id: item for item in previous.disagreements}
+    for article_id in dict.fromkeys(ids):
+        article = await _fetch(ctx, bank, article_id)
+        second = await reader.read(ctx, article, second=True) if article else None
+        checked = check_article(second, article) if article and second else None
+        if fields := _changes(originals[article_id], checked):
+            changes[article_id] = Disagreement(source_id=article_id, fields=fields)
+    return previous.model_copy(update={"disagreements": tuple(changes.values())})
+
+
+def _associates(requests: Sequence[PartyRequest], registry: Mapping[str, Entity]) -> dict[str, set[str]]:
+    """Q10 accepts a company's owners and directors. Section 7 uses only directorships for a person."""
+    names: dict[str, set[str]] = {}
+    for party in requests:
+        person = registry.get(party.entity_id)
+        if not isinstance(person, Person) or not {PartyRole.DIRECTOR, PartyRole.OWNER}.intersection(party.role):
+            continue
+        for company_id in party.found_through:
+            company = registry.get(company_id)
+            if isinstance(company, Company):
+                names.setdefault(company_id, set()).add(person.name.text)
+                if PartyRole.DIRECTOR in party.role:
+                    names.setdefault(party.entity_id, set()).add(company.name.text)
+    return names
+
+
+async def review_news(
+    ctx: CallContext,
+    bank: BankGateway,
+    reader: ArticleReader,
+    queries: Mapping[str, tuple[str, ...]],
+    requests: Sequence[PartyRequest],
+    registry: Mapping[str, Entity],
+    flags: list[Flag],
+    rulings: ScreeningRulings | None = None,
+) -> tuple[tuple[ArticleFacts, ...], AdverseMedia]:
+    subjects: dict[str, list[str]] = {}
+    for subject, forms in queries.items():
+        if subject not in registry or registry[subject].entity_id != subject:
+            flags.append(Flag(code="media_search_incomplete", subject_id=subject))
+            continue
+        for name in forms:
+            subjects.setdefault(name, []).append(subject)
+            if isinstance(registry.get(subject), Company):
+                stem = re.sub(r",?\s+(?:LLC|Inc|Ltd|Limited|Corp|Corporation|Co|Company|PLC)\.?$", "", name, flags=re.I)
+                if stem != name and len(stem) >= 3:
+                    subjects.setdefault(stem, []).append(subject)
+
+    by_article: dict[str, dict[str, None]] = {}
+    for name, ids in subjects.items():
+        try:
+            response = await bank.search_media(ctx, name) if len(name.strip()) >= 3 else None
+        except BankError:
+            response = None
+        if response is None or response.invalid:
+            flags.extend(Flag(code="media_search_incomplete", subject_id=subject) for subject in ids)
+        if response is None:
+            continue
+        for hit in response.results:
+            by_article.setdefault(hit.article_id, {}).update(dict.fromkeys(ids))
+
+    associates = _associates(requests, registry)
+    facts: list[ArticleFacts] = []
+    for article_id, targets in by_article.items():
+        article = await _fetch(ctx, bank, article_id)
+        reading = await reader.read(ctx, article) if article else None
+        if article is None or reading is None:
+            flags.append(Flag(code="article_unreadable", subject_id=article_id))
+            facts.extend(
+                ArticleFacts(
+                    article_id=article_id,
+                    subject_id=subject,
+                    published=article.published if article else None,
+                    reading=None,
+                    matched_identifiers=(),
+                    relevance=Relevance.DISCOUNTED,
+                )
+                for subject in targets
+            )
+            continue
+        for subject in targets:
+            entity = registry[subject]
+            facts.append(
+                match_article(
+                    entity, article, reading, associates.get(subject, set()), threshold=name_threshold(entity, rulings)
+                )
+            )
+    articles = resolve_articles(facts)
+    if any(item.relevance == Relevance.RELEVANT for item in articles):
+        return articles, AdverseMedia.RELEVANT
+    return articles, AdverseMedia.DISCOUNTED if articles else AdverseMedia.NONE

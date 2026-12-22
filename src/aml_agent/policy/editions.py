@@ -29,8 +29,8 @@ def check_editions(
     """The alert and screening procedures in force on the review date, each known, changed or new.
 
     A family with none in force has no edition in the result, and one with several has them all. What either means
-    for the alert is not decided here. Nor is `rule_id`: an edition is chosen by date alone, and the engine reports
-    an alert whose rule the edition doesn't cover (OP-33).
+    for the alert is decided downstream. The alert procedure follows its effective dates. Client Q1 fixes the
+    screening procedure for all in-scope reviews (OP-04). The engine checks rule coverage separately (OP-33).
     """
     editions = [
         Edition(
@@ -47,7 +47,9 @@ def check_editions(
 
 
 def _in_force(policy: Policy, day: dt.date) -> bool:
-    """Whether the header's effective dates include `day`. Both ends count. Unreadable dates are never guessed."""
+    """Apply client Q1 to screening and use inclusive effective dates for other policies."""
+    if day >= dt.date(2025, 1, 1) and policy.policy_id.startswith(FAMILY_PREFIX[PolicyFamily.SCREENING]):
+        return policy.policy_id == "POL-SCREEN-2026"
     header = policy.text.text.split("\n## ", 1)[0]
     found = _EFFECTIVE.search(header)
     if found is None:
