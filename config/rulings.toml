@@ -6,3 +6,10 @@
 value = "inclusive"
 rule = "Credits are within ten days when the last is dated at most ten days after the first."
 source = "OP-19"
+
+[authority.ambiguous_date]
+open_point = "OP-22"
+value = "unstated"
+source = "Team ruling for BP-07, plan §15.7. Neither alert policy specifies a date order and dev documents use ISO dates."
+rule = "Leave a date unstated when its quoted text permits two calendar dates. Keep a uniquely supported date in ISO form."
+fixture = "A-13"
