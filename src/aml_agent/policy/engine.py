@@ -16,6 +16,7 @@ from aml_agent.contracts import (
     StopReason,
     VerdictStatus,
 )
+from aml_agent.policy.authority import authority_flags
 from aml_agent.policy.editions import Parameters
 from aml_agent.policy.funnel import recount
 from aml_agent.policy.rules import RULES, numbers, related_on_path, service_failed
@@ -37,7 +38,7 @@ def decide(facts: CaseFacts, parameters: Parameters) -> Decision:
         reasons=reasons,
         disposition=Disposition.ESCALATE if reasons else Disposition.CLOSE,
         failed_checks=(*not_built, *_failed_checks(facts, parameters)),
-        flags=tuple(_flags(facts, parameters)),
+        flags=(*_flags(facts, parameters), *authority_flags(facts, verdicts)),
         required_citations=_required_citations(facts),
     )
 

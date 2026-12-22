@@ -1,5 +1,6 @@
 """Assess the triggering payment under POL-ALERT §4 and §5 using only saved facts."""
 
+from collections.abc import Iterator
 from datetime import date
 
 from aml_agent.contracts import (
@@ -8,8 +9,10 @@ from aml_agent.contracts import (
     ContactSource,
     DocKind,
     DocReading,
+    Flag,
     ReasonCode,
     RecordParty,
+    StatedPurpose,
     Verdict,
     VerdictStatus,
 )
@@ -46,8 +49,20 @@ def _names(record: DocReading, account: str | None) -> bool:
 def _assess(facts: CaseFacts, parameters: Parameters, *, modern: bool) -> Verdict:
     account, paid = facts.flow.credited_account, facts.flow.payment_date
     readings = {doc.doc_id: doc.reading for doc in facts.documents.documents if doc.reading}
+    unreadable = bool(set(facts.alert.documents) - readings.keys()) or any(
+        doc.reading is None for doc in facts.documents.documents
+    )
     invoices = [record for record in readings.values() if record.kind.value == DocKind.INVOICE]
-    numbers = {item.value for invoice in invoices for item in invoice.invoice_numbers}
+    explanations = [r for r in readings.values() if r.kind.value == DocKind.CUSTOMER_EXPLANATION]
+    other = any(r.stated_purpose.value == StatedPurpose.OTHER for r in explanations)
+    claims = [r for r in explanations if r.stated_purpose.value == StatedPurpose.SUPPLIER_INVOICE]
+    cited = {item.value for r in claims for item in r.invoice_numbers}
+    available = {item.value for invoice in invoices for item in invoice.invoice_numbers}
+    numbers = cited or available
+    if cited:
+        invoices = [r for r in invoices if any(item.value in cited for item in r.invoice_numbers)]
+    missing = bool(claims and (not invoices or cited - available))
+    in_scope = bool(invoices or claims) and not other
     direct = any(_names(invoice, account) for invoice in invoices)
     confirmed = any(
         record.kind.value == DocKind.CALLBACK_RECORD
@@ -60,7 +75,7 @@ def _assess(facts: CaseFacts, parameters: Parameters, *, modern: bool) -> Verdic
         and _valid(record, paid)
         for record in readings.values()
     )
-    applies = bool(invoices and account and not direct and not confirmed)
+    applies = bool(in_scope and account and paid and not unreadable and not direct and not confirmed)
     return Verdict(
         code=ReasonCode.PAYEE_AUTHORITY,
         rule_id=f"{parameters.alert_rules}.payee_authority",
@@ -71,6 +86,20 @@ def _assess(facts: CaseFacts, parameters: Parameters, *, modern: bool) -> Verdic
             "invoices": ", ".join(sorted(numbers)),
             "direct": direct,
             "confirmed": confirmed,
+            "missing_invoice": missing and not unreadable,
+            "unclear_payment_purpose": not (in_scope or other or unreadable),
         },
         evidence=tuple(hop.source for hop in facts.flow.hops[:1]),
     )
+
+
+def authority_flags(facts: CaseFacts, verdicts: tuple[Verdict, ...]) -> Iterator[Flag]:
+    """Carry evidence gaps to the case writer without manufacturing a reason code."""
+    authority = next(v for v in verdicts if v.code == ReasonCode.PAYEE_AUTHORITY)
+    for code in ("missing_invoice", "unclear_payment_purpose"):
+        if authority.inputs[code]:
+            yield Flag(code=code, subject_id=facts.alert.alert_id)
+    readable = {doc.doc_id for doc in facts.documents.documents if doc.reading}
+    for doc_id in facts.alert.documents:
+        if doc_id not in readable:
+            yield Flag(code="document_unreadable", subject_id=doc_id)
