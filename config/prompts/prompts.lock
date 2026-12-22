@@ -21,3 +21,10 @@ sha256 = "ce0b4485d2c84a36fb955a032881edb595fd42ad0513d5a712ad4efc9fb58e80"
 [prompts.article_second_read]
 version = "0.1.0"
 sha256 = "520b24fe3c6d1b21923d3872169e0638167d8f9e85b32dc5da48fe3263b12757"
+
+[prompts.case_writer]
+version = "0.1.0"
+sha256 = "29715a11c7fbcd448629ff3a2bb3f5518188fcfc86c6ce8ffd68b94cc02e23ff"
+[prompts.policy_review]
+version = "0.1.0"
+sha256 = "6da4e39d0c44932c2fbac4479fe20661c6ca0eafc818207aaac98f142c436679"

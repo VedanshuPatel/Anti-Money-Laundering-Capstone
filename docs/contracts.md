@@ -1,6 +1,6 @@
 # Contracts: agents and adapter interfaces
 
-Contract version: **1.5.0**.
+Contract version: **1.6.0**.
 
 This document fixes what each agent takes and returns, what it may call, what it must never do, and what it does when it fails. It also fixes the five interfaces between our code and the outside world. The data shapes come from `docs/plans/plan.md` §3.1 and are not redesigned here.
 
@@ -65,6 +65,7 @@ Decision          policy_ids, verdicts[Verdict], reasons, disposition, failed_ch
 PolicyReview      checks[PolicyCheck], gaps[PolicyGap]
   PolicyCheck     code, view[agree | dispute], reason, quote
   PolicyGap       code, point, quote
+CaseProse         reasoning, innocent_explanation, next_check, follow_ups[FollowUp]
 ReviewResult      passed, failures[ReviewFailure]
   ReviewFailure   check, field, detail
 ```
@@ -121,7 +122,7 @@ SecondRead        source_id, agrees, fields
 
 - **Readings.** `DocReading` and `ArticleReading` are what a reading call returns. `DocFacts` and `ArticleFacts` add what code knows: the ID, and for an article the subject searched, the identifiers code matched and the relevance code worked out. `reading` is `None` when the source could not be fetched or read. Such a source supports nothing (plan §3.1).
 - **Stated and Quoted.** A `Stated` field holds a value and the exact quote it came from. When the source doesn't state it, both are `None`, which is plan §6.5's "unstated". A `Quoted` item always has both. Code checks every quote against the source.
-- **Model outputs.** `DocReading`, `ArticleReading`, `ActivityJudgment`, `PolicyReview` and `PreflightAnswer` derive from `ModelOutput`. A contract test walks the schema of every `ModelOutput` and fails on a `disposition` or `reasons` field.
+- **Model outputs.** `DocReading`, `ArticleReading`, `ActivityJudgment`, `PolicyReview`, `CaseProse` and `PreflightAnswer` derive from `ModelOutput`. A contract test walks the schema of every `ModelOutput` and fails on a `disposition` or `reasons` field.
 
 ### 2.2 Answers recorded in these shapes
 
@@ -229,7 +230,7 @@ An ambiguous validity boundary stays unset in the ISO date field under OP-22. Pr
 | | |
 | --- | --- |
 | Job | One call per alert, after the engine. Check each verdict against the policy text and report any gap, meaning a point where the policy text doesn't settle the case (plan §5) |
-| Input | The policy text in force (OP-45 says which policies that covers), the client's settled answers (plan §15.4), the case facts, the engine's `Decision` |
+| Input | Full text of all policies in force on the review date (OP-45), the alert's case facts and the engine's `Decision`. Omit client answers and raw ledger rows |
 | Output | `PolicyReview` |
 | May call | Nothing |
 | Must never | Output a disposition or a reason code. Change a verdict |
@@ -237,15 +238,15 @@ An ambiguous validity boundary stays unset in the ISO date field under OP-22. Pr
 | Model calls | `policy_review` |
 | Open points | OP-42, OP-45, OP-46 |
 
-Code checks that each quote the agent gives is in the policy text. A dispute or a gap changes the note and nothing else. The engine's answer stands.
+Code requires one check per verdict. A gap may refer to an existing verdict or have no code. Each quote needs at least 15 characters from one effective policy. Code restores source punctuation and spacing and requests one more reading if validation fails. A dispute or a gap changes the note and nothing else. The engine's answer stands.
 
 ### 3.6 Case writer (model), BP-09
 
 | | |
 | --- | --- |
 | Job | Reasoning, the best innocent explanation, follow-ups (plan §8) |
-| Input | `Decision`, `PolicyReview`, all findings |
-| Output | The prose parts of `Draft`: the reasoning in `narrative`, and `follow_ups`. Code writes every other field and the factual paragraphs of the note |
+| Input | `Decision`, checked `PolicyReview`, findings and the route for each reason (OP-25) |
+| Output | `CaseProse` supplies the reasoning, innocent explanation, next check and follow-up questions. Code checks each question against the decision and routing table, writes the facts and builds `Draft` |
 | May call | Nothing |
 | Must never | Change a reason. Add a fact |
 | On failure | A code-built note. The disposition and the reasons are unchanged |

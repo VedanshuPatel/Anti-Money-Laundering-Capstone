@@ -64,7 +64,7 @@ from aml_agent.contracts.documents import (
     RecordParty,
     StatedPurpose,
 )
-from aml_agent.contracts.draft import Citation, Draft, FollowUp
+from aml_agent.contracts.draft import CaseProse, Citation, Draft, FollowUp
 from aml_agent.contracts.errors import (
     AmlAgentError,
     BadRequest,
@@ -181,6 +181,7 @@ __all__ = [
     "BankError",
     "CallContext",
     "CaseFacts",
+    "CaseProse",
     "Citation",
     "Company",
     "ConfigInvalid",
