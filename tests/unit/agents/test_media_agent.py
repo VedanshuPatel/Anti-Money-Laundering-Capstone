@@ -6,10 +6,10 @@ from pathlib import Path
 import pytest
 
 from aml_agent.adapters.fakes import FakeBankGateway, FakeModelClient, WorldBuilder
-from aml_agent.contracts import UntrustedText
+from aml_agent.contracts import ServiceUnavailable, UntrustedText
 from aml_agent.prompts.registry import PromptRegistry
 from tests.unit.agents._articles import story
-from tests.unit.agents._screening import exercise, party, person
+from tests.unit.agents._screening import company, exercise, party, person
 
 
 def _world(*articles):
@@ -32,6 +32,31 @@ def _reader(model):
 async def _review(world, model, *, subject=None, **kwargs):
     target = subject or person("P", "Mira Holt")
     return await exercise(world, [party(target, checks=("media",))], [target], reader=_reader(model), **kwargs)
+
+
+@pytest.mark.parametrize("name", ["3M", "Vale"], ids=["short-name", "service-down"])
+async def test_news_search_failure_preserves_screening_and_other_news(name):
+    source, answer = story()
+    world = _world(source)
+    world.list_entry("Mira Holt", date_of_birth="1982-05-16", nationality="Ireland")
+    bank = FakeBankGateway(world.build())
+    if name == "Vale":
+        bank.fail_next("search_media", ServiceUnavailable())
+    targets = [company("C", name), person("P", "Mira Holt")]
+    requests = [party(target, checks=("screen", "media")) for target in targets]
+    reader = _reader(FakeModelClient({"article_facts": [answer]}))
+
+    result = await exercise(world, requests, targets, bank=bank, reader=reader)
+
+    assert (result.parties[1].status, result.media_outcome, ("media_search_incomplete", "C") in _flags(result)) == (
+        "confirmed_match",
+        "relevant",
+        True,
+    )
+
+
+def _flags(result):
+    return {(flag.code, flag.subject_id) for flag in result.flags}
 
 
 @pytest.mark.parametrize(("kind", "outcome"), [("missing", "none"), ("victim", "discounted"), ("accused", "relevant")])
@@ -65,8 +90,6 @@ async def test_run_reads_one_article_once_and_compares_each_namesake():
     "stem", ["Smith & Sons", "Smith #2", "North+South"], ids=["M-08-ampersand", "M-08-hash", "M-08-plus"]
 )
 async def test_run_preserves_punctuation_for_gateway_with_and_without_company_suffix(stem):
-    from tests.unit.agents._screening import company
-
     name = stem + " Ltd."
     target = company("C", name)
     world = WorldBuilder()
@@ -87,8 +110,6 @@ async def test_run_preserves_punctuation_for_gateway_with_and_without_company_su
     ],
 )
 async def test_run_verifies_named_associates_from_the_ownership_links(target, relation, expected):
-    from tests.unit.agents._screening import company
-
     director = person("P", "Mira Holt")
     firm = company("C", "North Bank Ltd")
     who, associate = (director, firm) if target == "P" else (firm, director)
