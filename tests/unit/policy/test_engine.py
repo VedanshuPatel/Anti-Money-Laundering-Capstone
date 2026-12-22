@@ -9,7 +9,7 @@ from aml_agent.contracts import CaseFacts, Disposition, ReasonCode
 from tests.contract._docs import REPO_ROOT
 from tests.unit.policy._facts import case, codes, decision, flow, party, reasons, related, request, rulings
 
-BUILT_2026 = [code for code in ReasonCode if code is not ReasonCode.PAYEE_AUTHORITY]
+BUILT_2026 = list(ReasonCode)
 
 
 # ---------- verdicts and reasons ----------
@@ -24,10 +24,10 @@ def test_decide_gives_a_verdict_for_every_code_of_the_editions_in_force(review_d
     assert [item.code for item in decision(case(review_date)).verdicts] == expected
 
 
-def test_decide_names_the_code_whose_rule_is_not_built():
+def test_decide_has_no_unimplemented_rules():
     failed = decision(case()).failed_checks
 
-    assert [(flag.code, flag.subject_id) for flag in failed] == [("rule_not_built", "payee_authority")]
+    assert "rule_not_built" not in codes(failed)
 
 
 def test_decide_every_verdict_has_inputs():
