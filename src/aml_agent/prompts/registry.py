@@ -7,7 +7,7 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Annotated
 
-from pydantic import Field, ValidationError
+from pydantic import Field
 
 from aml_agent import contracts
 from aml_agent.contracts import ConfigInvalid, Contract, JsonScalar, ModelOutput, Prompt
@@ -45,13 +45,19 @@ class PromptRegistry:
         try:
             raw = path.read_bytes()
             file = _PromptFile.model_validate(tomllib.loads(raw.decode("utf-8")))
-        except (OSError, ValueError, ValidationError) as exc:
+        except FileNotFoundError as exc:
+            raise ConfigInvalid(f"Unknown prompt: {prompt_id}") from exc
+        except (OSError, ValueError) as exc:
             raise ConfigInvalid(f"Invalid prompt: {prompt_id}") from exc
         if file.id != prompt_id:
             raise ConfigInvalid(f"Prompt ID does not match filename: {prompt_id}")
 
         output_model = getattr(contracts, file.output_model, None)
-        if not isinstance(output_model, type) or not issubclass(output_model, ModelOutput) or output_model is ModelOutput:
+        if (
+            not isinstance(output_model, type)
+            or not issubclass(output_model, ModelOutput)
+            or output_model is ModelOutput
+        ):
             raise ConfigInvalid(f"Invalid output model: {prompt_id}")
 
         prompt = Prompt(
