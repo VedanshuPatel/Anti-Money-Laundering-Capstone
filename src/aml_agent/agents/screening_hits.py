@@ -1,4 +1,4 @@
-"""Resolve a candidate against registry evidence. POL-SCREEN-2026 §3 and Q8–9."""
+"""Resolve a candidate against registry evidence under POL-SCREEN-2026 §3, Q8 and Q9."""
 
 import re
 

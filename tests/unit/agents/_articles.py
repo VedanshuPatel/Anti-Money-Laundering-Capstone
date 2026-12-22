@@ -20,18 +20,18 @@ def story(
     key="N",
     injection="",
 ):
-    values = dict(
-        subject_name=name,
-        subject_kind=kind,
-        age=age,
-        city=city,
-        nationality=nationality,
-        jurisdiction=region,
-        registration_id=number,
-        allegation=offence,
-        subject_role=role,
-        status=status,
-    )
+    values = {
+        "subject_name": name,
+        "subject_kind": kind,
+        "age": age,
+        "city": city,
+        "nationality": nationality,
+        "jurisdiction": region,
+        "registration_id": number,
+        "allegation": offence,
+        "subject_role": role,
+        "status": status,
+    }
     text = "Report on " + ", ".join(str(v) for v in (*values.values(), associate) if v is not None) + "."
     source = Article.model_validate(
         {"article_id": key, "published": published, "headline": "Weekly court updates", "text": text + injection}

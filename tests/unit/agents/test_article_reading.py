@@ -56,7 +56,7 @@ def _source(field, value, quote):
             "text": "Arlo Jay, 35, of Erie was taken into custody.",
         }
     )
-    facts = dict.fromkeys(ArticleReading.model_fields, {"value": None, "quote": None})
+    facts = {key: {"value": None, "quote": None} for key in ArticleReading.model_fields}
     facts["named_associates"] = []
     item = {"value": value, "quote": quote}
     facts[field] = [item] if field == "named_associates" else item
