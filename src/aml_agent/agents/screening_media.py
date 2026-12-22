@@ -8,6 +8,7 @@ from fractions import Fraction
 from aml_agent.agents.screening_hits import compare_hit
 from aml_agent.contracts import (
     AdverseMedia,
+    ConfigInvalid,
     EffectiveOwner,
     Entity,
     Flag,
@@ -36,6 +37,14 @@ class ScreeningParameters:
 
     policy_id: str
     max_attempts: int
+    score_above: float | None = None
+
+    def __post_init__(self) -> None:
+        if self.policy_id == "POL-SCREEN-2024":
+            if self.max_attempts != 2 or self.score_above != 0.9:
+                raise ConfigInvalid("Unexpected legacy screening parameters")
+        elif self.policy_id != "POL-SCREEN-2026" or self.max_attempts != 3 or self.score_above is not None:
+            raise ConfigInvalid("Unknown screening edition or parameters")
 
 
 def _status(hits: Sequence[HitComparison], incomplete: bool) -> ScreeningResult:
@@ -99,7 +108,15 @@ async def _screen(
         for hit in response.hits:
             if hit.entry_id not in entries or hit.score > entries[hit.entry_id].score:
                 entries[hit.entry_id] = hit
-    hits = tuple(compare_hit(entity, hit, forms=forms) for hit in entries.values())
+    if parameters.score_above is None:
+        hits = tuple(compare_hit(entity, hit, forms=forms) for hit in entries.values())
+    else:
+        hits = tuple(
+            HitComparison(
+                entry_id=h.entry_id, score=h.score, identifiers={}, confirmed=h.score > parameters.score_above
+            )
+            for h in entries.values()
+        )
     if any(hit.unresolved for hit in hits):
         flags.append(Flag(code="screening_unresolved", subject_id=party.entity_id))
     return PartyResult(
@@ -120,11 +137,16 @@ async def run(
     parameters: ScreeningParameters,
     registry: Mapping[str, Entity],
     owners_by_entity: Mapping[str, Sequence[EffectiveOwner]] | None = None,
+    direct_payee_id: str | None = None,
 ) -> ScreeningFindings:
     """Search each requested party and retain its own result even during an outage."""
     parties: list[PartyResult] = []
     flags: list[Flag] = []
     cache: dict[str, Search] = {}
+    if parameters.policy_id == "POL-SCREEN-2024":
+        requests = tuple(p for p in requests if p.entity_id == direct_payee_id and PartyCheck.SCREEN in p.checks)
+        if len(requests) != 1:
+            raise ConfigInvalid("The 2024 edition requires one identified direct payee")
     for party in requests:
         if PartyCheck.SCREEN not in party.checks:
             continue
