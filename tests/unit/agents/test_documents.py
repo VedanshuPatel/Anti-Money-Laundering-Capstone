@@ -111,3 +111,20 @@ async def test_run_limits_combined_retry_and_missed_account_to_two_calls(empty_r
     await case.read()
 
     assert len(model.calls) == 2
+
+
+@pytest.mark.parametrize("failure", ["missing", "empty", "model_unavailable"])
+async def test_run_records_unreadable_source_as_failed(empty_reading: DocReading, failure: str):
+    case = await _unreadable_case(empty_reading, failure)
+
+    findings = await case.read()
+
+    assert findings.documents[0].reading is None
+
+
+async def _unreadable_case(empty_reading: DocReading, failure: str) -> Case:
+    answer = ModelUnavailable() if failure == "model_unavailable" else empty_reading
+    case = await _case(FakeModelClient({"document_facts": [answer]}), "   " if failure == "empty" else INVOICE)
+    if failure == "missing":
+        case.bank.fail_next("get_document", NotFound())
+    return case
