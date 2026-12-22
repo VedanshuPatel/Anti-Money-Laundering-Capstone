@@ -1,5 +1,6 @@
 """Resolve a run's party requests against the active screening procedure."""
 
+import unicodedata
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
@@ -15,9 +16,10 @@ from aml_agent.contracts import (
     PartyResult,
     Person,
     ScreeningFindings,
+    ScreeningHit,
     ScreeningResult,
 )
-from aml_agent.resilience.screening import ScreeningSession
+from aml_agent.resilience.screening import ScreeningSession, Search, normalize_name
 
 _PRECEDENCE = (
     ScreeningResult.UNAVAILABLE,
@@ -43,6 +45,56 @@ def _status(hits: Sequence[HitComparison], incomplete: bool) -> ScreeningResult:
     return ScreeningResult.POSSIBLE_MATCH_DISCOUNTED if hits else ScreeningResult.CLEAR
 
 
+def name_forms(party: PartyRequest) -> tuple[str, ...]:
+    """Include the registry spelling and any plain-letter spelling once."""
+    forms: dict[str, None] = {}
+    for name in (party.name, *party.name_forms):
+        text = name.text.strip()
+        forms[text] = None
+        plain = "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c))
+        forms[plain] = None
+    return tuple(forms)
+
+
+async def _screen(
+    party: PartyRequest,
+    entity: Entity,
+    session: ScreeningSession,
+    alert_id: str,
+    parameters: ScreeningParameters,
+    cache: dict[str, Search],
+) -> PartyResult:
+    forms = name_forms(party)
+    searches: dict[str, Search] = {}
+    for name in forms:
+        key = normalize_name(name)
+        if key not in cache:
+            cache[key] = await session.search(alert_id, name, max_attempts=parameters.max_attempts)
+        searches[key] = cache[key]
+    entries: dict[str, ScreeningHit] = {}
+    version = None
+    incomplete = False
+    for search in searches.values():
+        response = search.response
+        if response is None:
+            incomplete = True
+            continue
+        version = response.list_version
+        incomplete |= bool(response.invalid)
+        for hit in response.hits:
+            if hit.entry_id not in entries or hit.score > entries[hit.entry_id].score:
+                entries[hit.entry_id] = hit
+    hits = tuple(compare_hit(entity, hit, forms=forms) for hit in entries.values())
+    return PartyResult(
+        entity_id=party.entity_id,
+        status=_status(hits, incomplete),
+        attempts=tuple(a for s in searches.values() for a in s.attempts),
+        list_version=version,
+        hits=hits,
+        found_through=party.found_through,
+    )
+
+
 async def run(
     requests: Sequence[PartyRequest],
     *,
@@ -54,23 +106,12 @@ async def run(
 ) -> ScreeningFindings:
     """Search each requested party and retain its own result even during an outage."""
     parties: list[PartyResult] = []
+    cache: dict[str, Search] = {}
     for party in requests:
         if PartyCheck.SCREEN not in party.checks:
             continue
         entity = registry[party.entity_id]
-        search = await session.search(alert_id, party.name.text, max_attempts=parameters.max_attempts)
-        response = search.response
-        hits = tuple(compare_hit(entity, hit) for hit in response.hits) if response else ()
-        parties.append(
-            PartyResult(
-                entity_id=party.entity_id,
-                status=_status(hits, response is None or bool(response.invalid)),
-                attempts=search.attempts,
-                list_version=response.list_version if response else None,
-                hits=hits,
-                found_through=party.found_through,
-            )
-        )
+        parties.append(await _screen(party, entity, session, alert_id, parameters, cache))
     statuses = {party.status for party in parties}
     listed = {
         p.entity_id
