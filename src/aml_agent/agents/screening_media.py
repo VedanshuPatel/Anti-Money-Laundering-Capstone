@@ -2,15 +2,18 @@
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from fractions import Fraction
 
 from aml_agent.agents.screening_hits import compare_hit
 from aml_agent.contracts import (
     AdverseMedia,
+    EffectiveOwner,
     Entity,
     HitComparison,
     PartyCheck,
     PartyRequest,
     PartyResult,
+    Person,
     ScreeningFindings,
     ScreeningResult,
 )
@@ -47,6 +50,7 @@ async def run(
     session: ScreeningSession,
     parameters: ScreeningParameters,
     registry: Mapping[str, Entity],
+    owners_by_entity: Mapping[str, Sequence[EffectiveOwner]] | None = None,
 ) -> ScreeningFindings:
     """Search each requested party and retain its own result even during an outage."""
     parties: list[PartyResult] = []
@@ -64,13 +68,22 @@ async def run(
                 attempts=search.attempts,
                 list_version=response.list_version if response else None,
                 hits=hits,
+                found_through=party.found_through,
             )
         )
     statuses = {party.status for party in parties}
+    listed = {
+        p.entity_id
+        for p in parties
+        if isinstance(registry.get(p.entity_id), Person) and any(hit.confirmed for hit in p.hits)
+    }
     return ScreeningFindings(
         parties=tuple(parties),
         outcome=next((s for s in _PRECEDENCE if s in statuses), ScreeningResult.CLEAR),
-        listed_ownership_by_entity={},
+        listed_ownership_by_entity={
+            holder: sum((owner.pct for owner in owners if owner.owner_id in listed), Fraction())
+            for holder, owners in (owners_by_entity or {}).items()
+        },
         articles=(),
         media_outcome=AdverseMedia.NONE,
     )
