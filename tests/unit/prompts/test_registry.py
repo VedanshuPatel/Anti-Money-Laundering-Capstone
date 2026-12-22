@@ -27,3 +27,19 @@ def test_registry_unknown_id_raises_typed_error(prompt_file: Path):
 
     with pytest.raises(ConfigInvalid, match="Unknown prompt"):
         registry.load("missing")
+
+
+def test_registry_returns_owner(prompt_file: Path):
+    registry = PromptRegistry(prompt_file.parent)
+
+    definition = registry.load("document_example")
+
+    assert definition.owner == "Jihyung"
+
+
+def test_registry_returns_allowed_fields(prompt_file: Path):
+    registry = PromptRegistry(prompt_file.parent)
+
+    definition = registry.load("document_example")
+
+    assert definition.allowed_fields == ("document_text", "payment_date")

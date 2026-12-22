@@ -36,3 +36,11 @@ def test_assembly_refuses_field_outside_allowlist(definition: PromptDefinition):
 
     with pytest.raises(GuardrailViolation, match="field"):
         assemble_call(definition, data, CONTEXT)
+
+
+def test_assembly_preserves_file_instructions(definition: PromptDefinition):
+    data = UntrustedText(text=INJECTION, source_id="DOC-EXAMPLE")
+
+    call = assemble_call(definition, {"document_text": data}, CONTEXT)
+
+    assert call.prompt.instructions == "Extract the document facts."
