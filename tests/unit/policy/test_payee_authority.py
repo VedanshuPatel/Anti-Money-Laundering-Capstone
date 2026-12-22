@@ -87,3 +87,33 @@ def test_callback_support_requires_matching_identifiers_and_valid_bank_confirmat
     result = reasons(facts)
 
     assert ("payee_authority" not in result) is supported
+
+
+def _customer(purpose="supplier_invoice"):
+    return _document("NOTE", "customer_explanation", made_by="customer", stated_purpose=purpose)
+
+
+@pytest.mark.parametrize(
+    "docs, expected, flag",
+    [
+        pytest.param([], set(), "unclear_payment_purpose", id="A-11-OP-31-unexplained"),
+        pytest.param([_invoice(), _customer("other")], set(), None, id="A-11-loan"),
+        pytest.param([_customer()], {"payee_authority"}, "missing_invoice", id="A-12-OP-21-missing"),
+        pytest.param([_customer(), _callback()], set(), "missing_invoice", id="A-12-valid-alternative"),
+        pytest.param(
+            [_customer(), _invoice(ACCOUNT, number="INV-219")],
+            {"payee_authority"},
+            "missing_invoice",
+            id="A-12-unrelated-invoice",
+        ),
+        pytest.param(
+            [_customer(), DocFacts(doc_id="UNKNOWN", reading=None)], set(), "document_unreadable", id="OP-27-unreadable"
+        ),
+    ],
+)
+def test_customer_statement_determines_the_relevant_invoice_and_note(docs, expected, flag):
+    facts = _case(*docs)
+
+    result = decision(facts)
+
+    assert (set(result.reasons), [f.code for f in result.flags]) == (expected, [flag] if flag else [])

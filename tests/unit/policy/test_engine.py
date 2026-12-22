@@ -73,7 +73,7 @@ def test_decide_requires_every_readable_document_as_a_citation():
 def test_decide_rule_outside_the_editions_scope_closes_with_a_flag(review_date, rule_id):
     result = decision(case(review_date, rule_id=rule_id))
 
-    assert (result.disposition, codes(result.flags)) == (Disposition.CLOSE, ["rule_outside_scope"])
+    assert (result.disposition, codes(result.flags)) == (Disposition.CLOSE, ["rule_outside_scope", "unclear_payment_purpose"])
 
 
 def test_decide_rule_outside_the_editions_scope_still_reports_a_reason_that_holds():
@@ -81,7 +81,7 @@ def test_decide_rule_outside_the_editions_scope_still_reports_a_reason_that_hold
 
 
 def test_decide_rm_12_under_the_2026_edition_is_in_scope():
-    assert codes(decision(case(rule_id="RM-12")).flags) == []
+    assert "rule_outside_scope" not in codes(decision(case(rule_id="RM-12")).flags)
 
 
 # ---------- other facts reported ----------
@@ -92,7 +92,7 @@ def test_decide_incomplete_path_is_a_failed_check():
 
 
 def test_decide_review_before_the_alert_is_flagged():
-    assert codes(decision(case("2026-06-14")).flags) == ["review_before_alert"]
+    assert codes(decision(case("2026-06-14")).flags) == ["review_before_alert", "unclear_payment_purpose"]
 
 
 # ---------- a pure function ----------
