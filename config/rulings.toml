@@ -1,6 +1,11 @@
 # Client and team rulings that no single policy number states (docs/architecture.md section 7).
-# Each names its source: a client answer, or an open point with its answer.
-# BP-06 builds the loader. Until then nothing reads this file, and the rule code cites the open point.
+# Each has its value, the rule in one sentence, and its source: a client answer (plan section 15.4), or an open point
+# answered in docs/open-points.md. A ruling with no rule or no source stops the load.
+
+[funnel.lookback_days]
+value = 30
+rule = "The ten-day span is any one within the 30 days before the alert."
+source = "Client, Q12"
 
 [funnel.window_edge]
 value = "inclusive"
@@ -13,3 +18,23 @@ value = "unstated"
 source = "Team ruling for BP-07, plan §15.7. Neither alert policy specifies a date order and dev documents use ISO dates."
 rule = "Leave a date unstated when its quoted text permits two calendar dates. Keep a uniquely supported date in ISO form."
 fixture = "A-13"
+
+[funnel.unclear_activity]
+value = "applies"
+rule = "When the counts and the outflow hold and the KYC text is too vague to compare, the code applies and the case is reported as unclear, never as inconsistent."
+source = "OP-30"
+
+[round_trip.holders_2026]
+value = "different"
+rule = "Three or more holders means three different holders, so customer to X to customer does not count."
+source = "OP-10"
+
+[round_trip.final_holder_2025]
+value = "not_counted"
+rule = "The two or more other holders are those between the customer and the end. The final holder is not one of them."
+source = "OP-11"
+
+[sanctions.customer_is_path_entity]
+value = true
+rule = "The customer counts as a flow-path entity for sanctions_exposure and listed_party_interest. Nobody extra is screened."
+source = "OP-14"
