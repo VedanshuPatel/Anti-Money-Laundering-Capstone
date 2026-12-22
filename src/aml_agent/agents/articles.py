@@ -1,5 +1,6 @@
 """Search the bank's news corpus and read each article in isolation."""
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 
@@ -10,6 +11,7 @@ from aml_agent.contracts import (
     ArticleFacts,
     ArticleReading,
     CallContext,
+    Company,
     ConfigInvalid,
     Entity,
     ModelCallContext,
@@ -58,6 +60,10 @@ async def review_news(
     for subject, forms in queries.items():
         for name in forms:
             subjects.setdefault(name, []).append(subject)
+            if isinstance(registry.get(subject), Company):
+                stem = re.sub(r",?\s+(?:LLC|Inc|Ltd|Limited|Corp|Corporation|Co|Company|PLC)\.?$", "", name, flags=re.I)
+                if stem != name and len(stem) >= 3:
+                    subjects.setdefault(stem, []).append(subject)
 
     by_article: dict[str, dict[str, None]] = {}
     for name, ids in subjects.items():
