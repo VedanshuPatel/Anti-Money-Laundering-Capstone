@@ -36,11 +36,32 @@ class AuthorityRulings(Contract):
     ambiguous_date: Ruling[Literal["unstated"]]
 
 
+class NarrativeRuling[V](Ruling[V]):
+    flag: Written
+    report_in: Literal["narrative"]
+    blocks_closure: bool | None = None
+
+
+class ScreeningRulings(Contract):
+    in_scope_policy: Ruling[Literal["POL-SCREEN-2026"]]
+    company_missing: NarrativeRuling[Literal["discount_and_flag"]]
+    person_name_agrees: NarrativeRuling[float]
+    company_name_agrees: Ruling[float]
+    country_normalize: Ruling[Literal["us_state_suffix"]]
+    company_conflict: NarrativeRuling[Literal["confirm_and_flag"]]
+
+
+class MediaRulings(Contract):
+    age_tolerance: Ruling[int]
+
+
 class Rulings(Contract):
     funnel: FunnelRulings
     round_trip: RoundTripRulings
     sanctions: SanctionsRulings
     authority: AuthorityRulings
+    screening: ScreeningRulings
+    media: MediaRulings
 
 
 def load_rulings(path: Path | str) -> Rulings:

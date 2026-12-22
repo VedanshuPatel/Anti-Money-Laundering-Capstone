@@ -39,8 +39,6 @@ value = true
 rule = "The customer counts as a flow-path entity for sanctions_exposure and listed_party_interest. Nobody extra is screened."
 source = "OP-14"
 
-[screening.legacy_mode]
-
 [screening.in_scope_policy]
 open_point = "OP-04"
 value = "POL-SCREEN-2026"
