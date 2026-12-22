@@ -196,3 +196,33 @@ async def test_run_rejects_an_edition_inconsistent_with_review_date(review_date,
             parameters=parameters,
             direct_payee_id="C",
         )
+
+
+@pytest.mark.parametrize("review_date", ["2024-01-15", "2024-06-01", "2024-12-31"])
+async def test_run_stops_out_of_range_reviews_before_any_search(review_date):
+    from datetime import date
+
+    from aml_agent.adapters.fakes import FakeBankGateway, MemoryJournal
+    from tests.unit.agents._screening import company
+
+    payee = company("C", "Ocean Freight Ltd")
+    world = WorldBuilder()
+    bank = FakeBankGateway(world.build())
+    journal = MemoryJournal()
+    request = party(payee, role="path_entity", checks=("screen", "media"))
+
+    result = await exercise(
+        world,
+        [request],
+        [payee],
+        bank=bank,
+        journal=journal,
+        review_date=date.fromisoformat(review_date),
+        direct_payee_id="C",
+    )
+
+    assert (result, bank.calls, [(key, kind) for key, kind, _ in journal.exceptions]) == (
+        None,
+        [],
+        [("A", "review_date_out_of_range")],
+    )
