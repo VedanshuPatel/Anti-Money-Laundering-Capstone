@@ -50,6 +50,9 @@ def test_check_reading_keeps_only_identifiers_in_their_own_quote(empty_reading: 
     [
         pytest.param("2026-05-06", True, id="iso"),
         pytest.param("6 May 2026", True, id="named-month"),
+        pytest.param("6th May 2026", True, id="day-first-ordinal"),
+        pytest.param("May 6th, 2026", True, id="month-first-ordinal"),
+        pytest.param("6st May 2026", False, id="malformed-ordinal"),
         pytest.param("05/06/2026", False, id="ambiguous"),
         pytest.param("2026-06-05", False, id="different-date"),
     ],
@@ -64,6 +67,33 @@ def test_check_reading_verifies_date_in_own_quote(empty_reading: DocReading, fie
     checked = check_reading(reading, quote + " Another record is dated 2026-05-06.")
 
     assert getattr(checked, field) == expected
+
+
+@pytest.mark.parametrize("field", ["valid_from", "valid_until"])
+def test_rejected_validity_date_preserves_the_source_wording(empty_reading: DocReading, field: str):
+    wording = "Validity boundary on the first of May 2026."
+    data = empty_reading.model_dump()
+    data[field] = {"value": "2026-05-01", "quote": wording}
+
+    checked = check_reading(DocReading.model_validate(data), wording)
+
+    assert (getattr(checked, field).value, checked.unclear_validity.value, checked.unclear_validity.quote) == (
+        None,
+        wording,
+        wording,
+    )
+
+
+@pytest.mark.parametrize("quote", ["15th May", "An expiry quote missing from the source."])
+def test_unverified_boundary_cannot_leave_an_unconditional_confirmation(empty_reading: DocReading, quote: str):
+    text = "The supplier confirmed collection, subject to expiry on 15th May."
+    data = empty_reading.model_dump()
+    data["result"] = {"value": "confirmed", "quote": text}
+    data["valid_until"] = {"value": "2026-05-15", "quote": quote}
+
+    checked = check_reading(DocReading.model_validate(data), text)
+
+    assert (checked.result.value, checked.unclear_validity.quote) == (None, None)
 
 
 def test_check_reading_requires_named_confirmer_in_quote(empty_reading: DocReading):

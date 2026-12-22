@@ -135,6 +135,25 @@ def test_customer_statement_determines_the_relevant_invoice_and_note(docs, expec
 
 
 @pytest.mark.parametrize(
+    ("account", "expected"),
+    [pytest.param("NMB-1", {"payee_authority"}, id="unsupported"), pytest.param(ACCOUNT, set(), id="supported")],
+)
+@pytest.mark.parametrize("invoice_first", [True, False], ids=["invoice-first", "other-first"])
+def test_conflicting_customer_purposes_keep_the_invoice_check_active(account, expected, invoice_first):
+    claim = _customer()
+    other = _document("OTHER", "customer_explanation", invoices=(), made_by="customer", stated_purpose="other")
+    notes = (claim, other) if invoice_first else (other, claim)
+    facts = _case(_invoice(account), *notes)
+
+    result = decision(facts)
+
+    assert (set(result.reasons), [(f.code, f.subject_id) for f in result.flags]) == (
+        expected,
+        [("payment_purpose_conflict", facts.alert.alert_id)],
+    )
+
+
+@pytest.mark.parametrize(
     ("printed", "expected"),
     [
         pytest.param("NMB 2", set(), id="space"),
@@ -351,6 +370,18 @@ def _with_validity_text(doc, period, **values):
     ("period", "values", "expected"),
     [
         pytest.param("Valid from 05/06/2026 until 2026-08-01.", {}, {"payee_authority"}, id="ambiguous-start"),
+        pytest.param(
+            "Valid from 15th May 2026 until 2026-08-01.",
+            {"valid_from": "2026-05-15"},
+            {"payee_authority"},
+            id="future-ordinal-start",
+        ),
+        pytest.param(
+            "Valid from the fifteenth of May 2026 until 2026-08-01.",
+            {"valid_from": "2026-05-15"},
+            {"payee_authority"},
+            id="unsupported-start",
+        ),
         pytest.param("Invoice dated 05/06/2026. Valid until 2026-08-01.", {}, set(), id="unrelated-date"),
         pytest.param(
             "Order from 05/06/2025. Authority valid from 2026-05-05 until 2026-08-01.",
@@ -377,14 +408,17 @@ def test_ambiguous_start_cannot_fall_back_to_the_callback_date(period, values, e
 
 
 @pytest.mark.parametrize(
-    ("period", "expected"),
+    ("period", "end", "expected"),
     [
-        pytest.param("Valid until 05/06/2026.", {"payee_authority"}, id="ambiguous-end"),
-        pytest.param("Valid from 2026-05-01 until 05/06/2026.", {"payee_authority"}, id="ambiguous-range-end"),
-        pytest.param("No expiry date stated.", set(), id="absent-end"),
+        pytest.param("Valid until 05/06/2026.", None, {"payee_authority"}, id="ambiguous-end"),
+        pytest.param("Valid from 2026-05-01 until 05/06/2026.", None, {"payee_authority"}, id="ambiguous-range-end"),
+        pytest.param("Valid until 1st May 2026.", "2026-05-01", {"payee_authority"}, id="expired-ordinal"),
+        pytest.param("Valid until May 21st, 2026.", "2026-05-21", set(), id="active-ordinal"),
+        pytest.param("Valid until the first of May 2026.", "2026-05-01", {"payee_authority"}, id="unsupported-end"),
+        pytest.param("No expiry date stated.", None, set(), id="absent-end"),
     ],
 )
-def test_2025_letter_exception_requires_an_absent_end_date(period, expected):
+def test_2025_letter_exception_requires_an_absent_end_date(period, end, expected):
     letter = _document(
         "LETTER",
         "supplier_letter",
@@ -394,6 +428,7 @@ def test_2025_letter_exception_requires_an_absent_end_date(period, expected):
         signed=True,
         supplier_letterhead=True,
         result="confirmed",
+        valid_until=end,
     )
     facts = _case(_invoice(), _with_validity_text(letter, period), review=EARLIER)
 
