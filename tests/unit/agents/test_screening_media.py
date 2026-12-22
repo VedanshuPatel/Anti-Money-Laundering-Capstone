@@ -35,3 +35,14 @@ def _scenario(mode):
     if mode in {"outage", "mixed"}:
         world.fault(other.name.text, failures="always")
     return world, (party(owner, through=("H",)), party(other)), (owner, other)
+
+
+async def test_run_retains_indirect_listed_ownership_during_an_outage():
+    from aml_agent.contracts import EffectiveOwner
+
+    world, requests, registry = _scenario("mixed")
+    owners = {"C": (EffectiveOwner(owner_id="P", pct=35, chains=(("C", "H", "P"),), sources=()),)}
+
+    findings = await exercise(world, requests, registry, owners_by_entity=owners)
+
+    assert (findings.parties[0].found_through, findings.listed_ownership_by_entity) == (("H",), {"C": 35})
