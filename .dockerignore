@@ -1,0 +1,10 @@
+# Everything is left out unless it is named here, so data/, feedback/, tests/ and evals/ can never be copied in.
+*
+!src
+!config
+!pyproject.toml
+!uv.lock
+
+**/__pycache__
+**/.env
+**/.env.*
