@@ -28,3 +28,30 @@ def review_for(decision, *, dispute=False, quote=TIMEOUT, gaps=()):
             )
         )
     return PolicyReview(checks=tuple(checks), gaps=tuple(gaps))
+
+
+def outage(day="2026-08-09"):
+    from tests.unit.policy._facts import case, party, request
+
+    return case(
+        day,
+        parties=(party("X", "unavailable", (503, 503, 503)),),
+        outcome="unavailable",
+        party_requests=(request("X", "path_entity"),),
+    )
+
+
+def prose_for_outage():
+    from aml_agent.contracts import CaseProse, FollowUp, ReasonCode
+
+    return CaseProse(
+        reasoning="Three attempts returned HTTP 503, leaving the payee unscreened.",
+        innocent_explanation="A service outage could explain the failures but cannot rule out a match.",
+        next_check="Sanctions Compliance should repeat the search. A clear result would remove the outage reason.",
+        follow_ups=(
+            FollowUp(
+                reason=ReasonCode.SCREENING_UNAVAILABLE,
+                question="Can Sanctions Compliance screen X after service recovery?",
+            ),
+        ),
+    )

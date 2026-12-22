@@ -189,3 +189,16 @@ def _article_facts():
     return ArticleFacts.model_validate(
         {"article_id": "NEWS", "subject_id": "X", "reading": None, "matched_identifiers": [], "relevance": "discounted"}
     )
+
+
+async def test_replay_inputs_omit_runtime_clocks():
+    from tests.unit.agents._writing import outage
+    from tests.unit.policy._facts import AT
+
+    facts = outage()
+    model = _model(review_for(decision(facts)))
+
+    await _review(model, facts)
+    data = " ".join(block.content.text for block in model.calls[0].data)
+
+    assert AT.date().isoformat() not in data
