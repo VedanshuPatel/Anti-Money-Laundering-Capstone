@@ -40,7 +40,16 @@ def _hit(**changes):
     ("changes", "confirmed", "unresolved"),
     [
         pytest.param({}, True, False, id="dob-nationality"),
-        pytest.param({"name": "Alex Bloom", "score": 0.92}, False, False, id="OP-12-near-name"),
+        pytest.param({"name": "Alex Bloom", "score": 0.9}, False, False, id="OP-12-near-name"),
+        pytest.param({"name": "Alex Bloom", "score": 0.999}, False, False, id="OP-12-below-full-score"),
+        pytest.param({"name": "Alex Bloom", "score": 1.0}, False, False, id="OP-12-inconsistent-score"),
+        pytest.param({"name": "Bloom, ALIX"}, True, False, id="OP-12-normalized-name"),
+        pytest.param(
+            {"name": "Pat Kim", "aliases": ["Bloom, ALIX"], "nationality": "Canada"},
+            True,
+            False,
+            id="OP-12-normalized-alias",
+        ),
         pytest.param({"nationality": "United States"}, True, False, id="OP-16-country"),
         pytest.param({"nationality": "Canada"}, False, False, id="S-04-nationality-conflict"),
         pytest.param({"date_of_birth": None}, False, True, id="S-03-missing-birth"),
