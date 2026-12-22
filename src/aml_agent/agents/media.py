@@ -1,11 +1,11 @@
 """Read and compare individual news articles under POL-SCREEN-2026 section 7."""
 
 import unicodedata
-from collections.abc import Set
+from collections.abc import Sequence, Set
 from datetime import date
 
 from aml_agent.agents.screening_hits import country
-from aml_agent.contracts import Article, ArticleFacts, ArticleReading, Entity, Identifier, Person, Relevance
+from aml_agent.contracts import Article, ArticleFacts, ArticleReading, Entity, Identifier, Person, Relevance, SubjectKind
 from aml_agent.guardrails.article_evidence import check_article
 
 
@@ -28,13 +28,26 @@ def _identifiers(entity: Entity, published: date, reading: ArticleReading, assoc
             ids.append(Identifier.CITY)
         if country(entity.nationality) and country(entity.nationality) == country(reading.nationality.value):
             ids.append(Identifier.NATIONALITY)
+    else:
+        if entity.registration_id and reading.registration_id.value:
+            if entity.registration_id != reading.registration_id.value:
+                return ids
+            ids.append(Identifier.REGISTRATION_ID)
+        if entity.jurisdiction and _key(entity.jurisdiction) == _key(reading.jurisdiction.value or ""):
+            ids.append(Identifier.JURISDICTION)
+        if entity.registered_address and reading.city.value:
+            parts = entity.registered_address.text.split(",")
+            if _key(reading.city.value) in {_key(part) for part in parts}:
+                ids.append(Identifier.CITY)
     linked = {_key(a) for a in associates}
     if any(_key(a.value) in linked for a in reading.named_associates):
         ids.append(Identifier.NAMED_ASSOCIATE)
     return ids
 
 
-def _identified(ids: list[Identifier]) -> bool:
+def _identified(ids: Sequence[Identifier], reading: ArticleReading) -> bool:
+    if reading.subject_kind.value == SubjectKind.COMPANY:
+        return Identifier.NAME in ids and len(ids) >= 2
     # Section 7 counts city or nationality as one category.
     location = Identifier.CITY in ids or Identifier.NATIONALITY in ids
     return sum((Identifier.AGE in ids, location, Identifier.NAMED_ASSOCIATE in ids)) >= 2
@@ -50,5 +63,5 @@ def match_article(entity: Entity, article: Article, reading: ArticleReading, ass
         published=article.published,
         reading=checked,
         matched_identifiers=tuple(ids),
-        relevance=Relevance.RELEVANT if _identified(ids) else Relevance.DISCOUNTED,
+        relevance=Relevance.RELEVANT if _identified(ids, checked) else Relevance.DISCOUNTED,
     )
