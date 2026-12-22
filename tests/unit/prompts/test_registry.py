@@ -1,12 +1,13 @@
 from hashlib import sha256
 from pathlib import Path
 
-from aml_agent.contracts import Prompt
+import pytest
+
+from aml_agent.contracts import ConfigInvalid, Prompt
+from aml_agent.prompts.registry import PromptRegistry
 
 
 def test_registry_loads_prompt_definition(prompt_file: Path):
-    from aml_agent.prompts.registry import PromptRegistry
-
     registry = PromptRegistry(prompt_file.parent)
     digest = sha256(prompt_file.read_bytes()).hexdigest()
 
@@ -19,3 +20,10 @@ def test_registry_loads_prompt_definition(prompt_file: Path):
         instructions="Extract the document facts.",
         parameters={"max_tokens": 512},
     )
+
+
+def test_registry_unknown_id_raises_typed_error(prompt_file: Path):
+    registry = PromptRegistry(prompt_file.parent)
+
+    with pytest.raises(ConfigInvalid, match="Unknown prompt"):
+        registry.load("missing")
