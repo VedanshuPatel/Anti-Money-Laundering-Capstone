@@ -256,3 +256,20 @@ def test_missing_manifest_document_is_a_failed_check_for_the_draft():
     result = decision(facts.model_copy(update={"alert": manifest}))
 
     assert ("document_unreadable", "MISSING") in {(f.code, f.subject_id) for f in result.failed_checks}
+
+
+@pytest.mark.parametrize(
+    ("second", "expected"),
+    [
+        pytest.param([], {"payee_authority"}, id="uncovered"),
+        pytest.param([_callback(invoice="INV-813")], set(), id="covered"),
+        pytest.param([_callback()], {"payee_authority"}, id="same-invoice-twice"),
+    ],
+)
+def test_direct_support_for_one_invoice_does_not_cover_a_second_cited_invoice(second, expected):
+    claim = _document("CLAIM", "customer_explanation", invoices=(INVOICE, "INV-813"), stated_purpose="supplier_invoice")
+    facts = _case(_invoice(ACCOUNT), claim, *second)
+
+    result = reasons(facts)
+
+    assert result == expected
