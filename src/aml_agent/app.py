@@ -1,7 +1,7 @@
 """Composition root and command-line entry point.
 
 `aml-agent run` and `aml-agent preflight` load the run settings first. A missing or invalid setting stops the
-command with exit code 2 before anything runs. `run` is a stub until every agent it needs is built.
+command with exit code 2 before anything runs. `run` still needs the batch runner connected.
 """
 
 import argparse
@@ -62,7 +62,7 @@ async def check(settings: RunSettings, environ: Mapping[str, str]) -> list[Check
 
 def run_command(command: str, settings: RunSettings, environ: Mapping[str, str]) -> int:
     if command == "run":
-        missing = "The policy review, the case writer and the reviewer are not built yet."
+        missing = "The batch runner is not connected to this command yet."
         print(f"aml-agent run: {missing}", file=sys.stderr)
         return EXIT_NOT_READY
     checks = asyncio.run(check(settings, environ))

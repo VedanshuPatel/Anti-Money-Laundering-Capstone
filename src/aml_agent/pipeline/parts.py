@@ -1,13 +1,12 @@
-"""The agents the pipeline is given, by the call it makes to each (docs/contracts.md section 3).
-
-`app.py` binds each agent to its model, prompts and gateway and passes it in here. The pipeline calls the agents it
-imports directly, and these through their shapes.
-"""
+"""Default writing and review agents, replaceable at the pipeline boundary (contracts §3)."""
 
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 
+from aml_agent.agents import case_writer, policy_review
 from aml_agent.agents.policy_review import CaseSources
+from aml_agent.agents.quote_support import QuoteJudge
+from aml_agent.agents.reviewer import Reviewer
 from aml_agent.contracts import (
     CaseFacts,
     Decision,
@@ -16,6 +15,9 @@ from aml_agent.contracts import (
     ReviewFailure,
     ReviewResult,
 )
+from aml_agent.policy import Parameters
+from aml_agent.ports import ModelClient
+from aml_agent.prompts.registry import PromptRegistry
 
 type PolicyReviewer = Callable[[CaseFacts, Decision, CaseSources], Awaitable[PolicyReview]]
 """Step 6b receives the sources saved for this alert, including all effective policy families."""
@@ -23,7 +25,7 @@ type PolicyReviewer = Callable[[CaseFacts, Decision, CaseSources], Awaitable[Pol
 type CaseWriter = Callable[[CaseFacts, Decision, PolicyReview, CaseSources, Sequence[ReviewFailure]], Awaitable[Draft]]
 """Step 8. The last argument is what the reviewer refused, empty for the first draft."""
 
-type DraftReviewer = Callable[[Draft, CaseFacts], Awaitable[ReviewResult]]
+type DraftReviewer = Callable[[Draft, CaseFacts, CaseSources, Parameters], Awaitable[ReviewResult]]
 
 type CodeNote = Callable[[CaseFacts, Decision, PolicyReview, CaseSources], Draft]
 """The draft code writes when the writer's repairs are used up."""
@@ -35,3 +37,12 @@ class Parts:
     case_writer: CaseWriter
     reviewer: DraftReviewer
     code_note: CodeNote
+
+    @classmethod
+    def from_agents(cls, model: ModelClient, prompts: PromptRegistry) -> "Parts":
+        return cls(
+            policy_review=policy_review.PolicyReviewer(model, prompts).review,
+            case_writer=case_writer.CaseWriter(model, prompts).write,
+            reviewer=Reviewer(QuoteJudge(model, prompts)).review,
+            code_note=case_writer.build_draft,
+        )

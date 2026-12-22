@@ -103,6 +103,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Other**
 
+- BP-10 checks each draft against saved sources and the active policy settings before posting. The writer gets up to two repairs, limited to one for role violations, then the reviewer checks a code-built note. The quote evaluation measures recall on 60 independently labelled pairs.
 - BP-09 passes saved sources and review feedback through BP-12. Notes show decimal amounts and shares, name quoted policies, distinguish conflicting ages from missing information and preserve S.A.R.L. names. Documents too short to quote no longer block the draft.
 - `Poller` works the queue: it starts each new or unfinished alert once, runs at most `run.workers` at a time and starts none while a breaker holds the work up. With `queue.stop_when_empty` it ends after three polls with nothing to do. An alert that fails is recorded and the others go on (BP-12).
 - A changed queue row is recorded with `record_exception` and not `hold_for_operator`, so an earlier reason for holding the alert is kept. An unfinished alert that changed before a restart is held with `alert_changed` and nothing is posted (BP-12).

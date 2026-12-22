@@ -6,10 +6,11 @@ from collections.abc import Mapping
 from aml_agent.contracts import Decision, ModelInvalidOutput, PolicyReview
 
 # Keep word boundaries, case, numerical values and operators. Ignore typographic separators.
-_TOKEN = re.compile(r"\d+(?:[.,]\d+)+|\w+|[%<>=+/$€£]")
+_TOKEN = re.compile(r"\d+(?:[.,]\d+)+|\w+|[-\u2212%<>=+/$€£]")
 
 
-def _restore(quote: str, text: str) -> str | None:
+def restore_quote(quote: str, text: str) -> str | None:
+    """Find the contiguous source span, preserving signs, words, digits and case."""
     words = _TOKEN.findall(quote)
     if not words:
         return None
@@ -38,7 +39,7 @@ def policy_quote(quote: str, policies: Mapping[str, str]) -> str:
         if any(quote in text for text in policies.values()):
             return quote
         for text in policies.values():
-            restored = _restore(quote, text)
+            restored = restore_quote(quote, text)
             if restored and len(restored) >= 15:
                 return restored
     raise ModelInvalidOutput("Policy quote missing or too short")

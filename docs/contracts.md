@@ -264,17 +264,19 @@ Under B-05, a retrieved document with fewer than 15 usable characters remains in
 | | |
 | --- | --- |
 | Job | Check citations, reasons and facts before a draft is queued (plan §8, the six checks in order) |
-| Input | `Draft`, all findings |
+| Input | `Draft`, saved `CaseFacts`, the alert's `CaseSources` and the same `Parameters` used for the decision |
 | Output | `ReviewResult` |
 | May call | Nothing. It calls `decide` again on the saved findings for check 3 |
 | Must never | Edit the draft. Approve a review |
-| On failure | Two repairs by the writer, then a code-built note |
+| On failure | Up to two repairs by the writer, limited to one for claims outside the agent's role (I-07), then a code-built note |
 | Model calls | `quote_support` |
 | Open points | OP-26, OP-27, OP-36. It decides none. It enforces the limit that an escalation has a reason code |
 
 For check 6, one `quote_support` call receives only the zero-based index, claim and quote of each citation. Each claim must stand on its own quote. `QuoteSupport` must contain exactly one check per index in input order. A contradiction or insufficient evidence fails the pair. Only the reviewer can produce `ReviewResult`.
 
-No draft skips review. Fail-safe drafts and code-built notes pass the same code checks.
+Before review, the pipeline removes broken Unicode and restores punctuation and spacing from a single source passage on a separate candidate. The reviewer leaves that candidate unchanged. It returns the first failed check with the affected fields and repair details. When repairs run out, the pipeline checks a code-built note.
+
+No draft skips review. Fail-safe drafts and code-built notes pass the same code checks. If the judge is unavailable, the pipeline can use only a code-built note that passes those checks. An outage cannot override a previous rejection of its citations.
 
 ### 3.8 Edition check and policy engine (code, not agents), BP-06, BP-16, BP-17
 

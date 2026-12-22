@@ -127,7 +127,7 @@ class StandInReviewer:
     def __init__(self, *results):
         self._results = list(results)
 
-    async def review(self, draft, facts):
+    async def review(self, draft, facts, sources, parameters):
         return self._results.pop(0) if self._results else PASSED
 
 

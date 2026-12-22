@@ -1,5 +1,6 @@
-"""Exercise the BP-10 call and replay with invented evidence, separate from the labelled evaluation."""
+"""Record the BP-10 smoke test and, when supplied, the team's separate evaluation sample."""
 
+import os
 from pathlib import Path
 
 import pytest
@@ -50,3 +51,17 @@ async def test_real_quote_support_recording_on_foundry(recording_model):
     replayed = await _check(ReplayModelClient(folder))
 
     assert replayed == recorded
+
+
+@pytest.mark.live
+@pytest.mark.eval
+@pytest.mark.slow
+async def test_real_quote_support_recall(recording_model):
+    from evals.quote_support import run_sample
+
+    if not (folder := os.environ.get("AML_QUOTE_SAMPLE")):
+        pytest.skip("Set AML_QUOTE_SAMPLE to the folder with both reviewers' labels")
+
+    report = await run_sample(Path(folder), record_from=recording_model)
+
+    assert report["passed"], report
