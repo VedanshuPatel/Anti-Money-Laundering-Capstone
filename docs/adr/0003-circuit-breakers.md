@@ -19,6 +19,6 @@ A refusal, a cut-off answer and invalid output never count: the platform answere
 
 ## Consequences
 
-- Whether a search that never reached the service counts as one of the procedure's attempts is open (OP-48).
+- A search that could not be sent, because the connection was never made, does not count as one of the procedure's attempts (OP-48). The breaker opens after five in a row, so such tries can't go on without a pause.
 - A party whose attempts were used before the breaker opened stays `unavailable`, as §6 requires.
 - Time with a breaker open counts toward the completion-time target and is shown separately on the operations page (plan §9.2).

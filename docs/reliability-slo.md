@@ -83,7 +83,7 @@ There is one retry layer. The model SDK's own retries and the HTTP client's are 
 **Why these numbers**
 
 - The bank timeout is 20 seconds because the service waits up to 15 seconds for its own database lock (`tools/runtime.py:71`).
-- A dropped connection on a screening search counts as one attempt, because the service may have counted it (plan §9.2). The service counts attempts by name and keeps the count (`tools/runtime.py:290`).
+- A dropped connection on a screening search counts as one attempt, because the service may have counted it (plan §9.2). The service counts attempts by name and keeps the count (`tools/runtime.py:290`). A search that could not be sent, because the connection was never made, does not count (OP-48).
 - Random waits stop parallel alerts from retrying at the same instant.
 
 **Answers that are not one of these [Assumed].** A bank answer whose body is not a JSON object is retried like a 5xx and does not count toward the breaker. A screening search that was sent and got no usable answer raises `ServiceUnavailable`, and the agent has already recorded its attempt. A review whose receipt can't be read is held for the operator.

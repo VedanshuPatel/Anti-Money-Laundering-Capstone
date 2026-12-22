@@ -32,6 +32,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 - OP-47: the edition check is built in BP-06 and the policy review agent in BP-09.
 - OP-37: Flow's funnel output holds raw ledger facts only. That means the credits in the lookback with their senders, the debits to three days after it, a mark on the triggering transactions, and whether the raw counts are met. The total and the outflow share come at step 5b (client, Q12). No fixture, because it is a shape.
+- OP-48: a screening search that could not be sent, because the connection was never made, does not count as one of the procedure's attempts. One that was sent and got no answer does. BP-08 adds the agent's fixture.
 
 **Other**
 
