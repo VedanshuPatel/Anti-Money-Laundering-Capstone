@@ -22,11 +22,13 @@ from aml_agent.contracts import (
     NotFound,
     RecordInvalid,
     ServiceUnavailable,
+    Source,
+    SourceSystem,
     Step,
     UntrustedText,
 )
-from aml_agent.guardrails.document_evidence import check_reading, contains_identifier, has_quote
-from aml_agent.ports import BankGateway, ModelClient
+from aml_agent.guardrails.document_evidence import check_reading, contains_account, has_quote
+from aml_agent.ports import BankGateway, Clock, ModelClient
 from aml_agent.prompts.assembly import assemble_call
 from aml_agent.prompts.registry import PromptRegistry
 
@@ -66,11 +68,7 @@ async def _read[Output: ModelOutput](
         answer = result.parsed
         if isinstance(answer, DocReading):
             answer = check_reading(answer, data["document_text"].text)
-            if (
-                attempt == 0
-                and account_present
-                and not any(item.value == data["credited_account"].text for item in answer.account_numbers)
-            ):
+            if attempt == 0 and account_present and not answer.names_account(data["credited_account"].text):
                 continue
         break
     if answer is not None and not isinstance(answer, expected):
@@ -84,7 +82,11 @@ def _differences(first: DocReading | None, second: DocReading | None) -> tuple[s
     changed = []
     for name in DocReading.model_fields:
         left, right = getattr(first, name), getattr(second, name)
-        if isinstance(left, tuple):
+        if name == "invoice_accounts":
+            differs = {(p.invoice_number, p.account_number) for p in first.invoice_accounts} != {
+                (p.invoice_number, p.account_number) for p in second.invoice_accounts
+            }
+        elif isinstance(left, tuple):
             differs = {item.value for item in left} != {item.value for item in right}
         else:
             differs = left.value != right.value
@@ -127,6 +129,7 @@ async def run(
     credited_account: str,
     payment_date: date,
     policy_reference: UntrustedText,
+    clock: Clock | None = None,
     previous: DocumentFindings | None = None,
     second_read_ids: tuple[str, ...] = (),
     comparison: FunnelComparison | None = None,
@@ -165,7 +168,12 @@ async def run(
         if not document.text.text.strip():
             documents.append(DocFacts(doc_id=doc_id, reading=None))
             continue
-        present = contains_identifier(document.text.text, credited_account)
+        source = (
+            Source(system=SourceSystem.DOCUMENT, record_id=doc_id, as_of=None, retrieved_at=clock.now())
+            if clock is not None
+            else None
+        )
+        present = contains_account(document.text.text, credited_account)
         if present:
             found.append(doc_id)
         data = {
@@ -175,7 +183,7 @@ async def run(
             "policy_reference": policy_reference,
         }
         reading = await _read(model, prompts, prompt_id, data, context, DocReading, account_present=present)
-        documents.append(DocFacts(doc_id=doc_id, reading=reading))
+        documents.append(DocFacts(doc_id=doc_id, reading=reading, source=source))
     if previous is not None:
         originals = {doc.doc_id: doc.reading for doc in previous.documents}
         changes = {item.source_id: item for item in previous.disagreements}

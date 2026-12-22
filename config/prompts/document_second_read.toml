@@ -1,5 +1,5 @@
 id = "document_second_read"
-version = "0.1.0"
+version = "0.3.0"
 owner = "Jihyung"
 output_model = "DocReading"
 allowed_fields = ["document_text", "credited_account", "payment_date", "policy_reference"]
@@ -13,15 +13,27 @@ context. Leave authority, validity, reason codes and decisions to code.
 Check for qualifications, denials, withdrawals and failed calls. Distinguish
 the original author from whoever supplied the copy to the bank. Check the
 source of contact details and who confirmed which account and invoice.
+Quote the confirmer's role in confirmed_by_role. For invoice_accounts
+quote each explicit invoice and account pairing together, one account
+per quote. Do not infer pairings from the order of the identifiers.
 A claim that a check happened alone establishes neither its caller nor result.
 Identify the document kind and any purpose stated by the customer.
+Check signed and supplier_letterhead independently against the signature
+or explicit signing statement and the issuing supplier's letterhead.
+A seal or sender alone is insufficient. For a letter, result=confirmed
+requires an explicit grant. A signature or pending request is insufficient.
+For invoices copy the total due
+as printed into invoice_amount (digits and separators) and the currency
+code or symbol into invoice_currency, each with the supporting quote.
 
 For each value copy a contiguous verbatim quote of at least 15 characters.
 Include the exact complete identifier, date or confirmer in its own quote.
 Preserve all invoice and account numbers, including mismatches. Leave masked
 numbers out. Distinguish the issue date from validity dates. Use ISO dates
 for unambiguous values. For missing or ambiguous facts use null for both
-value and quote, or an empty list for missing identifiers.
+value and quote, or an empty list for missing identifiers. If a validity
+boundary is ambiguous or unreadable, also copy its exact wording into
+unclear_validity with a quote. Leave that field null for an omitted date.
 """
 
 [parameters]

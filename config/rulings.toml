@@ -141,3 +141,52 @@ report_in = "narrative"
 fixture = "S-06 (registration conflict)"
 rule = "After the company name agrees, confirm the hit when either registration number or jurisdiction agrees. If the other identifier differs, keep the match and state which identifier agreed and which differed in the narrative."
 source = "Team ruling on N2. The specific registration number or jurisdiction test in POL-SCREEN-2026 §3 takes priority over the general instruction to discount differences."
+
+[authority.callback_no_validity]
+open_point = "OP-05"
+value = "require_stated_coverage"
+source = "Team reading of POL-ALERT §4, plan §6.5"
+rule = "A callback needs a stated end date and coverage on the payment date. Under POL-ALERT-2025, a signed letter on supplier letterhead dated before payment may omit the end date."
+fixture = "A-03-no-validity"
+
+[authority.last_valid_day]
+open_point = "OP-06"
+value = "inclusive"
+source = "Team reading of valid on the payment date in §4"
+rule = "Include both ends of the stated validity period when checking the payment date."
+fixture = "A-03-last-day"
+
+[authority.unstated_contact_source]
+open_point = "OP-20"
+value = "accept_2025_only"
+source = "POL-ALERT-2025 and POL-ALERT-2026 §4"
+rule = "Under POL-ALERT-2026, a bank callback must use details already on file. Registered numbers qualify without further provenance. The 2025 edition imposes no contact-source condition."
+fixture = "A-06"
+
+[authority.missing_invoice]
+open_point = "OP-21"
+value = "require_alternative"
+source = "Team reading of POL-ALERT §5 and plan §6.5"
+rule = "When the customer cites an absent invoice, require valid alternative authority for it or raise payee_authority. Explain the missing evidence and request the invoice without claiming an account mismatch."
+fixture = "A-12"
+
+[authority.account_format]
+open_point = "OP-23"
+value = "ignore_spaces_and_hyphens"
+source = "Team interpretation of exact account in §4"
+rule = "Compare complete identifiers after removing only spaces and hyphens from accounts. Masked and partial accounts never qualify."
+fixture = "A-09"
+
+[authority.conflicting_records]
+open_point = "OP-24"
+value = "latest_reliable"
+source = "Team decision under the output contract conflict requirement"
+rule = "Use the latest reliable record applicable to the same invoice and account at payment. Cite both sides and withhold support if their order is unknown or tied."
+fixture = "A-10"
+
+[authority.unclear_purpose]
+open_point = "OP-31"
+value = "flag_without_reason"
+source = "Team decision based on plan §6.5, §15.8 and ADR 0008"
+rule = "With neither an invoice nor a stated purpose, flag the gap for the narrative. Close if no other reason applies."
+fixture = "A-11"

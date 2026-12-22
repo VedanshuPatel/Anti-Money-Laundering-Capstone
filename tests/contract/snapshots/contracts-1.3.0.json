@@ -1643,6 +1643,17 @@
          "type": "null"
         }
        ]
+      },
+      "source": {
+       "anyOf": [
+        {
+         "$ref": "#/$defs/Source"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null
       }
      },
      "required": [
@@ -1680,6 +1691,20 @@
       "contact_source": {
        "$ref": "#/$defs/Stated_ContactSource_"
       },
+      "invoice_amount": {
+       "$ref": "#/$defs/Stated_str_",
+       "default": {
+        "quote": null,
+        "value": null
+       }
+      },
+      "invoice_currency": {
+       "$ref": "#/$defs/Stated_str_",
+       "default": {
+        "quote": null,
+        "value": null
+       }
+      },
       "invoice_numbers": {
        "items": {
         "$ref": "#/$defs/Quoted_str_"
@@ -1699,11 +1724,25 @@
       "result": {
        "$ref": "#/$defs/Stated_AuthorityResult_"
       },
+      "signed": {
+       "$ref": "#/$defs/Stated_bool_",
+       "default": {
+        "quote": null,
+        "value": null
+       }
+      },
       "stated_purpose": {
        "$ref": "#/$defs/Stated_StatedPurpose_"
       },
       "supplied_by": {
        "$ref": "#/$defs/Stated_RecordParty_"
+      },
+      "supplier_letterhead": {
+       "$ref": "#/$defs/Stated_bool_",
+       "default": {
+        "quote": null,
+        "value": null
+       }
       },
       "valid_from": {
        "$ref": "#/$defs/Stated_date_"
@@ -2127,23 +2166,11 @@
     },
     "FunnelSender": {
      "additionalProperties": false,
-     "description": "A funnel sender's entity type, and whether the registry or KYC links it to the customer (OP-01).\n\n`related` is None when a record that could show a link couldn't be read.",
+     "description": "A funnel sender's entity type. No \"related\" field until OP-01 is answered.",
      "properties": {
       "entity_id": {
        "title": "Entity Id",
        "type": "string"
-      },
-      "related": {
-       "anyOf": [
-        {
-         "type": "boolean"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "default": null,
-       "title": "Related"
       },
       "type": {
        "$ref": "#/$defs/SenderType"
@@ -2373,7 +2400,7 @@
     },
     "OwnershipFindings": {
      "additionalProperties": false,
-     "description": "Owners, related parties, KYC differences and the parties to check.\n\n`expected_activity` is None when the KYC profile couldn't be read, states none, or is dated after the review\n(OP-62). `as_of_dates` holds the source of every\nregistry and KYC record read, each with its as-of date.",
+     "description": "Owners, related parties, KYC differences and the parties to check.\n\n`expected_activity` is None when the KYC profile couldn't be read. `as_of_dates` holds the source of every\nregistry and KYC record read, each with its as-of date.",
      "properties": {
       "as_of_dates": {
        "items": {
@@ -3114,6 +3141,39 @@
       "quote"
      ],
      "title": "Stated[SubjectRole]",
+     "type": "object"
+    },
+    "Stated_bool_": {
+     "additionalProperties": false,
+     "properties": {
+      "quote": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Quote"
+      },
+      "value": {
+       "anyOf": [
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Value"
+      }
+     },
+     "required": [
+      "value",
+      "quote"
+     ],
+     "title": "Stated[bool]",
      "type": "object"
     },
     "Stated_date_": {
@@ -3942,6 +4002,20 @@
       "contact_source": {
        "$ref": "#/$defs/Stated_ContactSource_"
       },
+      "invoice_amount": {
+       "$ref": "#/$defs/Stated_str_",
+       "default": {
+        "quote": null,
+        "value": null
+       }
+      },
+      "invoice_currency": {
+       "$ref": "#/$defs/Stated_str_",
+       "default": {
+        "quote": null,
+        "value": null
+       }
+      },
       "invoice_numbers": {
        "items": {
         "$ref": "#/$defs/Quoted_str_"
@@ -3961,11 +4035,25 @@
       "result": {
        "$ref": "#/$defs/Stated_AuthorityResult_"
       },
+      "signed": {
+       "$ref": "#/$defs/Stated_bool_",
+       "default": {
+        "quote": null,
+        "value": null
+       }
+      },
       "stated_purpose": {
        "$ref": "#/$defs/Stated_StatedPurpose_"
       },
       "supplied_by": {
        "$ref": "#/$defs/Stated_RecordParty_"
+      },
+      "supplier_letterhead": {
+       "$ref": "#/$defs/Stated_bool_",
+       "default": {
+        "quote": null,
+        "value": null
+       }
       },
       "valid_from": {
        "$ref": "#/$defs/Stated_date_"
@@ -4018,6 +4106,58 @@
       "customer"
      ],
      "title": "RecordParty",
+     "type": "string"
+    },
+    "Source": {
+     "additionalProperties": false,
+     "description": "Where a fact came from: the system, the record, the record's as-of date and when we retrieved it.",
+     "properties": {
+      "as_of": {
+       "anyOf": [
+        {
+         "format": "date",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "As Of"
+      },
+      "record_id": {
+       "minLength": 1,
+       "title": "Record Id",
+       "type": "string"
+      },
+      "retrieved_at": {
+       "format": "date-time",
+       "title": "Retrieved At",
+       "type": "string"
+      },
+      "system": {
+       "$ref": "#/$defs/SourceSystem"
+      }
+     },
+     "required": [
+      "system",
+      "record_id",
+      "as_of",
+      "retrieved_at"
+     ],
+     "title": "Source",
+     "type": "object"
+    },
+    "SourceSystem": {
+     "enum": [
+      "ledger",
+      "registry",
+      "kyc",
+      "screening",
+      "media",
+      "document",
+      "policy"
+     ],
+     "title": "SourceSystem",
      "type": "string"
     },
     "StatedPurpose": {
@@ -4188,6 +4328,39 @@
      "title": "Stated[StatedPurpose]",
      "type": "object"
     },
+    "Stated_bool_": {
+     "additionalProperties": false,
+     "properties": {
+      "quote": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Quote"
+      },
+      "value": {
+       "anyOf": [
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Value"
+      }
+     },
+     "required": [
+      "value",
+      "quote"
+     ],
+     "title": "Stated[bool]",
+     "type": "object"
+    },
     "Stated_date_": {
      "additionalProperties": false,
      "properties": {
@@ -4272,6 +4445,17 @@
        "type": "null"
       }
      ]
+    },
+    "source": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Source"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
     }
    },
    "required": [
@@ -4509,6 +4693,39 @@
      "title": "Stated[StatedPurpose]",
      "type": "object"
     },
+    "Stated_bool_": {
+     "additionalProperties": false,
+     "properties": {
+      "quote": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Quote"
+      },
+      "value": {
+       "anyOf": [
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Value"
+      }
+     },
+     "required": [
+      "value",
+      "quote"
+     ],
+     "title": "Stated[bool]",
+     "type": "object"
+    },
     "Stated_date_": {
      "additionalProperties": false,
      "properties": {
@@ -4593,6 +4810,20 @@
     "contact_source": {
      "$ref": "#/$defs/Stated_ContactSource_"
     },
+    "invoice_amount": {
+     "$ref": "#/$defs/Stated_str_",
+     "default": {
+      "quote": null,
+      "value": null
+     }
+    },
+    "invoice_currency": {
+     "$ref": "#/$defs/Stated_str_",
+     "default": {
+      "quote": null,
+      "value": null
+     }
+    },
     "invoice_numbers": {
      "items": {
       "$ref": "#/$defs/Quoted_str_"
@@ -4612,11 +4843,25 @@
     "result": {
      "$ref": "#/$defs/Stated_AuthorityResult_"
     },
+    "signed": {
+     "$ref": "#/$defs/Stated_bool_",
+     "default": {
+      "quote": null,
+      "value": null
+     }
+    },
     "stated_purpose": {
      "$ref": "#/$defs/Stated_StatedPurpose_"
     },
     "supplied_by": {
      "$ref": "#/$defs/Stated_RecordParty_"
+    },
+    "supplier_letterhead": {
+     "$ref": "#/$defs/Stated_bool_",
+     "default": {
+      "quote": null,
+      "value": null
+     }
     },
     "valid_from": {
      "$ref": "#/$defs/Stated_date_"
@@ -4770,6 +5015,17 @@
          "type": "null"
         }
        ]
+      },
+      "source": {
+       "anyOf": [
+        {
+         "$ref": "#/$defs/Source"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null
       }
      },
      "required": [
@@ -4807,6 +5063,20 @@
       "contact_source": {
        "$ref": "#/$defs/Stated_ContactSource_"
       },
+      "invoice_amount": {
+       "$ref": "#/$defs/Stated_str_",
+       "default": {
+        "quote": null,
+        "value": null
+       }
+      },
+      "invoice_currency": {
+       "$ref": "#/$defs/Stated_str_",
+       "default": {
+        "quote": null,
+        "value": null
+       }
+      },
       "invoice_numbers": {
        "items": {
         "$ref": "#/$defs/Quoted_str_"
@@ -4826,11 +5096,25 @@
       "result": {
        "$ref": "#/$defs/Stated_AuthorityResult_"
       },
+      "signed": {
+       "$ref": "#/$defs/Stated_bool_",
+       "default": {
+        "quote": null,
+        "value": null
+       }
+      },
       "stated_purpose": {
        "$ref": "#/$defs/Stated_StatedPurpose_"
       },
       "supplied_by": {
        "$ref": "#/$defs/Stated_RecordParty_"
+      },
+      "supplier_letterhead": {
+       "$ref": "#/$defs/Stated_bool_",
+       "default": {
+        "quote": null,
+        "value": null
+       }
       },
       "valid_from": {
        "$ref": "#/$defs/Stated_date_"
@@ -4883,6 +5167,58 @@
       "customer"
      ],
      "title": "RecordParty",
+     "type": "string"
+    },
+    "Source": {
+     "additionalProperties": false,
+     "description": "Where a fact came from: the system, the record, the record's as-of date and when we retrieved it.",
+     "properties": {
+      "as_of": {
+       "anyOf": [
+        {
+         "format": "date",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "As Of"
+      },
+      "record_id": {
+       "minLength": 1,
+       "title": "Record Id",
+       "type": "string"
+      },
+      "retrieved_at": {
+       "format": "date-time",
+       "title": "Retrieved At",
+       "type": "string"
+      },
+      "system": {
+       "$ref": "#/$defs/SourceSystem"
+      }
+     },
+     "required": [
+      "system",
+      "record_id",
+      "as_of",
+      "retrieved_at"
+     ],
+     "title": "Source",
+     "type": "object"
+    },
+    "SourceSystem": {
+     "enum": [
+      "ledger",
+      "registry",
+      "kyc",
+      "screening",
+      "media",
+      "document",
+      "policy"
+     ],
+     "title": "SourceSystem",
      "type": "string"
     },
     "StatedPurpose": {
@@ -5051,6 +5387,39 @@
       "quote"
      ],
      "title": "Stated[StatedPurpose]",
+     "type": "object"
+    },
+    "Stated_bool_": {
+     "additionalProperties": false,
+     "properties": {
+      "quote": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Quote"
+      },
+      "value": {
+       "anyOf": [
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Value"
+      }
+     },
+     "required": [
+      "value",
+      "quote"
+     ],
+     "title": "Stated[bool]",
      "type": "object"
     },
     "Stated_date_": {
@@ -6696,23 +7065,11 @@
     }
    },
    "additionalProperties": false,
-   "description": "A funnel sender's entity type, and whether the registry or KYC links it to the customer (OP-01).\n\n`related` is None when a record that could show a link couldn't be read.",
+   "description": "A funnel sender's entity type. No \"related\" field until OP-01 is answered.",
    "properties": {
     "entity_id": {
      "title": "Entity Id",
      "type": "string"
-    },
-    "related": {
-     "anyOf": [
-      {
-       "type": "boolean"
-      },
-      {
-       "type": "null"
-      }
-     ],
-     "default": null,
-     "title": "Related"
     },
     "type": {
      "$ref": "#/$defs/SenderType"
@@ -7812,23 +8169,11 @@
     },
     "FunnelSender": {
      "additionalProperties": false,
-     "description": "A funnel sender's entity type, and whether the registry or KYC links it to the customer (OP-01).\n\n`related` is None when a record that could show a link couldn't be read.",
+     "description": "A funnel sender's entity type. No \"related\" field until OP-01 is answered.",
      "properties": {
       "entity_id": {
        "title": "Entity Id",
        "type": "string"
-      },
-      "related": {
-       "anyOf": [
-        {
-         "type": "boolean"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "default": null,
-       "title": "Related"
       },
       "type": {
        "$ref": "#/$defs/SenderType"
@@ -8109,7 +8454,7 @@
     }
    },
    "additionalProperties": false,
-   "description": "Owners, related parties, KYC differences and the parties to check.\n\n`expected_activity` is None when the KYC profile couldn't be read, states none, or is dated after the review\n(OP-62). `as_of_dates` holds the source of every\nregistry and KYC record read, each with its as-of date.",
+   "description": "Owners, related parties, KYC differences and the parties to check.\n\n`expected_activity` is None when the KYC profile couldn't be read. `as_of_dates` holds the source of every\nregistry and KYC record read, each with its as-of date.",
    "properties": {
     "as_of_dates": {
      "items": {
@@ -9223,7 +9568,6 @@
      "type": "object"
     }
    },
-   "description": "An entity's direct links. `owners_without_pct` names each owner whose percentage is missing or unreadable.\n\nSuch an owner is still known, so it doesn't make the record invalid (O-05). Its share is never guessed.",
    "properties": {
     "directors": {
      "items": {
@@ -9249,14 +9593,6 @@
       "$ref": "#/$defs/OwnerLink"
      },
      "title": "Owners",
-     "type": "array"
-    },
-    "owners_without_pct": {
-     "default": [],
-     "items": {
-      "type": "string"
-     },
-     "title": "Owners Without Pct",
      "type": "array"
     },
     "owns": {

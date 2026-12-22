@@ -17,9 +17,10 @@ from aml_agent.contracts import (
     StopReason,
     VerdictStatus,
 )
+from aml_agent.policy.authority import authority_flags, readable_documents, unreadable_documents
 from aml_agent.policy.editions import Parameters
 from aml_agent.policy.funnel import recount
-from aml_agent.policy.rules import RULES, numbers, related_on_path, service_failed
+from aml_agent.policy.rules import RULES, failed_service_attempts, numbers, related_on_path
 from aml_agent.policy.settings_table import Alert2026Parameters
 
 OWNERSHIP_GAPS: Final = frozenset({"entity_unreadable", "relationships_unreadable", "owner_share_missing"})
@@ -32,21 +33,21 @@ def decide(facts: CaseFacts, parameters: Parameters) -> Decision:
     `failed_checks` names what a rule needed and did not have. What a failed check does to the draft is BP-17's.
     """
     table = {**RULES[parameters.alert_rules], **RULES[parameters.screening_rules]}
-    verdicts = tuple(rule(facts, parameters) for rule in table.values() if rule is not None)
+    verdicts = tuple(rule(facts, parameters) for rule in table.values())
     reasons = tuple(verdict.code for verdict in verdicts if verdict.status is VerdictStatus.APPLIES)
-    not_built = [Flag(code="rule_not_built", subject_id=code) for code, rule in table.items() if rule is None]
     return Decision(
         policy_ids=facts.editions.policy_ids,
         verdicts=verdicts,
         reasons=reasons,
         disposition=Disposition.ESCALATE if reasons else Disposition.CLOSE,
-        failed_checks=(*not_built, *_failed_checks(facts, parameters)),
-        flags=tuple(_flags(facts, parameters)),
+        failed_checks=tuple(_failed_checks(facts, parameters)),
+        flags=(*_flags(facts, parameters), *authority_flags(facts, verdicts)),
         required_citations=_required_citations(facts),
     )
 
 
 def _failed_checks(facts: CaseFacts, parameters: Parameters) -> Iterator[Flag]:
+    yield from unreadable_documents(facts)
     if facts.flow.stop_reason is StopReason.INCOMPLETE:
         yield Flag(code="flow_incomplete", subject_id=facts.flow.path[-1])
     for entity_id, party in related_on_path(facts).items():
@@ -55,8 +56,8 @@ def _failed_checks(facts: CaseFacts, parameters: Parameters) -> Iterator[Flag]:
     if not RULES[parameters.screening_rules]:
         yield Flag(code="screening_rules_undecided", subject_id=parameters.screening_rules)
     for result in facts.screening.parties:
-        if result.status is ScreeningResult.UNAVAILABLE and not service_failed(
-            result, parameters.screening.max_attempts
+        if result.status is ScreeningResult.UNAVAILABLE and not failed_service_attempts(
+            facts, result, parameters.screening.max_attempts
         ):
             yield Flag(code="party_not_screened", subject_id=result.entity_id)
     yield from (flag for flag in facts.ownership.flags if flag.code in OWNERSHIP_GAPS)
@@ -103,6 +104,6 @@ def _flags(facts: CaseFacts, parameters: Parameters) -> Iterator[Flag]:
 
 def _required_citations(facts: CaseFacts) -> tuple[str, ...]:
     """Both procedures, every document that was read and every article reviewed (plan §8)."""
-    documents = [document.doc_id for document in facts.documents.documents if document.reading is not None]
+    documents = [document.doc_id for document in readable_documents(facts)]
     articles = [article.article_id for article in facts.screening.articles if article.reading is not None]
     return tuple(dict.fromkeys((*facts.editions.policy_ids, *documents, *articles)))

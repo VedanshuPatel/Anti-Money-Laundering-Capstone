@@ -1,6 +1,6 @@
 # Contracts: agents and adapter interfaces
 
-Contract version: **1.3.0**.
+Contract version: **1.5.0**.
 
 This document fixes what each agent takes and returns, what it may call, what it must never do, and what it does when it fails. It also fixes the five interfaces between our code and the outside world. The data shapes come from `docs/plans/plan.md` §3.1 and are not redesigned here.
 
@@ -104,12 +104,15 @@ ArticleFacts      article_id, subject_id, reading, matched_identifiers, relevanc
 ArticleReading    subject_name, subject_kind[person | company], age, nationality, city, jurisdiction, registration_id,
                   named_associates, allegation, subject_role[accused | victim | other],
                   status[alleged | charged | convicted | withdrawn | cleared]
-DocFacts          doc_id, reading
+DocFacts          doc_id, reading, source
 DocReading        kind[invoice | callback_record | supplier_letter | customer_explanation | other],
                   made_by[bank | supplier | payee | customer], supplied_by[bank | supplier | payee | customer],
                   contact_source[details_on_file | details_supplied_with_request],
                   result[confirmed | denied | not_reached | withdrawn], confirmed_by, invoice_numbers, account_numbers,
-                  made_on, valid_from, valid_until, stated_purpose[supplier_invoice | other]
+                  made_on, valid_from, valid_until, stated_purpose[supplier_invoice | other],
+                  signed, supplier_letterhead, invoice_amount, invoice_currency, invoice_accounts[InvoiceAccount],
+                  confirmed_by_role[bank | supplier | payee | customer], unclear_validity
+InvoiceAccount    invoice_number, account_number, quote
 Stated            value, quote
 Quoted            value, quote
 Disagreement      source_id, fields
@@ -217,6 +220,10 @@ Identifiers include alias, age, city and named associate. Articles retain their 
 | Model calls | `document_facts`, `funnel_activity`, and `document_second_read` at step 7 |
 | Open points | OP-01, OP-03, OP-05, OP-06, OP-20, OP-21, OP-22, OP-23, OP-24, OP-27, OP-29, OP-30, OP-31 |
 
+For a record with several invoices or accounts, each `InvoiceAccount` quote must link both identifiers and cover a single account. A single invoice with one account needs no separate link. A direct invoice must come from the supplier. A positive callback needs a named confirmer and evidence that the person represents the supplier. A supplier letter needs an explicit grant (`result = confirmed`) in addition to a signature and supplier letterhead.
+
+An ambiguous validity boundary stays unset in the ISO date field under OP-22. Preserve its literal wording in `unclear_validity`. This prevents applying the record date as a fallback start or treating an unreadable end as an omitted end. Older readings remain loadable. Reread the source when required evidence is missing.
+
 ### 3.5 Policy review (model), BP-09
 
 | | |
@@ -279,6 +286,10 @@ The rule functions are built in three tickets and plug into one rule table:
 | BP-06 | The edition check, `decide`, and the verdicts for round-tripping, related parties, sanctions and funnel |
 | BP-16 | The payee-authority verdicts (plan §6.5) |
 | BP-17 | What a failed check does to the decision and the draft (plan §8) |
+
+**Payment authority (BP-16).** The review date selects the alert edition. The payment date determines whether the evidence covers the transfer. The verdict records the credited account, payment date, document and invoice IDs, direct support, alternative authority and any competing records. Supply the clock to the document reader to retain retrieval times. The verdict cites the ledger and available document sources. A missing timestamp stays unknown.
+
+The writer explains `authority_conflict` using both records and the deciding record, if any. For `missing_invoice`, request the original invoice and explain what could be verified without it. The missing document alone establishes no account mismatch. The flags `unclear_payment_purpose`, `invoice_currency_mismatch` and `invoice_amount_mismatch` belong in the note and add no reason code.
 
 ---
 

@@ -9,7 +9,7 @@ from aml_agent.contracts import CaseFacts, Disposition, ReasonCode
 from tests.contract._docs import REPO_ROOT
 from tests.unit.policy._facts import case, codes, decision, flow, party, reasons, related, request, rulings
 
-BUILT_2026 = [code for code in ReasonCode if code is not ReasonCode.PAYEE_AUTHORITY]
+BUILT_2026 = list(ReasonCode)
 
 
 # ---------- verdicts and reasons ----------
@@ -24,10 +24,10 @@ def test_decide_gives_a_verdict_for_every_code_of_the_editions_in_force(review_d
     assert [item.code for item in decision(case(review_date)).verdicts] == expected
 
 
-def test_decide_names_the_code_whose_rule_is_not_built():
+def test_decide_has_no_unimplemented_rules():
     failed = decision(case()).failed_checks
 
-    assert [(flag.code, flag.subject_id) for flag in failed] == [("rule_not_built", "payee_authority")]
+    assert "rule_not_built" not in codes(failed)
 
 
 def test_decide_every_verdict_has_inputs():
@@ -73,7 +73,10 @@ def test_decide_requires_every_readable_document_as_a_citation():
 def test_decide_rule_outside_the_editions_scope_closes_with_a_flag(review_date, rule_id):
     result = decision(case(review_date, rule_id=rule_id))
 
-    assert (result.disposition, codes(result.flags)) == (Disposition.CLOSE, ["rule_outside_scope"])
+    assert (result.disposition, codes(result.flags)) == (
+        Disposition.CLOSE,
+        ["rule_outside_scope", "unclear_payment_purpose"],
+    )
 
 
 def test_decide_rule_outside_the_editions_scope_still_reports_a_reason_that_holds():
@@ -81,7 +84,7 @@ def test_decide_rule_outside_the_editions_scope_still_reports_a_reason_that_hold
 
 
 def test_decide_rm_12_under_the_2026_edition_is_in_scope():
-    assert codes(decision(case(rule_id="RM-12")).flags) == []
+    assert "rule_outside_scope" not in codes(decision(case(rule_id="RM-12")).flags)
 
 
 # ---------- other facts reported ----------
@@ -92,7 +95,7 @@ def test_decide_incomplete_path_is_a_failed_check():
 
 
 def test_decide_review_before_the_alert_is_flagged():
-    assert codes(decision(case("2026-06-14")).flags) == ["review_before_alert"]
+    assert codes(decision(case("2026-06-14")).flags) == ["review_before_alert", "unclear_payment_purpose"]
 
 
 # ---------- a pure function ----------

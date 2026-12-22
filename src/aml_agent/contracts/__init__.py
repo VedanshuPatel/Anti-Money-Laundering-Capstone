@@ -60,6 +60,7 @@ from aml_agent.contracts.documents import (
     DocKind,
     DocReading,
     DocumentFindings,
+    InvoiceAccount,
     RecordParty,
     StatedPurpose,
 )
@@ -225,6 +226,7 @@ __all__ = [
     "Identifier",
     "IdentifierMatch",
     "InvalidRecord",
+    "InvoiceAccount",
     "JournalCorrupt",
     "JournalError",
     "JsonScalar",
