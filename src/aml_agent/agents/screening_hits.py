@@ -34,6 +34,16 @@ def compare_hit(entity: Entity, hit: ScreeningHit, *, forms: tuple[str, ...] = (
             ids[Identifier.ALIAS] = _match(alias, True)
         confirmed = same and dob == IdentifierMatch.AGREE and (nation == IdentifierMatch.AGREE or alias)
         unresolved = same and not confirmed and IdentifierMatch.DIFFER not in (dob, nation)
+    else:
+        number = ids[Identifier.REGISTRATION_ID] = _match(entity.registration_id, hit.registration_id)
+        region = ids[Identifier.JURISDICTION] = _match(entity.jurisdiction, hit.jurisdiction)
+        confirmed = same and (
+            number == IdentifierMatch.AGREE or (number == IdentifierMatch.MISSING and region == IdentifierMatch.AGREE)
+        )
+        unresolved = same and (
+            number == region == IdentifierMatch.MISSING
+            or (number == IdentifierMatch.DIFFER and region == IdentifierMatch.AGREE)
+        )
     return HitComparison(
         entry_id=hit.entry_id, score=hit.score, identifiers=ids, confirmed=confirmed, unresolved=unresolved
     )
