@@ -43,9 +43,10 @@ source = "OP-14"
 open_point = "OP-04"
 value = "direct_payee_only"
 foreign_payee_owner_review = "all_beneficial_owners"
+review_news = false
 fixture = "P-02"
-rule = "For 2025 reviews, screen only the direct payee. If incorporated outside the US, review every person with at least 25% effective ownership of that payee, adding direct and indirect interests across all chains. A score above 0.9 gives confirmed_match and sanctions_exposure. Discount lower hits including 0.9. No hits give clear. Failure after one retry gives unavailable and screening_unavailable."
-source = "POL-SCREEN-2024 sets the payee, foreign incorporation, score and retry rules. OP-04 adopts POL-SCREEN-2026 §2 for owner review and §§4–6 for outcomes and codes. The news decision is pending."
+rule = "For 2025 reviews, screen only the direct payee and skip news searches. If incorporated outside the US, review every person with at least 25% effective ownership of that payee, adding direct and indirect interests across all chains. A score above 0.9 gives confirmed_match and sanctions_exposure. Discount lower hits including 0.9. No hits give clear. Failure after one retry gives unavailable and screening_unavailable."
+source = "POL-SCREEN-2024 sets the payee, foreign incorporation, score and retry rules. OP-04 adopts POL-SCREEN-2026 §2 for owner review and §§4–6 for outcomes and codes. POL-ALERT-2025 §5 refers media to the active screening procedure. POL-SCREEN-2024 specifies no news review."
 
 [screening.company_missing]
 open_point = "OP-09"
