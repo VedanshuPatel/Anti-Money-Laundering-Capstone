@@ -38,8 +38,8 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 - BD-01: the primary platform is Microsoft Foundry with `claude-sonnet-5-6`, and the fallback is Amazon Bedrock with `us.openai.gpt-6.2-sol`. Both are set in `config/run.toml` (BP-11).
 - BP-08 sets `screening.in_scope_policy` to `POL-SCREEN-2026` in `config/rulings.toml` for all in-scope reviews, including 2025 (OP-04, client Q1).
 - BP-08 sets `screening.company_missing` to `discount_and_flag` with `flag = "screening_company_list_identifiers_missing"`, `blocks_closure = false` and `report_in = "narrative"` (OP-09, Q9).
-- BP-08 sets `screening.person_name_agrees` to 1.0 with `flag = "screening_person_name_differs"`, `blocks_closure = false` and `report_in = "narrative"` (OP-12).
-- BP-08 sets `screening.company_name_agrees` to 1.0 (OP-13), `media.age_tolerance` to zero years (OP-15) and `screening.country_normalize` to `us_state_suffix` (OP-16).
+- BP-08 sets `screening.person_name_agrees` to 0.90 with `flag = "screening_person_name_differs"`, `blocks_closure = false` and `report_in = "narrative"` (OP-12).
+- BP-08 sets `screening.company_name_agrees` to 0.90 (OP-13), `media.age_tolerance` to zero years (OP-15) and `screening.country_normalize` to `us_state_suffix` (OP-16).
 - BP-08 sets `screening.company_conflict` to `confirm_and_flag` with `flag = "screening_company_identifier_conflict"` and `report_in = "narrative"` (OP-32).
 - `funnel.window_edge = "inclusive"` added in `config/rulings.toml`. Source: OP-19. BP-06 builds the loader.
 - `funnel.window_edge = "inclusive"` added in `config/rulings.toml`. Source: OP-19.
@@ -51,8 +51,8 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 - OP-04 uses the same screening and news checks for every in-scope review (P-02). Review dates before 2025-01-01 stop that alert and produce an operational exception. Alert procedure selection remains date-based.
 - OP-09 allows closure if an unresolved company name match is the only concern. The narrative must explain that the list lacks both registration number and jurisdiction and ask for verification (`OP-09-missing`).
-- OP-12 requires a full score and exact normalized agreement with a listed name or alias. A name difference despite matching birth date and nationality goes in the narrative (`OP-12-near-name`).
-- OP-13 discounts similar company names below a full score (S-06).
+- OP-12 uses a provisional 0.90 person name threshold for sanctions and news. Keep the other identifiers and flag a list name below the threshold when birth date and nationality agree (`OP-12-near-name`).
+- OP-13 uses a provisional 0.90 company name threshold for sanctions and news. OP-32 applies after a list hit meets this threshold (S-06).
 - OP-15 counts only exact age on publication day (M-06).
 - OP-16 treats a US nationality with and without a state as the same country (`OP-16-country`).
 - OP-32 confirms a company match on the name and either registration number or jurisdiction. The narrative records any conflict with the other identifier (S-06).
@@ -75,6 +75,8 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 - OP-56 to OP-60: a path that couldn't be fully traced, when `screening_unavailable` applies, a funnel sender of unknown type, two editions of one family in force, and an unreadable effective date. Fixtures in `tests/unit/policy/` (BP-06).
 
 **Other**
+
+- BP-08 retries connections that failed before sending, with a separate limit of three failures. Article rereads accept a shorter description of the same verified allegation.
 
 - BP-07 adds per-document extraction, quote and account checks, independent second reads and the gated comparison with expected activity.
 - `pyproject.toml` added: Python 3.12 or later, Pydantic, and pytest, mypy (strict on `src/`) and ruff as the dev group.

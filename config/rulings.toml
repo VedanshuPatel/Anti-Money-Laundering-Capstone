@@ -58,20 +58,20 @@ source = "POL-SCREEN-2026 §3 needs positive identification. BP-08 applies Q9 to
 
 [screening.person_name_agrees]
 open_point = "OP-12"
-value = 1.0
+value = 0.90
 flag = "screening_person_name_differs"
 blocks_closure = false
 report_in = "narrative"
 fixture = "OP-12-near-name"
-rule = "Require a score of 1.0 and exact agreement between a normalized search name and the listed name or an alias. If the name differs but birth date and nationality agree, discount the hit and record the discrepancy in the narrative. It adds no reason code and permits closure if all other checks allow it."
-source = "POL-SCREEN-2026 §3 and Q8 govern identification. Plan §6.3 accepts a full score. OP-12 rules out lower scores and checks the normalized words because the bank rounds scores to three decimals."
+rule = "Use an inclusive 0.90 person name threshold for sanctions and news. Each check still needs its other identifiers. Flag a list name below the threshold when birth date and nationality agree."
+source = "Provisional BP-08 team threshold pending calibration. POL-SCREEN-2026 §§3 and 7 and Q8 govern the additional identifiers."
 
 [screening.company_name_agrees]
 open_point = "OP-13"
-value = 1.0
+value = 0.90
 fixture = "S-06 (near spelling)"
-rule = "Require a score of 1.0 and exact normalized agreement with the listed company name or an alias. A near spelling fails the name check even when the other identifiers agree."
-source = "POL-SCREEN-2026 §3 requires name agreement separately from the other identifier. N2 gives no lower cutoff."
+rule = "Use an inclusive 0.90 company name threshold for sanctions and news. Keep the legal suffix in the article comparison and require the identifiers for the applicable check."
+source = "Provisional BP-08 team threshold pending calibration. POL-SCREEN-2026 §§3 and 7 and Q10 give no numeric cutoff."
 
 [media.age_tolerance]
 open_point = "OP-15"

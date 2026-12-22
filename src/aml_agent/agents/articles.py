@@ -4,7 +4,8 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from aml_agent.agents.media import match_article, resolve_articles
+from aml_agent.agents.media import match_article, resolve_articles, same_allegation
+from aml_agent.agents.screening_hits import name_threshold
 from aml_agent.contracts import (
     AdverseMedia,
     Article,
@@ -32,6 +33,7 @@ from aml_agent.contracts import (
     UntrustedText,
 )
 from aml_agent.guardrails.article_evidence import check_article
+from aml_agent.policy.rulings import ScreeningRulings
 from aml_agent.ports import BankGateway, ModelClient
 from aml_agent.prompts.assembly import assemble_call
 from aml_agent.prompts.registry import PromptRegistry
@@ -86,7 +88,9 @@ def _changes(first: ArticleReading | None, second: ArticleReading | None) -> tup
         return ("reading",)
     changed = []
     for field in ArticleReading.model_fields:
-        if field == "named_associates":
+        if field == "allegation":
+            differs = not same_allegation(first, second)
+        elif field == "named_associates":
             differs = {a.value for a in first.named_associates} != {a.value for a in second.named_associates}
         else:
             differs = getattr(first, field).value != getattr(second, field).value
@@ -136,6 +140,7 @@ async def review_news(
     requests: Sequence[PartyRequest],
     registry: Mapping[str, Entity],
     flags: list[Flag],
+    rulings: ScreeningRulings | None = None,
 ) -> tuple[tuple[ArticleFacts, ...], AdverseMedia]:
     subjects: dict[str, list[str]] = {}
     for subject, forms in queries.items():
@@ -182,7 +187,12 @@ async def review_news(
             )
             continue
         for subject in targets:
-            facts.append(match_article(registry[subject], article, reading, associates.get(subject, set())))
+            entity = registry[subject]
+            facts.append(
+                match_article(
+                    entity, article, reading, associates.get(subject, set()), threshold=name_threshold(entity, rulings)
+                )
+            )
     articles = resolve_articles(facts)
     if any(item.relevance == Relevance.RELEVANT for item in articles):
         return articles, AdverseMedia.RELEVANT

@@ -1,7 +1,9 @@
 """Client and team rulings: rule choices that no single policy number states (docs/architecture.md section 7)."""
 
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
+
+from pydantic import Field
 
 from aml_agent.contracts import Contract
 from aml_agent.policy._toml import Written, load_toml
@@ -42,11 +44,14 @@ class NarrativeRuling[V](Ruling[V]):
     blocks_closure: bool | None = None
 
 
+NameThreshold = Annotated[float, Field(gt=0, le=1)]
+
+
 class ScreeningRulings(Contract):
     in_scope_policy: Ruling[Literal["POL-SCREEN-2026"]]
     company_missing: NarrativeRuling[Literal["discount_and_flag"]]
-    person_name_agrees: NarrativeRuling[float]
-    company_name_agrees: Ruling[float]
+    person_name_agrees: NarrativeRuling[NameThreshold]
+    company_name_agrees: Ruling[NameThreshold]
     country_normalize: Ruling[Literal["us_state_suffix"]]
     company_conflict: NarrativeRuling[Literal["confirm_and_flag"]]
 

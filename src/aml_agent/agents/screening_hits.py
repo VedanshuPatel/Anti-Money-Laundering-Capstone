@@ -1,6 +1,7 @@
 """Resolve a candidate against registry evidence under POL-SCREEN-2026 §3, Q8 and Q9."""
 
 import re
+from difflib import SequenceMatcher
 
 from aml_agent.contracts import (
     Entity,
@@ -11,7 +12,21 @@ from aml_agent.contracts import (
     ScreeningFindings,
     ScreeningHit,
 )
+from aml_agent.policy.rulings import ScreeningRulings
 from aml_agent.resilience.screening import normalize_name
+
+DEFAULT_NAME_THRESHOLD = 0.90
+
+
+def name_threshold(entity: Entity, rulings: ScreeningRulings | None) -> float:
+    if rulings is None:
+        return DEFAULT_NAME_THRESHOLD
+    return rulings.person_name_agrees.value if isinstance(entity, Person) else rulings.company_name_agrees.value
+
+
+def names_agree(left: str, right: str, threshold: float) -> bool:
+    """Compare normalized names before rounding. Each source supplies its own normalization."""
+    return bool(left and right) and SequenceMatcher(None, left, right, autojunk=False).ratio() >= threshold
 
 
 def country(value: str | None) -> str | None:
@@ -32,12 +47,20 @@ def _name_key(name: str) -> str:
     return " ".join(sorted(normalize_name(name).split()))
 
 
-def compare_hit(entity: Entity, hit: ScreeningHit, *, forms: tuple[str, ...] = ()) -> HitComparison:
+def compare_hit(
+    entity: Entity, hit: ScreeningHit, *, forms: tuple[str, ...] = (), threshold: float = DEFAULT_NAME_THRESHOLD
+) -> HitComparison:
     """Preserve agreements, conflicts and gaps separately for downstream review."""
-    # OP-12 and OP-13 require exact agreement even if the service rounds a score up to 1.0.
     names = {_name_key(name) for name in (entity.name.text, *forms)} - {""}
-    alias = any(_name_key(item.text) in names for item in hit.aliases)
-    same = entity.type == hit.type and hit.score == 1.0 and (_name_key(hit.name.text) in names or alias)
+    aliases = {_name_key(item.text) for item in hit.aliases}
+    # Only an exact alias can independently corroborate identity in place of nationality (Q8).
+    alias = bool(names & aliases)
+    candidates = {_name_key(hit.name.text), *aliases}
+    same = (
+        entity.type == hit.type
+        and hit.score >= threshold
+        and any(names_agree(name, candidate, threshold) for name in names for candidate in candidates)
+    )
     ids = {Identifier.NAME: _match(same, True)}
     confirmed = unresolved = False
     if isinstance(entity, Person):

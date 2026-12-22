@@ -5,7 +5,7 @@ import unicodedata
 from collections.abc import Sequence, Set
 from datetime import date
 
-from aml_agent.agents.screening_hits import country
+from aml_agent.agents.screening_hits import DEFAULT_NAME_THRESHOLD, country, names_agree
 from aml_agent.contracts import (
     AllegationStatus,
     Article,
@@ -26,9 +26,13 @@ def _key(name: str) -> str:
     return " ".join("".join(c for c in letters if not unicodedata.combining(c)).split())
 
 
-def _identifiers(entity: Entity, published: date, reading: ArticleReading, associates: Set[str]) -> list[Identifier]:
+def _identifiers(
+    entity: Entity, published: date, reading: ArticleReading, associates: Set[str], threshold: float
+) -> list[Identifier]:
     ids: list[Identifier] = []
-    if entity.type != reading.subject_kind.value or _key(entity.name.text) != _key(reading.subject_name.value or ""):
+    if entity.type != reading.subject_kind.value or not names_agree(
+        _key(entity.name.text), _key(reading.subject_name.value or ""), threshold
+    ):
         return ids
     ids.append(Identifier.NAME)
     if isinstance(entity, Person):
@@ -81,10 +85,29 @@ def _offences(reading: ArticleReading) -> set[str]:
     return {kind for kind, pattern in _OFFENCES.items() if re.search(pattern, text)}
 
 
-def match_article(entity: Entity, article: Article, reading: ArticleReading, associates: Set[str]) -> ArticleFacts:
+def same_allegation(first: ArticleReading, second: ArticleReading) -> bool:
+    """Allow a shorter description only when both readings identify the same known offences."""
+    left, right = first.allegation.value, second.allegation.value
+    if not left or not right:
+        return left == right
+    short, long = sorted((_key(left), _key(right)), key=len)
+    if short == long:
+        return True
+    offences = _offences(first)
+    return bool(offences and offences == _offences(second) and re.search(rf"\b{re.escape(short)}\b", long))
+
+
+def match_article(
+    entity: Entity,
+    article: Article,
+    reading: ArticleReading,
+    associates: Set[str],
+    *,
+    threshold: float = DEFAULT_NAME_THRESHOLD,
+) -> ArticleFacts:
     """Check the reading before comparing it to trusted registry facts for this subject."""
     checked = check_article(reading, article)
-    ids = _identifiers(entity, article.published, checked, associates)
+    ids = _identifiers(entity, article.published, checked, associates, threshold)
     relevant = (
         _identified(ids, checked)
         and checked.subject_role.value == SubjectRole.ACCUSED

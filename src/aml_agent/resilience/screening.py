@@ -62,8 +62,10 @@ class ScreeningSession:
             return Search(saved, answer)
         ctx = CallContext(alert_id=alert_id, component="screening")
         attempts = list(saved)
-        for n in range(used + 1, max_attempts + 1):
-            if n > 1:
+        n = used + 1
+        unsent = 0
+        while n <= max_attempts:
+            if n > 1 or unsent:
                 await self.clock.sleep(self.retry_delay)
             await self.journal.record_screening_attempt(alert_id, key, n)
             at = self.clock.now()
@@ -74,9 +76,13 @@ class ScreeningSession:
                 attempt = Attempt(n=n, name_key=key, http_status=status, search_id=None, at=at)
                 await self.journal.save_screening_result(alert_id, attempt, None)
                 attempts.append(attempt)
+                n += 1
             except ScreeningNotSent:
+                # OP-48 releases this number for reuse. Bound connection failures separately.
                 await self.journal.release_screening_attempt(alert_id, key, n)
-                return Search(tuple(attempts), None, "screening_not_sent")
+                unsent += 1
+                if unsent >= max_attempts:
+                    return Search(tuple(attempts), None, "screening_not_sent")
             except (BadRequest, Forbidden, NotFound, RecordInvalid) as error:
                 # The gateway validates records only after a successful HTTP response.
                 status = {BadRequest: 400, Forbidden: 403, NotFound: 404, RecordInvalid: 200}[type(error)]

@@ -7,7 +7,7 @@ from datetime import date
 from fractions import Fraction
 
 from aml_agent.agents.articles import ArticleReader, reread_articles, review_news
-from aml_agent.agents.screening_hits import compare_hit, comparison_flag
+from aml_agent.agents.screening_hits import compare_hit, comparison_flag, name_threshold
 from aml_agent.contracts import (
     AdverseMedia,
     ArticleFacts,
@@ -26,6 +26,7 @@ from aml_agent.contracts import (
     ScreeningHit,
     ScreeningResult,
 )
+from aml_agent.policy.rulings import ScreeningRulings
 from aml_agent.resilience.screening import ScreeningSession, Search, normalize_name
 
 _PRECEDENCE = (
@@ -75,6 +76,7 @@ async def _screen(
     parameters: ScreeningParameters,
     cache: dict[str, Search],
     flags: list[Flag],
+    rulings: ScreeningRulings | None,
 ) -> PartyResult:
     if entity is None or entity.entity_id != party.entity_id:
         flags.append(Flag(code="screening_registry_missing", subject_id=party.entity_id))
@@ -109,7 +111,8 @@ async def _screen(
         for hit in response.hits:
             if hit.entry_id not in entries or hit.score > entries[hit.entry_id].score:
                 entries[hit.entry_id] = hit
-    hits = tuple(compare_hit(entity, hit, forms=forms) for hit in entries.values())
+    threshold = name_threshold(entity, rulings)
+    hits = tuple(compare_hit(entity, hit, forms=forms, threshold=threshold) for hit in entries.values())
     for comparison in hits:
         if code := comparison_flag(entries[comparison.entry_id], comparison):
             flags.append(Flag(code=code, subject_id=party.entity_id))
@@ -131,6 +134,7 @@ async def run(
     review_date: date,
     registry: Mapping[str, Entity],
     parameters: ScreeningParameters | None = None,
+    rulings: ScreeningRulings | None = None,
     owners_by_entity: Mapping[str, Sequence[EffectiveOwner]] | None = None,
     reader: ArticleReader | None = None,
     previous: ScreeningFindings | None = None,
@@ -162,7 +166,7 @@ async def run(
         if PartyCheck.SCREEN not in party.checks:
             continue
         entity = registry.get(party.entity_id)
-        parties.append(await _screen(party, entity, session, alert_id, parameters, cache, flags))
+        parties.append(await _screen(party, entity, session, alert_id, parameters, cache, flags, rulings))
     statuses = {party.status for party in parties}
     listed = {
         p.entity_id
@@ -172,7 +176,9 @@ async def run(
     articles: tuple[ArticleFacts, ...] = ()
     media_outcome = AdverseMedia.NONE
     if reader and queries:
-        articles, media_outcome = await review_news(ctx, session.bank, reader, queries, requests, registry, flags)
+        articles, media_outcome = await review_news(
+            ctx, session.bank, reader, queries, requests, registry, flags, rulings
+        )
     return ScreeningFindings(
         parties=tuple(parties),
         outcome=next((s for s in _PRECEDENCE if s in statuses), ScreeningResult.CLEAR),
