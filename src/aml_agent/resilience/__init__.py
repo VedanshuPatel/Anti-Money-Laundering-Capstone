@@ -1,1 +1,1 @@
-"""Retry with jitter and the circuit breaker. Built in later tickets."""
+"""Retry with jitter and the circuit breaker (docs/reliability-slo.md sections 3 and 4)."""

@@ -1,1 +1,1 @@
-"""The HTTP bank gateway. Built in later tickets."""
+"""The bank service over HTTP (docs/contracts.md section 5.2)."""

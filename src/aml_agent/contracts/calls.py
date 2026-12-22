@@ -76,6 +76,12 @@ class ModelResult[OutputT: ModelOutput](Contract):
     replayed: bool
 
 
+class PreflightAnswer(ModelOutput):
+    """The answer to the `preflight` prompt, the small call of preflight and of a model breaker's probe."""
+
+    ready: bool
+
+
 # ---------- TraceSink ----------
 class TraceEntry(Contract):
     """One trace line (plan §9.3). The model fields are None for a call that is not a model call."""

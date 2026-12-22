@@ -1,0 +1,14 @@
+id = "preflight"
+version = "0.1.0"
+owner = "Harshitha"
+output_model = "PreflightAnswer"
+allowed_fields = []
+
+text = """
+This is a connection check. Return the supplied PreflightAnswer structure
+with ready set to true.
+"""
+
+[parameters]
+max_tokens = 2000
+effort = "low"

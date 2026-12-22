@@ -1,0 +1,90 @@
+"""Any model on Amazon Bedrock, through the Converse API, so the model is a setting and not code (ADR 0002)."""
+
+import asyncio
+import json
+from collections.abc import Callable
+from typing import Any
+
+import boto3  # type: ignore[import-untyped]
+from botocore.config import Config  # type: ignore[import-untyped]
+from botocore.exceptions import BotoCoreError, ClientError  # type: ignore[import-untyped]
+
+from aml_agent.adapters.model.platform import (
+    CALL_SECONDS,
+    CONNECT_SECONDS,
+    PlatformModelClient,
+    PlatformReply,
+    answer_schema,
+    call_parameters,
+    rejected,
+    user_texts,
+)
+from aml_agent.contracts import ModelCall, ModelInvalidOutput, ModelRefused, ModelTruncated, Usage
+from aml_agent.ports import Clock
+from aml_agent.resilience.retry import RequestFailed
+
+
+def bedrock_runtime(region: str) -> Any:
+    """The AWS client, with its own retries off. It finds its credentials in the environment."""
+    config = Config(
+        retries={"total_max_attempts": 1, "mode": "standard"},
+        connect_timeout=CONNECT_SECONDS,
+        read_timeout=CALL_SECONDS,
+    )
+    return boto3.client("bedrock-runtime", region_name=region, config=config)
+
+
+class BedrockModelClient(PlatformModelClient):
+    def __init__(
+        self,
+        sdk: Any,
+        model: str,
+        *,
+        probe_call: ModelCall[Any],
+        clock: Clock,
+        breaker_failures: int,
+        probe_seconds: float,
+        random: Callable[[], float] | None = None,
+    ) -> None:
+        super().__init__(
+            "bedrock",
+            model,
+            probe_call=probe_call,
+            clock=clock,
+            breaker_failures=breaker_failures,
+            probe_seconds=probe_seconds,
+            random=random,
+        )
+        self._sdk = sdk
+
+    async def send(self, call: ModelCall[Any]) -> PlatformReply:
+        parameters = call_parameters(call)
+        schema = {"name": call.output_model.__name__, "schema": json.dumps(answer_schema(call.output_model))}
+        output: dict[str, Any] = {"textFormat": {"type": "json_schema", "structure": {"jsonSchema": schema}}}
+        if parameters.effort is not None:
+            output["effort"] = parameters.effort
+        body: dict[str, Any] = {
+            "modelId": self.model,
+            "system": [{"text": call.prompt.instructions}],
+            "messages": [{"role": "user", "content": [{"text": text} for text in user_texts(call)]}],
+            "inferenceConfig": {"maxTokens": parameters.max_tokens},
+            "outputConfig": output,
+        }
+        try:
+            # The AWS SDK blocks, so it runs in a thread and the other alerts carry on.
+            reply = await asyncio.to_thread(self._sdk.converse, **body)
+        except ClientError as error:
+            raise rejected("bedrock", error.response["ResponseMetadata"]["HTTPStatusCode"]) from error
+        except BotoCoreError as error:
+            raise RequestFailed(f"bedrock: {type(error).__name__}") from error
+
+        reason = reply["stopReason"]
+        if reason in ("content_filtered", "guardrail_intervened"):
+            raise ModelRefused(f"bedrock: {reason}")
+        if reason in ("max_tokens", "model_context_window_exceeded"):
+            raise ModelTruncated(f"bedrock: {reason}")
+        text = "".join(block["text"] for block in reply["output"]["message"]["content"] if "text" in block)
+        if reason not in ("end_turn", "stop_sequence") or not text:
+            raise ModelInvalidOutput(f"bedrock: no answer, stop reason {reason}")
+        usage = Usage(input_tokens=reply["usage"]["inputTokens"], output_tokens=reply["usage"]["outputTokens"])
+        return PlatformReply(text=text, usage=usage)

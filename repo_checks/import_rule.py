@@ -34,7 +34,7 @@ ALLOWED: dict[str, frozenset[str]] = {
     "": frozenset(),
 }
 
-# Libraries that belong to one package. The model SDKs are listed ahead of BD-01.
+# Libraries that belong to one package. The model SDKs in use are anthropic and boto3 (ADR 0002).
 LIBRARY_HOME: dict[str, str] = {
     "httpx": "adapters",
     "sqlite3": "adapters",

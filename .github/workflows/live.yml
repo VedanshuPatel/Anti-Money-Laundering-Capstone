@@ -1,6 +1,5 @@
 # The live tier (ADR 0006): the tests marked `live`, against the real model platforms. Started by hand only.
-# It fails with "no tests ran" until the first live tests exist (BP-07, BP-08, BP-11).
-# The credential names are confirmed in BP-11, when BD-01 is taken. A `schedule` can be added then.
+# It fails with "no tests ran" until the first live tests exist.
 name: Live tier
 
 on:
@@ -24,12 +23,11 @@ jobs:
         with: { version: "0.11.32" }
       - name: Run the live tests
         env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+          AWS_BEARER_TOKEN_BEDROCK: ${{ secrets.AWS_BEARER_TOKEN_BEDROCK }}
           AWS_REGION: ${{ vars.AWS_REGION }}
-          FOUNDRY_ENDPOINT: ${{ vars.FOUNDRY_ENDPOINT }}
-          FOUNDRY_API_KEY: ${{ secrets.FOUNDRY_API_KEY }}
+          ANTHROPIC_FOUNDRY_RESOURCE: ${{ vars.ANTHROPIC_FOUNDRY_RESOURCE }}
+          ANTHROPIC_FOUNDRY_API_KEY: ${{ secrets.ANTHROPIC_FOUNDRY_API_KEY }}
+          AML_RUN__NAME: live-${{ github.run_id }}
         run: uv run pytest -m live
       - name: No key is in the output
         if: ${{ !cancelled() }}

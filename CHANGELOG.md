@@ -22,14 +22,18 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 - A ledger transaction dated with a timestamp now loads as its date part (B-02). It was refused before. No field changed (BP-04).
 - Contract version 1.0.0 to 1.0.1, wording only: `docs/contracts.md` §2.2 and the `FlowFindings` docstring now give both reasons `funnel` can be `None` (OP-37). No field changed, and the output contract is untouched. The new snapshot is `tests/contract/snapshots/contracts-1.0.1.json` (BP-04).
+- Contract version 1.0.1 to 1.1.0: `PreflightAnswer` added, the answer to the `preflight` prompt. No other shape changed. The new snapshot is `tests/contract/snapshots/contracts-1.1.0.json` (BP-11).
 
 **Prompts**
 
 - Document facts: 0.3.2 to 0.4.0, aligned with the DocReading contract (BP-03).
 - BP-07 adds `document_second_read` and `funnel_activity`, both at 0.1.0.
+- `preflight` added at 0.1.0 (BP-11).
 
 **Settings and rulings**
 
+- BD-01: the primary platform is Microsoft Foundry with `claude-sonnet-5-6`, and the fallback is Amazon Bedrock with `us.openai.gpt-6.2-sol`. Both are set in `config/run.toml` (BP-11).
+- `funnel.window_edge = "inclusive"` added in `config/rulings.toml`. Source: OP-19. BP-06 builds the loader.
 - `funnel.window_edge = "inclusive"` added in `config/rulings.toml`. Source: OP-19.
 - BP-07 sets `authority.ambiguous_date` to `unstated` under OP-22. Neither alert policy specifies a date order (plan §15.7).
 - `config/settings_table.toml` added, with the numbers of `POL-ALERT-2025`, `POL-ALERT-2026`, `POL-SCREEN-2024` and `POL-SCREEN-2026`. Each value has its exact policy sentence beside it, and one without stops the load (BP-06).
@@ -40,6 +44,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 - OP-22 leaves dates with two possible interpretations unstated. A-13 awaits independent labelling.
 - OP-47: the edition check is built in BP-06 and the policy review agent in BP-09.
 - OP-37: Flow's funnel output holds raw ledger facts only. That means the credits in the lookback with their senders, the debits to three days after it, a mark on the triggering transactions, and whether the raw counts are met. The total and the outflow share come at step 5b (client, Q12). No fixture, because it is a shape.
+- OP-48: a screening search that could not be sent, because the connection was never made, does not count as one of the procedure's attempts. One that was sent and got no answer does. BP-08 adds the agent's fixture.
 - OP-19: funnel credits whose first and last dates are ten days apart are within ten days. Fixture: the OP-19 cases in `tests/unit/agents/test_flow_funnel.py` (BP-04).
 - OP-37, added to: the funnel is also absent, with the flag `funnel_ledger_unreadable`, when the customer's own ledger can't be read (BP-04).
 - OP-50: a funnel sender whose account can't be read counts as a sender of its own in the raw counts. Fixture in `tests/unit/agents/test_flow_funnel.py` (BP-04).
@@ -73,5 +78,14 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 - The edition check, the settings and rulings loaders and `decide` in `aml_agent.policy`. `payee_authority` has no rule until BP-16 and is reported as `rule_not_built`. `POL-SCREEN-2024` has no screening rules until OP-04 is answered in BP-08 (BP-06).
 - On the dev build half, with test code standing in for Ownership and Screening, the engine's reasons match the labels on 28 of 28 alerts for the codes that need no model. That covers seven labelled reasons and no `funnel_activity`. `payee_authority` and `adverse_media` are not compared. The full gates wait for BP-12 (BP-06).
 - The live and deployed tiers are workflows started by hand. BP-11 confirms the credential names.
+- `aml_agent.resilience` holds the one retry layer and the circuit breaker (BP-11).
+- An outage pauses a call even when it is the only one in flight: a call that has used its tries probes once, and a failed probe opens the breaker (BP-11).
+- A model platform that asks for a wait of more than 20 seconds is left for the other platform at once (BP-11).
+- A damaged ledger record dated outside the requested range is no longer reported (BP-11).
+- A review post answered with 502 or 504 is held for the operator and never sent again (BP-11).
+- `HttpBankGateway` in `aml_agent.adapters.bank.http`, built with `open_bank_gateway`. It passes the shared suite against `tools/runtime.py`. `httpx` is a new dependency.
+- `FailoverModelClient` routes each call to the primary platform, then the fallback. `ReplayModelClient` records model calls and answers from the recordings, one JSON file per call. `PlatformModelClient` holds what both platform adapters share.
+- `FoundryModelClient` (Claude, Anthropic SDK) and `BedrockModelClient` (any model, Converse API), built with `open_model_client`. Credentials come from `ANTHROPIC_FOUNDRY_RESOURCE`, `ANTHROPIC_FOUNDRY_API_KEY`, `AWS_REGION` and `AWS_BEARER_TOKEN_BEDROCK`, or the usual AWS variables. A prompt may set `max_tokens` and `effort` under `[parameters]`. `anthropic` and `boto3` are new dependencies.
+- `tests/live/test_model_platforms.py` checks both real platforms, including that each accepts every output schema.
 
 - The build plan and its documents are written: `docs/plans/build-plan.md`, `docs/architecture.md`, `docs/contracts.md`, `docs/adr/0001` to `0008`, `docs/test-strategy.md`, `docs/reliability-slo.md`, `docs/security-guardrails.md`, `docs/runbooks.md`, `docs/open-points.md` and `GLOSSARY.md`.
