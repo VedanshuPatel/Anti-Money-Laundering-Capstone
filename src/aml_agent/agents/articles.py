@@ -54,14 +54,23 @@ async def review_news(
     queries: Mapping[str, tuple[str, ...]],
     registry: Mapping[str, Entity],
 ) -> tuple[tuple[ArticleFacts, ...], AdverseMedia]:
-    facts = []
+    subjects: dict[str, list[str]] = {}
     for subject, forms in queries.items():
         for name in forms:
-            response = await bank.search_media(ctx, name)
-            for hit in response.results:
-                article = await bank.get_article(ctx, hit.article_id)
-                reading = await reader.read(ctx, article)
-                facts.append(match_article(registry[subject], article, reading, set()))
+            subjects.setdefault(name, []).append(subject)
+
+    by_article: dict[str, dict[str, None]] = {}
+    for name, ids in subjects.items():
+        response = await bank.search_media(ctx, name)
+        for hit in response.results:
+            by_article.setdefault(hit.article_id, {}).update(dict.fromkeys(ids))
+
+    facts = []
+    for article_id, targets in by_article.items():
+        article = await bank.get_article(ctx, article_id)
+        reading = await reader.read(ctx, article)
+        for subject in targets:
+            facts.append(match_article(registry[subject], article, reading, set()))
     articles = resolve_articles(facts)
     if any(item.relevance == Relevance.RELEVANT for item in articles):
         return articles, AdverseMedia.RELEVANT
