@@ -24,6 +24,7 @@ from aml_agent.contracts import (
     Verdict,
     VerdictStatus,
 )
+from aml_agent.policy.authority import payee_authority_2025, payee_authority_2026
 from aml_agent.policy.editions import Parameters
 from aml_agent.policy.funnel import recount
 from aml_agent.policy.settings_table import (
@@ -277,12 +278,12 @@ def adverse_media_2026(facts: CaseFacts, parameters: Parameters) -> Verdict:
 # ---------- the rule table ----------
 RULES: Final[Mapping[str, Mapping[ReasonCode, Rule | None]]] = {
     "POL-ALERT-2025": {
-        ReasonCode.PAYEE_AUTHORITY: None,  # BP-16
+        ReasonCode.PAYEE_AUTHORITY: payee_authority_2025,
         ReasonCode.ROUND_TRIPPING: round_tripping_2025,
         ReasonCode.UNDISCLOSED_RELATED_PARTY: undisclosed_related_party,
     },
     "POL-ALERT-2026": {
-        ReasonCode.PAYEE_AUTHORITY: None,  # BP-16
+        ReasonCode.PAYEE_AUTHORITY: payee_authority_2026,
         ReasonCode.ROUND_TRIPPING: round_tripping_2026,
         ReasonCode.UNDISCLOSED_RELATED_PARTY: undisclosed_related_party,
         ReasonCode.FUNNEL_ACTIVITY: funnel_activity_2026,
