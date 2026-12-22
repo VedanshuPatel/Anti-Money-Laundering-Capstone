@@ -70,7 +70,7 @@ There is one retry layer. The model SDK's own retries and the HTTP client's are 
 | Bank reads | 20 s | Up to 4 | Timeouts, dropped connections, 5xx. A 429 is retried after the wait the service states (G-03) | Any other 4xx |
 | Screening search | 20 s | Exactly the attempts the procedure in force allows: 3 under `POL-SCREEN-2026`, 2 under `POL-SCREEN-2024` | Nothing automatically. The agent makes each attempt and records it first | Not applicable |
 | Model call | 120 s | Up to 4 on each platform | Timeouts, dropped connections, 5xx, rate limits | A refusal, a cut-off answer, invalid output |
-| Posting a draft | 60 s | Up to 4 [Assumed] | Only when the connection was never made or the service returned an error | Any other silence. The alert is held for the operator |
+| Posting a draft | 60 s | Up to 4 [Assumed] | Only when the connection was never made or the service returned an error other than 502 or 504 | Any other silence, and a 502 or 504, which a proxy can send after the review was queued. The alert is held for the operator |
 | Health probe | 5 s [Assumed] | 1 | Not applicable | Not applicable |
 
 **Waits between tries [Assumed].** The plan asks for "growing random waits" and gives no numbers. The wait before try *n* is a random time between zero and a cap that doubles each try:
@@ -85,6 +85,8 @@ There is one retry layer. The model SDK's own retries and the HTTP client's are 
 - The bank timeout is 20 seconds because the service waits up to 15 seconds for its own database lock (`tools/runtime.py:71`).
 - A dropped connection on a screening search counts as one attempt, because the service may have counted it (plan §9.2). The service counts attempts by name and keeps the count (`tools/runtime.py:290`). A search that could not be sent, because the connection was never made, does not count (OP-48).
 - Random waits stop parallel alerts from retrying at the same instant.
+
+**A long rate limit.** A model platform that asks for more than 20 seconds [Assumed] is given up on at once and the call goes to the other platform. A bank read waits as long as the service states (G-03).
 
 **Answers that are not one of these [Assumed].** A bank answer whose body is not a JSON object is retried like a 5xx and does not count toward the breaker. A screening search that was sent and got no usable answer raises `ServiceUnavailable`, and the agent has already recorded its attempt. A review whose receipt can't be read is held for the operator.
 
@@ -110,6 +112,8 @@ ADR 0003 has the decision. Numbers: `breaker.failures = 5`, `breaker.probe_secon
 | Fallback model platform | One small model call | If the primary is open too, no new alert starts and running alerts wait |
 
 A `503 upstream_timeout` from a screening search never counts toward a breaker. It belongs to one name.
+
+A call has four tries and the breaker needs five failures, so one call in flight could never open it. A call that has used its tries therefore sends one probe. If the probe fails, the breaker opens and the call waits. If it is answered, the failure belongs to the call.
 
 A bank call waits out an open breaker and starts its tries again, up to 3 times [Assumed]. After that the failure belongs to the call. Without this limit, two records that always fail could open the breaker after every good probe and hold the queue for ever. A model call has the same limit.
 

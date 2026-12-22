@@ -74,6 +74,7 @@ MAX_RECOVERIES = 3
 open the breaker again after each good probe, and hold the queue for ever."""
 
 _DAY = dt.timedelta(days=1)
+_MAY_BE_QUEUED = (httpx.codes.BAD_GATEWAY, httpx.codes.GATEWAY_TIMEOUT)
 _NEVER_CONNECTED = (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout)
 
 type Json = dict[str, Any]
@@ -84,6 +85,25 @@ def _segment(record_id: str) -> str:
     if record_id in ("", ".", ".."):
         raise BadRequest("an ID is empty or is a path")
     return quote(record_id, safe="")
+
+
+def _drop_outside(rows: object, date_from: dt.date, date_to: dt.date) -> object:
+    """Leave out each ledger row whose date can be read and is outside the range, before any row is loaded.
+
+    So a damaged record from the extra days is not reported. One whose date can't be read is kept, and is reported.
+    """
+    if not isinstance(rows, list):
+        return rows
+
+    def outside(row: object) -> bool:
+        stated = row.get("date") if isinstance(row, dict) else None
+        try:
+            day = dt.date.fromisoformat(str(stated)[:10])
+        except ValueError:
+            return False
+        return not date_from <= day <= date_to
+
+    return [row for row in rows if not outside(row)]
 
 
 def _stated_wait(response: httpx.Response, now: dt.datetime) -> float | None:
@@ -166,11 +186,10 @@ class HttpBankGateway:
         # The service compares dates as text, so a timestamp on the last day would drop out (plan §1.2).
         window = {"from": (date_from - _DAY).isoformat(), "to": (date_to + _DAY).isoformat()}
         body = await self._read(ctx, f"/v1/accounts/{_segment(account_id)}/transactions", window)
-        rows, invalid = load_records(Transaction, body.get("transactions"))
+        rows, invalid = load_records(Transaction, _drop_outside(body.get("transactions"), date_from, date_to))
         by_id: dict[str, Transaction] = {}
         for row in rows:
-            if date_from <= row.date <= date_to:
-                by_id.setdefault(row.tx_id, row)
+            by_id.setdefault(row.tx_id, row)
         return AccountLedger(account_id=account_id, transactions=tuple(by_id.values()), invalid=invalid)
 
     # ---------- registry and KYC ----------
@@ -273,12 +292,12 @@ class HttpBankGateway:
             try:
                 return self._body(response, path)
             except RequestFailed as failure:
-                # A receipt we can't read still means that the review was queued.
+                # A receipt we can't read means that the review was queued. A proxy can send a 502 or 504 after it was.
                 raise RequestFailed(
                     str(failure),
                     retry_after=failure.retry_after,
                     counts=failure.counts,
-                    retry=not response.is_success,
+                    retry=not response.is_success and response.status_code not in _MAY_BE_QUEUED,
                 ) from failure
 
         try:

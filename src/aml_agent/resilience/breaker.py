@@ -1,7 +1,9 @@
 """The circuit breaker: one per dependency (ADR 0003, docs/reliability-slo.md section 4).
 
 Failed requests in a row open it. While it is open one background task probes the dependency, and the first probe that
-is answered closes it. Callers never probe, so however many calls are waiting, the dependency sees one request.
+is answered closes it. Waiting calls never probe, so however many there are, the dependency sees
+one request. A call that has used its tries asks for one probe with `open_if_down`, which tells an outage from a failure
+of its own.
 """
 
 import asyncio
@@ -82,6 +84,20 @@ class CircuitBreaker:
         self._failures += 1
         if self._failures >= self._limit:
             self._open()
+
+    async def open_if_down(self) -> None:
+        """Probe now, and open if the probe fails.
+
+        One call has fewer tries than the breaker needs failures. With one call in flight an outage would otherwise
+        fail that call before anything paused.
+        """
+        if not self.is_closed:
+            return
+        try:
+            await self._probe()
+        except RequestFailed:
+            if self.is_closed:
+                self._open()
 
     async def wait_until_closed(self) -> None:
         """Return at once if closed, otherwise when a probe succeeds."""

@@ -79,6 +79,10 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 - On the dev build half, with test code standing in for Ownership and Screening, the engine's reasons match the labels on 28 of 28 alerts for the codes that need no model. That covers seven labelled reasons and no `funnel_activity`. `payee_authority` and `adverse_media` are not compared. The full gates wait for BP-12 (BP-06).
 - The live and deployed tiers are workflows started by hand. BP-11 confirms the credential names.
 - `aml_agent.resilience` holds the one retry layer and the circuit breaker (BP-11).
+- An outage pauses a call even when it is the only one in flight: a call that has used its tries probes once, and a failed probe opens the breaker (BP-11).
+- A model platform that asks for a wait of more than 20 seconds is left for the other platform at once (BP-11).
+- A damaged ledger record dated outside the requested range is no longer reported (BP-11).
+- A review post answered with 502 or 504 is held for the operator and never sent again (BP-11).
 - `HttpBankGateway` in `aml_agent.adapters.bank.http`, built with `open_bank_gateway`. It passes the shared suite against `tools/runtime.py`. `httpx` is a new dependency.
 - `FailoverModelClient` routes each call to the primary platform, then the fallback. `ReplayModelClient` records model calls and answers from the recordings, one JSON file per call. `PlatformModelClient` holds what both platform adapters share.
 - `FoundryModelClient` (Claude, Anthropic SDK) and `BedrockModelClient` (any model, Converse API), built with `open_model_client`. Credentials come from `ANTHROPIC_FOUNDRY_RESOURCE`, `ANTHROPIC_FOUNDRY_API_KEY`, `AWS_REGION` and `AWS_BEARER_TOKEN_BEDROCK`, or the usual AWS variables. A prompt may set `max_tokens` and `effort` under `[parameters]`. `anthropic` and `boto3` are new dependencies.

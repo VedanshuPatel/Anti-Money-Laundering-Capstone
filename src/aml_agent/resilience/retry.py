@@ -19,6 +19,8 @@ class RetryPolicy:
     tries: int
     first_cap: float
     largest_cap: float
+    longest_stated_wait: float | None = None
+    """The longest wait we accept from a service that states one. None accepts any."""
 
     def cap_before_try(self, n: int) -> float:
         """The largest wait before try `n`, counting from 2. It doubles each time up to `largest_cap`."""
@@ -26,7 +28,8 @@ class RetryPolicy:
 
 
 BANK_POLICY = RetryPolicy(tries=4, first_cap=0.5, largest_cap=8)
-MODEL_POLICY = RetryPolicy(tries=4, first_cap=1, largest_cap=20)
+MODEL_POLICY = RetryPolicy(tries=4, first_cap=1, largest_cap=20, longest_stated_wait=20)
+"""A platform that asks for longer is given up on at once, because the other one can answer now."""
 
 
 @dataclass(frozen=True)
@@ -45,9 +48,9 @@ async def call_with_retry[T](
 ) -> Answer[T]:
     """Send a request until it is answered or its tries are used.
 
-    Raises the last `RequestFailed` when the tries are used: the failure belongs to this call. Raises `BreakerOpen` as
-    soon as the breaker is open: the failure is shared, and the caller decides whether to wait or fail over. Any other
-    error of ours means that the service answered, so it is raised at once and never retried.
+    Raises the last `RequestFailed` when the tries are used and a probe is answered: the failure belongs to this call.
+    Raises `BreakerOpen` as soon as the breaker is open: the failure is shared, and the caller chooses between waiting
+    and failing over. Any other error of ours means that the service answered, so it is raised at once, never retried.
     """
     tries = 0
     while True:
@@ -63,9 +66,14 @@ async def call_with_retry[T](
                 raise
             if not breaker.is_closed:
                 raise BreakerOpen(breaker.name) from failure
-            if tries == policy.tries:
-                raise
             wait = failure.retry_after
+            too_long = wait is not None and policy.longest_stated_wait is not None and wait > policy.longest_stated_wait
+            if tries == policy.tries or too_long:
+                if failure.counts:
+                    await breaker.open_if_down()
+                if not breaker.is_closed:
+                    raise BreakerOpen(breaker.name) from failure
+                raise
             await clock.sleep(random() * policy.cap_before_try(tries + 1) if wait is None else wait)
         except AmlAgentError:
             breaker.record_success()

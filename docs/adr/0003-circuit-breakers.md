@@ -19,6 +19,7 @@ A refusal, a cut-off answer and invalid output never count: the platform answere
 
 ## Consequences
 
+- One call has four tries, fewer than the five failures that open a breaker. A call that has used its tries therefore sends one probe, and a failed probe opens the breaker. So an outage pauses the queue even with one call in flight.
 - A search that could not be sent, because the connection was never made, does not count as one of the procedure's attempts (OP-48). The breaker opens after five in a row, so such tries can't go on without a pause.
 - A party whose attempts were used before the breaker opened stays `unavailable`, as §6 requires.
 - Time with a breaker open counts toward the completion-time target and is shown separately on the operations page (plan §9.2).
