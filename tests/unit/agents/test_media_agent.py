@@ -59,6 +59,55 @@ def _flags(result):
     return {(flag.code, flag.subject_id) for flag in result.flags}
 
 
+@pytest.mark.parametrize(
+    ("cutoff", "screening", "media"),
+    [(None, "confirmed_match", "relevant"), (0.95, "possible_match_discounted", "discounted")],
+    ids=["configured-0.90", "stricter-calibration"],
+)
+async def test_name_ruling_controls_both_the_list_and_the_article(cutoff, screening, media):
+    from tests.unit.policy._config import RULINGS
+
+    rules = RULINGS.screening
+    if cutoff is not None:
+        changed = rules.person_name_agrees.model_copy(update={"value": cutoff})
+        rules = rules.model_copy(update={"person_name_agrees": changed})
+    target = person("P", "Alix Bloom")
+    article, answer = story(name="Alex Bloom", injection=" Also indexed as Alix Bloom.")
+    world = _world(article)
+    world.list_entry("Alex Bloom", date_of_birth=target.date_of_birth, nationality=target.nationality)
+    request = party(target, checks=("screen", "media"))
+    reader = _reader(FakeModelClient({"article_facts": [answer]}))
+
+    result = await exercise(world, [request], [target], reader=reader, rulings=rules)
+
+    assert (result.outcome, result.media_outcome) == (screening, media)
+
+
+@pytest.mark.parametrize(
+    ("first_term", "second_term", "disagrees"),
+    [
+        pytest.param("wire fraud", "fraud", False, id="shorter-description"),
+        pytest.param("fraud", "wire fraud", False, id="longer-description"),
+        pytest.param("wire fraud", "bribery", True, id="different-offences"),
+        pytest.param("wire fraud", "bank fraud", True, id="different-subtypes"),
+        pytest.param("fraud and bribery", "fraud", True, id="missing-offence"),
+        pytest.param("fraud", None, True, id="missing-evidence"),
+        pytest.param("arson", "theft", True, id="unclassified-offences"),
+    ],
+)
+async def test_article_reread_distinguishes_wording_from_a_changed_allegation(first_term, second_term, disagrees):
+    article, first = story(offence=first_term, injection=f" The second description was {second_term}.")
+    world = _world(article)
+    evidence = {"value": second_term, "quote": article.text.text if second_term else None}
+    second = first.model_copy(update={"allegation": first.allegation.model_copy(update=evidence)})
+    previous = await _review(world, FakeModelClient({"article_facts": [first]}))
+    model = FakeModelClient({"article_second_read": [second]})
+
+    result = await _review(world, model, previous=previous, second_read_ids=("N",))
+
+    assert result.disagreements == ((Disagreement(source_id="N", fields=("allegation",)),) if disagrees else ())
+
+
 async def test_independent_read_records_changed_values_without_replacing_the_original():
     article, first = story(role="victim")
     world = _world(article)

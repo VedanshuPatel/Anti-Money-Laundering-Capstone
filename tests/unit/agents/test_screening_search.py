@@ -63,12 +63,42 @@ async def test_search_resumes_the_saved_answer_without_repeating_a_completed_sea
     assert (resumed, len(bank.calls)) == (first, 2)
 
 
+@pytest.mark.parametrize(
+    ("sent", "unsent", "calls", "recorded", "failure"),
+    [
+        pytest.param(0, 1, 2, [(1, 200)], None, id="connection-recovers"),
+        pytest.param(2, 1, 4, [(1, 503), (2, 503), (3, 200)], None, id="reuse-last-reservation"),
+        pytest.param(0, 4, 3, [], "screening_not_sent", id="bounded-connection-failures"),
+        pytest.param(1, 4, 4, [(1, 503)], "screening_not_sent", id="retain-sent-attempt"),
+    ],
+)
+async def test_search_retries_an_unsent_request_without_spending_a_service_attempt(
+    sent, unsent, calls, recorded, failure
+):
+    from aml_agent.agents.screening_media import ScreeningSession
+
+    bank, journal = FakeBankGateway(WorldBuilder().build()), MemoryJournal()
+    if sent:
+        bank.fail_next("search_screening", ScreeningTimeout(), times=sent)
+    bank.fail_next("search_screening", ScreeningNotSent(), times=unsent)
+    session = ScreeningSession(bank, journal, FakeClock())
+
+    result = await session.search("A", NAME, max_attempts=3)
+
+    assert (
+        len(bank.calls),
+        [(a.n, a.http_status) for a in result.attempts],
+        await journal.screening_attempts("A", "vale harbor"),
+        result.failure,
+    ) == (calls, recorded, len(recorded), failure)
+
+
 async def test_unsent_search_releases_only_the_last_reservation_for_retry():
     from aml_agent.agents.screening_media import ScreeningSession
 
     bank, journal = FakeBankGateway(WorldBuilder().build()), MemoryJournal()
     bank.fail_next("search_screening", ScreeningTimeout(), times=2)
-    bank.fail_next("search_screening", ScreeningNotSent())
+    bank.fail_next("search_screening", ScreeningNotSent(), times=3)
     await ScreeningSession(bank, journal, FakeClock()).search("A", NAME, max_attempts=3)
 
     resumed = await ScreeningSession(bank, journal, FakeClock()).search("A", NAME, max_attempts=3)

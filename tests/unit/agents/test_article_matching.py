@@ -3,7 +3,28 @@
 import pytest
 
 from tests.unit.agents._articles import story
-from tests.unit.agents._screening import person
+from tests.unit.agents._screening import company, person
+
+
+@pytest.mark.parametrize(
+    ("entity", "printed", "details", "expected"),
+    [
+        pytest.param(person("P", "Alix Bloom"), "Alex Bloom", {}, "relevant", id="person-at-0.90"),
+        pytest.param(person("P", "Mira Holt"), "Mira Hols", {}, "discounted", id="person-below-0.90"),
+        pytest.param(person("P", "Alix Bloom"), "Alex Bloom", {"age": 44}, "discounted", id="needs-two"),
+        pytest.param(company("C", "Tern Power"), "Tern Powar", {"region": "Ireland"}, "relevant", id="company-at-0.90"),
+        pytest.param(company("C", "Tern Power"), "Term Powar", {"region": "Ireland"}, "discounted", id="company-below"),
+        pytest.param(company("C", "Tern Power"), "Tern Powar", {}, "discounted", id="needs-one"),
+    ],
+)
+def test_article_name_threshold_still_requires_the_other_identifiers(entity, printed, details, expected):
+    from aml_agent.agents.media import match_article
+
+    article, reading = story(name=printed, kind=entity.type, **details)
+
+    result = match_article(entity, article, reading, set())
+
+    assert result.relevance == expected
 
 
 @pytest.mark.parametrize(
@@ -42,7 +63,6 @@ def test_match_article_person_requires_two_identifiers_on_publication_date(age, 
 )
 def test_match_article_company_requires_legal_name_and_identifier(details, wanted):
     from aml_agent.agents.media import match_article
-    from tests.unit.agents._screening import company
 
     entity = company("C", "Sky Ferry Ltd").model_copy(update={"registered_address": _address()})
     source, reading = story(**{"kind": "company", "name": entity.name.text, "age": None, "city": None, **details})

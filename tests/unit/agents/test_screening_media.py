@@ -105,7 +105,7 @@ def _incomplete_bank(name, fault):
     if fault == "invalid":
         bank.fail_next("search_screening", RecordInvalid("ScreeningSearch", None, ("hits",)))
     if fault == "unsent":
-        bank.fail_next("search_screening", ScreeningNotSent())
+        bank.fail_next("search_screening", ScreeningNotSent(), times=3)
     return world, bank
 
 
@@ -169,12 +169,13 @@ async def test_2025_owner_is_identified_after_two_timeouts_in_either_jurisdictio
     ("candidate", "nationality", "outcome", "notes"),
     [
         pytest.param(
-            "Alex Bloom",
+            "Alex Blooms",
             "United States",
             "possible_match_discounted",
             [("P", "screening_person_name_differs")],
             id="OP-12-near-name",
         ),
+        pytest.param("Alex Bloom", "United States", "confirmed_match", [], id="OP-12-at-threshold"),
         pytest.param("Alex Bloom", "Canada", "possible_match_discounted", [], id="OP-12-nationality-also-differs"),
         pytest.param("Alix Bloom", "United States", "confirmed_match", [], id="OP-12-exact-name"),
     ],
