@@ -52,9 +52,9 @@ class _Record:
     supports: bool
 
 
-def _records(matching: dict[str, DocReading], numbers: set[str], paid: date, modern: bool) -> Iterator[_Record]:
+def _records(matching: dict[str, DocReading], number: str, paid: date, modern: bool) -> Iterator[_Record]:
     for doc_id, record in matching.items():
-        if not any(item.value in numbers for item in record.invoice_numbers):
+        if not any(item.value == number for item in record.invoice_numbers):
             continue
         made = record.made_on.value
         letter = record.kind.value == DocKind.SUPPLIER_LETTER
@@ -111,10 +111,21 @@ def _assess(facts: CaseFacts, parameters: Parameters, *, modern: bool) -> Verdic
         for doc_id, r in readings.items()
         if doc_id in facts.documents.account_found_in and account and r.names_account(account)
     }
-    direct = any(r in invoices for r in matching.values())
-    records = list(_records(matching, numbers, paid, modern)) if in_scope and paid and not direct else []
-    latest = _latest(records)
-    confirmed = latest is not None and latest.supports
+    direct_invoices = [r for r in matching.values() if r in invoices]
+    direct_numbers = {item.value for r in direct_invoices for item in r.invoice_numbers}
+    direct = bool(direct_invoices) and cited <= direct_numbers
+    # With an explicit list, one confirmed invoice cannot settle the rest.
+    groups = {
+        number: list(_records(matching, number, paid, modern))
+        for number in sorted(numbers - direct_numbers)
+        if in_scope and paid and not direct
+    }
+    records = {record for group in groups.values() for record in group}
+    decisions = [_latest(group) for group in groups.values()]
+    deciding = {item.doc_id for item in decisions if item}
+    supports = [item is not None and item.supports for item in decisions]
+    confirmed = bool(supports) and (all(supports) if cited else any(supports))
+    conflict = any(len({r.supports for r in group}) > 1 for group in groups.values())
     applies = bool(in_scope and account and paid and not unreadable and not direct and not confirmed)
     return Verdict(
         code=ReasonCode.PAYEE_AUTHORITY,
@@ -127,7 +138,8 @@ def _assess(facts: CaseFacts, parameters: Parameters, *, modern: bool) -> Verdic
             "invoices": ", ".join(sorted(numbers)),
             "direct": direct,
             "confirmed": confirmed,
-            "deciding_record": latest.doc_id if latest else None,
+            "deciding_record": ", ".join(sorted(deciding)) or None,
+            "authority_conflict": conflict,
             "supporting_records": ", ".join(sorted(record.doc_id for record in records if record.supports)),
             "opposing_records": ", ".join(sorted(record.doc_id for record in records if not record.supports)),
             "missing_invoice": missing and not unreadable,
@@ -162,7 +174,7 @@ def authority_flags(facts: CaseFacts, verdicts: tuple[Verdict, ...]) -> Iterator
     """Carry evidence gaps to the case writer without manufacturing a reason code."""
     authority = next(v for v in verdicts if v.code == ReasonCode.PAYEE_AUTHORITY)
     yield from _invoice_flags(facts)
-    if authority.inputs["supporting_records"] and authority.inputs["opposing_records"]:
+    if authority.inputs["authority_conflict"]:
         yield Flag(code="authority_conflict", subject_id=facts.alert.alert_id)
     for code in ("missing_invoice", "unclear_payment_purpose"):
         if authority.inputs[code]:
