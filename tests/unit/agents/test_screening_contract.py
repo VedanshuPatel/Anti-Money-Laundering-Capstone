@@ -61,3 +61,16 @@ def test_rulings_cover_the_seven_decisions_in_the_screening_ticket():
     }
 
     assert {"OP-04", "OP-09", "OP-12", "OP-13", "OP-15", "OP-16", "OP-32"} <= decisions
+
+
+def test_legacy_review_includes_all_foreign_payee_beneficial_owners_without_expanding_screening():
+    import tomllib
+    from pathlib import Path
+
+    config = Path(__file__).resolve().parents[3] / "config/rulings.toml"
+    with config.open("rb") as source:
+        ruling = tomllib.load(source)["screening"]["legacy_mode"]
+
+    scope = ruling["value"], ruling.get("foreign_payee_owner_review")
+
+    assert scope == ("direct_payee_only", "all_beneficial_owners")
