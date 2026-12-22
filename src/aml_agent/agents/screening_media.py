@@ -136,6 +136,7 @@ async def run(
     parameters: ScreeningParameters | None = None,
     rulings: ScreeningRulings | None = None,
     owners_by_entity: Mapping[str, Sequence[EffectiveOwner]] | None = None,
+    directors_by_company: Mapping[str, Sequence[str]] | None = None,
     reader: ArticleReader | None = None,
     previous: ScreeningFindings | None = None,
     second_read_ids: Sequence[str] = (),
@@ -177,7 +178,7 @@ async def run(
     media_outcome = AdverseMedia.NONE
     if reader and queries:
         articles, media_outcome = await review_news(
-            ctx, session.bank, reader, queries, requests, registry, flags, rulings
+            ctx, session.bank, reader, queries, requests, registry, flags, rulings, directors_by_company
         )
     return ScreeningFindings(
         parties=tuple(parties),

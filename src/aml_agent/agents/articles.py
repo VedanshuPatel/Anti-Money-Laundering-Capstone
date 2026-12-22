@@ -119,7 +119,11 @@ async def reread_articles(
     return previous.model_copy(update={"disagreements": tuple(changes.values())})
 
 
-def _associates(requests: Sequence[PartyRequest], registry: Mapping[str, Entity]) -> dict[str, set[str]]:
+def _associates(
+    requests: Sequence[PartyRequest],
+    registry: Mapping[str, Entity],
+    directors_by_company: Mapping[str, Sequence[str]] | None,
+) -> dict[str, set[str]]:
     """Q10 accepts a company's owners and directors. Section 7 uses only directorships for a person."""
     names: dict[str, set[str]] = {}
     for party in requests:
@@ -130,7 +134,14 @@ def _associates(requests: Sequence[PartyRequest], registry: Mapping[str, Entity]
             company = registry.get(company_id)
             if isinstance(company, Company):
                 names.setdefault(company_id, set()).add(person.name.text)
-                if PartyRole.DIRECTOR in party.role:
+                # Ownership merges roles across companies. Only an unambiguous request can stand alone.
+                if directors_by_company is not None:
+                    directs = party.entity_id in directors_by_company.get(company_id, ())
+                else:
+                    directs = PartyRole.DIRECTOR in party.role and (
+                        PartyRole.OWNER not in party.role or len(party.found_through) == 1
+                    )
+                if directs:
                     names.setdefault(party.entity_id, set()).add(company.name.text)
     return names
 
@@ -144,6 +155,7 @@ async def review_news(
     registry: Mapping[str, Entity],
     flags: list[Flag],
     rulings: ScreeningRulings | None = None,
+    directors_by_company: Mapping[str, Sequence[str]] | None = None,
 ) -> tuple[tuple[ArticleFacts, ...], AdverseMedia]:
     subjects: dict[str, list[str]] = {}
     for subject, forms in queries.items():
@@ -170,7 +182,7 @@ async def review_news(
         for hit in response.results:
             by_article.setdefault(hit.article_id, {}).update(dict.fromkeys(ids))
 
-    associates = _associates(requests, registry)
+    associates = _associates(requests, registry, directors_by_company)
     facts: list[ArticleFacts] = []
     for article_id, targets in by_article.items():
         article = await _fetch(ctx, bank, article_id)

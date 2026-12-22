@@ -291,12 +291,16 @@ class AlertPipeline:
         originals: list[Article] = []
         procedure = edition_of(editions.result, PolicyFamily.SCREENING)
         assert procedure is not None  # parameters_in_force found one
+        registry = case.graph.entity_records()
         findings = await screening_media.run(
             owners.party_requests,
             alert_id=case.alert.alert_id,
             session=self._screening,
             review_date=case.alert.review_date,
-            registry=case.graph.entity_records(),
+            registry=registry,
+            directors_by_company={
+                key: links.directors for key in registry if (links := case.graph.relationships(key)) is not None
+            },
             parameters=screening_media.ScreeningParameters(procedure.policy_id, parameters.screening.max_attempts),
             rulings=self._rulings.screening,
             owners_by_entity=owners.owners_by_entity,

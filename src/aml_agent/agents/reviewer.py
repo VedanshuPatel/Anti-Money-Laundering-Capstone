@@ -99,7 +99,14 @@ def _reasons(draft: Draft, facts: CaseFacts, expected: Decision) -> Iterator[Rev
         yield _failure(ReviewCheck.REASONS, "reasons", "Match the reasons recomputed from the saved findings.")
     if draft.disposition != expected.disposition:
         yield _failure(ReviewCheck.REASONS, "disposition", "Use the engine's disposition.")
-    if draft.disposition == Disposition.CLOSE and (
+    if draft.disposition != Disposition.CLOSE:
+        return
+    # Step 7 rereads the deciding documents and articles. Policies are cited only.
+    required = set(expected.required_citations).difference(expected.policy_ids)
+    missing = required.difference(read.source_id for read in facts.second_reads)
+    if missing:
+        yield _failure(ReviewCheck.REASONS, "disposition", f"Missing second read for {', '.join(sorted(missing))}.")
+    if (
         expected.failed_checks
         or any(f.code in {"media_search_incomplete", "article_unreadable"} for f in facts.screening.flags)
         or any(f.code == "kyc_unreadable" for f in facts.ownership.flags)
