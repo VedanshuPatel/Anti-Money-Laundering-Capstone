@@ -69,6 +69,8 @@ def _records(matching: dict[str, DocReading], number: str, paid: date, modern: b
             continue
         if record.result.value in (AuthorityResult.DENIED, AuthorityResult.WITHDRAWN):
             # A withdrawal takes effect when made. A later record needs explicit retrospective coverage.
+            if (record.valid_from.value or paid) > paid or (record.valid_until.value or paid) < paid:
+                continue
             if made is None or made <= paid or _valid(record, paid):
                 yield _Record(doc_id, made, False)
         elif letter:
