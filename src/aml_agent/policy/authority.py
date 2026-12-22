@@ -10,11 +10,13 @@ from aml_agent.contracts import (
     AuthorityResult,
     CaseFacts,
     ContactSource,
+    DocFacts,
     DocKind,
     DocReading,
     Flag,
     ReasonCode,
     RecordParty,
+    SourceSystem,
     StatedPurpose,
     Verdict,
     VerdictStatus,
@@ -89,12 +91,21 @@ def _latest(records: list[_Record]) -> _Record | None:
     return min(latest, key=lambda record: record.doc_id)
 
 
+def readable_documents(facts: CaseFacts) -> Iterator[DocFacts]:
+    """Restrict both the verdict and its citations to the alert's own documents."""
+    for doc in facts.documents.documents:
+        if doc.doc_id not in facts.alert.documents or doc.reading is None:
+            continue
+        if doc.source and (doc.source.system != SourceSystem.DOCUMENT or doc.source.record_id != doc.doc_id):
+            continue
+        yield doc
+
+
 def _assess(facts: CaseFacts, parameters: Parameters, *, modern: bool) -> Verdict:
     account, paid = facts.flow.credited_account, facts.flow.payment_date
-    readings = {doc.doc_id: doc.reading for doc in facts.documents.documents if doc.reading}
-    unreadable = bool(set(facts.alert.documents) - readings.keys()) or any(
-        doc.reading is None for doc in facts.documents.documents
-    )
+    documents = tuple(readable_documents(facts))
+    readings = {doc.doc_id: doc.reading for doc in documents if doc.reading}
+    unreadable = bool(set(facts.alert.documents) - readings.keys())
     invoices = [record for record in readings.values() if record.kind.value == DocKind.INVOICE]
     explanations = [r for r in readings.values() if r.kind.value == DocKind.CUSTOMER_EXPLANATION]
     other = any(r.stated_purpose.value == StatedPurpose.OTHER for r in explanations)
@@ -147,14 +158,14 @@ def _assess(facts: CaseFacts, parameters: Parameters, *, modern: bool) -> Verdic
         },
         evidence=(
             *(hop.source for hop in facts.flow.hops[:1]),
-            *(doc.source for doc in facts.documents.documents if doc.doc_id in readings and doc.source),
+            *(doc.source for doc in documents if doc.source),
         ),
     )
 
 
 def _invoice_flags(facts: CaseFacts) -> Iterator[Flag]:
     """The ledger is in USD. Never convert a foreign invoice or guess its units."""
-    for doc in facts.documents.documents:
+    for doc in readable_documents(facts):
         invoice = doc.reading
         if not invoice or invoice.kind.value != DocKind.INVOICE:
             continue
@@ -184,7 +195,7 @@ def authority_flags(facts: CaseFacts, verdicts: tuple[Verdict, ...]) -> Iterator
 
 def unreadable_documents(facts: CaseFacts) -> Iterator[Flag]:
     """Hand incomplete reads to BP-17 and identify the missing record for the note."""
-    readable = {doc.doc_id for doc in facts.documents.documents if doc.reading}
+    readable = {doc.doc_id for doc in readable_documents(facts)}
     for doc_id in facts.alert.documents:
         if doc_id not in readable:
             yield Flag(code="document_unreadable", subject_id=doc_id)

@@ -16,7 +16,7 @@ from aml_agent.contracts import (
     StopReason,
     VerdictStatus,
 )
-from aml_agent.policy.authority import authority_flags, unreadable_documents
+from aml_agent.policy.authority import authority_flags, readable_documents, unreadable_documents
 from aml_agent.policy.editions import Parameters
 from aml_agent.policy.funnel import recount
 from aml_agent.policy.rules import RULES, numbers, related_on_path, service_failed
@@ -100,6 +100,6 @@ def _flags(facts: CaseFacts, parameters: Parameters) -> Iterator[Flag]:
 
 def _required_citations(facts: CaseFacts) -> tuple[str, ...]:
     """Both procedures, every document that was read and every article reviewed (plan §8)."""
-    documents = [document.doc_id for document in facts.documents.documents if document.reading is not None]
+    documents = [document.doc_id for document in readable_documents(facts)]
     articles = [article.article_id for article in facts.screening.articles if article.reading is not None]
     return tuple(dict.fromkeys((*facts.editions.policy_ids, *documents, *articles)))
