@@ -119,8 +119,19 @@ async def _screen(
             )
             for h in entries.values()
         )
-    if any(hit.unresolved for hit in hits):
-        flags.append(Flag(code="screening_unresolved", subject_id=party.entity_id))
+    for hit in hits:
+        if not hit.unresolved:
+            continue
+        entry = entries[hit.entry_id]
+        # OP-09 concerns missing list data. A registry gap or conflicting number has a different basis.
+        code = "screening_unresolved"
+        if (
+            entry.type == "company"
+            and not (entry.registration_id or "").strip()
+            and not (entry.jurisdiction or "").strip()
+        ):
+            code = "screening_company_list_identifiers_missing"
+        flags.append(Flag(code=code, subject_id=party.entity_id))
     return PartyResult(
         entity_id=party.entity_id,
         status=_status(hits, incomplete),

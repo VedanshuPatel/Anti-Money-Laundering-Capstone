@@ -51,8 +51,11 @@ source = "POL-SCREEN-2024 sets the payee, foreign incorporation, score and retry
 [screening.company_missing]
 open_point = "OP-09"
 value = "discount_and_flag"
+flag = "screening_company_list_identifiers_missing"
+blocks_closure = false
+report_in = "narrative"
 fixture = "OP-09-missing"
-rule = "Discount an exact company hit missing both comparable identifiers. Flag it as unresolved for a prominent note and follow-up. It adds no reason code."
+rule = "When the company name agrees but the list gives neither a readable registration number nor a jurisdiction, discount the hit. This alone adds no reason code and permits closure if all other checks allow it. At the top of the narrative, identify the company, explain why the match remains unconfirmed and ask for the missing identifiers."
 source = "POL-SCREEN-2026 §3 needs positive identification. BP-08 applies Q9 to companies."
 
 [screening.person_name_agrees]
