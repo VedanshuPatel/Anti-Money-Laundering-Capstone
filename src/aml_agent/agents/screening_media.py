@@ -10,6 +10,7 @@ from aml_agent.contracts import (
     AdverseMedia,
     EffectiveOwner,
     Entity,
+    Flag,
     HitComparison,
     PartyCheck,
     PartyRequest,
@@ -58,12 +59,23 @@ def name_forms(party: PartyRequest) -> tuple[str, ...]:
 
 async def _screen(
     party: PartyRequest,
-    entity: Entity,
+    entity: Entity | None,
     session: ScreeningSession,
     alert_id: str,
     parameters: ScreeningParameters,
     cache: dict[str, Search],
+    flags: list[Flag],
 ) -> PartyResult:
+    if entity is None or entity.entity_id != party.entity_id:
+        flags.append(Flag(code="screening_registry_missing", subject_id=party.entity_id))
+        return PartyResult(
+            entity_id=party.entity_id,
+            status=ScreeningResult.UNAVAILABLE,
+            attempts=(),
+            list_version=None,
+            hits=(),
+            found_through=party.found_through,
+        )
     forms = name_forms(party)
     searches: dict[str, Search] = {}
     for name in forms:
@@ -78,13 +90,18 @@ async def _screen(
         response = search.response
         if response is None:
             incomplete = True
+            flags.append(Flag(code=search.failure or "screening_invalid", subject_id=party.entity_id))
             continue
         version = response.list_version
         incomplete |= bool(response.invalid)
+        if response.invalid:
+            flags.append(Flag(code="screening_invalid", subject_id=party.entity_id))
         for hit in response.hits:
             if hit.entry_id not in entries or hit.score > entries[hit.entry_id].score:
                 entries[hit.entry_id] = hit
     hits = tuple(compare_hit(entity, hit, forms=forms) for hit in entries.values())
+    if any(hit.unresolved for hit in hits):
+        flags.append(Flag(code="screening_unresolved", subject_id=party.entity_id))
     return PartyResult(
         entity_id=party.entity_id,
         status=_status(hits, incomplete),
@@ -106,12 +123,13 @@ async def run(
 ) -> ScreeningFindings:
     """Search each requested party and retain its own result even during an outage."""
     parties: list[PartyResult] = []
+    flags: list[Flag] = []
     cache: dict[str, Search] = {}
     for party in requests:
         if PartyCheck.SCREEN not in party.checks:
             continue
-        entity = registry[party.entity_id]
-        parties.append(await _screen(party, entity, session, alert_id, parameters, cache))
+        entity = registry.get(party.entity_id)
+        parties.append(await _screen(party, entity, session, alert_id, parameters, cache, flags))
     statuses = {party.status for party in parties}
     listed = {
         p.entity_id
@@ -127,4 +145,5 @@ async def run(
         },
         articles=(),
         media_outcome=AdverseMedia.NONE,
+        flags=tuple(dict.fromkeys(flags)),
     )

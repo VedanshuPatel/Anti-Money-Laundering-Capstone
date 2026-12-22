@@ -5,7 +5,16 @@ import re
 from dataclasses import dataclass, field
 from weakref import WeakValueDictionary
 
-from aml_agent.contracts import Attempt, CallContext, ScreeningSearch, ScreeningTimeout, ServiceUnavailable
+from aml_agent.contracts import (
+    Attempt,
+    BadRequest,
+    BankError,
+    CallContext,
+    ScreeningNotSent,
+    ScreeningSearch,
+    ScreeningTimeout,
+    ServiceUnavailable,
+)
 from aml_agent.ports import BankGateway, Clock, Journal
 
 _SUFFIXES = frozenset({"llc", "inc", "ltd", "co", "corp", "plc", "group", "holdings", "limited", "company"})
@@ -23,6 +32,7 @@ class Search:
 
     attempts: tuple[Attempt, ...]
     response: ScreeningSearch | None
+    failure: str | None = None
 
 
 @dataclass
@@ -38,6 +48,8 @@ class ScreeningSession:
     async def search(self, alert_id: str, name: str, *, max_attempts: int) -> Search:
         """Reserve the next attempt durably before contacting the bank."""
         key = normalize_name(name)
+        if not key or len(name.strip()) < 3:
+            return Search((), None, "screening_unsearchable")
         async with self._locks.setdefault(key, asyncio.Lock()):
             return await self._search(alert_id, name, key, max_attempts)
 
@@ -55,7 +67,13 @@ class ScreeningSession:
             except (ScreeningTimeout, ServiceUnavailable) as error:
                 status = 503 if isinstance(error, ScreeningTimeout) else None
                 attempts.append(Attempt(n=n, name_key=key, http_status=status, search_id=None, at=at))
+            except BankError as error:
+                status = 400 if isinstance(error, BadRequest) else None
+                attempts.append(Attempt(n=n, name_key=key, http_status=status, search_id=None, at=at))
+                # OP-48 belongs to the gateway. Keep the journal reservation and expose the failure.
+                failure = "screening_not_sent" if isinstance(error, ScreeningNotSent) else "screening_invalid"
+                return Search(tuple(attempts), None, failure)
             else:
                 attempts.append(Attempt(n=n, name_key=key, http_status=200, search_id=response.search_id, at=at))
                 return Search(tuple(attempts), response)
-        return Search(tuple(attempts), None)
+        return Search(tuple(attempts), None, "screening_exhausted")
