@@ -57,3 +57,19 @@ async def test_run_reads_one_article_once_and_compares_each_namesake():
         1,
         [("P", "relevant"), ("Q", "discounted")],
     )
+
+
+@pytest.mark.parametrize(
+    "stem", ["Smith & Sons", "Smith #2", "North+South"], ids=["M-08-ampersand", "M-08-hash", "M-08-plus"]
+)
+async def test_run_preserves_punctuation_for_gateway_with_and_without_company_suffix(stem):
+    from tests.unit.agents._screening import company
+
+    name = stem + " Ltd."
+    target = company("C", name)
+    world = WorldBuilder()
+    bank = FakeBankGateway(world.build())
+
+    await _review(world, FakeModelClient({}), subject=target, bank=bank)
+
+    assert [call.args[0] for call in bank.calls if call.method == "search_media"] == [name, stem]
