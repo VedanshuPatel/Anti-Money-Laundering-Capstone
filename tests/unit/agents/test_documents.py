@@ -226,3 +226,13 @@ async def test_run_discards_unsupported_activity_judgment(quote: str):
     findings = await case.read(previous=first, comparison=_eligible())
 
     assert findings.activity_judgment is None
+
+
+async def test_run_never_sends_blank_expected_activity():
+    case = await _case(FakeModelClient({}))
+    first = await case.read()
+    missing = _eligible().model_copy(update={"expected_activity": UntrustedText(text="   ", source_id="C-1")})
+
+    await case.read(previous=first, comparison=missing)
+
+    assert case.model.calls == []
