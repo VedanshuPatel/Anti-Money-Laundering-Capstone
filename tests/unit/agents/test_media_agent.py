@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from aml_agent.adapters.fakes import FakeBankGateway, FakeModelClient, WorldBuilder
-from aml_agent.contracts import ModelRefused, ModelUnavailable, ServiceUnavailable, UntrustedText
+from aml_agent.contracts import Disagreement, ModelRefused, ModelUnavailable, ServiceUnavailable, UntrustedText
 from aml_agent.prompts.registry import PromptRegistry
 from tests.unit.agents._articles import story
 from tests.unit.agents._screening import company, exercise, party, person
@@ -57,6 +57,18 @@ async def test_news_search_failure_preserves_screening_and_other_news(name):
 
 def _flags(result):
     return {(flag.code, flag.subject_id) for flag in result.flags}
+
+
+async def test_independent_read_records_changed_values_without_replacing_the_original():
+    article, first = story(role="victim")
+    world = _world(article)
+    second = first.model_copy(update={"age": first.age.model_copy(update={"value": None, "quote": None})})
+    previous = await _review(world, FakeModelClient({"article_facts": [first]}))
+    model = FakeModelClient({"article_second_read": [second]})
+
+    result = await _review(world, model, previous=previous, second_read_ids=("N", "N"))
+
+    assert result == previous.model_copy(update={"disagreements": (Disagreement(source_id="N", fields=("age",)),)})
 
 
 @pytest.mark.parametrize("failure", ["fetch", "model", "refusal"], ids=["bank", "provider", "refused-twice"])
