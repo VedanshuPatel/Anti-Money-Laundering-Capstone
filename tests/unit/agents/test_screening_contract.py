@@ -43,3 +43,21 @@ def test_screening_findings_round_trip_the_basis_for_review():
     findings = ScreeningFindings.model_validate(payload)
 
     assert findings.model_dump(mode="json") == payload
+
+
+def test_rulings_cover_the_seven_decisions_in_the_screening_ticket():
+    import tomllib
+    from pathlib import Path
+
+    config = Path(__file__).resolve().parents[3] / "config/rulings.toml"
+    with config.open("rb") as source:
+        rulings = tomllib.load(source)
+
+    decisions = {
+        item["open_point"]
+        for group in ("screening", "media")
+        for item in rulings.get(group, {}).values()
+        if all(item.get(key) for key in ("source", "rule", "fixture"))
+    }
+
+    assert {"OP-04", "OP-09", "OP-12", "OP-13", "OP-15", "OP-16", "OP-32"} <= decisions
