@@ -1,0 +1,118 @@
+# Every pull request runs these checks. None of them needs a credential, and no repository secret is used here.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  UV_PYTHON: "3.12"
+  UV_FROZEN: "1"
+
+jobs:
+  lint:
+    name: Lint and format
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: { version: "0.11.32" }
+      # The kit's own tools/ folder is never edited, so it is not checked.
+      - run: uv run ruff check src tests evals repo_checks
+      - run: uv run ruff format --check src tests evals repo_checks
+
+  types:
+    name: Types
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: { version: "0.11.32" }
+      - run: uv run mypy src
+
+  tests:
+    name: Tests, contracts and prompt lock
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # The prompt lock test compares with origin/main, so the full history is fetched.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: { version: "0.11.32" }
+      - run: uv run pytest -m "not live"
+
+  repo-checks:
+    name: Repo checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # The secret scan reads every commit, so the full history is fetched.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: { version: "0.11.32" }
+      - name: Import rule
+        run: uv run python -m repo_checks.import_rule
+      - name: Dataset rule
+        if: ${{ !cancelled() }}
+        run: uv run python -m repo_checks.dataset_rule
+      - name: Dev wording
+        if: ${{ !cancelled() }}
+        run: uv run python -m repo_checks.dev_wording
+      - name: Secret scan
+        if: ${{ !cancelled() }}
+        run: uv run python -m repo_checks.secret_scan
+
+  image:
+    name: Image build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: { version: "0.11.32" }
+      - run: docker build --build-arg VERSION=ci -t aml-agent:ci .
+      - name: The image holds src/ and config/ only
+        run: uv run python -m repo_checks.image_contents aml-agent:ci
+      - name: The image starts
+        run: docker run --rm aml-agent:ci --help
+
+  # BP-12 switches this on once the first recordings exist: remove the `if`, put the harness command in place of the
+  # step below, and add `build-half-gates` to the `needs` of `all-checks`.
+  build-half-gates:
+    name: Gates on the build half
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "BP-12 has not set the harness command" && exit 1
+
+  # The one check that branch protection requires. It fails unless every job it needs has passed.
+  all-checks:
+    name: All checks
+    if: ${{ always() }}
+    needs: [lint, types, tests, repo-checks, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every check passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do
+            [ "$result" = "success" ] || exit 1
+          done

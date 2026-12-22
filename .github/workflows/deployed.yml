@@ -1,0 +1,81 @@
+# The deployed tier (ADR 0006, ADR 0007): builds the image from a release tag and runs it against a service URL.
+# Started by hand only. It fails until `preflight` and `run` are built (BP-12). BP-13 adds the audit match.
+name: Deployed tier
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, for example v0.1.0
+        required: true
+        type: string
+      service_url:
+        description: Bank service URL that GitHub can reach. Leave empty to serve the dev world here
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  UV_PYTHON: "3.12"
+  UV_FROZEN: "1"
+
+jobs:
+  deployed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: { version: "0.11.32" }
+      - name: Build the image from the tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          version="${TAG#v}"
+          docker build --build-arg VERSION="$version" -t "aml-agent:$version" .
+          uv run python -m repo_checks.image_contents "aml-agent:$version"
+          echo "IMAGE=aml-agent:$version" >> "$GITHUB_ENV"
+      - name: Serve the dev world
+        if: ${{ inputs.service_url == '' }}
+        run: |
+          nohup python3 tools/runtime.py serve --data data/dev --state .state/deployed.sqlite --host 0.0.0.0 > service.log 2>&1 &
+          curl --fail --silent --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8765/health
+      - name: Preflight, then the run
+        env:
+          AML_SERVICE__BASE_URL: ${{ inputs.service_url || 'http://host.docker.internal:8765' }}
+          AML_RUN__NAME: deployed-${{ github.run_id }}
+          AML_QUEUE__STOP_WHEN_EMPTY: "true"
+          AML_LLM__PRIMARY__PLATFORM: ${{ vars.LLM_PRIMARY_PLATFORM }}
+          AML_LLM__PRIMARY__MODEL: ${{ vars.LLM_PRIMARY_MODEL }}
+          AML_LLM__FALLBACK__PLATFORM: ${{ vars.LLM_FALLBACK_PLATFORM }}
+          AML_LLM__FALLBACK__MODEL: ${{ vars.LLM_FALLBACK_MODEL }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          FOUNDRY_ENDPOINT: ${{ vars.FOUNDRY_ENDPOINT }}
+          FOUNDRY_API_KEY: ${{ secrets.FOUNDRY_API_KEY }}
+        run: |
+          mkdir -p runs && chmod 777 runs
+          for command in preflight run; do
+            docker run --rm --add-host host.docker.internal:host-gateway -v "$PWD/runs:/app/runs" \
+              -e AML_SERVICE__BASE_URL -e AML_RUN__NAME -e AML_QUEUE__STOP_WHEN_EMPTY \
+              -e AML_LLM__PRIMARY__PLATFORM -e AML_LLM__PRIMARY__MODEL \
+              -e AML_LLM__FALLBACK__PLATFORM -e AML_LLM__FALLBACK__MODEL \
+              -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN -e AWS_REGION \
+              -e FOUNDRY_ENDPOINT -e FOUNDRY_API_KEY \
+              "$IMAGE" "$command"
+          done
+      - name: No key is in the run folder
+        run: uv run python -m repo_checks.secret_scan runs
+      - name: Keep the run folder
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: deployed-run
+          path: runs/
+          if-no-files-found: error

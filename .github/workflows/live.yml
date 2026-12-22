@@ -1,0 +1,42 @@
+# The live tier (ADR 0006): the tests marked `live`, against the real model platforms. Started by hand only.
+# It fails with "no tests ran" until the first live tests exist (BP-07, BP-08, BP-11).
+# The credential names are confirmed in BP-11, when BD-01 is taken. A `schedule` can be added then.
+name: Live tier
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  UV_PYTHON: "3.12"
+  UV_FROZEN: "1"
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: { version: "0.11.32" }
+      - name: Run the live tests
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          FOUNDRY_ENDPOINT: ${{ vars.FOUNDRY_ENDPOINT }}
+          FOUNDRY_API_KEY: ${{ secrets.FOUNDRY_API_KEY }}
+        run: uv run pytest -m live
+      - name: No key is in the output
+        if: ${{ !cancelled() }}
+        run: uv run python -m repo_checks.secret_scan evals
+      - name: Keep the new recordings and reports
+        if: ${{ success() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: live-tier
+          path: evals/
