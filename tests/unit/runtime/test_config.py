@@ -1,0 +1,187 @@
+"""Run settings (plan §7, architecture §7): loaded once, typed, and stopped with ConfigInvalid before anything runs."""
+
+import re
+
+import pytest
+
+from aml_agent.contracts import ConfigInvalid
+from aml_agent.runtime.config import LlmPlatform, RunSettings, load_run_settings
+
+COMPLETE = """
+[service]
+base_url = "http://127.0.0.1:8765"
+
+[run]
+name = "dev-2026-12-21"
+
+[llm.primary]
+platform = "bedrock"
+model = "model-a"
+
+[llm.fallback]
+platform = "foundry"
+model = "model-b"
+"""
+
+
+def _write(tmp_path, text=COMPLETE):
+    path = tmp_path / "run.toml"
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def _without(text, line):
+    assert line in text
+    return text.replace(line, "")
+
+
+# ---------- a complete file ----------
+def test_complete_file_loads_into_typed_settings(tmp_path):
+    settings = load_run_settings(_write(tmp_path), environ={})
+
+    assert isinstance(settings, RunSettings)
+
+
+def test_defaults_are_those_of_plan_section_7(tmp_path):
+    settings = load_run_settings(_write(tmp_path), environ={})
+
+    assert (
+        settings.run.workers,
+        settings.run.deadline_minutes,
+        settings.run.preflight,
+        settings.queue.poll_seconds,
+        settings.queue.stop_when_empty,
+        settings.queue.only,
+        settings.breaker.failures,
+        settings.breaker.probe_seconds,
+    ) == (1, None, True, 10, False, None, 5, 30)
+
+
+def test_model_platforms_load_as_their_enum(tmp_path):
+    settings = load_run_settings(_write(tmp_path), environ={})
+
+    assert (settings.llm.primary.platform, settings.llm.fallback.platform) == (LlmPlatform.BEDROCK, LlmPlatform.FOUNDRY)
+
+
+def test_settings_cannot_be_changed_after_loading(tmp_path):
+    settings = load_run_settings(_write(tmp_path), environ={})
+
+    with pytest.raises(ValueError, match="frozen"):
+        settings.run.workers = 4
+
+
+# ---------- missing required values ----------
+@pytest.mark.parametrize(
+    ("line", "field"),
+    [
+        ('base_url = "http://127.0.0.1:8765"\n', "service.base_url"),
+        ('name = "dev-2026-12-21"\n', "run.name"),
+        ('model = "model-b"\n', "llm.fallback.model"),
+    ],
+)
+def test_missing_required_value_raises_config_invalid_naming_it(tmp_path, line, field):
+    with pytest.raises(ConfigInvalid, match=re.escape(field)):
+        load_run_settings(_write(tmp_path, _without(COMPLETE, line)), environ={})
+
+
+def test_models_not_chosen_raise_config_invalid(tmp_path):
+    """BD-01 is unanswered, so `llm` has no default (architecture §7)."""
+    text = COMPLETE.split("[llm.primary]")[0]
+
+    with pytest.raises(ConfigInvalid, match="llm"):
+        load_run_settings(_write(tmp_path, text), environ={})
+
+
+def test_missing_file_raises_config_invalid(tmp_path):
+    with pytest.raises(ConfigInvalid, match="not found"):
+        load_run_settings(tmp_path / "absent.toml", environ={})
+
+
+def test_file_that_is_not_toml_raises_config_invalid(tmp_path):
+    with pytest.raises(ConfigInvalid, match="not valid TOML"):
+        load_run_settings(_write(tmp_path, "[service\n"), environ={})
+
+
+# ---------- invalid values ----------
+def test_unknown_setting_raises_config_invalid(tmp_path):
+    with pytest.raises(ConfigInvalid, match=r"run.wokers"):
+        load_run_settings(_write(tmp_path, COMPLETE.replace("[run]\n", "[run]\nwokers = 2\n")), environ={})
+
+
+@pytest.mark.parametrize("workers", [0, 5])
+def test_workers_outside_one_to_four_raise_config_invalid(tmp_path, workers):
+    text = COMPLETE.replace("[run]\n", f"[run]\nworkers = {workers}\n")
+
+    with pytest.raises(ConfigInvalid, match=r"run.workers"):
+        load_run_settings(_write(tmp_path, text), environ={})
+
+
+def test_primary_and_fallback_on_one_platform_raise_config_invalid(tmp_path):
+    text = COMPLETE.replace('platform = "foundry"', 'platform = "bedrock"')
+
+    with pytest.raises(ConfigInvalid, match="different platforms"):
+        load_run_settings(_write(tmp_path, text), environ={})
+
+
+def test_error_message_never_holds_the_value(tmp_path):
+    text = COMPLETE.replace('platform = "foundry"', 'platform = "secret-platform-name"')
+
+    with pytest.raises(ConfigInvalid) as caught:
+        load_run_settings(_write(tmp_path, text), environ={})
+
+    assert "secret-platform-name" not in str(caught.value)
+
+
+# ---------- environment overrides ----------
+def test_environment_variable_overrides_the_file(tmp_path):
+    settings = load_run_settings(_write(tmp_path), environ={"AML_SERVICE__BASE_URL": "http://holdout:8765"})
+
+    assert settings.service.base_url == "http://holdout:8765"
+
+
+def test_environment_variable_can_supply_a_missing_required_value(tmp_path):
+    text = _without(COMPLETE, 'name = "dev-2026-12-21"\n')
+
+    settings = load_run_settings(_write(tmp_path, text), environ={"AML_RUN__NAME": "holdout-1"})
+
+    assert settings.run.name == "holdout-1"
+
+
+def test_environment_value_is_read_as_a_toml_value(tmp_path):
+    settings = load_run_settings(_write(tmp_path), environ={"AML_RUN__WORKERS": "4", "AML_RUN__PREFLIGHT": "false"})
+
+    assert (settings.run.workers, settings.run.preflight) == (4, False)
+
+
+def test_environment_variable_reaches_a_nested_section(tmp_path):
+    settings = load_run_settings(_write(tmp_path), environ={"AML_LLM__PRIMARY__MODEL": "model-c"})
+
+    assert settings.llm.primary.model == "model-c"
+
+
+def test_environment_variable_with_an_invalid_value_raises_config_invalid(tmp_path):
+    with pytest.raises(ConfigInvalid, match=r"run.workers"):
+        load_run_settings(_write(tmp_path), environ={"AML_RUN__WORKERS": "many"})
+
+
+def test_environment_variables_without_the_section_separator_are_ignored(tmp_path):
+    settings = load_run_settings(_write(tmp_path), environ={"AML_API_KEY": "not-a-setting", "HOME": "/home/x"})
+
+    assert settings.run.name == "dev-2026-12-21"
+
+
+# ---------- the committed file ----------
+def test_committed_run_file_needs_only_a_run_name_and_the_models(tmp_path):
+    from tests.contract._docs import REPO_ROOT
+
+    environ = {
+        "AML_RUN__NAME": "dev-1",
+        "AML_LLM__PRIMARY__PLATFORM": "bedrock",
+        "AML_LLM__PRIMARY__MODEL": "model-a",
+        "AML_LLM__FALLBACK__PLATFORM": "foundry",
+        "AML_LLM__FALLBACK__MODEL": "model-b",
+    }
+
+    settings = load_run_settings(REPO_ROOT / "config" / "run.toml", environ=environ)
+
+    assert settings.service.base_url == "http://127.0.0.1:8765"

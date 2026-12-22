@@ -1,0 +1,68 @@
+"""The composition root: the `run` and `preflight` commands load configuration first and stop on a bad one."""
+
+import pytest
+
+from aml_agent.app import main
+from tests.unit.runtime.test_config import COMPLETE
+
+
+def _explode(command, settings):
+    raise AssertionError("the runner must not be called")
+
+
+def _config(tmp_path, text=COMPLETE):
+    path = tmp_path / "run.toml"
+    path.write_text(text, encoding="utf-8")
+    return str(path)
+
+
+@pytest.mark.parametrize("command", ["run", "preflight"])
+def test_command_with_a_missing_required_value_stops_before_anything_runs(tmp_path, capsys, command):
+    path = _config(tmp_path, COMPLETE.replace('name = "dev-2026-12-21"\n', ""))
+
+    code = main([command, "--config", path], environ={}, runner=_explode)
+
+    assert (code, "run.name" in capsys.readouterr().err) == (2, True)
+
+
+@pytest.mark.parametrize("command", ["run", "preflight"])
+def test_command_with_valid_configuration_reaches_the_runner(tmp_path, command):
+    seen = []
+
+    code = main([command, "--config", _config(tmp_path)], environ={}, runner=lambda c, s: seen.append(c) or 0)
+
+    assert (code, seen) == (0, [command])
+
+
+def test_runner_receives_the_loaded_settings(tmp_path):
+    seen = []
+
+    main(["run", "--config", _config(tmp_path)], environ={}, runner=lambda c, s: seen.append(s.run.name) or 0)
+
+    assert seen == ["dev-2026-12-21"]
+
+
+def test_environment_given_to_main_overrides_the_file(tmp_path):
+    seen = []
+
+    main(
+        ["run", "--config", _config(tmp_path)],
+        environ={"AML_RUN__NAME": "holdout-1"},
+        runner=lambda c, s: seen.append(s.run.name) or 0,
+    )
+
+    assert seen == ["holdout-1"]
+
+
+@pytest.mark.parametrize("command", ["run", "preflight"])
+def test_stub_command_says_it_is_not_built_and_fails(tmp_path, capsys, command):
+    code = main([command, "--config", _config(tmp_path)], environ={})
+
+    assert (code, "not built yet" in capsys.readouterr().err) == (1, True)
+
+
+def test_unknown_command_exits_with_usage_error():
+    with pytest.raises(SystemExit) as caught:
+        main(["approve"], environ={})
+
+    assert caught.value.code == 2
