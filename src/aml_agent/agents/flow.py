@@ -27,6 +27,8 @@ from aml_agent.contracts import (
     Transaction,
 )
 from aml_agent.graph import CaseGraph, qualifying_transfers
+from aml_agent.policy import Parameters, span_days
+from aml_agent.policy.settings_table import Alert2026Parameters
 from aml_agent.ports import BankGateway, Clock
 
 COMPONENT = "flow"
@@ -59,6 +61,23 @@ class FlowParameters:
 
     trace: TraceParameters
     funnel: FunnelParameters | None
+
+    @classmethod
+    def of(cls, parameters: Parameters) -> "FlowParameters":
+        """Flow's share of the parameters in force."""
+        alert, funnel = parameters.alert, None
+        if isinstance(alert, Alert2026Parameters):
+            funnel = FunnelParameters(
+                min_credits=alert.funnel_min_credits,
+                min_senders=alert.funnel_min_senders,
+                span_days=span_days(alert, parameters.rulings),
+                lookback_days=parameters.rulings.funnel.lookback_days.value,
+                outflow_days=alert.funnel_outflow_days,
+            )
+        trace = TraceParameters(
+            window_days=alert.trace_window_days, min_pct=alert.trace_min_pct, max_pct=alert.trace_max_pct
+        )
+        return cls(trace=trace, funnel=funnel)
 
 
 # ---------- the agent ----------

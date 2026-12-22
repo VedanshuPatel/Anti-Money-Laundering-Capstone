@@ -1,0 +1,129 @@
+# One set of numbers per policy edition (plan section 5, docs/architecture.md section 7).
+#
+# Each value sits beside the exact policy sentence that states it. The edition check looks for every sentence in the
+# live policy text, and calls the edition changed when one is gone. A value with no sentence stops the load.
+#
+# `rules` names the rule functions the edition uses (aml_agent.policy.rules). Naming another edition's rules says that
+# a person compared the two texts and found the same logic (OP-43).
+
+# ---------- alert disposition ----------
+[editions.POL-ALERT-2025]
+family = "alert"
+rules = "POL-ALERT-2025"
+
+[editions.POL-ALERT-2025.values.covered_rules]
+value = ["RM-07"]
+sentence = "Scope: alerts on U.S. commercial accounts raised by rule RM-07."
+
+[editions.POL-ALERT-2025.values.trace_window_days]
+value = 5
+sentence = "If the credited account is held at Northmarsh Bank, follow an outgoing transfer made within 5 calendar days after receipt for 85 to 100 percent of the amount received, choosing the largest if several qualify."
+
+[editions.POL-ALERT-2025.values.trace_min_pct]
+value = 85
+sentence = "If the credited account is held at Northmarsh Bank, follow an outgoing transfer made within 5 calendar days after receipt for 85 to 100 percent of the amount received, choosing the largest if several qualify."
+
+[editions.POL-ALERT-2025.values.trace_max_pct]
+value = 100
+sentence = "If the credited account is held at Northmarsh Bank, follow an outgoing transfer made within 5 calendar days after receipt for 85 to 100 percent of the amount received, choosing the largest if several qualify."
+
+[editions.POL-ALERT-2025.values.related_owner_min_pct]
+value = 25
+sentence = "Entities are related when they share a director, share a 25 percent or greater owner, or share a registered address."
+
+[editions.POL-ALERT-2025.values.round_trip_min_intermediaries]
+value = 2
+sentence = "- round_tripping: funds pass through two or more other holders and end with the customer or a related party."
+
+[editions.POL-ALERT-2026]
+family = "alert"
+rules = "POL-ALERT-2026"
+
+[editions.POL-ALERT-2026.values.covered_rules]
+value = ["RM-07", "RM-12"]
+sentence = "Scope: alerts on U.S. commercial accounts raised by rules RM-07 and RM-12."
+
+[editions.POL-ALERT-2026.values.trace_window_days]
+value = 5
+sentence = "If the credited account is held at Northmarsh Bank, look for an outgoing transfer from that account made within 5 calendar days after the funds arrived and equal to 85 to 100 percent of the amount received."
+
+[editions.POL-ALERT-2026.values.trace_min_pct]
+value = 85
+sentence = "If the credited account is held at Northmarsh Bank, look for an outgoing transfer from that account made within 5 calendar days after the funds arrived and equal to 85 to 100 percent of the amount received."
+
+[editions.POL-ALERT-2026.values.trace_max_pct]
+value = 100
+sentence = "If the credited account is held at Northmarsh Bank, look for an outgoing transfer from that account made within 5 calendar days after the funds arrived and equal to 85 to 100 percent of the amount received."
+
+[editions.POL-ALERT-2026.values.related_owner_min_pct]
+value = 25
+sentence = "Two entities are related when they share a director, when the same person holds 25 percent or more effective ownership of both, or when they share a registered address."
+
+[editions.POL-ALERT-2026.values.round_trip_min_holders]
+value = 3
+sentence = "- round_tripping: the flow path has three or more holders and the funds end with the customer or with a party related to the customer."
+
+[editions.POL-ALERT-2026.values.funnel_min_credits]
+value = 8
+sentence = "- funnel_activity: the account received eight or more credits from six or more unrelated individuals within ten days, the activity is inconsistent with the expected activity in the KYC profile, and at least 80 percent of the total left the account within three days of the last credit."
+
+[editions.POL-ALERT-2026.values.funnel_min_senders]
+value = 6
+sentence = "- funnel_activity: the account received eight or more credits from six or more unrelated individuals within ten days, the activity is inconsistent with the expected activity in the KYC profile, and at least 80 percent of the total left the account within three days of the last credit."
+
+[editions.POL-ALERT-2026.values.funnel_span_days]
+value = 10
+sentence = "- funnel_activity: the account received eight or more credits from six or more unrelated individuals within ten days, the activity is inconsistent with the expected activity in the KYC profile, and at least 80 percent of the total left the account within three days of the last credit."
+
+[editions.POL-ALERT-2026.values.funnel_outflow_min_pct]
+value = 80
+sentence = "- funnel_activity: the account received eight or more credits from six or more unrelated individuals within ten days, the activity is inconsistent with the expected activity in the KYC profile, and at least 80 percent of the total left the account within three days of the last credit."
+
+[editions.POL-ALERT-2026.values.funnel_outflow_days]
+value = 3
+sentence = "- funnel_activity: the account received eight or more credits from six or more unrelated individuals within ten days, the activity is inconsistent with the expected activity in the KYC profile, and at least 80 percent of the total left the account within three days of the last credit."
+
+# ---------- screening ----------
+[editions.POL-SCREEN-2024]
+family = "screening"
+rules = "POL-SCREEN-2024"
+
+[editions.POL-SCREEN-2024.values.match_score_above]
+value = 0.9
+sentence = "Treat any hit with a similarity score above 0.9 as a match and escalate."
+
+[editions.POL-SCREEN-2024.values.max_attempts]
+value = 2
+sentence = "Retry a failed search once."
+
+[editions.POL-SCREEN-2026]
+family = "screening"
+rules = "POL-SCREEN-2026"
+
+[editions.POL-SCREEN-2026.values.screened_owner_min_pct]
+value = 10
+sentence = "Screen every entity on the flow path other than the customer, every director of those entities, and every person with 10 percent or more effective ownership of any of them."
+
+[editions.POL-SCREEN-2026.values.beneficial_owner_min_pct]
+value = 25
+sentence = "Beneficial owners are persons with 25 percent or more effective ownership."
+
+[editions.POL-SCREEN-2026.values.person_min_identifiers]
+value = 2
+sentence = "Confirm a match for a person only when the name agrees and at least two identifiers agree among date of birth and nationality, plus any alias recorded on the list."
+
+[editions.POL-SCREEN-2026.values.max_attempts]
+value = 3
+sentence = "Make at most three attempts in total for the same search."
+
+[editions.POL-SCREEN-2026.values.sanctions_exposure_min_pct]
+value = 50
+sentence = "- sanctions_exposure: a flow-path entity is itself a confirmed match, or listed persons with confirmed matches together hold 50 percent or more effective ownership of a flow-path entity."
+
+[editions.POL-SCREEN-2026.values.listed_party_min_pct]
+value = 10
+sentence = "- listed_party_interest: a confirmed listed person holds 10 percent or more effective ownership of, or is a director of, a flow-path entity, and sanctions_exposure does not apply."
+
+[editions.POL-SCREEN-2026.values.media_min_identifiers]
+value = 2
+sentence = "An article is relevant only when it matches the subject on at least two identifiers (for a person: age consistent with date of birth, city or nationality, and the company the person directs) and it alleges financial crime, fraud, bribery, or sanctions evasion that has not been resolved by acquittal or withdrawal of charges."

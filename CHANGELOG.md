@@ -34,7 +34,10 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 - BD-01: the primary platform is Microsoft Foundry with `claude-sonnet-5-6`, and the fallback is Amazon Bedrock with `us.openai.gpt-6.2-sol`. Both are set in `config/run.toml` (BP-11).
 - `funnel.window_edge = "inclusive"` added in `config/rulings.toml`. Source: OP-19. BP-06 builds the loader.
+- `funnel.window_edge = "inclusive"` added in `config/rulings.toml`. Source: OP-19.
 - BP-07 sets `authority.ambiguous_date` to `unstated` under OP-22. Neither alert policy specifies a date order (plan §15.7).
+- `config/settings_table.toml` added, with the numbers of `POL-ALERT-2025`, `POL-ALERT-2026`, `POL-SCREEN-2024` and `POL-SCREEN-2026`. Each value has its exact policy sentence beside it, and one without stops the load (BP-06).
+- `config/rulings.toml`: every ruling now has `value`, `rule` and `source`. Added `funnel.lookback_days = 30` (client, Q12), `funnel.unclear_activity = "applies"` (OP-30), `round_trip.holders_2026 = "different"` (OP-10), `round_trip.final_holder_2025 = "not_counted"` (OP-11) and `sanctions.customer_is_path_entity = true` (OP-14) (BP-06).
 
 **Open points answered**
 
@@ -47,6 +50,14 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 - OP-50: a funnel sender whose account can't be read counts as a sender of its own in the raw counts. Fixture in `tests/unit/agents/test_flow_funnel.py` (BP-04).
 - OP-51: when nothing readable qualifies and a ledger record can't be loaded, the path ends as `incomplete`. Fixture in `tests/unit/agents/test_flow_trace.py` (BP-04).
 - OP-52 to OP-55: when a split payment is flagged, zero and negative amounts in the funnel, a loop within one holder, and which debit is traced. Fixtures in `tests/unit/agents/` (BP-04).
+- OP-10: under the 2026 edition, round-tripping needs three different holders. Fixture in `tests/unit/policy/test_related_and_round_trip_rules.py` (BP-06).
+- OP-11: under the 2025 edition, two other holders must stand between the customer and the end. Fixture in the same file (BP-06).
+- OP-14: the customer counts as a flow-path entity for `sanctions_exposure` and `listed_party_interest`. Fixture in `tests/unit/policy/test_screening_rules.py` (BP-06).
+- OP-30: when the funnel's counts and outflow hold and the KYC text is unclear, `funnel_activity` applies and the case is reported as unclear. Fixture in `tests/unit/policy/test_funnel_rule.py` (BP-06).
+- OP-33: an alert whose rule is outside the edition's scope closes with a flag unless one of the edition's codes holds. Fixtures P-04 and P-05 in `tests/unit/policy/test_engine.py` (BP-06).
+- OP-35: a parent or subsidiary that meets no related-party test adds no code and is flagged. Fixture in `tests/unit/policy/test_related_and_round_trip_rules.py` (BP-06).
+- OP-43 and OP-44: an edition's entry names its rule set. A changed or new edition runs on reviewed numbers, marked as provisional. Fixtures in `tests/unit/policy/test_policy_config.py` and `test_editions.py` (BP-06).
+- OP-56 to OP-60: a path that couldn't be fully traced, when `screening_unavailable` applies, a funnel sender of unknown type, two editions of one family in force, and an unreadable effective date. Fixtures in `tests/unit/policy/` (BP-06).
 
 **Other**
 
@@ -63,7 +74,9 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 - `Dockerfile` and `.dockerignore`: the image holds `src/` and `config/` only, on Python 3.12.
 - `evals/dev_split.json` splits the 52 dev alerts into a build half of 28 and a checkpoint half of 24. `listed_party_interest` and `screening_unavailable` are on one dev alert each, so they are in the build half only.
 - The case graph in `aml_agent.graph`: the schema of plan §3.4, the tracing query, and snapshot and restore. NetworkX added as a dependency (BP-04).
-- The Flow agent in `aml_agent.agents.flow`. It takes the numbers of the edition in force as `FlowParameters`, which BP-06 fills. On the dev build half, read through the kit's API, 28 of 28 flow paths match.
+- The Flow agent in `aml_agent.agents.flow`. It takes the numbers of the edition in force as `FlowParameters`, filled from the policy settings by `FlowParameters.of`. On the dev build half, read through the kit's API, 28 of 28 flow paths match.
+- The edition check, the settings and rulings loaders and `decide` in `aml_agent.policy`. `payee_authority` has no rule until BP-16 and is reported as `rule_not_built`. `POL-SCREEN-2024` has no screening rules until OP-04 is answered in BP-08 (BP-06).
+- On the dev build half, with test code standing in for Ownership and Screening, the engine's reasons match the labels on 28 of 28 alerts for the codes that need no model. That covers seven labelled reasons and no `funnel_activity`. `payee_authority` and `adverse_media` are not compared. The full gates wait for BP-12 (BP-06).
 - The live and deployed tiers are workflows started by hand. BP-11 confirms the credential names.
 - `aml_agent.resilience` holds the one retry layer and the circuit breaker (BP-11).
 - `HttpBankGateway` in `aml_agent.adapters.bank.http`, built with `open_bank_gateway`. It passes the shared suite against `tools/runtime.py`. `httpx` is a new dependency.
