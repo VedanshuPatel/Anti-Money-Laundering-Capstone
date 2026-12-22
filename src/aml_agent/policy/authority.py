@@ -54,16 +54,26 @@ def _records(matching: dict[str, DocReading], numbers: set[str], paid: date, mod
     for doc_id, record in matching.items():
         if not any(item.value in numbers for item in record.invoice_numbers):
             continue
-        if record.kind.value != DocKind.CALLBACK_RECORD or not _bank_check(record, modern):
-            continue
         made = record.made_on.value
-        if record.result.value == AuthorityResult.CONFIRMED:
-            if record.confirmed_by.value and record.confirmed_by.value.strip() and _valid(record, paid):
-                yield _Record(doc_id, made, True)
-        elif record.result.value in (AuthorityResult.DENIED, AuthorityResult.WITHDRAWN):
+        letter = record.kind.value == DocKind.SUPPLIER_LETTER
+        if letter:
+            if modern or record.made_by.value != RecordParty.SUPPLIER:
+                continue
+            if record.signed.value is not True or record.supplier_letterhead.value is not True:
+                continue
+        elif record.kind.value != DocKind.CALLBACK_RECORD or not _bank_check(record, modern):
+            continue
+        if record.result.value in (AuthorityResult.DENIED, AuthorityResult.WITHDRAWN):
             # A withdrawal takes effect when made. A later record needs explicit retrospective coverage.
             if made is None or made <= paid or _valid(record, paid):
                 yield _Record(doc_id, made, False)
+        elif letter:
+            open_ended = record.valid_until.value is None and made is not None and made < paid
+            if open_ended and (record.valid_from.value or paid) <= paid or _valid(record, paid):
+                yield _Record(doc_id, made, True)
+        elif record.result.value == AuthorityResult.CONFIRMED:
+            if record.confirmed_by.value and record.confirmed_by.value.strip() and _valid(record, paid):
+                yield _Record(doc_id, made, True)
 
 
 def _latest(records: list[_Record]) -> _Record | None:
