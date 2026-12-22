@@ -48,7 +48,7 @@ async def test_incomplete_search_without_exhaustion_adds_no_outage_code(error):
     request = party(entity)
     world = WorldBuilder()
     bank = FakeBankGateway(world.build())
-    bank.fail_next("search_screening", ScreeningTimeout())
+    bank.fail_next("search_screening", ScreeningTimeout(), times=2)
     bank.fail_next("search_screening", error())
 
     findings = await exercise(world, [request], [entity], bank=bank)

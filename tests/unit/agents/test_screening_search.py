@@ -3,7 +3,7 @@
 import pytest
 
 from aml_agent.adapters.fakes import FakeBankGateway, FakeClock, MemoryJournal, WorldBuilder
-from aml_agent.contracts import CallContext, ScreeningSearch
+from aml_agent.contracts import CallContext, ScreeningNotSent, ScreeningSearch, ScreeningTimeout
 
 NAME = "Vale Harbor Ltd"
 
@@ -61,6 +61,19 @@ async def test_search_resumes_the_saved_answer_without_repeating_a_completed_sea
     resumed = await ScreeningSession(bank, journal, FakeClock()).search("A", NAME, max_attempts=3)
 
     assert (resumed, len(bank.calls)) == (first, 2)
+
+
+async def test_unsent_search_releases_only_the_last_reservation_for_retry():
+    from aml_agent.agents.screening_media import ScreeningSession
+
+    bank, journal = FakeBankGateway(WorldBuilder().build()), MemoryJournal()
+    bank.fail_next("search_screening", ScreeningTimeout(), times=2)
+    bank.fail_next("search_screening", ScreeningNotSent())
+    await ScreeningSession(bank, journal, FakeClock()).search("A", NAME, max_attempts=3)
+
+    resumed = await ScreeningSession(bank, journal, FakeClock()).search("A", NAME, max_attempts=3)
+
+    assert [(a.n, a.http_status) for a in resumed.attempts] == [(1, 503), (2, 503), (3, 200)]
 
 
 async def test_search_serializes_same_service_key_across_alerts():
