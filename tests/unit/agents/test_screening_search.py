@@ -49,3 +49,28 @@ async def test_search_counts_timeouts_against_the_remaining_budget(failures, use
     search = await session.search("alert", NAME, max_attempts=limit)
 
     assert [(a.n, a.http_status) for a in search.attempts] == attempts
+
+
+async def test_search_serializes_same_service_key_across_alerts():
+    import asyncio
+
+    from aml_agent.agents.screening_media import ScreeningSession
+
+    events = []
+
+    # Yield once inside the fake endpoint so overlapping requests would both enter before either leaves.
+    class YieldingBank(FakeBankGateway):
+        async def search_screening(self, ctx: CallContext, name: str) -> ScreeningSearch:
+            events.append(("start", ctx.alert_id))
+            await asyncio.sleep(0)
+            events.append(("end", ctx.alert_id))
+            return await super().search_screening(ctx, name)
+
+    session = ScreeningSession(YieldingBank(WorldBuilder().build()), MemoryJournal(), FakeClock())
+
+    await asyncio.gather(
+        session.search("first", NAME, max_attempts=3),
+        session.search("second", "VALE HARBOR LLC", max_attempts=3),
+    )
+
+    assert events == [("start", "first"), ("end", "first"), ("start", "second"), ("end", "second")]
