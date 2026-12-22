@@ -14,7 +14,7 @@ from aml_agent.contracts import (
     Step,
     UntrustedText,
 )
-from aml_agent.guardrails.document_evidence import check_reading
+from aml_agent.guardrails.document_evidence import check_reading, contains_identifier
 from aml_agent.ports import BankGateway, ModelClient
 from aml_agent.prompts.assembly import assemble_call
 from aml_agent.prompts.registry import PromptRegistry
@@ -52,8 +52,11 @@ async def run(
     ctx = CallContext(alert_id=alert.alert_id, component="documents")
     context = ModelCallContext(alert_id=alert.alert_id, step=Step.DOCUMENTS, agent=ctx.component)
     documents = []
+    found = []
     for doc_id in alert.documents:
         document = await bank.get_document(ctx, alert.alert_id, doc_id)
+        if contains_identifier(document.text.text, credited_account):
+            found.append(doc_id)
         data = {
             "document_text": document.text,
             "credited_account": UntrustedText(text=credited_account, source_id=alert.alert_id),
@@ -62,4 +65,6 @@ async def run(
         }
         raw = await _read(model, prompts, "document_facts", data, context, DocReading)
         documents.append(DocFacts(doc_id=doc_id, reading=check_reading(raw, document.text.text)))
-    return DocumentFindings(documents=tuple(documents), account_found_in=(), activity_judgment=None, disagreements=())
+    return DocumentFindings(
+        documents=tuple(documents), account_found_in=tuple(found), activity_judgment=None, disagreements=()
+    )
