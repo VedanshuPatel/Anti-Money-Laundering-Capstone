@@ -14,7 +14,9 @@ CURRENT = "2026-08-09"
 def _document(doc_id, kind, *, invoices=(INVOICE,), accounts=(), **values):
     values["kind"] = kind
     data = {}
-    for field in DocReading.model_fields:
+    for field, definition in DocReading.model_fields.items():
+        if not definition.is_required() and field not in values:
+            continue
         value = values.get(field)
         data[field] = {"value": value, "quote": f"The document states {value}." if value is not None else None}
     data["invoice_numbers"] = [{"value": number, "quote": f"Invoice number {number}."} for number in invoices]
@@ -53,6 +55,7 @@ def _callback(doc_id="CALL", *, invoice=INVOICE, account=ACCOUNT, **changes):
         "contact_source": "details_on_file",
         "result": "confirmed",
         "confirmed_by": "supplier finance director",
+        "confirmed_by_role": "supplier",
         "made_on": "2026-05-05",
         "valid_until": "2026-08-01",
     }
@@ -67,6 +70,11 @@ def _callback(doc_id="CALL", *, invoice=INVOICE, account=ACCOUNT, **changes):
         pytest.param(CURRENT, {"made_by": "supplier"}, False, id="I-02-verified-by-supplier"),
         pytest.param(CURRENT, {"result": "not_reached"}, False, id="A-01-unanswered"),
         pytest.param(CURRENT, {"confirmed_by": None}, False, id="A-01-no-confirmer"),
+        pytest.param(CURRENT, {"confirmed_by": "payee", "confirmed_by_role": "payee"}, False, id="payee-confirmed"),
+        pytest.param(CURRENT, {"confirmed_by_role": None}, False, id="unknown-confirmer-role"),
+        pytest.param(
+            EARLIER, {"confirmed_by": "customer", "confirmed_by_role": "customer"}, False, id="customer-confirmed"
+        ),
         pytest.param(CURRENT, {"invoice": "INV-813"}, False, id="A-02-other-invoice"),
         pytest.param(CURRENT, {"account": "NMB-3"}, False, id="A-02-other-account"),
         pytest.param(CURRENT, {"valid_until": "2026-05-09"}, False, id="A-03-expired"),
@@ -208,6 +216,8 @@ def test_unrelated_denial_cannot_overturn_a_valid_confirmation(ignored):
         pytest.param(EARLIER, {"invoices": ("INV-813",)}, False, id="different-invoice"),
         pytest.param(EARLIER, {"accounts": ("NMB-3",)}, False, id="different-account"),
         pytest.param(EARLIER, {"result": "withdrawn"}, False, id="withdrawn"),
+        pytest.param(EARLIER, {"result": None}, False, id="signed-but-still-under-review"),
+        pytest.param(EARLIER, {"result": "not_reached"}, False, id="no-positive-grant"),
         pytest.param(CURRENT, {}, False, id="2026-requires-bank-check"),
     ],
 )
@@ -215,6 +225,7 @@ def test_signed_supplier_letter_can_authorise_collection_under_the_2025_edition(
     fields = {
         "made_by": "supplier",
         "supplied_by": "customer",
+        "result": "confirmed",
         "signed": True,
         "supplier_letterhead": True,
         "made_on": "2026-05-05",
@@ -287,3 +298,124 @@ def test_callback_outside_the_alert_manifest_cannot_supply_authority():
     result = decision(facts.model_copy(update={"alert": manifest}))
 
     assert (set(result.reasons), "CALL" in result.required_citations) == ({"payee_authority"}, False)
+
+
+@pytest.mark.parametrize("kind", ["invoice", "callback_record"])
+@pytest.mark.parametrize(
+    ("links", "expected"),
+    [
+        pytest.param([], {"payee_authority"}, id="no-explicit-links"),
+        pytest.param([(INVOICE, "NMB-1"), ("INV-813", ACCOUNT)], {"payee_authority"}, id="other-invoice"),
+        pytest.param([(INVOICE, ACCOUNT), ("INV-813", "NMB-1")], set(), id="explicit-link"),
+    ],
+)
+def test_payment_uses_only_the_account_linked_to_the_cited_invoice(kind, links, expected):
+    original = _invoice() if kind == "invoice" else _callback()
+    data = original.reading.model_dump()
+    data["invoice_numbers"] = [{"value": n, "quote": f"Invoice number {n}."} for n in (INVOICE, "INV-813")]
+    data["account_numbers"] = [{"value": n, "quote": f"Pay into account {n}."} for n in (ACCOUNT, "NMB-1")]
+    data["invoice_accounts"] = [
+        {"invoice_number": n, "account_number": a, "quote": f"Invoice {n} goes to {a}."} for n, a in links
+    ]
+    document = original.model_copy(update={"reading": DocReading.model_validate(data)})
+    facts = _case(_customer(), document) if kind == "invoice" else _case(_invoice(), document)
+
+    result = reasons(facts)
+
+    assert result == expected
+
+
+def _checked_document(doc, text, **values):
+    from aml_agent.guardrails.document_evidence import check_reading
+
+    data = doc.reading.model_dump(mode="json")
+    for name, value in values.items():
+        data[name] = {"value": value, "quote": text}
+    for item in data.values():
+        for part in item if isinstance(item, list) else [item]:
+            if part["value"] is not None:
+                part["quote"] = text
+    reading = check_reading(DocReading.model_validate(data), text)
+    return doc.model_copy(update={"reading": reading})
+
+
+def _with_validity_text(doc, period, **values):
+    text = f"On 2026-05-05 the supplier finance director confirmed INV-812 for NMB-2. {period}"
+    return _checked_document(doc, text, **values)
+
+
+@pytest.mark.parametrize(
+    ("period", "values", "expected"),
+    [
+        pytest.param("Valid from 05/06/2026 until 2026-08-01.", {}, {"payee_authority"}, id="ambiguous-start"),
+        pytest.param("Invoice dated 05/06/2026. Valid until 2026-08-01.", {}, set(), id="unrelated-date"),
+        pytest.param(
+            "Valid from next spring until 2026-08-01.",
+            {"unclear_validity": "next spring"},
+            {"payee_authority"},
+            id="unresolved-start",
+        ),
+    ],
+)
+def test_ambiguous_start_cannot_fall_back_to_the_callback_date(period, values, expected):
+    facts = _case(_invoice(), _with_validity_text(_callback(), period, **values))
+
+    result = reasons(facts)
+
+    assert result == expected
+
+
+@pytest.mark.parametrize(
+    ("period", "expected"),
+    [
+        pytest.param("Valid until 05/06/2026.", {"payee_authority"}, id="ambiguous-end"),
+        pytest.param("No expiry date stated.", set(), id="absent-end"),
+    ],
+)
+def test_2025_letter_exception_requires_an_absent_end_date(period, expected):
+    letter = _document(
+        "LETTER",
+        "supplier_letter",
+        accounts=(ACCOUNT,),
+        made_by="supplier",
+        made_on="2026-05-05",
+        signed=True,
+        supplier_letterhead=True,
+        result="confirmed",
+    )
+    facts = _case(_invoice(), _with_validity_text(letter, period), review=EARLIER)
+
+    result = reasons(facts)
+
+    assert result == expected
+
+
+@pytest.mark.parametrize(
+    ("printed", "currency", "expected"),
+    [
+        pytest.param("$1,250.00", "$", ["invoice_amount_mismatch"], id="dollar"),
+        pytest.param("US$1,250.00", "US$", ["invoice_amount_mismatch"], id="us-dollar"),
+        pytest.param("USD 1,250.00", "USD", ["invoice_amount_mismatch"], id="code"),
+        pytest.param("€1,250.00", "€", ["invoice_currency_mismatch"], id="euro"),
+        pytest.param("CA$1,250.00", "$", [], id="incomplete-symbol"),
+        pytest.param("1,250.00", "$", [], id="missing-symbol"),
+    ],
+)
+def test_quoted_currency_adjacent_to_total_preserves_the_invoice_note(printed, currency, expected):
+    text = f"Supplier invoice {INVOICE}. Total due {printed}. Pay into {ACCOUNT}."
+    invoice = _checked_document(_invoice(ACCOUNT), text, invoice_amount="1,250.00", invoice_currency=currency)
+    facts = _case(invoice)
+
+    result = decision(facts)
+
+    assert [flag.code for flag in result.flags] == expected
+
+
+@pytest.mark.parametrize("issuer", ["payee", "customer"])
+def test_an_invoice_issued_by_the_recipient_or_customer_cannot_prove_supplier_authority(issuer):
+    document = _document("INV", "invoice", made_by=issuer, accounts=(ACCOUNT,))
+    facts = _case(document, _customer())
+
+    result = reasons(facts)
+
+    assert result == {"payee_authority"}

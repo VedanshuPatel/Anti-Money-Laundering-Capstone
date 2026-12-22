@@ -333,3 +333,70 @@ async def test_run_retains_verified_authority_evidence_for_a_saved_document(empt
         saved.reading.signed.value,
         saved.reading.supplier_letterhead.value,
     ) == (case.alert.documents[0], clock.now(), "1,075.50", "USD", None, None)
+
+
+def test_reading_keeps_quoted_account_links_confirmer_role_and_unresolved_validity(empty_reading):
+    quote = "The supplier confirmed INV-812 for NMB-2 until 05/06/2026."
+    evidence = {
+        "invoice_accounts": [{"invoice_number": "INV-812", "account_number": "NMB-2", "quote": quote}],
+        "confirmed_by_role": {"value": "supplier", "quote": quote},
+        "unclear_validity": {"value": "05/06/2026", "quote": quote},
+    }
+
+    reading = DocReading.model_validate({**empty_reading.model_dump(), **evidence})
+
+    assert reading.model_dump(mode="json", include=set(evidence)) == evidence
+
+
+def _paired_reading(empty, pairs):
+    text = "Invoice INV-812 goes to NMB-1. Invoice INV-813 goes to NMB-2."
+    data = empty.model_dump()
+    data["invoice_numbers"] = [{"value": n, "quote": text} for n in ("INV-812", "INV-813")]
+    data["account_numbers"] = [{"value": n, "quote": text} for n in ("NMB-1", "NMB-2")]
+    data["invoice_accounts"] = [
+        {"invoice_number": number, "account_number": account, "quote": quote} for number, account, quote in pairs
+    ]
+    return text, DocReading.model_validate(data)
+
+
+def test_payment_links_need_a_quote_specific_to_the_account(empty_reading):
+    from aml_agent.guardrails.document_evidence import check_reading
+
+    first, second = "Invoice INV-812 goes to NMB-1.", "Invoice INV-813 goes to NMB-2."
+    pairs = [
+        ("INV-812", "NMB-1", first),
+        ("INV-812", "NMB-2", second),
+        ("INV-812", "NMB-2", f"{first} {second}"),
+        ("INV-813", "NMB-1", "Invoice INV-813 goes to NMB-1."),
+    ]
+    text, reading = _paired_reading(empty_reading, pairs)
+
+    checked = check_reading(reading, text)
+
+    assert checked.invoice_accounts == reading.invoice_accounts[:1]
+
+
+@pytest.mark.parametrize("omit_link", [False, True], ids=["reordered", "missing-link"])
+async def test_reread_compares_invoice_account_links_independent_of_order(empty_reading, omit_link):
+    links = [
+        ("INV-812", "NMB-1", "Invoice INV-812 goes to NMB-1."),
+        ("INV-813", "NMB-2", "Invoice INV-813 goes to NMB-2."),
+    ]
+    text, first = _paired_reading(empty_reading, links)
+    _, second = _paired_reading(empty_reading, links[:1] if omit_link else reversed(links))
+    case = await _case(FakeModelClient({"document_facts": [first], "document_second_read": [second]}), text)
+    previous = await case.read()
+
+    result = await case.read(previous=previous, second_read_ids=case.alert.documents)
+
+    assert [change.fields for change in result.disagreements] == ([("invoice_accounts",)] if omit_link else [])
+
+
+@pytest.mark.parametrize("prompt_id", ["document_facts", "document_second_read"])
+def test_both_readings_request_the_evidence_needed_to_verify_authority(prompt_id):
+    prompts = PromptRegistry(PROMPTS)
+    fields = ("invoice_accounts", "confirmed_by_role", "unclear_validity")
+
+    instructions = prompts.load(prompt_id).prompt.instructions
+
+    assert [field for field in fields if field not in instructions] == []

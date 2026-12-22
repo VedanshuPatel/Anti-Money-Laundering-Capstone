@@ -93,3 +93,16 @@ def test_check_reading_keeps_explicit_end_date(empty_reading: DocReading):
     checked = check_reading(reading, text)
 
     assert checked.valid_until == reading.valid_until
+
+
+@pytest.mark.parametrize(
+    ("text", "account"),
+    [
+        ("Pay account NMB-2 03.", "NMB-2"),
+        ("Pay account 1234 5678.", "5678"),
+    ],
+)
+def test_account_search_rejects_one_group_from_a_longer_number(text, account):
+    from aml_agent.guardrails.document_evidence import contains_account
+
+    assert not contains_account(text, account)
