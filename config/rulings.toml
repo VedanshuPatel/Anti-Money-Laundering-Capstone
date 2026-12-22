@@ -40,13 +40,13 @@ rule = "The customer counts as a flow-path entity for sanctions_exposure and lis
 source = "OP-14"
 
 [screening.legacy_mode]
+
+[screening.in_scope_policy]
 open_point = "OP-04"
-value = "direct_payee_only"
-foreign_payee_owner_review = "all_beneficial_owners"
-review_news = false
+value = "POL-SCREEN-2026"
 fixture = "P-02"
-rule = "For 2025 reviews, screen only the direct payee and skip news searches. If incorporated outside the US, review every person with at least 25% effective ownership of that payee, adding direct and indirect interests across all chains. A score above 0.9 gives confirmed_match and sanctions_exposure. Discount lower hits including 0.9. No hits give clear. Failure after one retry gives unavailable and screening_unavailable."
-source = "POL-SCREEN-2024 sets the payee, foreign incorporation, score and retry rules. OP-04 adopts POL-SCREEN-2026 §2 for owner review and §§4–6 for outcomes and codes. POL-ALERT-2025 §5 refers media to the active screening procedure. POL-SCREEN-2024 specifies no news review."
+rule = "Apply POL-SCREEN-2026 to every in-scope review, including 2025. For a review date before 2025-01-01, stop that alert and log an operational exception."
+source = "Client Q1 (plan §15.4), as confirmed for BP-08. The alert procedure still depends on the review date."
 
 [screening.company_missing]
 open_point = "OP-09"

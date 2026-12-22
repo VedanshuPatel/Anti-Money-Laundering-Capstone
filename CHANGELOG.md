@@ -35,7 +35,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 **Settings and rulings**
 
 - BD-01: the primary platform is Microsoft Foundry with `claude-sonnet-5-6`, and the fallback is Amazon Bedrock with `us.openai.gpt-6.2-sol`. Both are set in `config/run.toml` (BP-11).
-- BP-08 sets `screening.legacy_mode` in `config/rulings.toml` to `direct_payee_only`, with `foreign_payee_owner_review = "all_beneficial_owners"` and `review_news = false` (OP-04).
+- BP-08 sets `screening.in_scope_policy` to `POL-SCREEN-2026` in `config/rulings.toml` for all in-scope reviews, including 2025 (OP-04, client Q1).
 - BP-08 sets `screening.company_missing` to `discount_and_flag` with `flag = "screening_company_list_identifiers_missing"`, `blocks_closure = false` and `report_in = "narrative"` (OP-09, Q9).
 - Five further BP-08 rulings await confirmation. Under `screening`, `company_conflict` is `discount_and_flag` (OP-32), `person_name_agrees` and `company_name_agrees` are 1.0 (OP-12 and OP-13) and `country_normalize` is `us_state_suffix` (OP-16). `media.age_tolerance` is zero years (OP-15).
 - `funnel.window_edge = "inclusive"` added in `config/rulings.toml`. Source: OP-19. BP-06 builds the loader.
@@ -46,7 +46,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Open points answered**
 
-- OP-04 applies the 25% effective ownership threshold in POL-SCREEN-2026 §2 to every owner of a foreign payee in 2025. POL-SCREEN-2024 still limits screening to the direct payee, with a strict score above 0.9 and one retry. A match maps to sanctions exposure and exhausted attempts to screening unavailable. Skip news searches because POL-SCREEN-2024 has no news rule (P-02).
+- OP-04 uses the same screening and news checks for every in-scope review (P-02). Review dates before 2025-01-01 stop that alert and produce an operational exception. Alert procedure selection remains date-based.
 - OP-09 allows closure if an unresolved company name match is the only concern. The narrative must explain that the list lacks both registration number and jurisdiction and ask for verification (`OP-09-missing`).
 - OP-12 discounts similar person names below a full score (`OP-12-near-name`).
 - OP-13 discounts similar company names below a full score (S-06).

@@ -164,13 +164,15 @@ The "Open points" row lists the points the agent's ticket decides or meets. `doc
 | | |
 | --- | --- |
 | Job | Search each party, resolve hits on identifiers, read articles (plan §6.3, §6.4) |
-| Input | `PartyRequest[]` from Ownership, the parameters of the screening edition in force |
+| Input | `PartyRequest[]` from Ownership, the alert's `review_date` and any screening parameters supplied by the edition check |
 | Output | `ScreeningFindings` |
 | May call | `search_screening`, `search_media`, `get_article` |
 | Must never | Report a failed search as clear. Drop a party. Make a search the procedure does not allow: each attempt is counted in the journal before the call |
 | On failure | The party is marked `unavailable` |
 | Model calls | `article_facts`, and `article_second_read` at step 7 |
 | Open points | OP-04, OP-09, OP-12, OP-13, OP-14, OP-15, OP-16, OP-17, OP-26, OP-28, OP-29, OP-32, OP-44, OP-48 |
+
+Under OP-04 and client Q1, Ownership, the edition check and Screening use `POL-SCREEN-2026` for all in-scope reviews, including 2025. The alert procedure still follows the review date. If a review before 2025-01-01 reaches Screening, it records `review_date_out_of_range` in the journal and returns `None` before any search. The caller stops only that alert. OP-49 covers the submission entry.
 
 Ownership supplies the registry records for comparison and the effective ownership percentages alongside the requests. Screening makes no registry calls. `found_through` preserves the companies through which Ownership found the party. A comparison records `confirmed` per entry (absent in older results) and marks a candidate needing follow-up as `unresolved`. An unavailable search does not erase other hits.
 
