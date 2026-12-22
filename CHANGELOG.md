@@ -22,7 +22,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Prompts**
 
-- None yet.
+- Document facts: 0.3.2 to 0.4.0, aligned with the DocReading contract (BP-03).
 
 **Settings and rulings**
 

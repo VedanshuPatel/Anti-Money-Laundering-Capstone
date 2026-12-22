@@ -1,0 +1,4 @@
+# SHA-256 covers the complete UTF-8 TOML file with LF line endings.
+[prompts.document_facts]
+version = "0.4.0"
+sha256 = "ed531b9bb1f06c5dbd32326bbad8d797bf50f3b1edf2a5da1c529aaa172e20d2"
