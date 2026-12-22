@@ -38,7 +38,8 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 - BP-08 sets `screening.in_scope_policy` to `POL-SCREEN-2026` in `config/rulings.toml` for all in-scope reviews, including 2025 (OP-04, client Q1).
 - BP-08 sets `screening.company_missing` to `discount_and_flag` with `flag = "screening_company_list_identifiers_missing"`, `blocks_closure = false` and `report_in = "narrative"` (OP-09, Q9).
 - BP-08 sets `screening.person_name_agrees` to 1.0 with `flag = "screening_person_name_differs"`, `blocks_closure = false` and `report_in = "narrative"` (OP-12).
-- Four further BP-08 rulings await confirmation. Under `screening`, `company_conflict` is `discount_and_flag` (OP-32), `company_name_agrees` is 1.0 (OP-13) and `country_normalize` is `us_state_suffix` (OP-16). `media.age_tolerance` is zero years (OP-15).
+- BP-08 sets `screening.company_name_agrees` to 1.0 (OP-13), `media.age_tolerance` to zero years (OP-15) and `screening.country_normalize` to `us_state_suffix` (OP-16).
+- BP-08 sets `screening.company_conflict` to `confirm_and_flag` with `flag = "screening_company_identifier_conflict"` and `report_in = "narrative"` (OP-32).
 - `funnel.window_edge = "inclusive"` added in `config/rulings.toml`. Source: OP-19. BP-06 builds the loader.
 - `funnel.window_edge = "inclusive"` added in `config/rulings.toml`. Source: OP-19.
 - BP-07 sets `authority.ambiguous_date` to `unstated` under OP-22. Neither alert policy specifies a date order (plan §15.7).
@@ -53,7 +54,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 - OP-13 discounts similar company names below a full score (S-06).
 - OP-15 counts only exact age on publication day (M-06).
 - OP-16 treats a US nationality with and without a state as the same country (`OP-16-country`).
-- OP-32 discounts and flags a conflicting registration number despite matching jurisdiction. The conflict alone adds no escalation code (S-06).
+- OP-32 confirms a company match on the name and either registration number or jurisdiction. The narrative records any conflict with the other identifier (S-06).
 - OP-22 leaves dates with two possible interpretations unstated. A-13 awaits independent labelling.
 - OP-47: the edition check is built in BP-06 and the policy review agent in BP-09.
 - OP-37: Flow's funnel output holds raw ledger facts only. That means the credits in the lookback with their senders, the debits to three days after it, a mark on the triggering transactions, and whether the raw counts are met. The total and the outflow share come at step 5b (client, Q12). No fixture, because it is a shape.

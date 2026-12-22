@@ -2,7 +2,15 @@
 
 import re
 
-from aml_agent.contracts import Entity, HitComparison, Identifier, IdentifierMatch, Person, ScreeningHit
+from aml_agent.contracts import (
+    Entity,
+    HitComparison,
+    Identifier,
+    IdentifierMatch,
+    Person,
+    ScreeningFindings,
+    ScreeningHit,
+)
 from aml_agent.resilience.screening import normalize_name
 
 
@@ -26,13 +34,10 @@ def _name_key(name: str) -> str:
 
 def compare_hit(entity: Entity, hit: ScreeningHit, *, forms: tuple[str, ...] = ()) -> HitComparison:
     """Preserve agreements, conflicts and gaps separately for downstream review."""
-    same = entity.type == hit.type and hit.score == 1.0
-    alias = False
-    if isinstance(entity, Person):
-        # OP-12 requires exact agreement even if the service rounds a score up to 1.0.
-        names = {_name_key(name) for name in (entity.name.text, *forms)} - {""}
-        alias = any(_name_key(item.text) in names for item in hit.aliases)
-        same = same and (_name_key(hit.name.text) in names or alias)
+    # OP-12 and OP-13 require exact agreement even if the service rounds a score up to 1.0.
+    names = {_name_key(name) for name in (entity.name.text, *forms)} - {""}
+    alias = any(_name_key(item.text) in names for item in hit.aliases)
+    same = entity.type == hit.type and hit.score == 1.0 and (_name_key(hit.name.text) in names or alias)
     ids = {Identifier.NAME: _match(same, True)}
     confirmed = unresolved = False
     if isinstance(entity, Person):
@@ -45,20 +50,44 @@ def compare_hit(entity: Entity, hit: ScreeningHit, *, forms: tuple[str, ...] = (
     else:
         number = ids[Identifier.REGISTRATION_ID] = _match(entity.registration_id, hit.registration_id)
         region = ids[Identifier.JURISDICTION] = _match(entity.jurisdiction, hit.jurisdiction)
-        confirmed = same and (
-            number == IdentifierMatch.AGREE or (number == IdentifierMatch.MISSING and region == IdentifierMatch.AGREE)
-        )
-        unresolved = same and (
-            number == region == IdentifierMatch.MISSING
-            or (number == IdentifierMatch.DIFFER and region == IdentifierMatch.AGREE)
-        )
+        # OP-32 keeps a confirmed match when one identifier agrees and the other differs.
+        confirmed = same and IdentifierMatch.AGREE in (number, region)
+        unresolved = same and number == region == IdentifierMatch.MISSING
     return HitComparison(
         entry_id=hit.entry_id, score=hit.score, identifiers=ids, confirmed=confirmed, unresolved=unresolved
     )
 
 
+def _company_conflict(hit: HitComparison) -> Identifier | None:
+    """Return the conflicting identifier, if any, for a confirmed company hit."""
+    if not hit.confirmed:
+        return None
+    for field in (Identifier.REGISTRATION_ID, Identifier.JURISDICTION):
+        if hit.identifiers.get(field) == IdentifierMatch.DIFFER:
+            return field
+    return None
+
+
+def company_conflict_notes(findings: ScreeningFindings) -> tuple[str, ...]:
+    """Factual sentences for the narrative, including matches preserved during an outage."""
+    notes = []
+    for party in findings.parties:
+        for hit in party.hits:
+            field = _company_conflict(hit)
+            if field is None:
+                continue
+            prefix = f"{party.entity_id} matched {hit.entry_id} on company name and"
+            if field == Identifier.REGISTRATION_ID:
+                notes.append(f"{prefix} jurisdiction. The registration numbers differ.")
+            else:
+                notes.append(f"{prefix} registration number. The jurisdictions differ.")
+    return tuple(notes)
+
+
 def comparison_flag(entry: ScreeningHit, comparison: HitComparison) -> str | None:
     """Identify the observations the case writer should explain in the narrative."""
+    if _company_conflict(comparison) is not None:
+        return "screening_company_identifier_conflict"
     ids = comparison.identifiers
     if (
         entry.type == "person"

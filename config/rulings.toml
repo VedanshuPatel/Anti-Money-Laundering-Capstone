@@ -72,7 +72,7 @@ source = "POL-SCREEN-2026 §3 and Q8 govern identification. Plan §6.3 accepts a
 open_point = "OP-13"
 value = 1.0
 fixture = "S-06 (near spelling)"
-rule = "Require the bank's full name score for a company. Discount a near spelling even with the same jurisdiction."
+rule = "Require a score of 1.0 and exact normalized agreement with the listed company name or an alias. A near spelling fails the name check even when the other identifiers agree."
 source = "POL-SCREEN-2026 §3 requires name agreement separately from the other identifier. N2 gives no lower cutoff."
 
 [media.age_tolerance]
@@ -91,7 +91,9 @@ source = "POL-SCREEN-2026 §3 compares nationality. A US state qualifier leaves 
 
 [screening.company_conflict]
 open_point = "OP-32"
-value = "discount_and_flag"
+value = "confirm_and_flag"
+flag = "screening_company_identifier_conflict"
+report_in = "narrative"
 fixture = "S-06 (registration conflict)"
-rule = "When jurisdiction agrees but registration differs, discount and flag the conflict at the top of the note with a follow-up. If otherwise eligible, close with no codes. Escalate only for independent reasons and retain their codes."
-source = "POL-SCREEN-2026 §3 discounts conflicting identifiers. BP-08 gives the unique number priority over shared jurisdiction under N2 and ADR 0008."
+rule = "After the company name agrees, confirm the hit when either registration number or jurisdiction agrees. If the other identifier differs, keep the match and state which identifier agreed and which differed in the narrative."
+source = "Team ruling on N2. The specific registration number or jurisdiction test in POL-SCREEN-2026 §3 takes priority over the general instruction to discount differences."

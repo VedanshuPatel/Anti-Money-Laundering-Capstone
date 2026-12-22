@@ -180,6 +180,10 @@ For OP-09, a matching company name with neither a readable registration number n
 
 For OP-12, a person's name must score 1.0 and match the normalized words of the listed name or an alias. Confirmation still requires the date of birth and either nationality or a matching alias (Q8). If the name differs but birth date and nationality agree, `screening_person_name_differs` identifies the person for the narrative. The comparison retains the score and each identifier result. This hit alone adds no reason code and does not block closure.
 
+Under OP-13 and OP-32, a company needs an exact normalized name match with a score of 1.0 and either an agreeing registration number or an agreeing jurisdiction. When the other identifier differs, keep `confirmed = true`, preserve both comparisons and set `screening_company_identifier_conflict` for the company. The case writer includes the factual sentences from `company_conflict_notes(findings)` in `narrative`. A missing identifier is not a conflict. OP-16 ignores a US state qualifier only for nationality. Company jurisdictions retain the state.
+
+OP-15 compares age in completed years on the publication date with zero tolerance. An age mismatch contributes no identifier.
+
 Identifiers include alias, age, city and named associate. Articles retain their publication date for age and resolution checks. Flags identify gaps in coverage. An independent read adds disagreements without replacing first readings. All new fields are optional for previously stored findings.
 
 ### 3.4 Document and profile (model), BP-07
