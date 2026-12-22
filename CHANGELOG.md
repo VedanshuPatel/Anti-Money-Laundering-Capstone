@@ -36,5 +36,11 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 **Other**
 
 - `pyproject.toml` added: Python 3.12 or later, Pydantic, and pytest, mypy (strict on `src/`) and ruff as the dev group.
+- In-memory fakes of the five interfaces in `aml_agent.adapters.fakes`: `FakeBankGateway`, `FakeModelClient`, `MemoryJournal`, `MemoryTraceSink` and `FakeClock`. Each passes its interface's shared suite in `tests/contract/suites/` (BP-01).
+- `WorldBuilder` makes a small bank world in the kit's format for tests. The kit service loads what it builds.
+- Run settings: typed models and a loader in `aml_agent.runtime.config`, and `config/run.toml`. A missing or invalid setting raises `ConfigInvalid` naming the setting, never its value, before anything runs. Environment variables `AML_<SECTION>__<KEY>` override the file. `llm.primary` and `llm.fallback` are required and have no default until BD-01 is answered.
+- `aml-agent run` and `aml-agent preflight` (also `python -m aml_agent`) load the run settings and stop with exit code 2 on a bad one. Both are stubs that exit 1 until BP-11 and BP-12 wire them.
+- The package skeleton of `docs/architecture.md` §1, with an empty package for each later ticket.
+- pytest-asyncio added to the dev group, with `asyncio_mode = "auto"`.
 
 - The build plan and its documents are written: `docs/plans/build-plan.md`, `docs/architecture.md`, `docs/contracts.md`, `docs/adr/0001` to `0008`, `docs/test-strategy.md`, `docs/reliability-slo.md`, `docs/security-guardrails.md`, `docs/runbooks.md`, `docs/open-points.md` and `GLOSSARY.md`.
