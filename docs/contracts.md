@@ -1,6 +1,6 @@
 # Contracts: agents and adapter interfaces
 
-Contract version: **1.6.0**.
+Contract version: **1.7.0**.
 
 This document fixes what each agent takes and returns, what it may call, what it must never do, and what it does when it fails. It also fixes the five interfaces between our code and the outside world. The data shapes come from `docs/plans/plan.md` §3.1 and are not redesigned here.
 
@@ -66,6 +66,8 @@ PolicyReview      checks[PolicyCheck], gaps[PolicyGap]
   PolicyCheck     code, view[agree | dispute], reason, quote
   PolicyGap       code, point, quote
 CaseProse         reasoning, innocent_explanation, next_check, follow_ups[FollowUp]
+QuoteSupport      checks[QuoteCheck]
+  QuoteCheck      index, verdict[supported | contradicted | insufficient]
 ReviewResult      passed, failures[ReviewFailure]
   ReviewFailure   check, field, detail
 ```
@@ -122,7 +124,7 @@ SecondRead        source_id, agrees, fields
 
 - **Readings.** `DocReading` and `ArticleReading` are what a reading call returns. `DocFacts` and `ArticleFacts` add what code knows: the ID, and for an article the subject searched, the identifiers code matched and the relevance code worked out. `reading` is `None` when the source could not be fetched or read. Such a source supports nothing (plan §3.1).
 - **Stated and Quoted.** A `Stated` field holds a value and the exact quote it came from. When the source doesn't state it, both are `None`, which is plan §6.5's "unstated". A `Quoted` item always has both. Code checks every quote against the source.
-- **Model outputs.** `DocReading`, `ArticleReading`, `ActivityJudgment`, `PolicyReview`, `CaseProse` and `PreflightAnswer` derive from `ModelOutput`. A contract test walks the schema of every `ModelOutput` and fails on a `disposition` or `reasons` field.
+- **Model outputs.** `DocReading`, `ArticleReading`, `ActivityJudgment`, `PolicyReview`, `CaseProse`, `QuoteSupport` and `PreflightAnswer` derive from `ModelOutput`. A contract test walks the schema of every `ModelOutput` and fails on a `disposition` or `reasons` field.
 
 ### 2.2 Answers recorded in these shapes
 
@@ -269,6 +271,8 @@ Under B-05, a retrieved document with fewer than 15 usable characters remains in
 | On failure | Two repairs by the writer, then a code-built note |
 | Model calls | `quote_support` |
 | Open points | OP-26, OP-27, OP-36. It decides none. It enforces the limit that an escalation has a reason code |
+
+For check 6, one `quote_support` call receives only the zero-based index, claim and quote of each citation. Each claim must stand on its own quote. `QuoteSupport` must contain exactly one check per index in input order. A contradiction or insufficient evidence fails the pair. Only the reviewer can produce `ReviewResult`.
 
 No draft skips review. Fail-safe drafts and code-built notes pass the same code checks.
 

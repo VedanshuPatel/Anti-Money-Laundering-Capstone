@@ -16,6 +16,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Contract**
 
+- BP-10 adds `QuoteSupport` and `QuoteCheck` in contract 1.7.0 for the reviewer's per-citation evidence checks.
 - BP-09 adds `CaseProse` in contract 1.6.0. The writer supplies prose and follow-up questions. The engine keeps control of the decision.
 - BP-16 adds quoted invoice and account links, the confirming party's role and unresolved validity wording in contract 1.4.0. Older readings load with empty links and unstated fields.
 
@@ -33,6 +34,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Prompts**
 
+- BP-10 adds `quote_support` at 0.1.0.
 - BP-09 adds `policy_review` and `case_writer` at 0.1.0.
 - BP-16 updates `document_facts` to 0.6.0 and `document_second_read` to 0.3.0. Both request invoice and account links, confirmer roles, explicit grants and unresolved validity wording.
 

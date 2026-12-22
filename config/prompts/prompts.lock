@@ -28,3 +28,7 @@ sha256 = "29715a11c7fbcd448629ff3a2bb3f5518188fcfc86c6ce8ffd68b94cc02e23ff"
 [prompts.policy_review]
 version = "0.1.0"
 sha256 = "6da4e39d0c44932c2fbac4479fe20661c6ca0eafc818207aaac98f142c436679"
+
+[prompts.quote_support]
+version = "0.1.0"
+sha256 = "91e84c541983038a688d19a4dc33c2413c33a37144fa78ea774bdfd4650c4c99"
