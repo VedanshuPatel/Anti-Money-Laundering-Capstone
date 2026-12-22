@@ -36,7 +36,7 @@ def check_editions(
         Edition(
             policy_id=policy.policy_id,
             family=family,
-            status=_status(policy, settings_table),
+            status=edition_status(policy, settings_table),
             text_fingerprint=hashlib.sha256(policy.text.text.encode()).hexdigest(),
         )
         for family, prefix in FAMILY_PREFIX.items()
@@ -66,7 +66,8 @@ def _spaced(text: str) -> str:
     return " ".join(text.split())
 
 
-def _status(policy: Policy, table: SettingsTable) -> EditionStatus:
+def edition_status(policy: Policy, table: SettingsTable) -> EditionStatus:
+    """Whether a policy still holds every sentence the settings table quotes from it."""
     settings = table.editions.get(policy.policy_id)
     if settings is None:
         return EditionStatus.NEW

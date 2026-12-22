@@ -65,7 +65,7 @@ class Journal(Protocol):
         ...
 
     async def hold_for_operator(self, alert_id: str, why: str) -> None:
-        """A draft that may or may not be queued, or a queue row that changed. `why` is a short code."""
+        """A draft that may or may not be queued. `why` is a short code."""
         ...
 
     async def record_exception(self, alert_id: str, kind: str, detail: str) -> None:
