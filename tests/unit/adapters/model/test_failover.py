@@ -1,5 +1,7 @@
 """Failover between two model platforms (ADR 0002, docs/reliability-slo.md section 5)."""
 
+import asyncio
+
 import pytest
 
 from aml_agent.adapters.fakes import FakeClock
@@ -137,15 +139,30 @@ async def test_failover_refusal_by_the_primary_is_not_sent_to_the_fallback(clien
     assert fallback.sent == 0
 
 
-async def test_failover_outage_of_both_platforms_pauses_the_call_and_never_fails_it(client, primary, fallback):
-    primary.replies = failures(5)
-    fallback.replies = failures(5)
-    with pytest.raises(ModelUnavailable):
-        await client.complete(activity_call())
+class _OutagePlatform(ScriptedPlatform):
+    """Down, probes included, for the first minute."""
+
+    async def send(self, call):
+        if self._clock.monotonic() < 60:
+            raise RequestFailed("down")
+        return await super().send(call)
+
+
+@pytest.mark.parametrize("in_flight", [1, 2, 4])
+async def test_failover_outage_of_both_platforms_pauses_every_call_and_fails_none(clock, in_flight):
+    client = FailoverModelClient(_OutagePlatform("bedrock", clock), _OutagePlatform("foundry", clock), clock=clock)
+
+    results = await asyncio.gather(*(client.complete(activity_call()) for _ in range(in_flight)))
+
+    assert len(results) == in_flight
+
+
+async def test_failover_primary_asking_for_a_long_wait_goes_straight_to_the_fallback(client, primary, clock):
+    primary.replies = [RequestFailed("HTTP 429", retry_after=3600)]
 
     result = await client.complete(activity_call())
 
-    assert result.tries == 3
+    assert (result.provider, clock.sleeps) == ("foundry", [])
 
 
 async def test_failover_call_that_always_fails_does_not_wait_for_ever(client, primary, fallback):

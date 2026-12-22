@@ -1,5 +1,6 @@
 """The HTTP bank gateway (docs/contracts.md section 5.2). Every request is answered in memory, so nothing is sent."""
 
+import asyncio
 import datetime as dt
 import inspect
 import json
@@ -192,6 +193,24 @@ async def test_ledger_counts_a_repeated_transaction_once(gateway, ledger):
     assert len(transactions) == 1
 
 
+def _damaged(date: str) -> dict[str, object]:
+    return {"tx_id": "TX-BAD", "date": date}
+
+
+@pytest.mark.parametrize("date", ["2026-05-31", "2026-06-04", "2026-06-04T09:30:00"])
+async def test_ledger_damaged_record_outside_the_range_is_not_reported(gateway, ledger, date):
+    ledger(TX, _damaged(date))
+
+    assert (await _read_ledger(gateway)).invalid == ()
+
+
+@pytest.mark.parametrize("date", ["2026-06-01", "2026-06-03T18:30:00", "not a date", None])
+async def test_ledger_damaged_record_that_may_be_inside_the_range_is_reported(gateway, ledger, date):
+    ledger(TX, _damaged(date))
+
+    assert [record.record_id for record in (await _read_ledger(gateway)).invalid] == ["TX-BAD"]
+
+
 # ---------- retries on reads ----------
 @pytest.mark.parametrize(
     "reply",
@@ -253,13 +272,11 @@ async def test_read_during_an_outage_waits_and_then_completes(gateway, service):
 
 async def test_read_during_an_outage_probes_until_health_answers(gateway, service, clock):
     service.health = [httpx.ConnectError("down"), httpx.Response(500, json={})]
-    service.replies = [*[httpx.ConnectError("down")] * 5, httpx.Response(200, json=TX)]
-    with pytest.raises(ServiceUnavailable):
-        await gateway.get_transaction(CTX, "TX-1")
+    service.replies = [*[httpx.ConnectError("down")] * 4, httpx.Response(200, json=TX)]
 
     await gateway.get_transaction(CTX, "TX-1")
 
-    assert clock.sleeps.count(30) == 3
+    assert clock.sleeps.count(30) == 2
 
 
 async def test_two_records_that_always_fail_do_not_hold_the_queue_for_ever(gateway, service):
@@ -269,6 +286,25 @@ async def test_two_records_that_always_fail_do_not_hold_the_queue_for_ever(gatew
             await gateway.get_transaction(CTX, "TX-1")
 
     assert _state(gateway, "bank") is BreakerState.CLOSED
+
+
+@pytest.mark.parametrize("in_flight", [1, 2, 4])
+async def test_outage_of_a_minute_pauses_every_read_and_fails_none(clock, in_flight):
+    def service(request: httpx.Request) -> httpx.Response:
+        if clock.monotonic() < 60:
+            raise httpx.ConnectError("down")
+        return httpx.Response(200, json={"status": "ok"} if request.url.path == "/health" else TX)
+
+    async with open_bank_gateway(
+        "http://bank.test",
+        clock=clock,
+        breaker_failures=5,
+        probe_seconds=30,
+        transport=httpx.MockTransport(service),
+    ) as gateway:
+        results = await asyncio.gather(*(gateway.get_transaction(CTX, "TX-1") for _ in range(in_flight)))
+
+    assert len(results) == in_flight
 
 
 # ---------- screening ----------
@@ -345,6 +381,8 @@ async def test_post_review_sends_the_draft_with_its_alert(gateway, service):
     [
         pytest.param(httpx.ReadTimeout("slow"), id="timeout"),
         pytest.param(httpx.RemoteProtocolError("dropped"), id="dropped-connection"),
+        pytest.param(httpx.Response(502, json={}), id="bad-gateway"),
+        pytest.param(httpx.Response(504, json={}), id="gateway-timeout"),
         pytest.param(httpx.Response(201, content=b"{"), id="unreadable-receipt"),
         pytest.param(httpx.Response(201, json={"status": "pending"}), id="receipt-without-an-id"),
     ],

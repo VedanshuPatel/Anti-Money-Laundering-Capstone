@@ -162,3 +162,31 @@ async def test_breaker_status_while_open_counts_the_time_so_far():
 
     assert status.seconds_open == 12
     await breaker.aclose()
+
+
+async def test_breaker_check_that_fails_opens_it_at_once():
+    breaker = _breaker(Probe(failures=1))
+
+    await breaker.open_if_down()
+
+    assert breaker.state is BreakerState.OPEN
+    await breaker.aclose()
+
+
+async def test_breaker_check_that_is_answered_leaves_it_closed():
+    breaker = _breaker(Probe())
+
+    await breaker.open_if_down()
+
+    assert breaker.state is BreakerState.CLOSED
+
+
+async def test_breaker_check_while_open_sends_no_second_probe():
+    probe = Probe()
+    breaker = _breaker(probe)
+    _fail(breaker, 5)
+
+    await breaker.open_if_down()
+
+    assert probe.calls == 0
+    await breaker.aclose()

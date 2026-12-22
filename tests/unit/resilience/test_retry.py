@@ -158,3 +158,40 @@ async def test_retry_an_error_the_service_answered_with_resets_the_count(clock, 
     breaker.record_failure()
 
     assert breaker.state is BreakerState.CLOSED
+
+
+async def test_retry_last_failure_with_the_service_down_is_shared_and_not_this_calls(clock):
+    async def down() -> None:
+        raise RequestFailed("down")
+
+    breaker = CircuitBreaker("bank", probe=down, clock=clock, failures=5, probe_seconds=30)
+
+    with pytest.raises(BreakerOpen):
+        await call_with_retry(Request(*_failures(4)), policy=BANK_POLICY, breaker=breaker, clock=clock)
+
+    await breaker.aclose()
+
+
+async def test_retry_model_wait_longer_than_the_limit_is_not_waited_for(clock, breaker):
+    request = Request(RequestFailed("HTTP 429", retry_after=3600))
+
+    with pytest.raises(RequestFailed):
+        await call_with_retry(request, policy=MODEL_POLICY, breaker=breaker, clock=clock)
+
+    assert (request.sent, clock.sleeps) == (1, [])
+
+
+async def test_retry_model_wait_at_the_limit_is_waited_for(clock, breaker):
+    request = Request(RequestFailed("HTTP 429", retry_after=20))
+
+    await call_with_retry(request, policy=MODEL_POLICY, breaker=breaker, clock=clock)
+
+    assert clock.sleeps == [20]
+
+
+async def test_retry_bank_waits_however_long_the_service_states(clock, breaker):
+    request = Request(RequestFailed("HTTP 429", retry_after=3600, counts=False))
+
+    await call_with_retry(request, policy=BANK_POLICY, breaker=breaker, clock=clock)
+
+    assert clock.sleeps == [3600]

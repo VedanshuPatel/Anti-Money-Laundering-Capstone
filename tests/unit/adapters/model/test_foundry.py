@@ -99,13 +99,13 @@ async def test_foundry_asks_for_the_output_schema(client, service):
 @pytest.mark.parametrize(
     "reply", [_error(500), _error(529), _error(429), httpx2.ReadTimeout("slow"), httpx2.ConnectError("down")]
 )
-async def test_foundry_failed_request_is_sent_exactly_four_times(client, service, reply):
-    service.replies = [reply]
+async def test_foundry_failed_request_is_sent_four_times_and_then_probed_once(client, service, reply):
+    service.replies = [*[reply] * 4, _message()]
 
     with pytest.raises(ModelUnavailable):
         await client.complete(activity_call())
 
-    assert len(service.requests) == 4
+    assert len(service.requests) == 5
 
 
 async def test_foundry_rate_limit_waits_as_long_as_it_states(client, service, clock):
