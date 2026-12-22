@@ -63,3 +63,41 @@ async def test_run_shares_each_name_search_but_resolves_each_person_separately()
         ["René Bernal", "Rene Bernal"],
         [("P", "confirmed_match", 1), ("Q", "possible_match_discounted", 1)],
     )
+
+
+@pytest.mark.parametrize(
+    ("name", "fault", "status", "flag"),
+    [
+        pytest.param("3M", None, "unavailable", "screening_unsearchable", id="S-12-too-short"),
+        pytest.param("東京銀行", None, "unavailable", "screening_unsearchable", id="S-11-no-comparable-letters"),
+        pytest.param("Vale Ltd", "missing", "unavailable", "screening_registry_missing", id="missing-record"),
+        pytest.param("Vale Ltd", "invalid", "unavailable", "screening_invalid", id="invalid-response"),
+        pytest.param("Vale Ltd", "unsent", "unavailable", "screening_not_sent", id="OP-48-unsent"),
+        pytest.param("Vale Ltd", "no-id", "possible_match_discounted", "screening_unresolved", id="OP-09-no-id"),
+    ],
+)
+async def test_run_flags_incomplete_checks(name, fault, status, flag):
+    from tests.unit.agents._screening import company
+
+    entity = company("C", name)
+    world, bank = _incomplete_bank(name, fault)
+    registry = () if fault == "missing" else (entity,)
+
+    result = await exercise(world, (party(entity),), registry, bank=bank)
+
+    assert (result.outcome, [(f.subject_id, f.code) for f in result.flags]) == (status, [("C", flag)])
+
+
+def _incomplete_bank(name, fault):
+    from aml_agent.adapters.fakes import FakeBankGateway
+    from aml_agent.contracts import RecordInvalid, ScreeningNotSent
+
+    world = WorldBuilder()
+    if fault == "no-id":
+        world.list_entry(name, kind="company")
+    bank = FakeBankGateway(world.build())
+    if fault == "invalid":
+        bank.fail_next("search_screening", RecordInvalid("ScreeningSearch", None, ("hits",)))
+    if fault == "unsent":
+        bank.fail_next("search_screening", ScreeningNotSent())
+    return world, bank
