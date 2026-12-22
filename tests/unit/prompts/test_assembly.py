@@ -29,3 +29,10 @@ def test_assembly_refuses_untyped_data(definition: PromptDefinition, value: obje
 
     with pytest.raises(GuardrailViolation, match="document_text"):
         assemble_call(definition, data, CONTEXT)
+
+
+def test_assembly_refuses_field_outside_allowlist(definition: PromptDefinition):
+    data = {"kyc_profile": UntrustedText(text="Private profile", source_id="KYC-EXAMPLE")}
+
+    with pytest.raises(GuardrailViolation, match="field"):
+        assemble_call(definition, data, CONTEXT)
