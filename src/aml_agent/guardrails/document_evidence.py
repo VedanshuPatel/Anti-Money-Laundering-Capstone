@@ -12,8 +12,11 @@ def contains_identifier(text: str, value: str) -> bool:
         return False
     for match in re.finditer(rf"(?<![\w-]){re.escape(value)}(?![\w-])", text):
         prefix = text[: match.start()]
-        if not re.search(r"(?:\bending(?: in)?|[*•]|[Xx]{3,})\s*$", prefix, re.IGNORECASE):
-            return True
+        if re.search(r"(?:\bending(?: in)?|X{3,})\s*$", prefix, re.IGNORECASE):
+            continue
+        if value.isdigit() and prefix.endswith(("*", "•")):
+            continue
+        return True
     return False
 
 
