@@ -102,3 +102,20 @@ def test_ruling_may_name_its_open_point_and_fixture():
     ruling = RULINGS.authority.ambiguous_date
 
     assert (ruling.open_point, ruling.fixture) == ("OP-22", "A-13")
+
+
+def test_authority_rulings_trace_each_policy_choice_to_its_fixture():
+    entries = RULINGS.authority.model_dump().values()
+
+    fixtures = {entry["open_point"]: entry["fixture"] for entry in entries}
+
+    assert fixtures == {
+        "OP-05": "A-03-no-validity",
+        "OP-06": "A-03-last-day",
+        "OP-20": "A-06",
+        "OP-21": "A-12",
+        "OP-22": "A-13",
+        "OP-23": "A-09",
+        "OP-24": "A-10",
+        "OP-31": "A-11",
+    }

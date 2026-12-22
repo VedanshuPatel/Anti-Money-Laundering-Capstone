@@ -87,6 +87,9 @@ async def test_name_ruling_controls_both_the_list_and_the_article(cutoff, screen
     ("first_term", "second_term", "disagrees"),
     [
         pytest.param("wire fraud", "fraud", False, id="shorter-description"),
+        pytest.param("wire fraud charges", "wire fraud offences", False, id="charge-wording"),
+        pytest.param("wire and mail fraud", "mail fraud", True, id="missing-wire-fraud"),
+        pytest.param("wire and mail fraud", "mail fraud and wire fraud", False, id="same-two-charges"),
         pytest.param("fraud", "wire fraud", False, id="longer-description"),
         pytest.param("wire fraud", "bribery", True, id="different-offences"),
         pytest.param("wire fraud", "bank fraud", True, id="different-subtypes"),

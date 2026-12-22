@@ -82,6 +82,10 @@ def _address():
     ("role", "status", "offence", "wanted"),
     [
         pytest.param("accused", "convicted", "sanctions evasion", "relevant", id="conviction"),
+        pytest.param("accused", "charged", "evaded U.S. sanctions", "relevant", id="national-sanctions"),
+        pytest.param("accused", "alleged", "evading EU financial sanctions", "relevant", id="regional-sanctions"),
+        pytest.param("accused", "charged", "evasion of economic sanctions", "relevant", id="economic-sanctions"),
+        pytest.param("accused", "charged", "evaded arrest despite sanctions", "discounted", id="unrelated"),
         pytest.param("accused", "alleged", "money laundering", "relevant", id="open-allegation"),
         pytest.param("accused", "charged", "bribery", "relevant", id="pending"),
         pytest.param("victim", "alleged", "fraud", "discounted", id="victim"),
@@ -123,6 +127,66 @@ def test_resolve_articles_requires_a_later_resolution_of_the_same_allegation(res
     result = resolve_articles([later, first])
 
     assert result[1].relevance == expected
+
+
+@pytest.mark.parametrize(
+    ("charged", "withdrawn", "expected"),
+    [
+        pytest.param("fraud", "fraud charges", "discounted", id="generic-fraud"),
+        pytest.param("wire and mail fraud", "mail fraud", "relevant", id="wire-still-open"),
+        pytest.param("wire and mail fraud", "wire fraud", "relevant", id="mail-still-open"),
+        pytest.param("wire fraud", "wire and mail fraud charges", "discounted", id="joint-withdrawal"),
+        pytest.param("wire, tax and mail fraud", "tax and mail fraud", "relevant", id="partial-withdrawal"),
+        pytest.param("bribery and mail fraud", "mail fraud", "relevant", id="separate-offences"),
+        pytest.param("arson and mail fraud", "mail fraud", "discounted", id="unrelated-offence"),
+        pytest.param("wire fraud", "all wire fraud charges", "discounted", id="specific-fraud"),
+        pytest.param("mail fraud offences", "mail fraud", "discounted", id="offences-in-original"),
+        pytest.param("wire fraud", "charges of wire fraud", "discounted", id="charges-of"),
+        pytest.param("wire fraud", "fraud", "relevant", id="unspecific-withdrawal"),
+        pytest.param("fraud", "wire fraud", "relevant", id="unspecific-original"),
+        pytest.param("tax fraud", "all wire fraud charges", "relevant", id="unrelated-subtype"),
+    ],
+)
+def test_later_withdrawal_must_identify_the_same_charge(charged, withdrawn, expected):
+    from aml_agent.agents.media import match_article, resolve_articles
+
+    subject = person("P", "Mira Holt")
+    original = match_article(subject, *story(offence=charged), set())
+    update = story(key="R", offence=withdrawn, status="withdrawn", published="2027-05-15", age=44)
+    later = match_article(subject, *update, set())
+
+    result = resolve_articles([later, original])
+
+    assert result[1].relevance == expected
+
+
+def test_joint_charges_are_resolved_by_two_separate_withdrawals():
+    from aml_agent.agents.media import match_article, resolve_articles
+
+    subject = person("P", "Mira Holt")
+    original = match_article(subject, *story(offence="wire and mail fraud"), set())
+    wire = story(key="W", offence="wire fraud", status="withdrawn", published="2027-05-15", age=44)
+    mail = story(key="M", offence="mail fraud", status="cleared", published="2027-06-15", age=45)
+    updates = [match_article(subject, *wire, set()), match_article(subject, *mail, set())]
+
+    result = resolve_articles([original, *updates])
+
+    assert result[0].relevance == "discounted"
+
+
+@pytest.mark.parametrize("status", ["withdrawn", "cleared"])
+def test_resolving_tax_fraud_leaves_wire_fraud_open(status):
+    from aml_agent.agents.media import match_article, resolve_articles
+
+    subject = person("P", "Mira Holt")
+    wire = match_article(subject, *story(key="W", offence="wire fraud"), set())
+    tax = match_article(subject, *story(key="T", offence="tax fraud"), set())
+    resolution = story(key="R", offence="tax fraud", status=status, published="2027-05-15", age=44)
+    cleared = match_article(subject, *resolution, set())
+
+    result = resolve_articles([wire, tax, cleared])
+
+    assert [item.relevance for item in result] == ["relevant", "discounted", "discounted"]
 
 
 @pytest.mark.parametrize(("age", "expected"), [(43, "discounted"), (44, "relevant"), (45, "discounted")])

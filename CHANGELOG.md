@@ -16,6 +16,9 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Contract**
 
+- BP-16 adds quoted invoice and account links, the confirming party's role and unresolved validity wording in contract 1.4.0. Older readings load with empty links and unstated fields.
+
+- BP-16 adds optional document provenance and quoted signature, supplier letterhead, invoice amount and currency fields in contract 1.3.0. Existing readings load these as unstated.
 - BP-08 extends the 1.2.0 Journal interface to save and restore screening attempts and answers within an alert (R-09) and release a reservation only on `ScreeningNotSent` (OP-48).
 - BP-08 updates contract 1.1.0 to 1.2.0. Screening retains company links, per-hit decisions, article dates, flags and second-read disagreements. Identifier comparisons now cover aliases, age, city and named associates.
 - Contract version 1.0.0 is implemented in `aml_agent.contracts`, with the five interfaces in `aml_agent.ports` (BP-01). Its JSON-schema snapshot is `tests/contract/snapshots/contracts-1.0.0.json`.
@@ -28,12 +31,17 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Prompts**
 
+- BP-16 updates `document_facts` to 0.6.0 and `document_second_read` to 0.3.0. Both request invoice and account links, confirmer roles, explicit grants and unresolved validity wording.
+
+- BP-16 updates `document_facts` to 0.5.0 and `document_second_read` to 0.2.0 for the four new document fields.
 - BP-08 adds `article_facts` and `article_second_read` at 0.1.0 for one article and the applicable news policy excerpt.
 - Document facts: 0.3.2 to 0.4.0, aligned with the DocReading contract (BP-03).
 - BP-07 adds `document_second_read` and `funnel_activity`, both at 0.1.0.
 - `preflight` added at 0.1.0 (BP-11).
 
 **Settings and rulings**
+
+- BP-16 adds the `payee_authority` verdict to both alert editions. The seven authority rulings in `config/rulings.toml` link each decision to its fixture.
 
 - BD-01: the primary platform is Microsoft Foundry with `claude-sonnet-5-6`, and the fallback is Amazon Bedrock with `us.openai.gpt-6.2-sol`. Both are set in `config/run.toml` (BP-11).
 - BP-08 sets `screening.in_scope_policy` to `POL-SCREEN-2026` in `config/rulings.toml` for all in-scope reviews, including 2025 (OP-04, client Q1).
@@ -56,6 +64,8 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 - OP-15 counts only exact age on publication day (M-06).
 - OP-16 treats a US nationality with and without a state as the same country (`OP-16-country`).
 - OP-32 confirms a company match on the name and either registration number or jurisdiction. The narrative records any conflict with the other identifier (S-06).
+- BP-16 resolves OP-05, OP-06, OP-20, OP-21, OP-23, OP-24 and OP-31. The rules cover callback validity and contact details, missing invoices, account formatting, conflicting records and unexplained payments. See `tests/unit/policy/test_payee_authority.py`.
+
 - OP-22 leaves dates with two possible interpretations unstated. A-13 awaits independent labelling.
 - OP-47: the edition check is built in BP-06 and the policy review agent in BP-09.
 - OP-37: Flow's funnel output holds raw ledger facts only. That means the credits in the lookback with their senders, the debits to three days after it, a mark on the triggering transactions, and whether the raw counts are met. The total and the outflow share come at step 5b (client, Q12). No fixture, because it is a shape.
@@ -77,6 +87,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 **Other**
 
 - `SqliteJournal` and `JsonlTraceSink` added in `aml_agent.adapters.store` (BP-12). The journal saves each write whole, outlives a crash, and refuses a damaged file or a second run on the same folder. The shared journal suite now also covers releasing a screening attempt and saving its result.
+- BP-16 checks the supplier's role, invoice and account pairing, and explicit collection authority. Unclear dates cannot qualify for the open-ended letter exception. Attached currency symbols retain invoice discrepancy flags.
 - BP-08 retries connections that failed before sending, with a separate limit of three failures. Article rereads accept a shorter description of the same verified allegation.
 
 - BP-07 adds per-document extraction, quote and account checks, independent second reads and the gated comparison with expected activity.

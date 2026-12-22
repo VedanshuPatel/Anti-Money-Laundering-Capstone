@@ -60,6 +60,9 @@ class ScreeningSession:
         saved, answer = await self.journal.load_screening_results(alert_id, key)
         if answer is not None:
             return Search(saved, answer)
+        if used == max_attempts and (not saved or saved[-1].n < used):
+            # The last reservation counts. Its HTTP status and original timestamp are unknown.
+            return Search(saved, None, "screening_final_attempt_interrupted")
         ctx = CallContext(alert_id=alert_id, component="screening")
         attempts = list(saved)
         n = used + 1
