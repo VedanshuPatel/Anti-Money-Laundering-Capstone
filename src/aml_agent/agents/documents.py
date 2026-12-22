@@ -11,6 +11,11 @@ from aml_agent.contracts import (
     DocumentFindings,
     ModelCallContext,
     ModelOutput,
+    ModelUnavailable,
+    NotFound,
+    RecordInvalid,
+    ServiceUnavailable,
+    GuardrailViolation,
     ModelInvalidOutput,
     ModelTruncated,
     ModelRefused,
@@ -39,6 +44,8 @@ async def _read[Output: ModelOutput](
     for attempt in range(2):
         try:
             result = await model.complete(call)
+        except ModelUnavailable:
+            return None
         except (ModelInvalidOutput, ModelTruncated, ModelRefused):
             continue
         if not isinstance(result.parsed, expected):
@@ -73,7 +80,16 @@ async def run(
     documents = []
     found = []
     for doc_id in alert.documents:
-        document = await bank.get_document(ctx, alert.alert_id, doc_id)
+        try:
+            document = await bank.get_document(ctx, alert.alert_id, doc_id)
+        except (NotFound, RecordInvalid, ServiceUnavailable):
+            documents.append(DocFacts(doc_id=doc_id, reading=None))
+            continue
+        if document.doc_id != doc_id or document.text.source_id != doc_id:
+            raise GuardrailViolation("Document source does not match the manifest")
+        if not document.text.text.strip():
+            documents.append(DocFacts(doc_id=doc_id, reading=None))
+            continue
         present = contains_identifier(document.text.text, credited_account)
         if present:
             found.append(doc_id)
