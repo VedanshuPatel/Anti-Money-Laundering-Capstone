@@ -265,6 +265,10 @@ The rule functions are built in three tickets and plug into one rule table:
 | BP-16 | The payee-authority verdicts (plan §6.5) |
 | BP-17 | What a failed check does to the decision and the draft (plan §8) |
 
+**Payment authority (BP-16).** The review date selects the alert edition. The payment date determines whether the evidence covers the transfer. The verdict records the credited account, payment date, document and invoice IDs, direct support, alternative authority and any competing records. Supply the clock to the document reader to retain retrieval times. The verdict cites the ledger and available document sources. A missing timestamp stays unknown.
+
+The writer explains `authority_conflict` using both records and the deciding record, if any. For `missing_invoice`, request the original invoice and explain what could be verified without it. The missing document alone establishes no account mismatch. The flags `unclear_payment_purpose`, `invoice_currency_mismatch` and `invoice_amount_mismatch` belong in the note and add no reason code.
+
 ---
 
 ## 4. Handoffs

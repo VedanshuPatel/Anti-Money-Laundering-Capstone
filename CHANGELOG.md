@@ -37,6 +37,8 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Settings and rulings**
 
+- BP-16 adds the `payee_authority` verdict to both alert editions. The seven authority rulings in `config/rulings.toml` link each decision to its fixture.
+
 - BD-01: the primary platform is Microsoft Foundry with `claude-sonnet-5-6`, and the fallback is Amazon Bedrock with `us.openai.gpt-6.2-sol`. Both are set in `config/run.toml` (BP-11).
 - BP-08 sets `screening.in_scope_policy` to `POL-SCREEN-2026` in `config/rulings.toml` for all in-scope reviews, including 2025 (OP-04, client Q1).
 - BP-08 sets `screening.company_missing` to `discount_and_flag` with `flag = "screening_company_list_identifiers_missing"`, `blocks_closure = false` and `report_in = "narrative"` (OP-09, Q9).
@@ -58,6 +60,8 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 - OP-15 counts only exact age on publication day (M-06).
 - OP-16 treats a US nationality with and without a state as the same country (`OP-16-country`).
 - OP-32 confirms a company match on the name and either registration number or jurisdiction. The narrative records any conflict with the other identifier (S-06).
+- BP-16 resolves OP-05, OP-06, OP-20, OP-21, OP-23, OP-24 and OP-31. The rules cover callback validity and contact details, missing invoices, account formatting, conflicting records and unexplained payments. See `tests/unit/policy/test_payee_authority.py`.
+
 - OP-22 leaves dates with two possible interpretations unstated. A-13 awaits independent labelling.
 - OP-47: the edition check is built in BP-06 and the policy review agent in BP-09.
 - OP-37: Flow's funnel output holds raw ledger facts only. That means the credits in the lookback with their senders, the debits to three days after it, a mark on the triggering transactions, and whether the raw counts are met. The total and the outflow share come at step 5b (client, Q12). No fixture, because it is a shape.
