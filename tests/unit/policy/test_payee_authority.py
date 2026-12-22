@@ -247,3 +247,12 @@ def test_authority_verdict_cites_the_payment_invoice_and_both_sides_of_a_conflic
     result = verdict(facts, "payee_authority")
 
     assert {item.record_id for item in result.evidence} == {"TX-1", "INV", "STOP", "CALL"}
+
+
+def test_missing_manifest_document_is_a_failed_check_for_the_draft():
+    facts = _case(_invoice())
+    manifest = facts.alert.model_copy(update={"documents": ("INV", "MISSING")})
+
+    result = decision(facts.model_copy(update={"alert": manifest}))
+
+    assert ("document_unreadable", "MISSING") in {(f.code, f.subject_id) for f in result.failed_checks}
