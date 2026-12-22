@@ -77,11 +77,11 @@ async def test_c01_a_nested_dictionary_cannot_bypass_the_citation_type():
     assert result.failures[0].check == "contract"
 
 
-def _document_case(empty_reading):
+def _document_case(empty_reading, doc_id="DOC-A", **findings):
     body = "Supplier “Example”  confirms\ninvoice INV-121 for USD 1,020.00."
-    doc = Document.model_validate({"doc_id": "DOC-A", "text": body})
-    facts = case(documents=(DocFacts(doc_id="DOC-A", reading=empty_reading),))
-    facts = facts.model_copy(update={"alert": facts.alert.model_copy(update={"documents": ("DOC-A",)})})
+    doc = Document.model_validate({"doc_id": doc_id, "text": body})
+    facts = case(documents=(DocFacts(doc_id=doc_id, reading=empty_reading),), **findings)
+    facts = facts.model_copy(update={"alert": facts.alert.model_copy(update={"documents": (doc_id,)})})
     return facts, CaseSources(POLICIES, documents=[doc])
 
 
@@ -134,8 +134,8 @@ async def test_c03_another_alerts_document_is_not_an_allowed_source(empty_readin
     assert result.failures[0].field == "citations[2].source_id"
 
 
-async def test_c02_article_headline_and_body_cannot_be_spliced():
-    article, reading = story()
+def _discounted_article():
+    article, reading = story(key="MED-00001")
     item = ArticleFacts.model_validate(
         {
             "article_id": article.article_id,
@@ -145,6 +145,11 @@ async def test_c02_article_headline_and_body_cannot_be_spliced():
             "relevance": "discounted",
         }
     )
+    return article, item
+
+
+async def test_c02_article_headline_and_body_cannot_be_spliced():
+    article, item = _discounted_article()
     facts = case(articles=(item,), media_outcome="discounted")
     sources = CaseSources(POLICIES, articles=[article])
     draft = _quote(_draft(facts, sources), f"{article.headline.text} {article.text.text}", article.article_id)
@@ -194,6 +199,35 @@ async def test_derived_fields_must_match_the_saved_findings(field, value):
     result = await _review(draft, facts)
 
     assert result.failures[0].field == field
+
+
+def _closure_case(empty_reading, read_ids):
+    article, item = _discounted_article()
+    facts, sources = _document_case(empty_reading, "DOC-100001", articles=(item,), media_outcome="discounted")
+    reads = tuple(SecondRead(source_id=key, agrees=True, fields=()) for key in read_ids)
+    facts = facts.model_copy(update={"second_reads": reads})
+    return facts, CaseSources(POLICIES, documents=sources.documents, articles=[article])
+
+
+@pytest.mark.parametrize(
+    ("read_ids", "allowed"),
+    [
+        pytest.param((), False, id="none"),
+        pytest.param(("DOC-100001",), False, id="missing-article"),
+        pytest.param(("MED-00001",), False, id="missing-document"),
+        pytest.param(("DOC-100001", "DOC-100001"), False, id="duplicate-document"),
+        pytest.param(("MED-00001", "DOC-100002"), False, id="wrong-document"),
+        pytest.param(("MED-00001", "DOC-100001"), True, id="both-agree"),
+    ],
+)
+async def test_reviewer_closure_requires_a_second_read_per_source(empty_reading, read_ids, allowed):
+    facts, sources = _closure_case(empty_reading, read_ids)
+    draft = _draft(facts, sources)
+    model = FakeModelClient({"quote_support": [_answer(draft)]})
+
+    result = await _review(draft, facts, sources, model=model)
+
+    assert result.passed is allowed
 
 
 async def test_an_unresolved_second_read_cannot_close():
