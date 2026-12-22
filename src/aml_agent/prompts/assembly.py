@@ -2,18 +2,23 @@
 
 from collections.abc import Mapping
 
-from aml_agent.contracts import DataBlock, ModelCall, ModelCallContext, ModelOutput, UntrustedText
+from aml_agent.contracts import DataBlock, GuardrailViolation, ModelCall, ModelCallContext, ModelOutput, UntrustedText
 from aml_agent.prompts.registry import PromptDefinition
 
 
 def assemble_call(
     definition: PromptDefinition,
-    data: Mapping[str, UntrustedText],
+    data: Mapping[str, object],
     context: ModelCallContext,
 ) -> ModelCall[ModelOutput]:
+    blocks: list[DataBlock] = []
+    for label, content in data.items():
+        if not isinstance(content, UntrustedText):
+            raise GuardrailViolation(f"Expected UntrustedText for {label}")
+        blocks.append(DataBlock(label=label, content=content))
     return ModelCall[ModelOutput](
         prompt=definition.prompt,
-        data=tuple(DataBlock(label=label, content=content) for label, content in data.items()),
+        data=tuple(blocks),
         output_model=definition.output_model,
         context=context,
     )
