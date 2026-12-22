@@ -16,6 +16,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Contract**
 
+- BP-08 updates contract 1.1.0 to 1.2.0. Screening retains company links, per-hit decisions, article dates, flags and second-read disagreements. Identifier comparisons now cover aliases, age, city and named associates.
 - Contract version 1.0.0 is implemented in `aml_agent.contracts`, with the five interfaces in `aml_agent.ports` (BP-01). Its JSON-schema snapshot is `tests/contract/snapshots/contracts-1.0.0.json`.
 - BP-01 wrote down what `docs/contracts.md` named without fields, keeping the version at 1.0.0 because no code had implemented it: the field types (§2); the funnel's shape (OP-37); the named parts and the document and article readings (§2.1); the model-call, record, journal and trace shapes (§5); and the error bases (§6). No field the document already named was renamed. `HitComparison`'s identifier results are the field `identifiers`, and `ActivityJudgment` is `judgment` and `quote`.
 - `Draft` is `alert_id` followed by `FIELDS` of `tools/evaluate.py`, in that order. The checker reads `alert_id` separately.

@@ -1,6 +1,6 @@
 # Contracts: agents and adapter interfaces
 
-Contract version: **1.1.0**.
+Contract version: **1.2.0**.
 
 This document fixes what each agent takes and returns, what it may call, what it must never do, and what it does when it fails. It also fixes the five interfaces between our code and the outside world. The data shapes come from `docs/plans/plan.md` §3.1 and are not redesigned here.
 
@@ -54,9 +54,10 @@ OwnershipFindings owners_by_entity, beneficial_owners, related[RelatedParty], di
   RelatedParty    entity_id, basis[director | owner | address], disclosed, source_edges
   PartyRequest    entity_id, name, name_forms, checks[screen | media], role, found_through[entity_id]
   FunnelSender    entity_id, type[person | company | unknown]
-ScreeningFindings parties[PartyResult], outcome, listed_ownership_by_entity, articles[ArticleFacts], media_outcome
-  PartyResult     entity_id, status, attempts[Attempt], list_version, hits[HitComparison]
-  HitComparison   entry_id, score, identifiers{identifier: agree | differ | missing}
+ScreeningFindings parties[PartyResult], outcome, listed_ownership_by_entity, articles[ArticleFacts], media_outcome,
+                  flags[Flag], disagreements[Disagreement]
+  PartyResult     entity_id, status, attempts[Attempt], list_version, hits[HitComparison], found_through[entity_id]
+  HitComparison   entry_id, score, identifiers{identifier: agree | differ | missing}, confirmed, unresolved
 DocumentFindings  documents[DocFacts], account_found_in[doc_id], activity_judgment, disagreements
   ActivityJudgment  judgment[consistent | inconsistent | unclear], quote
 Decision          policy_ids, verdicts[Verdict], reasons, disposition, failed_checks, flags, required_citations
@@ -99,7 +100,7 @@ DirectLink        entity_id, relation[owns_customer | directs_customer | owned_b
 KycDifference     subject_id, relation[owner | director | related_party], kind[registry_only | kyc_only | pct_differs],
                   kyc_pct, registry_pct
 Attempt           n, name_key, http_status, search_id, at
-ArticleFacts      article_id, subject_id, reading, matched_identifiers, relevance[relevant | discounted]
+ArticleFacts      article_id, subject_id, reading, matched_identifiers, relevance[relevant | discounted], published
 ArticleReading    subject_name, subject_kind[person | company], age, nationality, city, jurisdiction, registration_id,
                   named_associates, allegation, subject_role[accused | victim | other],
                   status[alleged | charged | convicted | withdrawn | cleared]
@@ -170,6 +171,10 @@ The "Open points" row lists the points the agent's ticket decides or meets. `doc
 | On failure | The party is marked `unavailable` |
 | Model calls | `article_facts`, and `article_second_read` at step 7 |
 | Open points | OP-04, OP-09, OP-12, OP-13, OP-14, OP-15, OP-16, OP-17, OP-26, OP-28, OP-29, OP-32, OP-44, OP-48 |
+
+Ownership supplies the registry records for comparison and the effective ownership percentages alongside the requests. Screening makes no registry calls. `found_through` preserves the companies through which Ownership found the party. A comparison records `confirmed` per entry (absent in older results) and marks a candidate needing follow-up as `unresolved`. An unavailable search does not erase other hits.
+
+Identifiers include alias, age, city and named associate. Articles retain their publication date for age and resolution checks. Flags identify gaps in coverage. An independent read adds disagreements without replacing first readings. All new fields are optional for previously stored findings.
 
 ### 3.4 Document and profile (model), BP-07
 
