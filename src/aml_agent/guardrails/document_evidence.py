@@ -3,7 +3,7 @@
 import re
 from datetime import date
 
-from aml_agent.contracts import DocReading, Stated
+from aml_agent.contracts import AuthorityResult, DocReading, Stated
 from aml_agent.contracts.documents import account_key
 
 
@@ -50,7 +50,9 @@ def _date_in_quote(value: date, quote: str) -> bool:
     names = "January February March April May June July August September October November December"
     name = names.split()[month - 1]
     month_text = rf"(?:{name}|{name[:3]}\.?)"
-    written = rf"\b(?:0?{day} {month_text}|{month_text} 0?{day},?) {year}\b"
+    suffix = "th" if 11 <= day <= 13 else {1: "st", 2: "nd", 3: "rd"}.get(day % 10, "th")
+    day_text = rf"0?{day}(?:{suffix})?"
+    written = rf"\b(?:{day_text}\s+{month_text}|{month_text}\s+{day_text}),?\s+{year}\b"
     if re.search(written, quote, re.IGNORECASE):
         return True
     if day <= 12 and day != month:
@@ -90,6 +92,7 @@ def _currency_in_quote(currency: str, quote: str) -> bool:
 def check_reading(reading: DocReading, text: str) -> DocReading:
     """Keep supported values and clear both halves of an unsupported fact."""
     fields = reading.model_dump()
+    rejected_boundary = None
     for name in DocReading.model_fields:
         fact = getattr(reading, name)
         if not isinstance(fact, Stated) or fact.value is None:
@@ -105,8 +108,18 @@ def check_reading(reading: DocReading, text: str) -> DocReading:
             or (name == "invoice_currency" and not _currency_in_quote(fact.value, fact.quote or ""))
         ):
             fields[name] = {"value": None, "quote": None}
+            if name in ("valid_from", "valid_until"):
+                if has_quote(fact.quote, text):
+                    rejected_boundary = fact.quote
+                elif reading.result.value == AuthorityResult.CONFIRMED:
+                    # An unsupported quote cannot be cited as a boundary or justify approval.
+                    fields["result"] = {"value": None, "quote": None}
+
+    # A stated but unreadable boundary must never qualify for an omitted-date exception.
     if ambiguity := _ambiguous_validity(text):
         fields["unclear_validity"] = ambiguity
+    elif rejected_boundary and fields["unclear_validity"]["value"] is None:
+        fields["unclear_validity"] = Stated[str](value=rejected_boundary, quote=rejected_boundary)
     confirmer = reading.confirmed_by
     if confirmer.value is not None and not contains_identifier(confirmer.quote or "", confirmer.value):
         fields["confirmed_by"] = {"value": None, "quote": None}

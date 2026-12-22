@@ -94,11 +94,14 @@ def same_allegation(first: ArticleReading, second: ArticleReading) -> bool:
     left, right = first.allegation.value, second.allegation.value
     if not left or not right:
         return left == right
-    short, long = sorted((_key(left), _key(right)), key=len)
-    if short == long:
+    if _key(left) == _key(right):
         return True
-    offences = _offences(first)
-    return bool(offences and offences == _offences(second) and re.search(rf"\b{re.escape(short)}\b", long))
+    first_charges, second_charges = _charges(first), _charges(second)
+    if len(first_charges) != 1 or len(second_charges) != 1:
+        return bool(first_charges and first_charges == second_charges)
+    # A shorter phrase can describe one charge in a reread of the same article.
+    short, long = sorted((*first_charges, *second_charges), key=len)
+    return _offences(first) == _offences(second) and bool(re.search(rf"\b{re.escape(short)}\b", long))
 
 
 def match_article(
@@ -128,14 +131,45 @@ def match_article(
     )
 
 
+# Only expand recognised modifiers. "Arson and mail fraud" has no charge of "arson fraud".
+_FRAUD_MODIFIERS = frozenset(
+    {
+        "wire",
+        "mail",
+        "bank",
+        "tax",
+        "insurance",
+        "securities",
+        "mortgage",
+        "credit card",
+        "investment",
+        "accounting",
+        "loan",
+        "payment",
+        "health care",
+        "financial",
+        "consumer",
+    }
+)
+
+
 def _charges(reading: ArticleReading) -> set[str]:
     """A later article must resolve the specific charge. A shared crime category is insufficient."""
     text = _key((reading.allegation.value or "").replace("-", " "))
-    return {
-        phrase.strip(" .")
-        for phrase in re.split(r"[,;&]|\band\b", text)
-        if any(re.search(pattern, phrase) for pattern in _OFFENCES.values())
-    }
+    # Keep subtypes across articles. A generic fraud withdrawal cannot identify a wire fraud case.
+    text = re.sub(r"\b(?:all|(?:charges?|offen[cs]es?|counts?)(?: of)?)\b", "", text)
+    charges = set()
+    shared_fraud = False
+    for part in reversed(re.split(r"[,;&]|\band\b", text)):
+        phrase = " ".join(part.strip(" .").split())
+        if not phrase:
+            continue
+        if shared_fraud and phrase in _FRAUD_MODIFIERS:
+            phrase += " fraud"
+        shared_fraud = phrase == "fraud" or phrase.endswith(" fraud")
+        if any(re.search(pattern, phrase) for pattern in _OFFENCES.values()):
+            charges.add(phrase)
+    return charges
 
 
 def resolve_articles(articles: Sequence[ArticleFacts]) -> tuple[ArticleFacts, ...]:

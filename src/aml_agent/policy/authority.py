@@ -131,7 +131,7 @@ def _assess(facts: CaseFacts, parameters: Parameters, *, edition_2026: bool) -> 
     if cited:
         invoices = [r for r in invoices if any(item.value in cited for item in r.invoice_numbers)]
     missing = bool(claims and (not invoices or cited - available))
-    in_scope = bool(invoices or claims) and not other
+    in_scope = bool(claims) or (bool(invoices) and not other)
     matching = {
         doc_id: r
         for doc_id, r in readings.items()
@@ -173,6 +173,7 @@ def _assess(facts: CaseFacts, parameters: Parameters, *, edition_2026: bool) -> 
             "supporting_records": ", ".join(sorted(record.doc_id for record in records if record.supports)),
             "opposing_records": ", ".join(sorted(record.doc_id for record in records if not record.supports)),
             "missing_invoice": missing and not unreadable,
+            "payment_purpose_conflict": bool(claims) and other,
             "unclear_payment_purpose": not (in_scope or other or unreadable),
         },
         evidence=(
@@ -211,7 +212,7 @@ def authority_flags(facts: CaseFacts, verdicts: tuple[Verdict, ...]) -> Iterator
     yield from _invoice_flags(facts)
     if authority.inputs["authority_conflict"]:
         yield Flag(code="authority_conflict", subject_id=facts.alert.alert_id)
-    for code in ("missing_invoice", "unclear_payment_purpose"):
+    for code in ("missing_invoice", "unclear_payment_purpose", "payment_purpose_conflict"):
         if authority.inputs[code]:
             yield Flag(code=code, subject_id=facts.alert.alert_id)
     yield from unreadable_documents(facts)
