@@ -138,6 +138,17 @@ async def test_retry_failure_that_does_not_count_leaves_the_breaker_closed(clock
     assert breaker.state is BreakerState.CLOSED
 
 
+async def test_retry_failure_that_may_not_be_resent_is_raised_even_as_the_breaker_opens(clock, breaker):
+    for _ in range(4):
+        breaker.record_failure()
+    request = Request(RequestFailed("no answer", retry=False))
+
+    with pytest.raises(RequestFailed):
+        await call_with_retry(request, policy=BANK_POLICY, breaker=breaker, clock=clock)
+
+    assert (request.sent, breaker.state) == (1, BreakerState.OPEN)
+
+
 async def test_retry_an_error_the_service_answered_with_resets_the_count(clock, breaker):
     for _ in range(4):
         breaker.record_failure()
