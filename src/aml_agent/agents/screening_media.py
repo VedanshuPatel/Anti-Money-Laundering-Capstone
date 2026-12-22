@@ -154,10 +154,11 @@ async def run(
     owners_by_entity: Mapping[str, Sequence[EffectiveOwner]] | None = None,
     direct_payee_id: str | None = None,
     reader: ArticleReader | None = None,
-) -> ScreeningFindings:
-    """Search each requested party and retain its own result even during an outage."""
+) -> ScreeningFindings | None:
+    """Return None only when Q1 stops this alert before screening. No draft is due in that case."""
     if review_date < date(2025, 1, 1):
-        raise ConfigInvalid("Screening review date out of range")
+        await session.journal.record_exception(alert_id, "review_date_out_of_range", "Review date precedes 2025-01-01")
+        return None
     expected = (
         ScreeningParameters("POL-SCREEN-2024", max_attempts=2, score_above=0.9)
         if review_date < date(2026, 1, 1)
