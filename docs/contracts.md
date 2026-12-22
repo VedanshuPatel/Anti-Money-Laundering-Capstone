@@ -431,6 +431,8 @@ The journal is the one durable store of the run. Resume and "post once" both dep
 | `load_progress(alert_id)` | The last finished step, its saved findings and the latest snapshot, for that alert only |
 | `record_screening_attempt(alert_id, name_key, n)` | Written before the search is sent |
 | `screening_attempts(alert_id, name_key)` | How many attempts this alert has used for that name |
+| `save_screening_result(alert_id, attempt, response)` | Complete the current reservation with the attempt and its parsed answer, if any, in one transaction |
+| `load_screening_results(alert_id, name_key)` | The completed attempts in order and the saved answer. A restart keeps the original times and search IDs. A reservation without an outcome still consumes its number (R-09) |
 | `mark_post_started(alert_id, draft, draft_hash)` | Written before the review is posted |
 | `save_receipt(alert_id, review_id, draft_hash)`, `mark_receipt_confirmed(alert_id)` | The receipt, then the read-back that shows it pending |
 | `hold_for_operator(alert_id, why)` | A draft that may or may not be queued, or a queue row that changed |

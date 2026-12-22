@@ -55,8 +55,11 @@ class ScreeningSession:
 
     async def _search(self, alert_id: str, name: str, key: str, max_attempts: int) -> Search:
         used = await self.journal.screening_attempts(alert_id, key)
+        saved, answer = await self.journal.load_screening_results(alert_id, key)
+        if answer is not None:
+            return Search(saved, answer)
         ctx = CallContext(alert_id=alert_id, component="screening")
-        attempts: list[Attempt] = []
+        attempts = list(saved)
         for n in range(used + 1, max_attempts + 1):
             if n > 1:
                 await self.clock.sleep(self.retry_delay)
@@ -66,7 +69,9 @@ class ScreeningSession:
                 response = await self.bank.search_screening(ctx, name)
             except (ScreeningTimeout, ServiceUnavailable) as error:
                 status = 503 if isinstance(error, ScreeningTimeout) else None
-                attempts.append(Attempt(n=n, name_key=key, http_status=status, search_id=None, at=at))
+                attempt = Attempt(n=n, name_key=key, http_status=status, search_id=None, at=at)
+                await self.journal.save_screening_result(alert_id, attempt, None)
+                attempts.append(attempt)
             except BankError as error:
                 status = 400 if isinstance(error, BadRequest) else None
                 attempts.append(Attempt(n=n, name_key=key, http_status=status, search_id=None, at=at))
@@ -74,6 +79,7 @@ class ScreeningSession:
                 failure = "screening_not_sent" if isinstance(error, ScreeningNotSent) else "screening_invalid"
                 return Search(tuple(attempts), None, failure)
             else:
-                attempts.append(Attempt(n=n, name_key=key, http_status=200, search_id=response.search_id, at=at))
-                return Search(tuple(attempts), response)
+                attempt = Attempt(n=n, name_key=key, http_status=200, search_id=response.search_id, at=at)
+                await self.journal.save_screening_result(alert_id, attempt, response)
+                return Search((*attempts, attempt), response)
         return Search(tuple(attempts), None, "screening_exhausted")
