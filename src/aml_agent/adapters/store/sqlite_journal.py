@@ -213,6 +213,12 @@ class SqliteJournal:
 
         return await self._run(job)
 
+    async def seen_alerts(self) -> tuple[str, ...]:
+        def job(database: sqlite3.Connection) -> tuple[str, ...]:
+            return tuple(alert_id for (alert_id,) in database.execute("SELECT alert_id FROM seen ORDER BY position"))
+
+        return await self._run(job)
+
     async def mark_started(self, alert_id: str) -> None:
         await self._mark(alert_id, _STARTED)
 

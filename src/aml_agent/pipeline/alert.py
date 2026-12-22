@@ -61,8 +61,12 @@ REPAIRS = 2
 
 
 class SavedEditions(Contract):
-    """The edition check, with the text of each procedure in force, so a restart fetches no policy again."""
+    """The edition check, with the text of each procedure in force, so a restart fetches no policy again.
 
+    `alert` is the alert every later step works from. A restart compares it with the one the bank then gives.
+    """
+
+    alert: AlertDetail
     result: EditionResult
     texts: tuple[UntrustedText, ...]
 
@@ -120,6 +124,10 @@ class AlertPipeline:
             return Outcome.HELD
         case = await self._open(alert_id)
         editions = await self._step(case, Step.EDITIONS, SavedEditions, lambda: self._editions(case))
+        if editions.alert != case.alert:
+            # The saved findings are about the alert as it was. They can't be mixed with what it says now.
+            await self._journal.hold_for_operator(alert_id, "alert_changed")
+            return Outcome.HELD
         parameters = parameters_in_force(editions.result, self._table, self._rulings)
         if parameters is None:
             await self._journal.record_exception(alert_id, "review_date_out_of_range", "No procedure is in force")
@@ -209,7 +217,7 @@ class AlertPipeline:
         ]
         result = check_editions(case.alert.review_date, case.alert.rule_id, policies, self._table)
         in_force = [policy.text for policy in policies if policy.policy_id in result.policy_ids]
-        return SavedEditions(result=result, texts=tuple(in_force))
+        return SavedEditions(alert=case.alert, result=result, texts=tuple(in_force))
 
     async def _flow(self, case: _Case, parameters: Parameters) -> FlowFindings:
         numbers = flow.FlowParameters.of(parameters)

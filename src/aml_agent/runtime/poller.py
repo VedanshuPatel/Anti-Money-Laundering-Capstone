@@ -62,6 +62,8 @@ class Poller:
     async def run(self) -> None:
         """Poll until stopped, or with `stop_when_empty` until the queue is done."""
         quiet = 0
+        # An alert an earlier run saw may have left the queue. It still needs its entry.
+        self.seen.update(await self._journal.seen_alerts())
         try:
             while True:
                 self._raise_if_broken()

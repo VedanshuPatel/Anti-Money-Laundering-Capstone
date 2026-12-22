@@ -168,5 +168,7 @@ The row this alert gets on the operations page is OP-38, and its entry in `submi
 
 **What it means.** The queue row for an alert we already handled is different now. The system never writes a second draft by itself (plan §4).
 
+An alert that changed while it was unfinished is held with the reason `alert_changed`. Its saved findings are about the old alert, so nothing is posted. It has no entry in `submissions.json` until an operator runs it again.
+
 1. Compare the stored queue row with the new one.
 2. An operator decides whether to requeue the alert. If so, it runs in a fresh run folder with `queue.only` set to that alert.

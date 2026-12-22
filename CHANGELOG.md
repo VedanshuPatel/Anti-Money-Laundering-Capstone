@@ -61,7 +61,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 - OP-17: each alert has its own screening attempts, whatever another alert used for the same name. Fixture in `tests/unit/agents/test_screening_search.py` (BP-12).
 - OP-41: the graph is saved with every finished step. Fixture in `tests/unit/pipeline/test_alert.py` (BP-12).
-- OP-46: a changed verdict has no recording, so replay stops and the live tier makes a new one. Fixture in `tests/unit/adapters/model/test_replay.py` (BP-12).
+- OP-46: every run makes a fresh policy review call and never replays one. In CI, which holds no credentials, a changed verdict has no recording, so replay stops until the live tier makes a fresh call. Fixture in `tests/unit/adapters/model/test_replay.py` (BP-12).
 - OP-04 uses the same screening and news checks for every in-scope review (P-02). Review dates before 2025-01-01 stop that alert and produce an operational exception. Alert procedure selection remains date-based.
 - OP-09 allows closure if an unresolved company name match is the only concern. The narrative must explain that the list lacks both registration number and jurisdiction and ask for verification (`OP-09-missing`).
 - OP-12 uses a provisional 0.90 person name threshold for sanctions and news. Keep the other identifiers and flag a list name below the threshold when birth date and nationality agree (`OP-12-near-name`).
@@ -97,7 +97,8 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 **Other**
 
 - `Poller` works the queue: it starts each new or unfinished alert once, runs at most `run.workers` at a time and starts none while a breaker holds the work up. With `queue.stop_when_empty` it ends after three polls with nothing to do. An alert that fails is recorded and the others go on (BP-12).
-- A changed queue row is recorded with `record_exception` and not `hold_for_operator`, so an alert still in progress is finished and an earlier reason for holding it is kept (BP-12).
+- A changed queue row is recorded with `record_exception` and not `hold_for_operator`, so an earlier reason for holding the alert is kept. An unfinished alert that changed before a restart is held with `alert_changed` and nothing is posted (BP-12).
+- `Journal.seen_alerts` added. A restart still expects an entry for an alert that has left the queue (BP-12).
 - `submissions.json` is rebuilt after every alert. The run is not finished while an alert it has seen has no entry (BP-12).
 - `aml-agent preflight` checks the service, the policy text and both model platforms. It exits 0 when a run may start, 1 when it may not and 2 on a bad setting. One platform down, or a policy that differs from the reviewed text, is a warning (BP-12).
 - `AlertPipeline` runs one alert through every step, saves each one, and starts again from the last one saved. A draft is posted once and read back. After a stop between the post and the receipt, the alert is held for the operator. Each bank request and model call has a trace entry (BP-12).

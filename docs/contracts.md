@@ -466,10 +466,11 @@ The journal is the one durable store of the run. Resume and "post once" both dep
 | `load_screening_results(alert_id, name_key)` | The completed attempts in order and the saved answer. A restart keeps the original times and search IDs. A reservation without an outcome still consumes its number (R-09) |
 | `mark_post_started(alert_id, draft, draft_hash)` | Written before the review is posted |
 | `save_receipt(alert_id, review_id, draft_hash)`, `mark_receipt_confirmed(alert_id)` | The receipt, then the read-back that shows it pending |
-| `hold_for_operator(alert_id, why)` | A draft that may or may not be queued |
+| `hold_for_operator(alert_id, why)` | A draft that may or may not be queued, or an unfinished alert that changed between two runs |
 | `record_exception(alert_id, kind, detail)` | An operational exception, such as a review date out of range, a queue row that changed or an alert that failed |
 | `posted_drafts()` | The drafts from which `submissions.json` is rebuilt |
 | `unfinished_alerts()` | What a restart resumes |
+| `seen_alerts()` | Every alert the run has seen, also in an earlier start. Each needs an entry in `submissions.json` |
 
 Every method is a coroutine, because the SQLite journal's one writer task is fed by a queue.
 
