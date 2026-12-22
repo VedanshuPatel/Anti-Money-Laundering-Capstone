@@ -113,7 +113,12 @@ async def run(
     if comparison is not None:
         if previous is None or second_read_ids:
             raise GuardrailViolation("Funnel comparison requires its own step after document reading")
-        if not comparison.counts_met or not comparison.outflow_met or not comparison.expected_activity:
+        if (
+            not comparison.counts_met
+            or not comparison.outflow_met
+            or comparison.expected_activity is None
+            or not comparison.expected_activity.text.strip()
+        ):
             return previous.model_copy(update={"activity_judgment": None})
         activity_data = {
             "expected_activity": comparison.expected_activity,
