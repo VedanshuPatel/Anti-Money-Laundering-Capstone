@@ -81,3 +81,25 @@ def test_match_article_requires_an_unresolved_financial_allegation(role, status,
     facts = match_article(subject, source, reading, set())
 
     assert facts.relevance == wanted
+
+
+@pytest.mark.parametrize(
+    ("resolution", "expected"),
+    [
+        pytest.param({"status": "cleared"}, "discounted", id="M-02-acquitted"),
+        pytest.param({"status": "withdrawn"}, "discounted", id="M-07-later-withdrawal"),
+        pytest.param({"status": "withdrawn", "offence": "fraud"}, "relevant", id="M-03-other-charge"),
+        pytest.param({"status": "cleared", "age": 40}, "relevant", id="wrong-person"),
+        pytest.param({"status": "cleared", "published": "2026-04-01", "age": 43}, "relevant", id="earlier-case"),
+    ],
+)
+def test_resolve_articles_requires_a_later_resolution_of_the_same_allegation(resolution, expected):
+    from aml_agent.agents.media import match_article, resolve_articles
+
+    entity = person("P", "Mira Holt")
+    first = match_article(entity, *story(), set())
+    later = match_article(entity, *story(**{"key": "N2", "published": "2027-05-15", "age": 44, **resolution}), set())
+
+    result = resolve_articles([later, first])
+
+    assert result[1].relevance == expected
