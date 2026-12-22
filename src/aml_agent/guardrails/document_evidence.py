@@ -24,7 +24,7 @@ def has_quote(quote: str | None, text: str) -> bool:
 
 def _date_in_quote(value: date, quote: str) -> bool:
     # OP-22: accept a numeric day/month pair only when its order is unambiguous.
-    if contains_identifier(quote, value.isoformat()):
+    if re.search(rf"\b{value.isoformat()}\b", quote):
         return True
     day, month, year = value.day, value.month, value.year
     names = "January February March April May June July August September October November December"
