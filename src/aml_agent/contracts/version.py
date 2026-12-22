@@ -2,4 +2,4 @@
 
 from typing import Final
 
-CONTRACT_VERSION: Final = "1.0.1"
+CONTRACT_VERSION: Final = "1.1.0"

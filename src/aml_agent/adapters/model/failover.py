@@ -13,13 +13,13 @@ class FailoverModelClient:
     """Every call starts at the primary and moves to the fallback when the primary fails or is down."""
 
     def __init__(self, primary: PlatformModelClient, fallback: PlatformModelClient, *, clock: Clock) -> None:
-        self._platforms = (primary, fallback)
+        self.platforms = (primary, fallback)
         self._clock = clock
 
     @property
     def breakers(self) -> tuple[CircuitBreaker, ...]:
         """Primary, then fallback. The poller starts no alert while both are open."""
-        return tuple(platform.breaker for platform in self._platforms)
+        return tuple(platform.breaker for platform in self.platforms)
 
     async def complete[OutputT: ModelOutput](self, call: ModelCall[OutputT]) -> ModelResult[OutputT]:
         started = self._clock.monotonic()
@@ -33,7 +33,7 @@ class FailoverModelClient:
         while True:
             await self._wait_until_one_is_closed()
             failure: Exception | None = None
-            for platform in self._platforms:
+            for platform in self.platforms:
                 try:
                     result = await platform.attempt(call, count)
                 except RequestFailed as error:

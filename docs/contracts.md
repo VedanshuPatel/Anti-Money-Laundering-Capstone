@@ -1,6 +1,6 @@
 # Contracts: agents and adapter interfaces
 
-Contract version: **1.0.1**.
+Contract version: **1.1.0**.
 
 This document fixes what each agent takes and returns, what it may call, what it must never do, and what it does when it fails. It also fixes the five interfaces between our code and the outside world. The data shapes come from `docs/plans/plan.md` §3.1 and are not redesigned here.
 
@@ -117,7 +117,7 @@ SecondRead        source_id, agrees, fields
 
 - **Readings.** `DocReading` and `ArticleReading` are what a reading call returns. `DocFacts` and `ArticleFacts` add what code knows: the ID, and for an article the subject searched, the identifiers code matched and the relevance code worked out. `reading` is `None` when the source could not be fetched or read. Such a source supports nothing (plan §3.1).
 - **Stated and Quoted.** A `Stated` field holds a value and the exact quote it came from. When the source doesn't state it, both are `None`, which is plan §6.5's "unstated". A `Quoted` item always has both. Code checks every quote against the source.
-- **Model outputs.** `DocReading`, `ArticleReading`, `ActivityJudgment` and `PolicyReview` derive from `ModelOutput`. A contract test walks the schema of every `ModelOutput` and fails on a `disposition` or `reasons` field.
+- **Model outputs.** `DocReading`, `ArticleReading`, `ActivityJudgment`, `PolicyReview` and `PreflightAnswer` derive from `ModelOutput`. A contract test walks the schema of every `ModelOutput` and fails on a `disposition` or `reasons` field.
 
 ### 2.2 Answers recorded in these shapes
 
@@ -295,9 +295,10 @@ ModelCall         prompt, data[DataBlock], output_model, context
   ModelCallContext  alert_id, step, agent
 ModelResult       parsed, provider, model, usage, duration_ms, tries, replayed
   Usage           input_tokens, output_tokens
+PreflightAnswer   ready
 ```
 
-`ModelCall` and `ModelResult` are generic in the output model, so `complete` returns the type it was asked for. `output_model` is a class, not data, so the schema snapshot leaves it out.
+`ModelCall` and `ModelResult` are generic in the output model, so `complete` returns the type it was asked for. `output_model` is a class, not data, so the schema snapshot leaves it out. `PreflightAnswer` is the answer to the `preflight` prompt, the small call that preflight and a model breaker's probe make. Any answer shows that the platform is up.
 
 | Error | Raised when | Retried inside the client | Counts toward a breaker |
 | --- | --- | --- | --- |

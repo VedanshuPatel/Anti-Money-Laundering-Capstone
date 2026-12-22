@@ -113,6 +113,8 @@ A `503 upstream_timeout` from a screening search never counts toward a breaker. 
 
 A bank call waits out an open breaker and starts its tries again, up to 3 times [Assumed]. After that the failure belongs to the call. Without this limit, two records that always fail could open the breaker after every good probe and hold the queue for ever. A model call has the same limit.
 
+A model platform that refuses the key, the permission or the model (HTTP 401, 403 or 404) fails every call the same way. Such a request is not repeated, it counts toward that platform's breaker, and the call goes to the other platform [Assumed]. So an expired login on one platform does not stop the run.
+
 The operations page shows each breaker's state, when it opened, how often it has opened and the total time open.
 
 ---

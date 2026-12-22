@@ -10,3 +10,6 @@ sha256 = "467fb24be0a407da7c4e3dbf2b529fd9d1684fd469dd062f92d051392f6b60a3"
 [prompts.funnel_activity]
 version = "0.1.0"
 sha256 = "a3ae60118def02791cc4b84099cf4822afa18343022ee2cd8482acaa06b14fc1"
+[prompts.preflight]
+version = "0.1.0"
+sha256 = "dc6e95c07d246db0f81c9a7831153216d90922b77243d3e71c48be83823deaeb"

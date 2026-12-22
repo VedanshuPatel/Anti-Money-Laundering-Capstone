@@ -58,8 +58,8 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
           AWS_REGION: ${{ vars.AWS_REGION }}
-          FOUNDRY_ENDPOINT: ${{ vars.FOUNDRY_ENDPOINT }}
-          FOUNDRY_API_KEY: ${{ secrets.FOUNDRY_API_KEY }}
+          ANTHROPIC_FOUNDRY_RESOURCE: ${{ vars.ANTHROPIC_FOUNDRY_RESOURCE }}
+          ANTHROPIC_FOUNDRY_API_KEY: ${{ secrets.ANTHROPIC_FOUNDRY_API_KEY }}
         run: |
           mkdir -p runs && chmod 777 runs
           for command in preflight run; do
@@ -68,7 +68,7 @@ jobs:
               -e AML_LLM__PRIMARY__PLATFORM -e AML_LLM__PRIMARY__MODEL \
               -e AML_LLM__FALLBACK__PLATFORM -e AML_LLM__FALLBACK__MODEL \
               -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN -e AWS_REGION \
-              -e FOUNDRY_ENDPOINT -e FOUNDRY_API_KEY \
+              -e ANTHROPIC_FOUNDRY_RESOURCE -e ANTHROPIC_FOUNDRY_API_KEY \
               "$IMAGE" "$command"
           done
       - name: No key is in the run folder

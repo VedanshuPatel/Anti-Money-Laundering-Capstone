@@ -22,11 +22,13 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 - A ledger transaction dated with a timestamp now loads as its date part (B-02). It was refused before. No field changed (BP-04).
 - Contract version 1.0.0 to 1.0.1, wording only: `docs/contracts.md` §2.2 and the `FlowFindings` docstring now give both reasons `funnel` can be `None` (OP-37). No field changed, and the output contract is untouched. The new snapshot is `tests/contract/snapshots/contracts-1.0.1.json` (BP-04).
+- Contract version 1.0.1 to 1.1.0: `PreflightAnswer` added, the answer to the `preflight` prompt. No other shape changed. The new snapshot is `tests/contract/snapshots/contracts-1.1.0.json` (BP-11).
 
 **Prompts**
 
 - Document facts: 0.3.2 to 0.4.0, aligned with the DocReading contract (BP-03).
 - BP-07 adds `document_second_read` and `funnel_activity`, both at 0.1.0.
+- `preflight` added at 0.1.0 (BP-11).
 
 **Settings and rulings**
 
@@ -65,5 +67,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 - `aml_agent.resilience` holds the one retry layer and the circuit breaker (BP-11).
 - `HttpBankGateway` in `aml_agent.adapters.bank.http`, built with `open_bank_gateway`. It passes the shared suite against `tools/runtime.py`. `httpx` is a new dependency.
 - `FailoverModelClient` routes each call to the primary platform, then the fallback. `ReplayModelClient` records model calls and answers from the recordings, one JSON file per call. `PlatformModelClient` holds what both platform adapters share.
+- `FoundryModelClient` (Claude, Anthropic SDK) and `BedrockModelClient` (any model, Converse API), built with `open_model_client`. Credentials come from `ANTHROPIC_FOUNDRY_RESOURCE`, `ANTHROPIC_FOUNDRY_API_KEY`, `AWS_REGION` and the usual AWS variables. A prompt may set `max_tokens` and `effort` under `[parameters]`. `anthropic` and `boto3` are new dependencies.
+- `tests/live/test_model_platforms.py` checks both real platforms, including that each accepts every output schema.
 
 - The build plan and its documents are written: `docs/plans/build-plan.md`, `docs/architecture.md`, `docs/contracts.md`, `docs/adr/0001` to `0008`, `docs/test-strategy.md`, `docs/reliability-slo.md`, `docs/security-guardrails.md`, `docs/runbooks.md`, `docs/open-points.md` and `GLOSSARY.md`.
