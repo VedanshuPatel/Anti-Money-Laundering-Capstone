@@ -1,6 +1,9 @@
 """Policy reasons for incomplete searches, including recovery within the same alert."""
 
-from aml_agent.adapters.fakes import MemoryJournal, WorldBuilder
+import pytest
+
+from aml_agent.adapters.fakes import FakeBankGateway, MemoryJournal, WorldBuilder
+from aml_agent.contracts import RecordInvalid, ScreeningNotSent, ScreeningTimeout
 from tests.unit.agents._screening import company, exercise, party, person
 from tests.unit.policy._facts import case, reasons
 
@@ -31,3 +34,23 @@ async def test_retry_after_exhaustion_preserves_the_outage_verdict():
     resumed = await exercise(world, [request], [entity], journal=journal)
 
     assert _policy_reasons(resumed, request) == {"screening_unavailable"}
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        pytest.param(ScreeningNotSent, id="no-connection"),
+        pytest.param(lambda: RecordInvalid("ScreeningSearch", None, ("hits",)), id="unreadable-answer"),
+    ],
+)
+async def test_incomplete_search_without_exhaustion_adds_no_outage_code(error):
+    entity = company("X", "Vale Ltd")
+    request = party(entity)
+    world = WorldBuilder()
+    bank = FakeBankGateway(world.build())
+    bank.fail_next("search_screening", ScreeningTimeout())
+    bank.fail_next("search_screening", error())
+
+    findings = await exercise(world, [request], [entity], bank=bank)
+
+    assert _policy_reasons(findings, request) == set()
