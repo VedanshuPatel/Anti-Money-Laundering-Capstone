@@ -1,0 +1,5 @@
+# A contract change needs both other teammates (docs/contracts.md section 7).
+# GitHub asks the owners below for a review and enforces one approval. The second is the team's rule.
+/src/aml_agent/contracts/ @VedanshuPatel @jihyungparkcoforge @Harshithareddy287
+/src/aml_agent/ports/     @VedanshuPatel @jihyungparkcoforge @Harshithareddy287
+/docs/contracts.md        @VedanshuPatel @jihyungparkcoforge @Harshithareddy287

@@ -230,3 +230,7 @@ docs/plans/
 
 # macOS
 .DS_Store
+
+# Run output and local service state
+runs/
+.state/
