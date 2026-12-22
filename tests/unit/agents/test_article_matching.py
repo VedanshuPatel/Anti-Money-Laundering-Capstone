@@ -25,3 +25,34 @@ def test_match_article_person_requires_two_identifiers_on_publication_date(age, 
     facts = match_article(entity, article, reading, {"Sky Ferry Ltd"})
 
     assert facts.relevance == wanted
+
+
+@pytest.mark.parametrize(
+    ("details", "wanted"),
+    [
+        pytest.param({"region": "Ireland"}, "relevant", id="jurisdiction"),
+        pytest.param({"number": "E-30"}, "relevant", id="registration"),
+        pytest.param({"associate": "Mira Holt"}, "relevant", id="director"),
+        pytest.param({"city": "Dublin"}, "relevant", id="registered-city"),
+        pytest.param({"city": "Dub"}, "discounted", id="partial-city"),
+        pytest.param({"number": "E-31", "region": "Ireland"}, "discounted", id="M-01-namesake"),
+        pytest.param({"name": "Sky Ferry Inc", "region": "Ireland"}, "discounted", id="legal-suffix"),
+        pytest.param({}, "discounted", id="name-only"),
+    ],
+)
+def test_match_article_company_requires_legal_name_and_identifier(details, wanted):
+    from aml_agent.agents.media import match_article
+    from tests.unit.agents._screening import company
+
+    entity = company("C", "Sky Ferry Ltd").model_copy(update={"registered_address": _address()})
+    source, reading = story(**{"kind": "company", "name": entity.name.text, "age": None, "city": None, **details})
+
+    facts = match_article(entity, source, reading, {"Mira Holt"})
+
+    assert facts.relevance == wanted
+
+
+def _address():
+    from aml_agent.contracts import UntrustedText
+
+    return UntrustedText(text="15 Burr Street, Dublin, Ireland", source_id="C")
