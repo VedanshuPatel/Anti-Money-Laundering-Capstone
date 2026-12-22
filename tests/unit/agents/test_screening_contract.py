@@ -74,3 +74,16 @@ def test_legacy_review_includes_all_foreign_payee_beneficial_owners_without_expa
     scope = ruling["value"], ruling.get("foreign_payee_owner_review")
 
     assert scope == ("direct_payee_only", "all_beneficial_owners")
+
+
+def test_legacy_ruling_excludes_news_from_2025_reviews():
+    import tomllib
+    from pathlib import Path
+
+    config = Path(__file__).resolve().parents[3] / "config/rulings.toml"
+    with config.open("rb") as source:
+        ruling = tomllib.load(source)["screening"]["legacy_mode"]
+
+    review_news = ruling.get("review_news")
+
+    assert review_news is False
