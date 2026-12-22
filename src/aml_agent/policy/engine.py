@@ -19,7 +19,7 @@ from aml_agent.contracts import (
 from aml_agent.policy.authority import authority_flags, readable_documents, unreadable_documents
 from aml_agent.policy.editions import Parameters
 from aml_agent.policy.funnel import recount
-from aml_agent.policy.rules import RULES, numbers, related_on_path, service_failed
+from aml_agent.policy.rules import RULES, failed_service_attempts, numbers, related_on_path
 from aml_agent.policy.settings_table import Alert2026Parameters
 
 
@@ -52,8 +52,8 @@ def _failed_checks(facts: CaseFacts, parameters: Parameters) -> Iterator[Flag]:
     if not RULES[parameters.screening_rules]:
         yield Flag(code="screening_rules_undecided", subject_id=parameters.screening_rules)
     for result in facts.screening.parties:
-        if result.status is ScreeningResult.UNAVAILABLE and not service_failed(
-            result, parameters.screening.max_attempts
+        if result.status is ScreeningResult.UNAVAILABLE and not failed_service_attempts(
+            facts, result, parameters.screening.max_attempts
         ):
             yield Flag(code="party_not_screened", subject_id=result.entity_id)
     yield from _failed_funnel_checks(facts, parameters)

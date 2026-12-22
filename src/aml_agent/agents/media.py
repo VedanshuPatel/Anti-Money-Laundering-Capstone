@@ -72,7 +72,11 @@ def _identified(ids: Sequence[Identifier], reading: ArticleReading) -> bool:
 _OFFENCES = {
     "fraud": r"\b(?:fraud|fraudulent|defraud\w*)\b",
     "bribery": r"\b(?:bribery|bribing|bribes?|kickbacks?)\b",
-    "sanctions": r"\b(?:sanctions? evasion|evad\w* sanctions?)\b",
+    "sanctions": (
+        r"\b(?:sanctions?\s+evasion|(?:evad(?:ed?|es|ing)|evasion\s+of)"
+        r"(?:\s+(?:the|(?:[a-z]\.){2,}|us|uk|eu|un|ofac|international|economic|trade|financial)){0,3}"
+        r"\s+sanctions?)\b"
+    ),
     "laundering": r"\b(?:money laundering|launder\w* (?:funds|money|proceeds))\b",
     "embezzlement": r"\bembezzl\w*\b",
     "tax": r"\btax evasion\b",
@@ -124,6 +128,16 @@ def match_article(
     )
 
 
+def _charges(reading: ArticleReading) -> set[str]:
+    """A later article must resolve the specific charge. A shared crime category is insufficient."""
+    text = _key((reading.allegation.value or "").replace("-", " "))
+    return {
+        phrase.strip(" .")
+        for phrase in re.split(r"[,;&]|\band\b", text)
+        if any(re.search(pattern, phrase) for pattern in _OFFENCES.values())
+    }
+
+
 def resolve_articles(articles: Sequence[ArticleFacts]) -> tuple[ArticleFacts, ...]:
     """Resolve charges by subject and offence, independent of search order or the review date."""
     closed: dict[tuple[str, str], date] = {}
@@ -136,14 +150,14 @@ def resolve_articles(articles: Sequence[ArticleFacts]) -> tuple[ArticleFacts, ..
             and reading.subject_role.value == SubjectRole.ACCUSED
             and _identified(article.matched_identifiers, reading)
         ):
-            for kind in _offences(reading):
+            for kind in _charges(reading):
                 key = (article.subject_id, kind)
                 closed[key] = max(closed.get(key, date.min), article.published)
 
     results = []
     for article in articles:
         if article.relevance == Relevance.RELEVANT and article.reading and article.published:
-            offences = _offences(article.reading)
+            offences = _charges(article.reading)
             if offences and all(closed.get((article.subject_id, k), date.min) > article.published for k in offences):
                 article = article.model_copy(update={"relevance": Relevance.DISCOUNTED})
         results.append(article)

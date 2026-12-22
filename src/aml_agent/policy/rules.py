@@ -244,22 +244,36 @@ def listed_party_interest_2026(facts: CaseFacts, parameters: Parameters) -> Verd
 
 
 # ---------- screening outage and news ----------
-def service_failed(party: PartyResult, max_attempts: int) -> bool:
-    """Only a search still failing at its last permitted attempt triggers the outage code."""
-    return party.status is ScreeningResult.UNAVAILABLE and any(
+def failed_service_attempts(facts: CaseFacts, party: PartyResult, max_attempts: int) -> int:
+    """Count attempts only for an outage, including an interrupted final reservation (R-09)."""
+    if party.status is not ScreeningResult.UNAVAILABLE:
+        return 0
+    if any(
+        flag.code == "screening_final_attempt_interrupted" and flag.subject_id == party.entity_id
+        for flag in facts.screening.flags
+    ):
+        return max(max_attempts, len(party.attempts) + 1)
+    if any(
         attempt.n == max_attempts and (attempt.http_status is None or attempt.http_status >= 500)
         for attempt in party.attempts
-    )
+    ):
+        return len(party.attempts)
+    return 0
 
 
 def screening_unavailable_2026(facts: CaseFacts, parameters: Parameters) -> Verdict:
     """The service could not return a result for a party after the permitted attempts (§6)."""
-    failed = [party for party in facts.screening.parties if service_failed(party, parameters.screening.max_attempts)]
+    failed = []
+    attempts = 0
+    for party in facts.screening.parties:
+        if count := failed_service_attempts(facts, party, parameters.screening.max_attempts):
+            failed.append(party)
+            attempts += count
     return _verdict(
         ReasonCode.SCREENING_UNAVAILABLE,
         parameters.screening_rules,
         bool(failed),
-        {"parties": _listed(party.entity_id for party in failed), "attempts": sum(len(p.attempts) for p in failed)},
+        {"parties": _listed(party.entity_id for party in failed), "attempts": attempts},
         _screening_sources(failed),
     )
 
