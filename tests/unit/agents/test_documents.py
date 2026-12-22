@@ -216,3 +216,13 @@ async def test_run_limits_funnel_data_to_counts_and_activity():
     assert [[(block.label, block.content.text) for block in call.data] for call in case.model.calls] == [
         [("expected_activity", ACTIVITY.text), ("credit_count", "8"), ("sender_count", "6")]
     ]
+
+
+@pytest.mark.parametrize("quote", ["Invented account history.", "monthly"], ids=["invented", "too-short"])
+async def test_run_discards_unsupported_activity_judgment(quote: str):
+    case = await _activity_case(quote)
+    first = await case.read()
+
+    findings = await case.read(previous=first, comparison=_eligible())
+
+    assert findings.activity_judgment is None
