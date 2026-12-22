@@ -60,3 +60,12 @@ async def test_run_sends_one_manifest_document_per_call(empty_reading: DocReadin
     assert [
         [block.content.text for block in call.data if block.label == "document_text"] for call in case.model.calls
     ] == [[INVOICE], [LETTER]]
+
+
+async def test_run_searches_for_exact_account_independently(empty_reading: DocReading):
+    model = FakeModelClient({"document_facts": [empty_reading] * 3})
+    case = await _case(model, f"Reference {ACCOUNT}0 is unrelated.", f"Nobody confirmed account {ACCOUNT}.")
+
+    findings = await case.read()
+
+    assert findings.account_found_in == (case.alert.documents[1],)
