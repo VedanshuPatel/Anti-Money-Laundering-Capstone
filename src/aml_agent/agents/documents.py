@@ -55,7 +55,8 @@ async def run(
     found = []
     for doc_id in alert.documents:
         document = await bank.get_document(ctx, alert.alert_id, doc_id)
-        if contains_identifier(document.text.text, credited_account):
+        present = contains_identifier(document.text.text, credited_account)
+        if present:
             found.append(doc_id)
         data = {
             "document_text": document.text,
@@ -64,7 +65,11 @@ async def run(
             "policy_reference": policy_reference,
         }
         raw = await _read(model, prompts, "document_facts", data, context, DocReading)
-        documents.append(DocFacts(doc_id=doc_id, reading=check_reading(raw, document.text.text)))
+        reading = check_reading(raw, document.text.text)
+        if present and not any(item.value == credited_account for item in reading.account_numbers):
+            raw = await _read(model, prompts, "document_facts", data, context, DocReading)
+            reading = check_reading(raw, document.text.text)
+        documents.append(DocFacts(doc_id=doc_id, reading=reading))
     return DocumentFindings(
         documents=tuple(documents), account_found_in=tuple(found), activity_judgment=None, disagreements=()
     )
