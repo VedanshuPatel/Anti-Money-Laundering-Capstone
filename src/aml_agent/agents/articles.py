@@ -14,6 +14,7 @@ from aml_agent.contracts import (
     CallContext,
     Company,
     ConfigInvalid,
+    Disagreement,
     Entity,
     Flag,
     GuardrailViolation,
@@ -26,9 +27,11 @@ from aml_agent.contracts import (
     PartyRole,
     Person,
     Relevance,
+    ScreeningFindings,
     Step,
     UntrustedText,
 )
+from aml_agent.guardrails.article_evidence import check_article
 from aml_agent.ports import BankGateway, ModelClient
 from aml_agent.prompts.assembly import assemble_call
 from aml_agent.prompts.registry import PromptRegistry
@@ -40,8 +43,8 @@ class ArticleReader:
     prompts: PromptRegistry
     policy_reference: UntrustedText
 
-    async def read(self, ctx: CallContext, article: Article) -> ArticleReading | None:
-        definition = self.prompts.load("article_facts")
+    async def read(self, ctx: CallContext, article: Article, *, second: bool = False) -> ArticleReading | None:
+        definition = self.prompts.load("article_second_read" if second else "article_facts")
         if definition.output_model is not ArticleReading:
             raise ConfigInvalid("Invalid article prompt output model")
         call = assemble_call(
@@ -51,7 +54,9 @@ class ArticleReader:
                 "article_text": article.text,
                 "policy_reference": self.policy_reference,
             },
-            ModelCallContext(alert_id=ctx.alert_id, step=Step.SCREENING, agent=ctx.component),
+            ModelCallContext(
+                alert_id=ctx.alert_id, step=Step.SECOND_READS if second else Step.SCREENING, agent=ctx.component
+            ),
         )
         for _ in range(2):
             try:
@@ -74,6 +79,37 @@ async def _fetch(ctx: CallContext, bank: BankGateway, article_id: str) -> Articl
     if article.article_id != article_id:
         raise GuardrailViolation("The article returned by the bank does not match the search result")
     return article
+
+
+def _changes(first: ArticleReading | None, second: ArticleReading | None) -> tuple[str, ...]:
+    if first is None or second is None:
+        return ("reading",)
+    changed = []
+    for field in ArticleReading.model_fields:
+        if field == "named_associates":
+            differs = {a.value for a in first.named_associates} != {a.value for a in second.named_associates}
+        else:
+            differs = getattr(first, field).value != getattr(second, field).value
+        if differs:
+            changed.append(field)
+    return tuple(changed)
+
+
+async def reread_articles(
+    ctx: CallContext, bank: BankGateway, reader: ArticleReader, previous: ScreeningFindings, ids: Sequence[str]
+) -> ScreeningFindings:
+    """Step 7 checks only the deciding articles selected by the caller for a proposed close."""
+    originals = {item.article_id: item.reading for item in previous.articles}
+    if not set(ids).issubset(originals):
+        raise GuardrailViolation("Second reads require articles in the original findings")
+    changes = {item.source_id: item for item in previous.disagreements}
+    for article_id in dict.fromkeys(ids):
+        article = await _fetch(ctx, bank, article_id)
+        second = await reader.read(ctx, article, second=True) if article else None
+        checked = check_article(second, article) if article and second else None
+        if fields := _changes(originals[article_id], checked):
+            changes[article_id] = Disagreement(source_id=article_id, fields=fields)
+    return previous.model_copy(update={"disagreements": tuple(changes.values())})
 
 
 def _associates(requests: Sequence[PartyRequest], registry: Mapping[str, Entity]) -> dict[str, set[str]]:

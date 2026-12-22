@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import date
 from fractions import Fraction
 
-from aml_agent.agents.articles import ArticleReader, review_news
+from aml_agent.agents.articles import ArticleReader, reread_articles, review_news
 from aml_agent.agents.screening_hits import compare_hit, comparison_flag
 from aml_agent.contracts import (
     AdverseMedia,
@@ -16,6 +16,7 @@ from aml_agent.contracts import (
     EffectiveOwner,
     Entity,
     Flag,
+    GuardrailViolation,
     HitComparison,
     PartyCheck,
     PartyRequest,
@@ -132,6 +133,8 @@ async def run(
     parameters: ScreeningParameters | None = None,
     owners_by_entity: Mapping[str, Sequence[EffectiveOwner]] | None = None,
     reader: ArticleReader | None = None,
+    previous: ScreeningFindings | None = None,
+    second_read_ids: Sequence[str] = (),
 ) -> ScreeningFindings | None:
     """Return None only when Q1 stops this alert before screening. No draft is due in that case."""
     if review_date < date(2025, 1, 1):
@@ -139,6 +142,15 @@ async def run(
         return None
     if parameters is not None and parameters != _IN_SCOPE:
         raise ConfigInvalid("All in-scope reviews require POL-SCREEN-2026 with three attempts")
+    if second_read_ids and previous is None:
+        raise GuardrailViolation("Second reads require the original screening findings")
+    ctx = CallContext(alert_id=alert_id, component="screening")
+    if previous is not None:
+        if not second_read_ids:
+            return previous
+        if reader is None:
+            raise ConfigInvalid("Second reads require an article reader")
+        return await reread_articles(ctx, session.bank, reader, previous, second_read_ids)
     parameters = _IN_SCOPE
     parties: list[PartyResult] = []
     flags: list[Flag] = []
@@ -160,7 +172,6 @@ async def run(
     articles: tuple[ArticleFacts, ...] = ()
     media_outcome = AdverseMedia.NONE
     if reader and queries:
-        ctx = CallContext(alert_id=alert_id, component="screening")
         articles, media_outcome = await review_news(ctx, session.bank, reader, queries, requests, registry, flags)
     return ScreeningFindings(
         parties=tuple(parties),
