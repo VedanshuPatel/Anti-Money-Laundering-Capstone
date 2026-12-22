@@ -10,6 +10,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "httpx>=0.28,<1",
+    "networkx>=3.4,<4",
     "pydantic>=2.11,<3",
 ]
 
@@ -44,6 +45,11 @@ python_version = "3.12"
 strict = true
 files = ["src"]
 plugins = ["pydantic.mypy"]
+
+# networkx ships no types, and its stub package pulls in numpy. Only graph/case_graph.py touches it.
+[[tool.mypy.overrides]]
+module = "networkx.*"
+ignore_missing_imports = true
 
 [tool.pydantic-mypy]
 init_forbid_extra = true

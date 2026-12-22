@@ -1,0 +1,189 @@
+"""Document and profile agent, plan sections 6.5 and 6.6."""
+
+from datetime import date
+
+from aml_agent.contracts import (
+    ActivityJudgment,
+    AlertDetail,
+    CallContext,
+    ConfigInvalid,
+    Contract,
+    Disagreement,
+    DocFacts,
+    DocReading,
+    DocumentFindings,
+    GuardrailViolation,
+    ModelCallContext,
+    ModelInvalidOutput,
+    ModelOutput,
+    ModelRefused,
+    ModelTruncated,
+    ModelUnavailable,
+    NotFound,
+    RecordInvalid,
+    ServiceUnavailable,
+    Step,
+    UntrustedText,
+)
+from aml_agent.guardrails.document_evidence import check_reading, contains_identifier, has_quote
+from aml_agent.ports import BankGateway, ModelClient
+from aml_agent.prompts.assembly import assemble_call
+from aml_agent.prompts.registry import PromptRegistry
+
+
+class FunnelComparison(Contract):
+    """Stage 2 counts and eligibility from BP-06 plus the expected activity from Ownership."""
+
+    credit_count: int
+    sender_count: int
+    counts_met: bool
+    outflow_met: bool
+    expected_activity: UntrustedText | None
+
+
+async def _read[Output: ModelOutput](
+    model: ModelClient,
+    prompts: PromptRegistry,
+    prompt_id: str,
+    data: dict[str, UntrustedText],
+    context: ModelCallContext,
+    expected: type[Output],
+    account_present: bool = False,
+) -> Output | None:
+    definition = prompts.load(prompt_id)
+    if definition.output_model is not expected:
+        raise ConfigInvalid(f"Unexpected output model for {prompt_id}")
+    call = assemble_call(definition, data, context)
+    # A failed retry must not discard the facts already checked against the document.
+    answer: ModelOutput | None = None
+    for attempt in range(2):
+        try:
+            result = await model.complete(call)
+        except ModelUnavailable:
+            break
+        except (ModelInvalidOutput, ModelTruncated, ModelRefused):
+            continue
+        answer = result.parsed
+        if isinstance(answer, DocReading):
+            answer = check_reading(answer, data["document_text"].text)
+            if (
+                attempt == 0
+                and account_present
+                and not any(item.value == data["credited_account"].text for item in answer.account_numbers)
+            ):
+                continue
+        break
+    if answer is not None and not isinstance(answer, expected):
+        raise ConfigInvalid(f"Unexpected output for {prompt_id}")
+    return answer
+
+
+def _differences(first: DocReading | None, second: DocReading | None) -> tuple[str, ...]:
+    if first is None or second is None:
+        return ("reading",)
+    changed = []
+    for name in DocReading.model_fields:
+        left, right = getattr(first, name), getattr(second, name)
+        if isinstance(left, tuple):
+            differs = {item.value for item in left} != {item.value for item in right}
+        else:
+            differs = left.value != right.value
+        if differs:
+            changed.append(name)
+    return tuple(changed)
+
+
+async def _compare_activity(
+    alert_id: str,
+    comparison: FunnelComparison,
+    model: ModelClient,
+    prompts: PromptRegistry,
+) -> ActivityJudgment | None:
+    if (
+        not comparison.counts_met
+        or not comparison.outflow_met
+        or comparison.expected_activity is None
+        or not comparison.expected_activity.text.strip()
+    ):
+        return None
+    activity_data = {
+        "expected_activity": comparison.expected_activity,
+        "credit_count": UntrustedText(text=str(comparison.credit_count), source_id=alert_id),
+        "sender_count": UntrustedText(text=str(comparison.sender_count), source_id=alert_id),
+    }
+    activity_ctx = ModelCallContext(alert_id=alert_id, step=Step.FUNNEL_ACTIVITY, agent="documents")
+    judgment = await _read(model, prompts, "funnel_activity", activity_data, activity_ctx, ActivityJudgment)
+    if judgment is not None and not has_quote(judgment.quote, comparison.expected_activity.text):
+        judgment = None
+    return judgment
+
+
+async def run(
+    alert: AlertDetail,
+    *,
+    bank: BankGateway,
+    model: ModelClient,
+    prompts: PromptRegistry,
+    credited_account: str,
+    payment_date: date,
+    policy_reference: UntrustedText,
+    previous: DocumentFindings | None = None,
+    second_read_ids: tuple[str, ...] = (),
+    comparison: FunnelComparison | None = None,
+) -> DocumentFindings:
+    """Read the manifest at step 4b. Pass the saved findings for later steps.
+
+    At 5b supply the eligible counts and expected activity in comparison.
+    At 7 supply only the deciding source IDs for independent review.
+    """
+    if second_read_ids and (previous is None or not set(second_read_ids).issubset(alert.documents)):
+        raise GuardrailViolation("Second reads require prior findings and IDs from the manifest")
+    if previous is not None and tuple(doc.doc_id for doc in previous.documents) != alert.documents:
+        raise GuardrailViolation("Saved documents do not match the alert manifest")
+    if comparison is not None:
+        if previous is None or second_read_ids:
+            raise GuardrailViolation("Funnel comparison requires its own step after document reading")
+        judgment = await _compare_activity(alert.alert_id, comparison, model, prompts)
+        return previous.model_copy(update={"activity_judgment": judgment})
+    if previous is not None and not second_read_ids:
+        return previous
+    ctx = CallContext(alert_id=alert.alert_id, component="documents")
+    step = Step.SECOND_READS if second_read_ids else Step.DOCUMENTS
+    prompt_id = "document_second_read" if second_read_ids else "document_facts"
+    context = ModelCallContext(alert_id=alert.alert_id, step=step, agent=ctx.component)
+    documents = []
+    found = []
+    selected = tuple(dict.fromkeys(second_read_ids)) if second_read_ids else alert.documents
+    for doc_id in selected:
+        try:
+            document = await bank.get_document(ctx, alert.alert_id, doc_id)
+        except (NotFound, RecordInvalid, ServiceUnavailable):
+            documents.append(DocFacts(doc_id=doc_id, reading=None))
+            continue
+        if document.doc_id != doc_id or document.text.source_id != doc_id:
+            raise GuardrailViolation("Document source does not match the manifest")
+        if not document.text.text.strip():
+            documents.append(DocFacts(doc_id=doc_id, reading=None))
+            continue
+        present = contains_identifier(document.text.text, credited_account)
+        if present:
+            found.append(doc_id)
+        data = {
+            "document_text": document.text,
+            "credited_account": UntrustedText(text=credited_account, source_id=alert.alert_id),
+            "payment_date": UntrustedText(text=payment_date.isoformat(), source_id=alert.alert_id),
+            "policy_reference": policy_reference,
+        }
+        reading = await _read(model, prompts, prompt_id, data, context, DocReading, account_present=present)
+        documents.append(DocFacts(doc_id=doc_id, reading=reading))
+    if previous is not None:
+        originals = {doc.doc_id: doc.reading for doc in previous.documents}
+        changes = {item.source_id: item for item in previous.disagreements}
+        for doc in documents:
+            fields = _differences(originals[doc.doc_id], doc.reading)
+            if fields:
+                changes[doc.doc_id] = Disagreement(source_id=doc.doc_id, fields=fields)
+        return previous.model_copy(update={"disagreements": tuple(changes.values())})
+    return DocumentFindings(
+        documents=tuple(documents), account_found_in=tuple(found), activity_judgment=None, disagreements=()
+    )

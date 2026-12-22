@@ -1,6 +1,6 @@
 # Contracts: agents and adapter interfaces
 
-Contract version: **1.0.0**.
+Contract version: **1.0.1**.
 
 This document fixes what each agent takes and returns, what it may call, what it must never do, and what it does when it fails. It also fixes the five interfaces between our code and the outside world. The data shapes come from `docs/plans/plan.md` §3.1 and are not redesigned here.
 
@@ -121,7 +121,7 @@ SecondRead        source_id, agrees, fields
 
 ### 2.2 Answers recorded in these shapes
 
-- **OP-37, the fields of Flow's funnel output.** `Funnel` holds raw ledger facts only. `lookback` is the span credits are taken from (the 30 days before the alert, under the client's Q12 answer). `ledger_span` is the span read, the lookback plus the three days after it, so every debit the outflow test could use is listed. Every credit names its sender, or `None` when the sender's account record can't be read (B-06). Every credit and debit says whether it is one of the alert's triggering transactions, because the client wrote that "The alert's triggering transactions tell you which credits and debit raised it". `raw_counts_met` is stage 1 of plan §6.6, with every sender counted. The total and the outflow share are not here: the client counts only "the credits from those individuals", which is known only after Ownership has checked the senders, so step 5b works them out. `FlowFindings.funnel` is `None` when the alert procedure in force has no funnel test, because only `POL-ALERT-2026` defines `funnel_activity`. The numbers 30 and 3 are settings, not part of the shape.
+- **OP-37, the fields of Flow's funnel output.** `Funnel` holds raw ledger facts only. `lookback` is the span credits are taken from (the 30 days before the alert, under the client's Q12 answer). `ledger_span` is the span read, the lookback plus the three days after it, so every debit the outflow test could use is listed. Every credit names its sender, or `None` when the sender's account record can't be read (B-06). Every credit and debit says whether it is one of the alert's triggering transactions, because the client wrote that "The alert's triggering transactions tell you which credits and debit raised it". `raw_counts_met` is stage 1 of plan §6.6, with every sender counted. The total and the outflow share are not here: the client counts only "the credits from those individuals", which is known only after Ownership has checked the senders, so step 5b works them out. `FlowFindings.funnel` is `None` when the alert procedure in force has no funnel test, because only `POL-ALERT-2026` defines `funnel_activity`. It is also `None`, with the flag `funnel_ledger_unreadable`, when the customer's own ledger can't be read. The numbers 30 and 3 are settings, not part of the shape.
 - `FunnelSender` has no "related" field until OP-01 is answered.
 
 ---

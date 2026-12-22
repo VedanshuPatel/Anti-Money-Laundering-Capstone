@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from enum import StrEnum
 from typing import Annotated, Any, Literal
 
-from pydantic import Field, StrictBool, ValidationError, model_validator
+from pydantic import BeforeValidator, Field, StrictBool, ValidationError, model_validator
 
 from aml_agent.contracts.base import Amount, Contract, ExactFraction, ServiceRecord, UntrustedText
 from aml_agent.contracts.errors import RecordInvalid
@@ -62,12 +62,22 @@ class Document(ServiceRecord):
 
 
 # ---------- ledger ----------
+def _date_part(value: object) -> object:
+    """A ledger date may arrive as a timestamp. Rules work in whole dates, so keep the date as written (B-02)."""
+    if isinstance(value, str) and len(value) > len("YYYY-MM-DD"):
+        try:
+            return dt.datetime.fromisoformat(value).date()
+        except ValueError:
+            return value
+    return value
+
+
 class Transaction(ServiceRecord):
     record_id_field = "tx_id"
     untrusted_fields = ("reference",)
 
     tx_id: str
-    date: dt.date
+    date: Annotated[dt.date, BeforeValidator(_date_part)]
     from_account: str
     to_account: str
     amount_usd: Amount
