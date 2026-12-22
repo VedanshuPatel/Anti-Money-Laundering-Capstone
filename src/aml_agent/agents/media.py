@@ -99,3 +99,29 @@ def match_article(entity: Entity, article: Article, reading: ArticleReading, ass
         matched_identifiers=tuple(ids),
         relevance=Relevance.RELEVANT if relevant else Relevance.DISCOUNTED,
     )
+
+
+def resolve_articles(articles: Sequence[ArticleFacts]) -> tuple[ArticleFacts, ...]:
+    """Resolve charges by subject and offence, independent of search order or the review date."""
+    closed: dict[tuple[str, str], date] = {}
+    for article in articles:
+        reading = article.reading
+        if (
+            reading
+            and article.published
+            and reading.status.value in {AllegationStatus.CLEARED, AllegationStatus.WITHDRAWN}
+            and reading.subject_role.value == SubjectRole.ACCUSED
+            and _identified(article.matched_identifiers, reading)
+        ):
+            for kind in _offences(reading):
+                key = (article.subject_id, kind)
+                closed[key] = max(closed.get(key, date.min), article.published)
+
+    results = []
+    for article in articles:
+        if article.relevance == Relevance.RELEVANT and article.reading and article.published:
+            offences = _offences(article.reading)
+            if offences and all(closed.get((article.subject_id, k), date.min) > article.published for k in offences):
+                article = article.model_copy(update={"relevance": Relevance.DISCOUNTED})
+        results.append(article)
+    return tuple(results)
