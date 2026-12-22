@@ -13,6 +13,8 @@ def assemble_call(
 ) -> ModelCall[ModelOutput]:
     blocks: list[DataBlock] = []
     for label, content in data.items():
+        if label not in definition.allowed_fields:
+            raise GuardrailViolation("Data field is outside the prompt allowlist")
         if not isinstance(content, UntrustedText):
             raise GuardrailViolation(f"Expected UntrustedText for {label}")
         blocks.append(DataBlock(label=label, content=content))
