@@ -34,6 +34,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Prompts**
 
+- BP-07 updates `document_second_read` to 0.4.0. It reuses the extraction rules in `document_facts` 0.6.0 and adds an independent check of the evidence.
 - BP-10 adds `quote_support` at 0.1.0.
 - BP-09 adds `policy_review` and `case_writer` at 0.1.0.
 - BP-16 updates `document_facts` to 0.6.0 and `document_second_read` to 0.3.0. Both request invoice and account links, confirmer roles, explicit grants and unresolved validity wording.
