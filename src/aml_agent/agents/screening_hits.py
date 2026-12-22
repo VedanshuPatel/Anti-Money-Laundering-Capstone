@@ -19,17 +19,25 @@ def _match(left: object, right: object) -> IdentifierMatch:
     return IdentifierMatch.AGREE if left == right else IdentifierMatch.DIFFER
 
 
+def _name_key(name: str) -> str:
+    """The bank compares normalized words in sorted order, including for aliases."""
+    return " ".join(sorted(normalize_name(name).split()))
+
+
 def compare_hit(entity: Entity, hit: ScreeningHit, *, forms: tuple[str, ...] = ()) -> HitComparison:
     """Preserve agreements, conflicts and gaps separately for downstream review."""
-    # The bank scores the best of the listed name and aliases. A near spelling is only a candidate.
     same = entity.type == hit.type and hit.score == 1.0
+    alias = False
+    if isinstance(entity, Person):
+        # OP-12 requires exact agreement even if the service rounds a score up to 1.0.
+        names = {_name_key(name) for name in (entity.name.text, *forms)} - {""}
+        alias = any(_name_key(item.text) in names for item in hit.aliases)
+        same = same and (_name_key(hit.name.text) in names or alias)
     ids = {Identifier.NAME: _match(same, True)}
     confirmed = unresolved = False
     if isinstance(entity, Person):
         dob = ids[Identifier.DATE_OF_BIRTH] = _match(entity.date_of_birth, hit.date_of_birth)
         nation = ids[Identifier.NATIONALITY] = _match(country(entity.nationality), country(hit.nationality))
-        names = {normalize_name(s) for s in (entity.name.text, *forms)} - {""}
-        alias = any(normalize_name(a.text) in names for a in hit.aliases)
         if hit.aliases:
             ids[Identifier.ALIAS] = _match(alias, True)
         confirmed = same and dob == IdentifierMatch.AGREE and (nation == IdentifierMatch.AGREE or alias)
