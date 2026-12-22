@@ -51,3 +51,15 @@ def test_check_reading_verifies_date_in_own_quote(empty_reading: DocReading, fie
     checked = check_reading(reading, quote + " Another record is dated 2026-05-06.")
 
     assert getattr(checked, field) == expected
+
+
+def test_check_reading_requires_named_confirmer_in_quote(empty_reading: DocReading):
+    from aml_agent.guardrails.document_evidence import check_reading
+
+    text = "Director Nia Chen confirmed the appointment."
+    raw = empty_reading.model_dump()
+    raw["confirmed_by"] = {"value": "Ann Li", "quote": text}
+
+    checked = check_reading(DocReading.model_validate(raw), text)
+
+    assert checked.confirmed_by == empty_reading.confirmed_by
