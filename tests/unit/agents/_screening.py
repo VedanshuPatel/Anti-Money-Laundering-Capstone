@@ -1,5 +1,7 @@
 """Local registry data and port fakes for screening scenarios."""
 
+from datetime import date
+
 from aml_agent.adapters.fakes import FakeBankGateway, FakeClock, MemoryJournal
 from aml_agent.contracts import Company, PartyRequest, Person
 
@@ -29,16 +31,15 @@ def party(entity, *, through=(), checks=("screen",), role="owner"):
     )
 
 
-async def exercise(world, requests, entities, *, bank=None, journal=None, **options):
-    from aml_agent.agents.screening_media import ScreeningParameters, ScreeningSession, run
+async def exercise(world, requests, entities, *, bank=None, journal=None, review_date=date(2026, 6, 1), **options):
+    from aml_agent.agents.screening_media import ScreeningSession, run
 
     session = ScreeningSession(bank or FakeBankGateway(world.build()), journal or MemoryJournal(), FakeClock())
-    parameters = options.pop("parameters", ScreeningParameters("POL-SCREEN-2026", max_attempts=3))
     return await run(
         requests,
         alert_id="A",
         session=session,
-        parameters=parameters,
+        review_date=review_date,
         registry={e.entity_id: e for e in entities},
         **options,
     )

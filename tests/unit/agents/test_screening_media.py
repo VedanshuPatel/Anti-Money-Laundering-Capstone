@@ -119,6 +119,8 @@ def _incomplete_bank(name, fault):
     ],
 )
 async def test_run_legacy_edition_checks_only_payee_by_score(candidate, failures, expected):
+    from datetime import date
+
     from aml_agent.agents.screening_media import ScreeningParameters
     from tests.unit.agents._screening import company
 
@@ -134,6 +136,7 @@ async def test_run_legacy_edition_checks_only_payee_by_score(candidate, failures
         requests,
         (other, payee),
         direct_payee_id="C",
+        review_date=date(2025, 6, 1),
         parameters=ScreeningParameters("POL-SCREEN-2024", max_attempts=2, score_above=0.9),
     )
 

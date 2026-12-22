@@ -3,6 +3,7 @@
 import unicodedata
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from datetime import date
 from fractions import Fraction
 
 from aml_agent.agents.articles import ArticleReader, review_news
@@ -147,13 +148,22 @@ async def run(
     *,
     alert_id: str,
     session: ScreeningSession,
-    parameters: ScreeningParameters,
+    review_date: date,
     registry: Mapping[str, Entity],
+    parameters: ScreeningParameters | None = None,
     owners_by_entity: Mapping[str, Sequence[EffectiveOwner]] | None = None,
     direct_payee_id: str | None = None,
     reader: ArticleReader | None = None,
 ) -> ScreeningFindings:
     """Search each requested party and retain its own result even during an outage."""
+    if review_date < date(2025, 1, 1):
+        raise ConfigInvalid("Screening review date out of range")
+    if parameters is None:
+        parameters = (
+            ScreeningParameters("POL-SCREEN-2024", max_attempts=2, score_above=0.9)
+            if review_date < date(2026, 1, 1)
+            else ScreeningParameters("POL-SCREEN-2026", max_attempts=3)
+        )
     parties: list[PartyResult] = []
     flags: list[Flag] = []
     cache: dict[str, Search] = {}
