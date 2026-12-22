@@ -240,18 +240,22 @@ An ambiguous validity boundary stays unset in the ISO date field under OP-22. Pr
 
 Code requires one check per verdict. A gap may refer to an existing verdict or have no code. Each quote needs at least 15 characters from one effective policy. Code restores source punctuation and spacing and requests one more reading if validation fails. A dispute or a gap changes the note and nothing else. The engine's answer stands.
 
+BP-12 saves the effective policy texts and the original documents and articles with their respective steps. The per-alert `CaseSources` combines those records with the customer's KYC from the graph. The policy reviewer, writer and code-built fallback use the same sources after a restart. Disputes and gaps identify the policy IDs containing the quoted text.
+
 ### 3.6 Case writer (model), BP-09
 
 | | |
 | --- | --- |
 | Job | Reasoning, the best innocent explanation, follow-ups (plan §8) |
-| Input | `Decision`, checked `PolicyReview`, findings and the route for each reason (OP-25) |
+| Input | `Decision`, checked `PolicyReview`, findings and the route for each reason (OP-25). On each repair, `findings.review_failures` carries the failed checks, fields and details from the previous review |
 | Output | `CaseProse` supplies the reasoning, innocent explanation, next check and follow-up questions. Code checks each question against the decision and routing table, writes the facts and builds `Draft` |
 | May call | Nothing |
 | Must never | Change a reason. Add a fact |
 | On failure | A code-built note. The disposition and the reasons are unchanged |
 | Model calls | `case_writer` |
 | Open points | OP-24, OP-25 |
+
+Under B-05, a retrieved document with fewer than 15 usable characters remains in the case file and has no citation. A missing source for a document recorded as read still fails the citation check.
 
 ### 3.7 Reviewer (code and model), BP-10
 

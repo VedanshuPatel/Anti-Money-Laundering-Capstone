@@ -83,9 +83,15 @@ def citations(
     result: list[Citation] = []
     for policy_id in decision.policy_ids:
         result.extend(_policy(policy_id, policies[policy_id], decision))
+    too_short: set[str] = set()
     for doc in readable_documents(facts):
         if doc.reading and doc.doc_id in documents:
-            result.extend(_document(doc.doc_id, doc.reading, documents[doc.doc_id]))
+            text = documents[doc.doc_id]
+            if len(text.strip()) < 15:
+                # Plan B-05 exempts only a retrieved document that cannot supply a valid quote.
+                too_short.add(doc.doc_id)
+                continue
+            result.extend(_document(doc.doc_id, doc.reading, text))
     seen: set[str] = set()
     for article in facts.screening.articles:
         key, reading = article.article_id, article.reading
@@ -112,6 +118,6 @@ def citations(
         *(d.doc_id for d in readable_documents(facts)),
         *(a.article_id for a in facts.screening.articles if a.reading),
     }
-    if required - {c.source_id for c in result} or any(len(c.quote.strip()) < 15 for c in result):
+    if required - too_short - {c.source_id for c in result} or any(len(c.quote.strip()) < 15 for c in result):
         raise GuardrailViolation("Missing or unusable required citation source")
     return tuple(result)

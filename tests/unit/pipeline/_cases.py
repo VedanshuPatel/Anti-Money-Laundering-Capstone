@@ -100,7 +100,7 @@ class StandInWriter:
     def __init__(self):
         self.given = []
 
-    async def write(self, facts, decision, review, failures):
+    async def write(self, facts, decision, review, sources, failures):
         self.given.append((facts, failures))
         return note(facts, decision, f"Draft {len(self.given)} about {facts.alert.customer_id}")
 
@@ -131,7 +131,7 @@ class StandInReviewer:
         return self._results.pop(0) if self._results else PASSED
 
 
-async def _no_dispute(facts, decision, texts):
+async def _no_dispute(facts, decision, sources):
     return PolicyReview(checks=(), gaps=())
 
 
@@ -179,7 +179,7 @@ class Run:
                 policy_review=_no_dispute,
                 case_writer=self.writer.write,
                 reviewer=(reviewer or StandInReviewer()).review,
-                code_note=lambda facts, decision, review: note(facts, decision),
+                code_note=lambda facts, decision, review, sources: note(facts, decision),
             ),
         )
 

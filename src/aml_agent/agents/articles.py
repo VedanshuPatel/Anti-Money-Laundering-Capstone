@@ -1,10 +1,10 @@
 """Search the bank's news corpus and read each article in isolation."""
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
-from aml_agent.agents.media import match_article, resolve_articles, same_allegation
+from aml_agent.agents.media import match_article, resolve_articles, same_allegation, unmatched_age
 from aml_agent.agents.screening_hits import name_threshold
 from aml_agent.contracts import (
     AdverseMedia,
@@ -44,8 +44,11 @@ class ArticleReader:
     model: ModelClient
     prompts: PromptRegistry
     policy_reference: UntrustedText
+    on_article: Callable[[Article], None] | None = None
 
     async def read(self, ctx: CallContext, article: Article, *, second: bool = False) -> ArticleReading | None:
+        if self.on_article is not None and not second:
+            self.on_article(article)
         definition = self.prompts.load("article_second_read" if second else "article_facts")
         if definition.output_model is not ArticleReading:
             raise ConfigInvalid("Invalid article prompt output model")
@@ -188,11 +191,12 @@ async def review_news(
             continue
         for subject in targets:
             entity = registry[subject]
-            facts.append(
-                match_article(
-                    entity, article, reading, associates.get(subject, set()), threshold=name_threshold(entity, rulings)
-                )
+            item = match_article(
+                entity, article, reading, associates.get(subject, set()), threshold=name_threshold(entity, rulings)
             )
+            if isinstance(entity, Person) and entity.date_of_birth is None and unmatched_age(item):
+                flags.append(Flag(code="media_birth_date_missing", subject_id=subject))
+            facts.append(item)
     articles = resolve_articles(facts)
     if any(item.relevance == Relevance.RELEVANT for item in articles):
         return articles, AdverseMedia.RELEVANT

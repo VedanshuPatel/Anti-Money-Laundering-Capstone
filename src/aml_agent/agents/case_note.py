@@ -1,10 +1,11 @@
 """Factual paragraphs for both the model-assisted draft and its deterministic fallback."""
 
 import re
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from datetime import date
+from fractions import Fraction
 
-from aml_agent.agents.media import unresolved_lead
+from aml_agent.agents.media import unmatched_age, unresolved_lead
 from aml_agent.agents.screening_hits import company_conflict_notes
 from aml_agent.contracts import (
     AuthorityResult,
@@ -27,7 +28,9 @@ from aml_agent.contracts import (
 from aml_agent.policy.authority import bank_initiated_callback, readable_documents
 
 KYC_REFRESH = "POL-KYC-REFRESH-2026"
-_REPORT = re.compile(r"\b(?:s[\s.-]*a[\s.-]*rs?|suspicious[\s-]+(?:activity|transaction)[\s-]+reports?)\b", re.I)
+_REPORT = re.compile(
+    r"\b(?:s[\s.-]*a[\s.-]*rs?(?!\.l\b)|suspicious[\s-]+(?:activity|transaction)[\s-]+reports?)\b", re.I
+)
 _ROLE_PROHIBITION = re.compile(r"\bNo investigator may file a Suspicious Activity Report\b", re.I)
 _SANCTIONS = {ReasonCode.SANCTIONS_EXPOSURE, ReasonCode.LISTED_PARTY_INTEREST, ReasonCode.SCREENING_UNAVAILABLE}
 
@@ -58,22 +61,25 @@ def _opening(facts: CaseFacts, decision: Decision, refresh_active: bool) -> str:
     return line
 
 
-def _policy_excerpt(quote: str) -> str:
+def _policy_excerpt(quote: str, policies: Mapping[str, str]) -> str:
     """Only checked policy text can quote the restriction on investigators. Keep any redaction local."""
-    return quote if not _REPORT.search(_ROLE_PROHIBITION.sub("", quote)) else "[detail withheld]"
+    matches = ", ".join(key for key, text in policies.items() if quote in text)
+    excerpt = quote if not _REPORT.search(_ROLE_PROHIBITION.sub("", quote)) else "[detail withheld]"
+    return f"{matches} reads “{excerpt}”"
 
 
-def _disputes(decision: Decision, review: PolicyReview) -> Iterator[str]:
+def _disputes(decision: Decision, review: PolicyReview, policies: Mapping[str, str]) -> Iterator[str]:
     verdicts = {v.code: v.status for v in decision.verdicts}
     for check in review.checks:
         if check.view == View.DISPUTE:
             yield (
-                f'Policy dispute on {check.code}. "{_policy_excerpt(check.quote)}" '
+                f"Policy dispute on {check.code}. {_policy_excerpt(check.quote, policies)} "
                 f"The reviewer states “{_inline(check.reason)}” The engine verdict stands ({verdicts[check.code]})."
             )
     for gap in review.gaps:
         answer = f"{gap.code} {verdicts[gap.code]}" if gap.code else decision.disposition
-        yield f'Policy gap. "{_policy_excerpt(gap.quote)}" {_inline(gap.point)} Engine decision stands ({answer}).'
+        excerpt = _policy_excerpt(gap.quote, policies)
+        yield f"Policy gap. {excerpt} {_inline(gap.point)} Engine decision stands ({answer})."
 
 
 def _unresolved(facts: CaseFacts, names: dict[str, str]) -> Iterator[str]:
@@ -91,6 +97,12 @@ def _unresolved(facts: CaseFacts, names: dict[str, str]) -> Iterator[str]:
     yield from company_conflict_notes(facts.screening)
 
 
+def _number(value: object, *, usd: bool = False) -> str:
+    """Round only for display. Saved verdicts carry exact ratios as strings."""
+    amount = format(Fraction(str(value)), ".2f")
+    return amount if usd else amount.rstrip("0").rstrip(".")
+
+
 def _timeline(facts: CaseFacts, decision: Decision, related_alerts: tuple[str, ...]) -> Iterator[str]:
     alert, flow = facts.alert, facts.flow
     yield (
@@ -103,7 +115,7 @@ def _timeline(facts: CaseFacts, decision: Decision, related_alerts: tuple[str, .
     yield f"Funds followed the path {path}. The recorded stop reason was {flow.stop_reason.value.replace('_', ' ')}."
     for hop in flow.hops:
         yield (
-            f"On {hop.date}, {hop.tx_id} moved USD {hop.amount} "
+            f"On {hop.date}, {hop.tx_id} moved USD {_number(hop.amount, usd=True)} "
             f"from {hop.from_account} to {hop.to_account} ({hop.holder_id})."
         )
         if hop.other_candidates:
@@ -116,7 +128,7 @@ def _timeline(facts: CaseFacts, decision: Decision, related_alerts: tuple[str, .
     )
     for holder, interests in facts.ownership.owners_by_entity.items():
         for owner in interests:
-            yield f"{owner.owner_id} holds {owner.pct}% effective ownership of {holder}."
+            yield f"{owner.owner_id} holds {_number(owner.pct)}% effective ownership of {holder}."
     for related in facts.ownership.related:
         basis = ", ".join(related.basis)
         disclosure = {True: "disclosed", False: "undisclosed", None: "unknown"}[related.disclosed]
@@ -139,7 +151,8 @@ def _kyc(facts: CaseFacts, decision: Decision, refresh_active: bool) -> Iterator
             if registry_pct is None or kyc_pct is None:
                 yield f"The registry and KYC disagree on the ownership percentage for {subject}."
             else:
-                yield f"For {subject}, the registry records {registry_pct}% and KYC records {kyc_pct}%."
+                share = _number(registry_pct)
+                yield f"For {subject}, the registry records {share}% and KYC records {_number(kyc_pct)}%."
         elif difference.kind == DifferenceKind.REGISTRY_ONLY:
             yield f"The registry lists {subject} but KYC omits it."
         else:
@@ -176,6 +189,7 @@ def _searches(facts: CaseFacts, names: dict[str, str]) -> Iterator[str]:
             differences = [key.value for key, status in hit.identifiers.items() if status == IdentifierMatch.DIFFER]
             if differences:
                 yield f"Entry {hit.entry_id} differs on {', '.join(differences)}."
+    missing_birth_dates = {flag.subject_id for flag in screening.flags if flag.code == "media_birth_date_missing"}
     for article in screening.articles:
         reading = article.reading
         basis = ", ".join(article.matched_identifiers) or "none"
@@ -190,7 +204,11 @@ def _searches(facts: CaseFacts, names: dict[str, str]) -> Iterator[str]:
             f"Article {article.article_id} ({article.published or 'date unknown'}) for {article.subject_id} "
             f"was {article.relevance}. The {detail}."
         )
-        if unresolved_lead(article):
+        if unmatched_age(article) and article.subject_id in missing_birth_dates:
+            yield "The registry has no birth date to check the reported age."
+        elif unmatched_age(article):
+            yield "The reported age differs from the age expected on the publication date."
+        elif unresolved_lead(article):
             yield "This is an unresolved lead. The article gives too few details to establish identity."
 
 
@@ -212,13 +230,14 @@ def _reason(verdict: Verdict) -> str:
         case ReasonCode.FUNNEL_ACTIVITY:
             return (
                 f"Between {data['first_credit']} and {data['last_credit']}, {data['individuals']} people sent "
-                f"{data['credits']} credits totalling USD {data['total']}. The outflow was {data['outflow_pct']}%. "
+                f"{data['credits']} credits totalling USD {_number(data['total'], usd=True)}. "
+                f"The outflow was {_number(data['outflow_pct'])}%. "
                 f"The activity comparison was {data['activity']}."
             )
         case ReasonCode.SANCTIONS_EXPOSURE:
             if data["listed_entities"]:
                 return f"Screening confirmed a match for {data['listed_entities']} on the flow path."
-            return f"Listed owners jointly hold {data['combined_pct']}% of {data['held_entity']}."
+            return f"Listed owners jointly hold {_number(data['combined_pct'])}% of {data['held_entity']}."
         case ReasonCode.LISTED_PARTY_INTEREST:
             return (
                 f"Listed owners include {data['listed_owners'] or 'none identified'}. "
@@ -338,6 +357,7 @@ def narrative(
     review: PolicyReview,
     prose: CaseProse,
     *,
+    policies: Mapping[str, str],
     refresh_active: bool,
     related_alerts: tuple[str, ...],
 ) -> str:
@@ -355,4 +375,4 @@ def narrative(
     ]
     opening = _opening(facts, decision, refresh_active)
     body = (line if permitted(line) else "[detail withheld]" for line in rows)
-    return "\n".join((opening, *_disputes(decision, review), *body))
+    return "\n".join((opening, *_disputes(decision, review, policies), *body))

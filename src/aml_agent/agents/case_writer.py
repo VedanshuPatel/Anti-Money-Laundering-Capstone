@@ -1,5 +1,6 @@
 """Build a review-ready draft from a fixed decision. The writer only supplies prose."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from aml_agent.agents.case_note import KYC_REFRESH, narrative, permitted, team
@@ -19,6 +20,7 @@ from aml_agent.contracts import (
     ModelUnavailable,
     PolicyReview,
     ReasonCode,
+    ReviewFailure,
     Step,
 )
 from aml_agent.guardrails.policy_evidence import check_review
@@ -110,6 +112,7 @@ def build_draft(
             decision,
             checked,
             prose,
+            policies=policies,
             refresh_active=refresh_active,
             related_alerts=sources.related_alert_ids(facts),
         ),
@@ -121,18 +124,29 @@ class CaseWriter:
     model: ModelClient
     prompts: PromptRegistry
 
-    async def write(self, facts: CaseFacts, decision: Decision, review: PolicyReview, sources: CaseSources) -> Draft:
+    async def write(
+        self,
+        facts: CaseFacts,
+        decision: Decision,
+        review: PolicyReview,
+        sources: CaseSources,
+        failures: Sequence[ReviewFailure] = (),
+    ) -> Draft:
         policies = sources.policy_texts(facts, decision)
         checked = check_review(review, decision, policies)
         definition = self.prompts.load("case_writer")
         if definition.output_model is not CaseProse:
             raise ConfigInvalid("Expected CaseProse")
         alert_id = facts.alert.alert_id
+        evidence = findings(facts)
+        if failures:
+            # Keep repair feedback in the untrusted findings block and out of the initial call.
+            evidence["review_failures"] = [failure.model_dump(mode="json") for failure in failures]
         call = assemble_call(
             definition,
             labelled(
                 {
-                    "findings": findings(facts),
+                    "findings": evidence,
                     "decision": decision.model_dump(mode="json"),
                     "policy_review": checked.model_dump(mode="json"),
                     "follow_up_teams": {code: team(code) for code in decision.reasons},

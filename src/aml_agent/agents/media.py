@@ -69,12 +69,24 @@ def _identified(ids: Sequence[Identifier], reading: ArticleReading) -> bool:
     return sum((Identifier.AGE in ids, location, Identifier.NAMED_ASSOCIATE in ids)) >= 2
 
 
+def unmatched_age(article: ArticleFacts) -> bool:
+    """The article supplies an age that was not among the matching identifiers."""
+    reading = article.reading
+    return (
+        reading is not None
+        and reading.subject_kind.value == SubjectKind.PERSON
+        and reading.age.value is not None
+        and Identifier.NAME in article.matched_identifiers
+        and Identifier.AGE not in article.matched_identifiers
+    )
+
+
 def unresolved_lead(article: ArticleFacts) -> bool:
     """Distinguish a thin report from conflicting identifiers or a resolved allegation."""
     reading = article.reading
     if not reading or article.relevance != Relevance.DISCOUNTED or Identifier.NAME not in article.matched_identifiers:
         return False
-    if not _active_allegation(reading):
+    if unmatched_age(article) or not _active_allegation(reading):
         return False
     available = [Identifier.NAME]
     if reading.subject_kind.value == SubjectKind.COMPANY:
