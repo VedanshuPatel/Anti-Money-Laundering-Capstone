@@ -109,49 +109,8 @@ def _incomplete_bank(name, fault):
     return world, bank
 
 
-@pytest.mark.parametrize(
-    ("candidate", "failures", "expected"),
-    [
-        pytest.param("abcdefghij", 0, "confirmed_match", id="above-cutoff"),
-        pytest.param("abcdefghiX", 0, "possible_match_discounted", id="exactly-0.9"),
-        pytest.param("abcdefghij", "always", "unavailable", id="one-retry"),
-        pytest.param("unrelated", 0, "clear", id="no-hit"),
-    ],
-)
-async def test_run_legacy_edition_checks_only_payee_by_score(candidate, failures, expected):
-    from datetime import date
-
-    from aml_agent.agents.screening_media import ScreeningParameters
-    from tests.unit.agents._screening import company
-
-    payee = company("C", "abcdefghij")
-    other = person("P", "Gemma North")
-    world = WorldBuilder()
-    world.list_entry(candidate, kind="company")
-    world.fault(payee.name.text, failures=failures)
-    requests = (party(other), party(payee, checks=("screen", "media"), role="path_entity"))
-
-    result = await exercise(
-        world,
-        requests,
-        (other, payee),
-        direct_payee_id="C",
-        review_date=date(2025, 6, 1),
-        parameters=ScreeningParameters("POL-SCREEN-2024", max_attempts=2, score_above=0.9),
-    )
-
-    assert [(p.entity_id, p.status) for p in result.parties] == [("C", expected)]
-
-
-@pytest.mark.parametrize(
-    ("review_date", "expected"),
-    [
-        pytest.param("2025-01-01", [("C", "confirmed_match")], id="first-2025-review"),
-        pytest.param("2025-12-31", [("C", "confirmed_match")], id="last-2025-review"),
-        pytest.param("2026-01-01", [("C", "possible_match_discounted"), ("P", "clear")], id="first-2026-review"),
-    ],
-)
-async def test_run_selects_screening_from_review_date(review_date, expected):
+@pytest.mark.parametrize("review_date", ["2025-01-01", "2025-12-31", "2026-01-01", "2026-07-01"])
+async def test_run_applies_2026_screening_to_every_in_scope_review(review_date):
     from datetime import date
 
     from tests.unit.agents._screening import company
@@ -160,42 +119,11 @@ async def test_run_selects_screening_from_review_date(review_date, expected):
     owner = person("P", "Rana Holm")
     world = WorldBuilder()
     world.list_entry(payee.name.text, kind="company", registration_id="Z-99", jurisdiction="France")
-    requests = [party(payee, role="path_entity"), party(owner)]
+    requests = [party(payee, role="path_entity"), party(owner, through=("C",))]
 
-    result = await exercise(
-        world, requests, [payee, owner], review_date=date.fromisoformat(review_date), direct_payee_id="C"
-    )
+    result = await exercise(world, requests, [payee, owner], review_date=date.fromisoformat(review_date))
 
-    assert [(p.entity_id, p.status) for p in result.parties] == expected
-
-
-@pytest.mark.parametrize(
-    ("review_date", "supplied"),
-    [
-        ("2025-12-31", ("POL-SCREEN-2026", 3)),
-        ("2026-01-01", ("POL-SCREEN-2024", 2, 0.9)),
-    ],
-)
-async def test_run_rejects_an_edition_inconsistent_with_review_date(review_date, supplied):
-    from datetime import date
-
-    from aml_agent.agents.screening_media import ScreeningParameters
-    from aml_agent.contracts import ConfigInvalid
-    from tests.unit.agents._screening import company
-
-    payee = company("C", "Ocean Freight Ltd")
-    parameters = ScreeningParameters(*supplied)
-    request = party(payee, role="path_entity")
-
-    with pytest.raises(ConfigInvalid, match="review date"):
-        await exercise(
-            WorldBuilder(),
-            [request],
-            [payee],
-            review_date=date.fromisoformat(review_date),
-            parameters=parameters,
-            direct_payee_id="C",
-        )
+    assert [(p.entity_id, p.status) for p in result.parties] == [("C", "possible_match_discounted"), ("P", "clear")]
 
 
 @pytest.mark.parametrize("review_date", ["2024-01-15", "2024-06-01", "2024-12-31"])
@@ -218,7 +146,6 @@ async def test_run_stops_out_of_range_reviews_before_any_search(review_date):
         bank=bank,
         journal=journal,
         review_date=date.fromisoformat(review_date),
-        direct_payee_id="C",
     )
 
     assert (result, bank.calls, [(key, kind) for key, kind, _ in journal.exceptions]) == (
