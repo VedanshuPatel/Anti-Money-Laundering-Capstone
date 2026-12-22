@@ -38,3 +38,52 @@ source = "OP-11"
 value = true
 rule = "The customer counts as a flow-path entity for sanctions_exposure and listed_party_interest. Nobody extra is screened."
 source = "OP-14"
+
+[screening.legacy_mode]
+open_point = "OP-04"
+value = "direct_payee_only"
+fixture = "P-02"
+rule = "Under POL-SCREEN-2024 screen only the direct payee and skip news. Review all direct and indirect owners for a foreign payee only. A score above 0.9 gives confirmed_match and sanctions_exposure, lesser hits including 0.9 are discounted and no hits give clear. Failure after one retry gives unavailable and screening_unavailable."
+source = "Plan §6.3 quotes the payee, score, ownership and retry rules. BP-08 maps the outcomes to the existing codes because that edition omits codes and news."
+
+[screening.company_missing]
+open_point = "OP-09"
+value = "discount_and_flag"
+fixture = "OP-09-missing"
+rule = "Discount an exact company hit missing both comparable identifiers. Flag it as unresolved for a prominent note and follow-up. It adds no reason code."
+source = "POL-SCREEN-2026 §3 needs positive identification. BP-08 applies Q9 to companies."
+
+[screening.person_name_agrees]
+open_point = "OP-12"
+value = 1.0
+fixture = "OP-12-near-name"
+rule = "Require the bank's full name score for a person, including a matching alias. Discount lower scores even when identifiers agree."
+source = "POL-SCREEN-2026 §3 requires name agreement. Plan §6.3 observes only full scores and gives no lower cutoff."
+
+[screening.company_name_agrees]
+open_point = "OP-13"
+value = 1.0
+fixture = "S-06 (near spelling)"
+rule = "Require the bank's full name score for a company. Discount a near spelling even with the same jurisdiction."
+source = "POL-SCREEN-2026 §3 requires name agreement separately from the other identifier. N2 gives no lower cutoff."
+
+[media.age_tolerance]
+open_point = "OP-15"
+value = 0
+fixture = "M-06"
+rule = "Count age only when it equals completed years on publication day. A one-year difference contributes no identifier."
+source = "POL-SCREEN-2026 §7 gives no tolerance. All four matching examples in plan §6.4 have exact ages."
+
+[screening.country_normalize]
+open_point = "OP-16"
+value = "us_state_suffix"
+fixture = "OP-16-country"
+rule = "Ignore a parenthesised state after United States for nationality comparisons. Keep the full jurisdiction for companies."
+source = "POL-SCREEN-2026 §3 compares nationality. A US state qualifier leaves the country unchanged."
+
+[screening.company_conflict]
+open_point = "OP-32"
+value = "discount_and_flag"
+fixture = "S-06 (registration conflict)"
+rule = "When jurisdiction agrees but registration differs, discount and flag the conflict at the top of the note with a follow-up. If otherwise eligible, close with no codes. Escalate only for independent reasons and retain their codes."
+source = "POL-SCREEN-2026 §3 discounts conflicting identifiers. BP-08 gives the unique number priority over shared jurisdiction under N2 and ADR 0008."
