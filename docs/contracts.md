@@ -31,48 +31,97 @@ Three people build against this document in parallel. If code and this document 
 
 ## 2. Shapes (version 1)
 
-These are the plan's shapes (plan §3.1). BP-01 turns them into Pydantic models with field types. A field named here is not renamed without a version bump.
+These are the plan's shapes (plan §3.1), as BP-01 built them in `aml_agent.contracts`. A field named here is not renamed without a version bump.
+
+**How to read the blocks.** Each line names a model, then its fields in order. `name[X]` is a list of `X`, or a choice between the values shown. A line whose values are separated by `|` is an enumeration. A contract test reads every block in this document and fails if a model's fields differ from its line.
+
+**Field types.** The committed JSON-schema snapshot, `tests/contract/snapshots/contracts-<version>.json`, is the full statement of every field's type. The conventions are:
+
+- Lists are tuples and maps are read-only, so a built contract can't change.
+- Amounts are exact decimals (plan §10.2, B-02). Percentages, ownership shares and ratios are exact fractions (plan §3.4: "Exact fractions, no rounding"). Dates are dates, and times carry a time zone.
+- Text written outside our code is `UntrustedText`. Names, document and article text, KYC text, the alert narrative and payment references are all of this type.
+- A field that may be unknown is optional, and `None` means "not known" or "not stated". It never means "no".
 
 ```text
 FlowFindings      path[entity_id], hops[Hop], stop_reason, credited_account, payment_date, funnel, flags
-  Hop             tx_id, from_account, to_account, holder_id, date, amount, ratio, days, other_candidates
-  stop_reason     other_bank | returned_to_customer | no_qualifying_transfer | loop | incomplete
-  funnel          ledger_span, credits[{tx_id, date, amount, from_account, sender_id}], debits[{tx_id, date, amount}],
-                  raw_counts_met
+  Hop             tx_id, from_account, to_account, holder_id, date, amount, ratio, days, other_candidates, source
+  StopReason      other_bank | returned_to_customer | no_qualifying_transfer | loop | incomplete
+  Funnel          account_id, lookback, ledger_span, credits[FunnelCredit], debits[FunnelDebit], raw_counts_met, source
+  FunnelCredit    tx_id, date, amount, from_account, sender_id, triggering
+  FunnelDebit     tx_id, date, amount, triggering
 OwnershipFindings owners_by_entity, beneficial_owners, related[RelatedParty], direct_links, party_requests[PartyRequest],
                   kyc_differences, as_of_dates, expected_activity, funnel_senders[FunnelSender], flags
   RelatedParty    entity_id, basis[director | owner | address], disclosed, source_edges
   PartyRequest    entity_id, name, name_forms, checks[screen | media], role, found_through[entity_id]
   FunnelSender    entity_id, type[person | company | unknown]
 ScreeningFindings parties[PartyResult], outcome, listed_ownership_by_entity, articles[ArticleFacts], media_outcome
-  PartyResult     entity_id, status, attempts[{n, http_status, search_id, at}], list_version, hits[HitComparison]
-  HitComparison   entry_id, score, and per identifier: agree | differ | missing
+  PartyResult     entity_id, status, attempts[Attempt], list_version, hits[HitComparison]
+  HitComparison   entry_id, score, identifiers{identifier: agree | differ | missing}
 DocumentFindings  documents[DocFacts], account_found_in[doc_id], activity_judgment, disagreements
-  activity_judgment  consistent | inconsistent | unclear, with a quote from the expected activity
+  ActivityJudgment  judgment[consistent | inconsistent | unclear], quote
 Decision          policy_ids, verdicts[Verdict], reasons, disposition, failed_checks, flags, required_citations
   Verdict         code, rule_id, status[applies | does_not_apply], inputs, evidence
-PolicyReview      checks[{code, view[agree | dispute], reason, quote}], gaps[{code, point, quote}]
-ReviewResult      passed, failures[{check, field, detail}]
+PolicyReview      checks[PolicyCheck], gaps[PolicyGap]
+  PolicyCheck     code, view[agree | dispute], reason, quote
+  PolicyGap       code, point, quote
+ReviewResult      passed, failures[ReviewFailure]
+  ReviewFailure   check, field, detail
 ```
 
 Three shapes the plan describes in prose, which BP-01 writes down:
 
 ```text
-EditionResult     policy_ids, editions[{policy_id, family[alert | screening], status[known | new | changed], text_fingerprint}]
+EditionResult     policy_ids, editions[Edition]
+  Edition         policy_id, family[alert | screening], status[known | new | changed], text_fingerprint
 CaseFacts         alert, editions: EditionResult, flow, ownership, screening, documents, second_reads
 Draft             alert_id, disposition[close | escalate], reasons[ReasonCode], policy_ids, flow_path, beneficial_owners,
                   screening_result[clear | possible_match_discounted | confirmed_match | unavailable],
-                  adverse_media[relevant | discounted | none], citations[{claim, source_id, quote}],
-                  follow_ups[{reason, question}], narrative
+                  adverse_media[relevant | discounted | none], citations[Citation], follow_ups[FollowUp], narrative
+  Citation        claim, source_id, quote
+  FollowUp        reason, question
   ReasonCode      payee_authority | round_tripping | undisclosed_related_party | funnel_activity | sanctions_exposure |
                   listed_party_interest | adverse_media | screening_unavailable
 ```
 
-`Draft` is exactly the object in `docs/OUTPUT_CONTRACT.md`. A contract test compares its field names with `FIELDS` in `tools/evaluate.py`.
+`Draft` is exactly the object in `docs/OUTPUT_CONTRACT.md`. Its fields are `alert_id` followed by `FIELDS` in `tools/evaluate.py`, in that order. The checker reads `alert_id` separately, which is why `FIELDS` doesn't list it. A contract test compares the two.
 
-Open details in these shapes:
+### 2.1 Parts the plan names without fields
 
-- The fields of `FlowFindings.funnel` are an undecided detail (OP-37). BP-01 decides it.
+BP-01 wrote these down so that every agent can be built against fakes. The reading shapes come from plan §6.5 (documents) and §6.4 (articles).
+
+```text
+UntrustedText     text, source_id
+Source            system[ledger | registry | kyc | screening | media | document | policy], record_id, as_of, retrieved_at
+Flag              code, subject_id
+DateSpan          date_from, date_to
+EffectiveOwner    owner_id, pct, chains, sources
+DirectLink        entity_id, relation[owns_customer | directs_customer | owned_by_customer], pct, source
+KycDifference     subject_id, relation[owner | director | related_party], kind[registry_only | kyc_only | pct_differs],
+                  kyc_pct, registry_pct
+Attempt           n, name_key, http_status, search_id, at
+ArticleFacts      article_id, subject_id, reading, matched_identifiers, relevance[relevant | discounted]
+ArticleReading    subject_name, subject_kind[person | company], age, nationality, city, jurisdiction, registration_id,
+                  named_associates, allegation, subject_role[accused | victim | other],
+                  status[alleged | charged | convicted | withdrawn | cleared]
+DocFacts          doc_id, reading
+DocReading        kind[invoice | callback_record | supplier_letter | customer_explanation | other],
+                  made_by[bank | supplier | payee | customer], supplied_by[bank | supplier | payee | customer],
+                  contact_source[details_on_file | details_supplied_with_request],
+                  result[confirmed | denied | not_reached | withdrawn], confirmed_by, invoice_numbers, account_numbers,
+                  made_on, valid_from, valid_until, stated_purpose[supplier_invoice | other]
+Stated            value, quote
+Quoted            value, quote
+Disagreement      source_id, fields
+SecondRead        source_id, agrees, fields
+```
+
+- **Readings.** `DocReading` and `ArticleReading` are what a reading call returns. `DocFacts` and `ArticleFacts` add what code knows: the ID, and for an article the subject searched, the identifiers code matched and the relevance code worked out. `reading` is `None` when the source could not be fetched or read. Such a source supports nothing (plan §3.1).
+- **Stated and Quoted.** A `Stated` field holds a value and the exact quote it came from. When the source doesn't state it, both are `None`, which is plan §6.5's "unstated". A `Quoted` item always has both. Code checks every quote against the source.
+- **Model outputs.** `DocReading`, `ArticleReading`, `ActivityJudgment` and `PolicyReview` derive from `ModelOutput`. A contract test walks the schema of every `ModelOutput` and fails on a `disposition` or `reasons` field.
+
+### 2.2 Answers recorded in these shapes
+
+- **OP-37, the fields of Flow's funnel output.** `Funnel` holds raw ledger facts only. `lookback` is the span credits are taken from (the 30 days before the alert, under the client's Q12 answer). `ledger_span` is the span read, the lookback plus the three days after it, so every debit the outflow test could use is listed. Every credit names its sender, or `None` when the sender's account record can't be read (B-06). Every credit and debit says whether it is one of the alert's triggering transactions, because the client wrote that "The alert's triggering transactions tell you which credits and debit raised it". `raw_counts_met` is stage 1 of plan §6.6, with every sender counted. The total and the outflow share are not here: the client counts only "the credits from those individuals", which is known only after Ownership has checked the senders, so step 5b works them out. `FlowFindings.funnel` is `None` when the alert procedure in force has no funnel test, because only `POL-ALERT-2026` defines `funnel_activity`. The numbers 30 and 3 are settings, not part of the shape.
 - `FunnelSender` has no "related" field until OP-01 is answered.
 
 ---
@@ -239,6 +288,17 @@ class ModelClient(Protocol):
 | `ModelResult.provider`, `model` | Which platform and model answered |
 | `ModelResult.usage`, `duration_ms`, `tries`, `replayed` | Tokens, time, number of tries, and whether the answer came from a recording |
 
+```text
+ModelCall         prompt, data[DataBlock], output_model, context
+  Prompt          prompt_id, version, prompt_hash, instructions, parameters
+  DataBlock       label, content
+  ModelCallContext  alert_id, step, agent
+ModelResult       parsed, provider, model, usage, duration_ms, tries, replayed
+  Usage           input_tokens, output_tokens
+```
+
+`ModelCall` and `ModelResult` are generic in the output model, so `complete` returns the type it was asked for. `output_model` is a class, not data, so the schema snapshot leaves it out.
+
 | Error | Raised when | Retried inside the client | Counts toward a breaker |
 | --- | --- | --- | --- |
 | `ModelUnavailable` | A timeout, dropped connection, 5xx or rate limit persisted through the tries allowed on every provider, and no breaker is open. The failure belongs to this call | Already retried | Each failed request counts |
@@ -282,7 +342,46 @@ One typed method per endpoint in `docs/API.md`. No other method exists, so no ot
 | `get_review(review_id)` | `GET /v1/reviews/{review_id}` |
 | `health()` | `GET /health` |
 
-Every method takes a `CallContext` (alert ID and component name) and sends it as `X-Alert-Id` and `X-Client`. A call that belongs to no alert sends `X-Alert-Id: none` (plan §1.3).
+Every method is a coroutine. Its first argument is a `CallContext` (alert ID and component name), which the gateway sends as `X-Alert-Id` and `X-Client`. A call that belongs to no alert sends `X-Alert-Id: none` (plan §1.3). The arguments in the table follow `ctx`.
+
+**Records.** Each method returns one of these. A record model ignores fields it doesn't know and raises `RecordInvalid` when a required field is missing or unreadable (section 1). Identity fields are required, and so are the lists whose absence would be a guess, such as the KYC declared parties. Descriptive fields such as a date of birth or a jurisdiction are optional, so a record that lacks one still loads and the gap is visible. A list response keeps its valid records and names the others in `invalid`, so one bad record doesn't hide the rest (B-01). The gateway builds each list response from the records it loaded, so list responses are contracts and reject unknown fields. `load_record`, `load_records` and `load_entity` in `aml_agent.contracts` do the loading. Free text is `UntrustedText`, whose `source_id` is the record's ID.
+
+```text
+CallContext       alert_id, component
+AlertSummary      alert_id, customer_id, account_id, rule_id, alert_date, review_date
+AlertDetail       alert_id, customer_id, account_id, rule_id, alert_date, review_date, narrative, triggered_transactions,
+                  documents
+AlertQueue        alerts[AlertSummary], invalid[InvalidRecord]
+Document          doc_id, text
+Transaction       tx_id, date, from_account, to_account, amount_usd, reference
+Account           account_id, holder_id, in_bank, bank
+AccountLedger     account_id, transactions[Transaction], invalid[InvalidRecord]
+Company           entity_id, type, name, jurisdiction, registration_id, registered_address, activity, incorporated,
+                  registry_as_of
+Person            entity_id, type, name, date_of_birth, nationality, city
+Relationships     entity_id, registry_as_of, owners[OwnerLink], directors, owns[Holding], directorships
+  OwnerLink       owner_id, pct
+  Holding         entity_id, pct
+EntityAccounts    entity_id, accounts[AccountSummary], invalid[InvalidRecord]
+  AccountSummary  account_id, bank, in_bank
+EntitySearch      results[Company | Person], truncated, invalid[InvalidRecord]
+KycProfile        customer_id, legal_name, kyc_as_of, declared_owners[DeclaredOwner], declared_directors,
+                  declared_related_parties, expected_activity, expected_monthly_credits_usd
+  DeclaredOwner   person_id, pct
+ScreeningSearch   search_id, searched_name, list_version, threshold, hits[ScreeningHit], invalid[InvalidRecord]
+  ScreeningHit    entry_id, type, name, aliases, date_of_birth, nationality, registration_id, jurisdiction, program,
+                  listed_on, score
+MediaSearch       query, results[MediaHit], invalid[InvalidRecord]
+  MediaHit        article_id, headline, published, source
+Article           article_id, headline, published, source, text
+PolicyList        policies[PolicySummary], invalid[InvalidRecord]
+  PolicySummary   policy_id, title
+Policy            policy_id, text
+ReviewReceipt     review_id, status, draft_hash
+Review            review_id, alert_id, draft, draft_hash, status, reviewer, created_at, decided_at
+Health            status, dataset
+InvalidRecord     record_type, record_id, fields
+```
 
 | Error | Raised when | Retried by the gateway |
 | --- | --- | --- |
@@ -323,6 +422,18 @@ The journal is the one durable store of the run. Resume and "post once" both dep
 | `posted_drafts()` | The drafts from which `submissions.json` is rebuilt |
 | `unfinished_alerts()` | What a restart resumes |
 
+Every method is a coroutine, because the SQLite journal's one writer task is fed by a queue.
+
+```text
+RunInfo           run_name, service_url, dataset
+SeenStatus        new | unchanged | changed
+Step              editions | flow | ownership | documents | screening | funnel_activity | decision | policy_review |
+                  second_reads | draft
+Progress          last_step, findings, graph_snapshot
+```
+
+`record_seen` returns a `SeenStatus`, so the poller can flag a queue row that changed (plan §4). `save_step` takes the step's findings as JSON data, and `load_progress` returns them the same way. The pipeline validates them back into their contract.
+
 Errors: `RunMismatch`, `JournalCorrupt`. Adapters: `SqliteJournal` (one writer task fed by a queue, plan §4), `MemoryJournal`.
 
 ### 5.4 `TraceSink`
@@ -333,6 +444,11 @@ class TraceSink(Protocol):
 ```
 
 `TraceEntry` holds the fields of plan §9.3: alert ID, step, agent, input source, output, start time, duration, retries, error. A model call adds tokens, cost, provider, model, prompt ID, prompt version, prompt hash, whether the fallback answered and whether the answer was replayed. Every entry carries the contract version.
+
+```text
+TraceEntry        alert_id, step, agent, input_source, output, started_at, duration_ms, retries, error, usage, cost_usd,
+                  provider, model, prompt_id, prompt_version, prompt_hash, fallback, replayed, contract_version
+```
 
 Adapters: `JsonlTraceSink` (one file per alert), `MemoryTraceSink`.
 
@@ -353,6 +469,8 @@ Retry waits, breaker timers, the poll interval and the run deadline all use it, 
 
 All of our errors derive from `AmlAgentError`. Each interface raises only the errors listed for it above. An adapter turns every library exception (httpx, the model SDK, sqlite3) into one of them, so no caller imports those libraries.
 
+The errors live in `aml_agent.contracts.errors`, so every layer can import them. One base per interface groups its errors: `BankError`, `ModelError` and `JournalError`. `ConfigInvalid` is raised when configuration is missing a required value or holds an invalid one, before anything runs.
+
 `GuardrailViolation` is the one error that is not a dependency failing. Code tried something a guardrail forbids, such as a document outside the manifest. It is a bug, it is traced, and it stops that alert.
 
 ---
@@ -368,6 +486,8 @@ All of our errors derive from `AmlAgentError`. Each interface raises only the er
 | Wording of this document only | PATCH |
 
 A contract change needs all of these in one PR: the version bump, the updated schema snapshot, a line in `CHANGELOG.md`, and the approvals that `docs/plans/build-plan.md` section 6 requires.
+
+**Snapshot.** `.venv/bin/python -m tests.contract.update_snapshot` writes `tests/contract/snapshots/contracts-<version>.json` for the current `CONTRACT_VERSION`. It refuses to change the snapshot of a version that already has one, so a changed contract can only get a new snapshot by raising the version.
 
 **Contract tests** (`tests/contract/`, on every PR):
 
