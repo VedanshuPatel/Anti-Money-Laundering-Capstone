@@ -78,6 +78,13 @@ class MemoryJournal:
     async def screening_attempts(self, alert_id: str, name_key: str) -> int:
         return self._attempts.get((alert_id, name_key), 0)
 
+    async def release_screening_attempt(self, alert_id: str, name_key: str, n: int) -> None:
+        key = (alert_id, name_key)
+        completed, _ = self._results.get(key, ((), None))
+        if n < 1 or self._attempts.get(key) != n or (completed and completed[-1].n >= n):
+            raise JournalCorrupt("Only the pending screening attempt can be released")
+        self._attempts[key] = n - 1
+
     async def save_screening_result(self, alert_id: str, attempt: Attempt, response: ScreeningSearch | None) -> None:
         key = (alert_id, attempt.name_key)
         previous, answer = self._results.get(key, ((), None))

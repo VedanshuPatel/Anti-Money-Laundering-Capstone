@@ -38,6 +38,10 @@ class Journal(Protocol):
         """How many attempts this alert has used for that name."""
         ...
 
+    async def release_screening_attempt(self, alert_id: str, name_key: str, n: int) -> None:
+        """Release only the pending reservation the gateway confirmed was never sent (OP-48)."""
+        ...
+
     async def save_screening_result(self, alert_id: str, attempt: Attempt, response: ScreeningSearch | None) -> None:
         """Save the outcome of a reserved attempt and its checked answer together."""
         ...

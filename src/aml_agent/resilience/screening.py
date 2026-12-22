@@ -8,8 +8,10 @@ from weakref import WeakValueDictionary
 from aml_agent.contracts import (
     Attempt,
     BadRequest,
-    BankError,
     CallContext,
+    Forbidden,
+    NotFound,
+    RecordInvalid,
     ScreeningNotSent,
     ScreeningSearch,
     ScreeningTimeout,
@@ -72,12 +74,15 @@ class ScreeningSession:
                 attempt = Attempt(n=n, name_key=key, http_status=status, search_id=None, at=at)
                 await self.journal.save_screening_result(alert_id, attempt, None)
                 attempts.append(attempt)
-            except BankError as error:
-                status = 400 if isinstance(error, BadRequest) else None
-                attempts.append(Attempt(n=n, name_key=key, http_status=status, search_id=None, at=at))
-                # OP-48 belongs to the gateway. Keep the journal reservation and expose the failure.
-                failure = "screening_not_sent" if isinstance(error, ScreeningNotSent) else "screening_invalid"
-                return Search(tuple(attempts), None, failure)
+            except ScreeningNotSent:
+                await self.journal.release_screening_attempt(alert_id, key, n)
+                return Search(tuple(attempts), None, "screening_not_sent")
+            except (BadRequest, Forbidden, NotFound, RecordInvalid) as error:
+                # The gateway validates records only after a successful HTTP response.
+                status = {BadRequest: 400, Forbidden: 403, NotFound: 404, RecordInvalid: 200}[type(error)]
+                attempt = Attempt(n=n, name_key=key, http_status=status, search_id=None, at=at)
+                await self.journal.save_screening_result(alert_id, attempt, None)
+                return Search((*attempts, attempt), None, "screening_invalid")
             else:
                 attempt = Attempt(n=n, name_key=key, http_status=200, search_id=response.search_id, at=at)
                 await self.journal.save_screening_result(alert_id, attempt, response)
