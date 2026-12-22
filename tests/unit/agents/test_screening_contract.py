@@ -1,6 +1,8 @@
 """The evidence the screening step hands to the policy engine and reviewer."""
 
 from aml_agent.contracts import ScreeningFindings
+from aml_agent.policy import load_rulings
+from tests.contract._docs import REPO_ROOT
 
 
 def test_screening_findings_round_trip_the_basis_for_review():
@@ -46,17 +48,14 @@ def test_screening_findings_round_trip_the_basis_for_review():
 
 
 def test_rulings_cover_the_seven_decisions_in_the_screening_ticket():
-    import tomllib
-    from pathlib import Path
+    config = REPO_ROOT / "config/rulings.toml"
 
-    config = Path(__file__).resolve().parents[3] / "config/rulings.toml"
-    with config.open("rb") as source:
-        rulings = tomllib.load(source)
+    rulings = load_rulings(config)
 
     decisions = {
         item["open_point"]
-        for group in ("screening", "media")
-        for item in rulings.get(group, {}).values()
+        for group in (rulings.screening, rulings.media)
+        for item in group.model_dump().values()
         if all(item.get(key) for key in ("source", "rule", "fixture"))
     }
 
