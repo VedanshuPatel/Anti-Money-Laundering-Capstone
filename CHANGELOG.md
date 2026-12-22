@@ -27,6 +27,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Prompts**
 
+- BP-08 adds `article_facts` and `article_second_read` at 0.1.0 for one article and the applicable news policy excerpt.
 - Document facts: 0.3.2 to 0.4.0, aligned with the DocReading contract (BP-03).
 - BP-07 adds `document_second_read` and `funnel_activity`, both at 0.1.0.
 - `preflight` added at 0.1.0 (BP-11).
