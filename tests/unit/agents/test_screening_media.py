@@ -138,3 +138,29 @@ async def test_run_legacy_edition_checks_only_payee_by_score(candidate, failures
     )
 
     assert [(p.entity_id, p.status) for p in result.parties] == [("C", expected)]
+
+
+@pytest.mark.parametrize(
+    ("review_date", "expected"),
+    [
+        pytest.param("2025-01-01", [("C", "confirmed_match")], id="first-2025-review"),
+        pytest.param("2025-12-31", [("C", "confirmed_match")], id="last-2025-review"),
+        pytest.param("2026-01-01", [("C", "possible_match_discounted"), ("P", "clear")], id="first-2026-review"),
+    ],
+)
+async def test_run_selects_screening_from_review_date(review_date, expected):
+    from datetime import date
+
+    from tests.unit.agents._screening import company
+
+    payee = company("C", "Ocean Freight Ltd")
+    owner = person("P", "Rana Holm")
+    world = WorldBuilder()
+    world.list_entry(payee.name.text, kind="company", registration_id="Z-99", jurisdiction="France")
+    requests = [party(payee, role="path_entity"), party(owner)]
+
+    result = await exercise(
+        world, requests, [payee, owner], review_date=date.fromisoformat(review_date), direct_payee_id="C"
+    )
+
+    assert [(p.entity_id, p.status) for p in result.parties] == expected
