@@ -221,3 +221,20 @@ def test_signed_supplier_letter_can_authorise_collection_under_the_2025_edition(
     result = reasons(facts)
 
     assert ("payee_authority" not in result) is accepted
+
+
+@pytest.mark.parametrize(
+    "amount, currency, flags",
+    [
+        pytest.param("1,000.00", "USD", [], id="same"),
+        pytest.param("1001", "USD", ["invoice_amount_mismatch"], id="other-total"),
+        pytest.param("999.99", "EUR", ["invoice_currency_mismatch"], id="foreign"),
+        pytest.param("999", None, [], id="unknown-currency"),
+    ],
+)
+def test_invoice_discrepancies_go_to_the_note_without_adding_a_reason(amount, currency, flags):
+    facts = _case(_invoice(ACCOUNT, invoice_amount=amount, invoice_currency=currency))
+
+    result = decision(facts)
+
+    assert (result.reasons, [(f.code, f.subject_id) for f in result.flags]) == ((), [(code, "INV") for code in flags])
