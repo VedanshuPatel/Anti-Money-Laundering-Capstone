@@ -82,6 +82,10 @@ def _address():
     ("role", "status", "offence", "wanted"),
     [
         pytest.param("accused", "convicted", "sanctions evasion", "relevant", id="conviction"),
+        pytest.param("accused", "charged", "evaded U.S. sanctions", "relevant", id="national-sanctions"),
+        pytest.param("accused", "alleged", "evading EU financial sanctions", "relevant", id="regional-sanctions"),
+        pytest.param("accused", "charged", "evasion of economic sanctions", "relevant", id="economic-sanctions"),
+        pytest.param("accused", "charged", "evaded arrest despite sanctions", "discounted", id="unrelated"),
         pytest.param("accused", "alleged", "money laundering", "relevant", id="open-allegation"),
         pytest.param("accused", "charged", "bribery", "relevant", id="pending"),
         pytest.param("victim", "alleged", "fraud", "discounted", id="victim"),
@@ -123,6 +127,21 @@ def test_resolve_articles_requires_a_later_resolution_of_the_same_allegation(res
     result = resolve_articles([later, first])
 
     assert result[1].relevance == expected
+
+
+@pytest.mark.parametrize("status", ["withdrawn", "cleared"])
+def test_resolving_tax_fraud_leaves_wire_fraud_open(status):
+    from aml_agent.agents.media import match_article, resolve_articles
+
+    subject = person("P", "Mira Holt")
+    wire = match_article(subject, *story(key="W", offence="wire fraud"), set())
+    tax = match_article(subject, *story(key="T", offence="tax fraud"), set())
+    resolution = story(key="R", offence="tax fraud", status=status, published="2027-05-15", age=44)
+    cleared = match_article(subject, *resolution, set())
+
+    result = resolve_articles([wire, tax, cleared])
+
+    assert [item.relevance for item in result] == ["relevant", "discounted", "discounted"]
 
 
 @pytest.mark.parametrize(("age", "expected"), [(43, "discounted"), (44, "relevant"), (45, "discounted")])
