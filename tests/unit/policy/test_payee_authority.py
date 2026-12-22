@@ -3,7 +3,7 @@
 import pytest
 
 from aml_agent.contracts import DocFacts, DocReading, ReasonCode
-from tests.unit.policy._facts import case, decision, reasons, verdict
+from tests.unit.policy._facts import case, decision, reasons, source, verdict
 
 ACCOUNT = "NMB-2"
 INVOICE = "INV-812"
@@ -19,7 +19,7 @@ def _document(doc_id, kind, *, invoices=(INVOICE,), accounts=(), **values):
         data[field] = {"value": value, "quote": f"The document states {value}." if value is not None else None}
     data["invoice_numbers"] = [{"value": number, "quote": f"Invoice number {number}."} for number in invoices]
     data["account_numbers"] = [{"value": number, "quote": f"Pay into account {number}."} for number in accounts]
-    return DocFacts(doc_id=doc_id, reading=DocReading.model_validate(data))
+    return DocFacts(doc_id=doc_id, reading=DocReading.model_validate(data), source=source(doc_id, "document"))
 
 
 def _invoice(account="NMB-1", *, number=INVOICE, **fields):
@@ -238,3 +238,12 @@ def test_invoice_discrepancies_go_to_the_note_without_adding_a_reason(amount, cu
     result = decision(facts)
 
     assert (result.reasons, [(f.code, f.subject_id) for f in result.flags]) == ((), [(code, "INV") for code in flags])
+
+
+def test_authority_verdict_cites_the_payment_invoice_and_both_sides_of_a_conflict():
+    stop = _callback("STOP", made_on="2026-07-08", result="withdrawn")
+    facts = _case(_invoice(), stop, _callback())
+
+    result = verdict(facts, "payee_authority")
+
+    assert {item.record_id for item in result.evidence} == {"TX-1", "INV", "STOP", "CALL"}
