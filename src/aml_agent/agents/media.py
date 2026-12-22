@@ -1,11 +1,23 @@
 """Read and compare individual news articles under POL-SCREEN-2026 section 7."""
 
+import re
 import unicodedata
 from collections.abc import Sequence, Set
 from datetime import date
 
 from aml_agent.agents.screening_hits import country
-from aml_agent.contracts import Article, ArticleFacts, ArticleReading, Entity, Identifier, Person, Relevance, SubjectKind
+from aml_agent.contracts import (
+    AllegationStatus,
+    Article,
+    ArticleFacts,
+    ArticleReading,
+    Entity,
+    Identifier,
+    Person,
+    Relevance,
+    SubjectKind,
+    SubjectRole,
+)
 from aml_agent.guardrails.article_evidence import check_article
 
 
@@ -53,15 +65,37 @@ def _identified(ids: Sequence[Identifier], reading: ArticleReading) -> bool:
     return sum((Identifier.AGE in ids, location, Identifier.NAMED_ASSOCIATE in ids)) >= 2
 
 
+_OFFENCES = {
+    "fraud": r"\b(?:fraud|fraudulent|defraud\w*)\b",
+    "bribery": r"\b(?:bribery|bribing|bribes?|kickbacks?)\b",
+    "sanctions": r"\b(?:sanctions? evasion|evad\w* sanctions?)\b",
+    "laundering": r"\b(?:money laundering|launder\w* (?:funds|money|proceeds))\b",
+    "embezzlement": r"\bembezzl\w*\b",
+    "tax": r"\btax evasion\b",
+    "financial crime": r"\bfinancial crimes?\b",
+}
+
+
+def _offences(reading: ArticleReading) -> set[str]:
+    text = (reading.allegation.value or "").casefold().replace("-", " ")
+    return {kind for kind, pattern in _OFFENCES.items() if re.search(pattern, text)}
+
+
 def match_article(entity: Entity, article: Article, reading: ArticleReading, associates: Set[str]) -> ArticleFacts:
     """Check the reading before comparing it to trusted registry facts for this subject."""
     checked = check_article(reading, article)
     ids = _identifiers(entity, article.published, checked, associates)
+    relevant = (
+        _identified(ids, checked)
+        and checked.subject_role.value == SubjectRole.ACCUSED
+        and checked.status.value in {AllegationStatus.ALLEGED, AllegationStatus.CHARGED, AllegationStatus.CONVICTED}
+        and bool(_offences(checked))
+    )
     return ArticleFacts(
         article_id=article.article_id,
         subject_id=entity.entity_id,
         published=article.published,
         reading=checked,
         matched_identifiers=tuple(ids),
-        relevance=Relevance.RELEVANT if _identified(ids, checked) else Relevance.DISCOUNTED,
+        relevance=Relevance.RELEVANT if relevant else Relevance.DISCOUNTED,
     )
