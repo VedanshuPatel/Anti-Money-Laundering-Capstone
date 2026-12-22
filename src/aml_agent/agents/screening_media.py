@@ -10,6 +10,7 @@ from aml_agent.agents.articles import ArticleReader, review_news
 from aml_agent.agents.screening_hits import compare_hit
 from aml_agent.contracts import (
     AdverseMedia,
+    ArticleFacts,
     CallContext,
     ConfigInvalid,
     EffectiveOwner,
@@ -40,14 +41,10 @@ class ScreeningParameters:
 
     policy_id: str
     max_attempts: int
-    score_above: float | None = None
 
-    def __post_init__(self) -> None:
-        if self.policy_id == "POL-SCREEN-2024":
-            if self.max_attempts != 2 or self.score_above != 0.9:
-                raise ConfigInvalid("Unexpected legacy screening parameters")
-        elif self.policy_id != "POL-SCREEN-2026" or self.max_attempts != 3 or self.score_above is not None:
-            raise ConfigInvalid("Unknown screening edition or parameters")
+
+# Client Q1 fixes the screening edition independently of the alert procedure.
+_IN_SCOPE = ScreeningParameters("POL-SCREEN-2026", max_attempts=3)
 
 
 def _status(hits: Sequence[HitComparison], incomplete: bool) -> ScreeningResult:
@@ -111,19 +108,11 @@ async def _screen(
         for hit in response.hits:
             if hit.entry_id not in entries or hit.score > entries[hit.entry_id].score:
                 entries[hit.entry_id] = hit
-    if parameters.score_above is None:
-        hits = tuple(compare_hit(entity, hit, forms=forms) for hit in entries.values())
-    else:
-        hits = tuple(
-            HitComparison(
-                entry_id=h.entry_id, score=h.score, identifiers={}, confirmed=h.score > parameters.score_above
-            )
-            for h in entries.values()
-        )
-    for hit in hits:
-        if not hit.unresolved:
+    hits = tuple(compare_hit(entity, hit, forms=forms) for hit in entries.values())
+    for comparison in hits:
+        if not comparison.unresolved:
             continue
-        entry = entries[hit.entry_id]
+        entry = entries[comparison.entry_id]
         # OP-09 concerns missing list data. A registry gap or conflicting number has a different basis.
         code = "screening_unresolved"
         if (
@@ -152,33 +141,19 @@ async def run(
     registry: Mapping[str, Entity],
     parameters: ScreeningParameters | None = None,
     owners_by_entity: Mapping[str, Sequence[EffectiveOwner]] | None = None,
-    direct_payee_id: str | None = None,
     reader: ArticleReader | None = None,
 ) -> ScreeningFindings | None:
     """Return None only when Q1 stops this alert before screening. No draft is due in that case."""
     if review_date < date(2025, 1, 1):
         await session.journal.record_exception(alert_id, "review_date_out_of_range", "Review date precedes 2025-01-01")
         return None
-    expected = (
-        ScreeningParameters("POL-SCREEN-2024", max_attempts=2, score_above=0.9)
-        if review_date < date(2026, 1, 1)
-        else ScreeningParameters("POL-SCREEN-2026", max_attempts=3)
-    )
-    if parameters is not None and parameters != expected:
-        raise ConfigInvalid("Screening parameters do not match the review date")
-    parameters = expected
+    if parameters is not None and parameters != _IN_SCOPE:
+        raise ConfigInvalid("All in-scope reviews require POL-SCREEN-2026 with three attempts")
+    parameters = _IN_SCOPE
     parties: list[PartyResult] = []
     flags: list[Flag] = []
     cache: dict[str, Search] = {}
-    if parameters.policy_id == "POL-SCREEN-2024":
-        requests = tuple(p for p in requests if p.entity_id == direct_payee_id and PartyCheck.SCREEN in p.checks)
-        if len(requests) != 1:
-            raise ConfigInvalid("The 2024 edition requires one identified direct payee")
-    queries = {
-        p.entity_id: name_forms(p)
-        for p in requests
-        if parameters.policy_id == "POL-SCREEN-2026" and PartyCheck.MEDIA in p.checks
-    }
+    queries = {p.entity_id: name_forms(p) for p in requests if PartyCheck.MEDIA in p.checks}
     if queries and reader is None:
         raise ConfigInvalid("Media checks require an article reader")
     for party in requests:
@@ -192,7 +167,8 @@ async def run(
         for p in parties
         if isinstance(registry.get(p.entity_id), Person) and any(hit.confirmed for hit in p.hits)
     }
-    articles, media_outcome = (), AdverseMedia.NONE
+    articles: tuple[ArticleFacts, ...] = ()
+    media_outcome = AdverseMedia.NONE
     if reader and queries:
         ctx = CallContext(alert_id=alert_id, component="screening")
         articles, media_outcome = await review_news(ctx, session.bank, reader, queries, requests, registry)
