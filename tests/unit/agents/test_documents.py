@@ -168,3 +168,22 @@ def _invoice_reading(empty: DocReading, party: str, quote: str) -> DocReading:
     raw["kind"] = {"value": "invoice", "quote": quote}
     raw["made_by"] = {"value": party, "quote": quote}
     return DocReading.model_validate(raw)
+
+
+@pytest.mark.parametrize(("counts_met", "outflow_met"), [(False, True), (True, False)], ids=["counts", "outflow"])
+async def test_run_skips_ineligible_funnel(counts_met: bool, outflow_met: bool):
+    from aml_agent.agents.documents import FunnelComparison
+
+    case = await _case(FakeModelClient({}))
+    first = await case.read()
+    comparison = FunnelComparison(
+        credit_count=8,
+        sender_count=6,
+        counts_met=counts_met,
+        outflow_met=outflow_met,
+        expected_activity=UntrustedText(text="Routine salary payments.", source_id="C-1"),
+    )
+
+    await case.read(previous=first, comparison=comparison)
+
+    assert case.model.calls == []
