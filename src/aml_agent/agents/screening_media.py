@@ -158,12 +158,14 @@ async def run(
     """Search each requested party and retain its own result even during an outage."""
     if review_date < date(2025, 1, 1):
         raise ConfigInvalid("Screening review date out of range")
-    if parameters is None:
-        parameters = (
-            ScreeningParameters("POL-SCREEN-2024", max_attempts=2, score_above=0.9)
-            if review_date < date(2026, 1, 1)
-            else ScreeningParameters("POL-SCREEN-2026", max_attempts=3)
-        )
+    expected = (
+        ScreeningParameters("POL-SCREEN-2024", max_attempts=2, score_above=0.9)
+        if review_date < date(2026, 1, 1)
+        else ScreeningParameters("POL-SCREEN-2026", max_attempts=3)
+    )
+    if parameters is not None and parameters != expected:
+        raise ConfigInvalid("Screening parameters do not match the review date")
+    parameters = expected
     parties: list[PartyResult] = []
     flags: list[Flag] = []
     cache: dict[str, Search] = {}
