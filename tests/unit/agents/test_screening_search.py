@@ -129,3 +129,16 @@ async def test_search_serializes_same_service_key_across_alerts():
     )
 
     assert events == [("start", "first"), ("end", "first"), ("start", "second"), ("end", "second")]
+
+
+async def test_search_by_a_second_alert_has_its_own_attempts_when_the_first_used_all_of_its_own():
+    from aml_agent.agents.screening_media import ScreeningSession
+
+    world = WorldBuilder()
+    world.fault(NAME, failures=4)
+    session = ScreeningSession(FakeBankGateway(world.build()), MemoryJournal(), FakeClock())
+    await session.search("first", NAME, max_attempts=3)
+
+    search = await session.search("second", NAME, max_attempts=3)
+
+    assert [(attempt.n, attempt.http_status) for attempt in search.attempts] == [(1, 503), (2, 200)]
