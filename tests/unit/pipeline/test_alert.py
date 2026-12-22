@@ -217,6 +217,55 @@ async def test_run_when_one_of_two_steps_side_by_side_fails_keeps_the_other():
     assert Step.DOCUMENTS in (await run.journal.load_progress(ALERT)).findings
 
 
+# ---------- an alert that changed between two runs (G-05) ----------
+async def _restart_with(changed, step=Step.EDITIONS):
+    """Stop a run after `step`, change the bank's alert, and start again."""
+    stopped = Run(FakeBankGateway(world(review_date="2026-06-30")), journal=StoppingJournal(step))
+    with pytest.raises(Stopped):
+        await stopped.start()
+    again = Run(FakeBankGateway(changed), journal=stopped.journal)
+    return again, await again.start()
+
+
+def _another_document():
+    data = world(review_date="2026-06-30")
+    data["documents"]["DOC-NEW"] = "A new letter from the customer."
+    data["alerts"][0]["documents"].append("DOC-NEW")
+    return data
+
+
+CHANGES = [
+    pytest.param(lambda: world(review_date="2026-07-01"), id="review-date"),
+    pytest.param(_another_document, id="document-added"),
+]
+
+
+@pytest.mark.parametrize("changed", CHANGES)
+async def test_restart_of_an_alert_that_changed_holds_it_for_the_operator(changed):
+    run, _ = await _restart_with(changed())
+
+    assert run.journal.held == {ALERT: "alert_changed"}
+
+
+@pytest.mark.parametrize("changed", CHANGES)
+async def test_restart_of_an_alert_that_changed_posts_nothing(changed):
+    run, _ = await _restart_with(changed())
+
+    assert run.asked("post_review") == []
+
+
+async def test_restart_of_an_alert_that_changed_after_its_draft_was_written_posts_nothing():
+    run, _ = await _restart_with(world(review_date="2026-07-01"), Step.DRAFT)
+
+    assert run.asked("post_review") == []
+
+
+async def test_restart_of_an_alert_that_is_the_same_goes_on():
+    _, outcome = await _restart_with(world(review_date="2026-06-30"))
+
+    assert outcome is Outcome.POSTED
+
+
 # ---------- the reviewer ----------
 async def test_run_sends_the_writer_what_the_reviewer_refused():
     run = Run(reviewer=StandInReviewer(REFUSED))

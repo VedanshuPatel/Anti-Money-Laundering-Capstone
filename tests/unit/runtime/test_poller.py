@@ -128,6 +128,15 @@ async def test_poller_after_a_restart_resumes_an_alert_that_was_not_finished():
     assert run.work.started == [A]
 
 
+async def test_poller_after_a_restart_still_expects_an_alert_that_left_the_queue():
+    journal = MemoryJournal()
+    await Run(_queue(A, B), journal=journal).to_the_end()
+
+    second = await Run(_queue(B), journal=journal).to_the_end()
+
+    assert second.poller.seen == {A, B}
+
+
 # ---------- a changed or unreadable row (G-05) ----------
 async def test_poller_does_not_start_a_finished_alert_again_when_its_row_changes():
     run = await Run(_queue(A), _queue(A), _queue(A, review_date="2026-06-11")).to_the_end()

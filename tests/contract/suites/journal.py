@@ -48,6 +48,20 @@ class JournalSuite:
 
         assert await journal.record_seen(alert_row(review_date="2026-06-11")) is SeenStatus.CHANGED
 
+    async def test_seen_alerts_of_a_new_run_are_none(self, journal):
+        await journal.open_run(RUN)
+
+        assert await journal.seen_alerts() == ()
+
+    async def test_seen_alerts_include_an_alert_that_is_finished(self, journal):
+        await journal.open_run(RUN)
+        await journal.record_seen(alert_row("ALR-W002"))
+        await journal.record_seen(alert_row("ALR-W001"))
+
+        await journal.mark_receipt_confirmed("ALR-W002")
+
+        assert await journal.seen_alerts() == ("ALR-W002", "ALR-W001")
+
     # ---------- steps ----------
     async def test_load_progress_of_a_new_alert_has_no_step(self, journal):
         await journal.open_run(RUN)

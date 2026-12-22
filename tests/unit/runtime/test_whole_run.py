@@ -135,6 +135,17 @@ async def test_real_restart_with_the_same_queue_posts_nothing(tmp_path):
     assert len(service.rows("SELECT id FROM reviews")) == 2
 
 
+async def test_real_restart_after_an_alert_left_the_queue_keeps_both_entries(tmp_path):
+    service = Service(tmp_path)
+    await _run(service.serve(*BOTH), tmp_path)
+    service.stop()
+
+    entries = await _run(service.serve(OTHER), tmp_path)
+    service.stop()
+
+    assert sorted(entry["alert_id"] for entry in entries) == BOTH
+
+
 # ---------- the kit's checker (C-04) ----------
 async def test_real_output_is_accepted_by_the_kits_checker(finished):
     data = world(second_alert=True)
