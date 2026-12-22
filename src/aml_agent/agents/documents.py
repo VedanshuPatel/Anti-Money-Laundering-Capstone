@@ -3,6 +3,7 @@
 from datetime import date
 
 from aml_agent.contracts import (
+    ActivityJudgment,
     AlertDetail,
     CallContext,
     ConfigInvalid,
@@ -114,6 +115,14 @@ async def run(
             raise GuardrailViolation("Funnel comparison requires its own step after document reading")
         if not comparison.counts_met or not comparison.outflow_met or not comparison.expected_activity:
             return previous.model_copy(update={"activity_judgment": None})
+        activity_data = {
+            "expected_activity": comparison.expected_activity,
+            "credit_count": UntrustedText(text=str(comparison.credit_count), source_id=alert.alert_id),
+            "sender_count": UntrustedText(text=str(comparison.sender_count), source_id=alert.alert_id),
+        }
+        activity_ctx = ModelCallContext(alert_id=alert.alert_id, step=Step.FUNNEL_ACTIVITY, agent="documents")
+        judgment = await _read(model, prompts, "funnel_activity", activity_data, activity_ctx, ActivityJudgment)
+        return previous.model_copy(update={"activity_judgment": judgment})
     if previous is not None and not second_read_ids:
         return previous
     ctx = CallContext(alert_id=alert.alert_id, component="documents")
