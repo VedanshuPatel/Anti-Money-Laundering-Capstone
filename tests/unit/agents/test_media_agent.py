@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from aml_agent.adapters.fakes import FakeBankGateway, FakeModelClient, WorldBuilder
-from aml_agent.contracts import ServiceUnavailable, UntrustedText
+from aml_agent.contracts import ModelRefused, ModelUnavailable, ServiceUnavailable, UntrustedText
 from aml_agent.prompts.registry import PromptRegistry
 from tests.unit.agents._articles import story
 from tests.unit.agents._screening import company, exercise, party, person
@@ -57,6 +57,26 @@ async def test_news_search_failure_preserves_screening_and_other_news(name):
 
 def _flags(result):
     return {(flag.code, flag.subject_id) for flag in result.flags}
+
+
+@pytest.mark.parametrize("failure", ["fetch", "model", "refusal"], ids=["bank", "provider", "refused-twice"])
+async def test_unreadable_article_keeps_the_other_articles_available(failure):
+    first, _ = story(key="N1")
+    second, reading = story(key="N2")
+    world = _world(first, second)
+    bank = FakeBankGateway(world.build())
+    if failure == "fetch":
+        bank.fail_next("get_article", ServiceUnavailable())
+    errors = {"fetch": [], "model": [ModelUnavailable()], "refusal": [ModelRefused(), ModelRefused()]}
+    model = FakeModelClient({"article_facts": [*errors[failure], reading]})
+
+    result = await _review(world, model, bank=bank)
+
+    assert (result.articles[0].reading, result.media_outcome, _flags(result)) == (
+        None,
+        "relevant",
+        {("article_unreadable", "N1")},
+    )
 
 
 @pytest.mark.parametrize(("kind", "outcome"), [("missing", "none"), ("victim", "discounted"), ("accused", "relevant")])
