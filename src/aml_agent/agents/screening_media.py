@@ -5,9 +5,11 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 
+from aml_agent.agents.articles import ArticleReader, review_news
 from aml_agent.agents.screening_hits import compare_hit
 from aml_agent.contracts import (
     AdverseMedia,
+    CallContext,
     ConfigInvalid,
     EffectiveOwner,
     Entity,
@@ -138,6 +140,7 @@ async def run(
     registry: Mapping[str, Entity],
     owners_by_entity: Mapping[str, Sequence[EffectiveOwner]] | None = None,
     direct_payee_id: str | None = None,
+    reader: ArticleReader | None = None,
 ) -> ScreeningFindings:
     """Search each requested party and retain its own result even during an outage."""
     parties: list[PartyResult] = []
@@ -147,6 +150,13 @@ async def run(
         requests = tuple(p for p in requests if p.entity_id == direct_payee_id and PartyCheck.SCREEN in p.checks)
         if len(requests) != 1:
             raise ConfigInvalid("The 2024 edition requires one identified direct payee")
+    queries = {
+        p.entity_id: name_forms(p)
+        for p in requests
+        if parameters.policy_id == "POL-SCREEN-2026" and PartyCheck.MEDIA in p.checks
+    }
+    if queries and reader is None:
+        raise ConfigInvalid("Media checks require an article reader")
     for party in requests:
         if PartyCheck.SCREEN not in party.checks:
             continue
@@ -158,6 +168,10 @@ async def run(
         for p in parties
         if isinstance(registry.get(p.entity_id), Person) and any(hit.confirmed for hit in p.hits)
     }
+    articles, media_outcome = (), AdverseMedia.NONE
+    if reader and queries:
+        ctx = CallContext(alert_id=alert_id, component="screening")
+        articles, media_outcome = await review_news(ctx, session.bank, reader, queries, registry)
     return ScreeningFindings(
         parties=tuple(parties),
         outcome=next((s for s in _PRECEDENCE if s in statuses), ScreeningResult.CLEAR),
@@ -165,7 +179,7 @@ async def run(
             holder: sum((owner.pct for owner in owners if owner.owner_id in listed), Fraction())
             for holder, owners in (owners_by_entity or {}).items()
         },
-        articles=(),
-        media_outcome=AdverseMedia.NONE,
+        articles=articles,
+        media_outcome=media_outcome,
         flags=tuple(dict.fromkeys(flags)),
     )
