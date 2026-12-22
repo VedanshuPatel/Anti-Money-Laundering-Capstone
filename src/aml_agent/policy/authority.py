@@ -123,6 +123,7 @@ def _assess(facts: CaseFacts, parameters: Parameters, *, modern: bool) -> Verdic
         inputs={
             "credited_account": account,
             "payment_date": paid.isoformat() if paid else None,
+            "documents": ", ".join(sorted(readings)),
             "invoices": ", ".join(sorted(numbers)),
             "direct": direct,
             "confirmed": confirmed,
@@ -132,7 +133,10 @@ def _assess(facts: CaseFacts, parameters: Parameters, *, modern: bool) -> Verdic
             "missing_invoice": missing and not unreadable,
             "unclear_payment_purpose": not (in_scope or other or unreadable),
         },
-        evidence=tuple(hop.source for hop in facts.flow.hops[:1]),
+        evidence=(
+            *(hop.source for hop in facts.flow.hops[:1]),
+            *(doc.source for doc in facts.documents.documents if doc.doc_id in readings and doc.source),
+        ),
     )
 
 
