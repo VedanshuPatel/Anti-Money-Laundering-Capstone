@@ -42,10 +42,6 @@ def _valid(record: DocReading, paid: date) -> bool:
     return made is not None and start is not None and end is not None and start <= paid <= end
 
 
-def _names(record: DocReading, account: str | None) -> bool:
-    return any(item.value == account for item in record.account_numbers)
-
-
 def _assess(facts: CaseFacts, parameters: Parameters, *, modern: bool) -> Verdict:
     account, paid = facts.flow.credited_account, facts.flow.payment_date
     readings = {doc.doc_id: doc.reading for doc in facts.documents.documents if doc.reading}
@@ -63,17 +59,21 @@ def _assess(facts: CaseFacts, parameters: Parameters, *, modern: bool) -> Verdic
         invoices = [r for r in invoices if any(item.value in cited for item in r.invoice_numbers)]
     missing = bool(claims and (not invoices or cited - available))
     in_scope = bool(invoices or claims) and not other
-    direct = any(_names(invoice, account) for invoice in invoices)
+    matching = {
+        doc_id: r
+        for doc_id, r in readings.items()
+        if doc_id in facts.documents.account_found_in and account and r.names_account(account)
+    }
+    direct = any(r in invoices for r in matching.values())
     confirmed = any(
         record.kind.value == DocKind.CALLBACK_RECORD
         and _bank_check(record, modern)
         and record.result.value == AuthorityResult.CONFIRMED
         and record.confirmed_by.value
         and any(item.value in numbers for item in record.invoice_numbers)
-        and _names(record, account)
         and paid is not None
         and _valid(record, paid)
-        for record in readings.values()
+        for record in matching.values()
     )
     applies = bool(in_scope and account and paid and not unreadable and not direct and not confirmed)
     return Verdict(

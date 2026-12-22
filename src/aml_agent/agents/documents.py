@@ -25,7 +25,7 @@ from aml_agent.contracts import (
     Step,
     UntrustedText,
 )
-from aml_agent.guardrails.document_evidence import check_reading, contains_identifier, has_quote
+from aml_agent.guardrails.document_evidence import check_reading, contains_account, has_quote
 from aml_agent.ports import BankGateway, ModelClient
 from aml_agent.prompts.assembly import assemble_call
 from aml_agent.prompts.registry import PromptRegistry
@@ -66,11 +66,7 @@ async def _read[Output: ModelOutput](
         answer = result.parsed
         if isinstance(answer, DocReading):
             answer = check_reading(answer, data["document_text"].text)
-            if (
-                attempt == 0
-                and account_present
-                and not any(item.value == data["credited_account"].text for item in answer.account_numbers)
-            ):
+            if attempt == 0 and account_present and not answer.names_account(data["credited_account"].text):
                 continue
         break
     if answer is not None and not isinstance(answer, expected):
@@ -165,7 +161,7 @@ async def run(
         if not document.text.text.strip():
             documents.append(DocFacts(doc_id=doc_id, reading=None))
             continue
-        present = contains_identifier(document.text.text, credited_account)
+        present = contains_account(document.text.text, credited_account)
         if present:
             found.append(doc_id)
         data = {

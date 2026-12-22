@@ -4,6 +4,18 @@ import re
 from datetime import date
 
 from aml_agent.contracts import DocReading, Stated
+from aml_agent.contracts.documents import account_key
+
+
+def contains_account(text: str, account: str) -> bool:
+    """Allow formatting differences in an account while keeping the original text for quote checks."""
+    key = account_key(account)
+    if not key:
+        return False
+    pattern = r"[ -]*".join(re.escape(char) for char in key)
+    return any(
+        contains_identifier(text, match.group()) for match in re.finditer(rf"(?<![\w-]){pattern}(?![\w-])", text)
+    )
 
 
 def contains_identifier(text: str, value: str) -> bool:

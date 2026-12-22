@@ -38,6 +38,11 @@ class StatedPurpose(StrEnum):
     OTHER = "other"
 
 
+def account_key(value: str) -> str:
+    """OP-23 permits only spaces and hyphens to vary. Preserve case and leading zeros."""
+    return value.replace(" ", "").replace("-", "")
+
+
 class DocReading(ModelOutput):
     """What a reading call takes from one document (plan §6.5). It asks who did what, never whether it was valid.
 
@@ -57,6 +62,10 @@ class DocReading(ModelOutput):
     valid_from: Stated[dt.date]
     valid_until: Stated[dt.date]
     stated_purpose: Stated[StatedPurpose]
+
+    def names_account(self, account: str) -> bool:
+        key = account_key(account)
+        return bool(key) and any(account_key(item.value) == key for item in self.account_numbers)
 
 
 class DocFacts(Contract):
