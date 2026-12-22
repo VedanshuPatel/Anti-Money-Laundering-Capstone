@@ -1,0 +1,62 @@
+from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
+
+from aml_agent.adapters.fakes import FakeBankGateway, FakeModelClient, WorldBuilder
+from aml_agent.contracts import AlertDetail, CallContext, DocReading, DocumentFindings, UntrustedText
+from aml_agent.prompts.registry import PromptRegistry
+
+PROMPTS = Path(__file__).resolve().parents[3] / "config" / "prompts"
+ACCOUNT = "EXT-8493001"
+PAYMENT = date(2026, 8, 16)
+POLICY = UntrustedText(text="Review evidence for the specific payment.", source_id="POL-TEST")
+INVOICE = "A sales invoice issued by Peak Supply for fixtures."
+LETTER = "An appointment letter signed by Peak Supply."
+
+
+@dataclass
+class Case:
+    alert: AlertDetail
+    bank: FakeBankGateway
+    model: FakeModelClient
+
+    async def read(self, **kwargs) -> DocumentFindings:
+        from aml_agent.agents.documents import run
+
+        return await run(
+            self.alert,
+            bank=self.bank,
+            model=self.model,
+            prompts=PromptRegistry(PROMPTS),
+            credited_account=ACCOUNT,
+            payment_date=PAYMENT,
+            policy_reference=POLICY,
+            **kwargs,
+        )
+
+
+async def _case(model: FakeModelClient, *texts: str) -> Case:
+    # Use the fake bank's real manifest checks and script only model responses.
+    world = WorldBuilder()
+    doc_ids = [world.document(text) for text in texts]
+    alert_id = world.alert(
+        customer_id="C-1",
+        account_id="A-1",
+        triggered=["T-1"],
+        alert_date=PAYMENT,
+        review_date=PAYMENT,
+        documents=doc_ids,
+    )
+    bank = FakeBankGateway(world.build())
+    alert = await bank.get_alert(CallContext(alert_id=alert_id, component="test"), alert_id)
+    return Case(alert, bank, model)
+
+
+async def test_run_sends_one_manifest_document_per_call(empty_reading: DocReading):
+    case = await _case(FakeModelClient({"document_facts": [empty_reading, empty_reading]}), INVOICE, LETTER)
+
+    await case.read()
+
+    assert [
+        [block.content.text for block in call.data if block.label == "document_text"] for call in case.model.calls
+    ] == [[INVOICE], [LETTER]]
