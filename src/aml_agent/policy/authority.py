@@ -167,6 +167,11 @@ def authority_flags(facts: CaseFacts, verdicts: tuple[Verdict, ...]) -> Iterator
     for code in ("missing_invoice", "unclear_payment_purpose"):
         if authority.inputs[code]:
             yield Flag(code=code, subject_id=facts.alert.alert_id)
+    yield from unreadable_documents(facts)
+
+
+def unreadable_documents(facts: CaseFacts) -> Iterator[Flag]:
+    """Hand incomplete reads to BP-17 and identify the missing record for the note."""
     readable = {doc.doc_id for doc in facts.documents.documents if doc.reading}
     for doc_id in facts.alert.documents:
         if doc_id not in readable:

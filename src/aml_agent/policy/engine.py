@@ -16,7 +16,7 @@ from aml_agent.contracts import (
     StopReason,
     VerdictStatus,
 )
-from aml_agent.policy.authority import authority_flags
+from aml_agent.policy.authority import authority_flags, unreadable_documents
 from aml_agent.policy.editions import Parameters
 from aml_agent.policy.funnel import recount
 from aml_agent.policy.rules import RULES, numbers, related_on_path, service_failed
@@ -44,6 +44,7 @@ def decide(facts: CaseFacts, parameters: Parameters) -> Decision:
 
 
 def _failed_checks(facts: CaseFacts, parameters: Parameters) -> Iterator[Flag]:
+    yield from unreadable_documents(facts)
     if facts.flow.stop_reason is StopReason.INCOMPLETE:
         yield Flag(code="flow_incomplete", subject_id=facts.flow.path[-1])
     for entity_id, party in related_on_path(facts).items():
