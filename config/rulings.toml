@@ -24,6 +24,52 @@ value = "applies"
 rule = "When the counts and the outflow hold and the KYC text is too vague to compare, the code applies and the case is reported as unclear, never as inconsistent."
 source = "OP-30"
 
+[funnel.related_sender]
+open_point = "OP-01"
+value = "registry_or_kyc"
+fixture = "U-02"
+rule = "A sender is related to the customer when the registry or the KYC profile links them: the sender owns 25 percent or more of the customer, directs it, or is a declared related party. A related sender is not counted."
+source = "Vedanshu's decision, 2026-12-22. POL-ALERT-2026 §5 says 'unrelated' with no test. Client Q7 and Q12."
+
+[funnel.unknown_sender]
+open_point = "OP-02"
+value = "not_counted"
+rule = "A sender is not counted when we can't tell whether it is a person, or whether it is related. If counting it would meet the test, that is a failed check."
+source = "Vedanshu's decision, 2026-12-22, which keeps OP-58"
+
+[funnel.late_kyc]
+open_point = "OP-62"
+value = "not_used"
+rule = "In the funnel test, a KYC profile dated after the review is not used. A sender only it links to the customer is unrelated, and its expected activity is unavailable, so the comparison is a failed check."
+source = "Vedanshu's decision, 2026-12-22. POL-KYC-REFRESH-2026: a refresh 'does not decide the alert under investigation'."
+
+[related.shared_owner_2025]
+open_point = "OP-07"
+value = "direct"
+rule = "Under the 2025 edition only direct shares reach the 25 percent, for a person or a company. The 2026 edition states effective ownership."
+source = "Vedanshu's decision, 2026-12-22. POL-ALERT-2025 §3 never says 'effective'."
+
+[related.customer_owner]
+open_point = "OP-61"
+value = "related_owner_min_pct"
+fixture = "O-07"
+rule = "A person who owns the customer is related from the edition's own 25 percent. A person who directs it is always related. A smaller owner is named in the note only."
+source = "Vedanshu's decision, 2026-12-22, on client Q7. §3 of both alert procedures."
+
+[related.address]
+open_point = "OP-18"
+value = "ignore_case_spacing_punctuation"
+fixture = "O-06"
+rule = "Two registered addresses are the same when they differ only in capitals, spacing or punctuation. Abbreviations are not expanded."
+source = "Vedanshu's decision, 2026-12-22"
+
+[related.late_kyc_2025_until]
+open_point = "OP-08"
+value = 2026-04-01
+fixture = "O-11"
+rule = "Under the 2025 edition a KYC profile dated after the review counts as disclosure only for reviews before this date, when POL-KYC-REFRESH-2026 takes effect. Under the 2026 edition it never does."
+source = "Vedanshu's decision, 2026-12-22. POL-KYC-REFRESH-2026: a refresh 'does not decide the alert under investigation'."
+
 [round_trip.holders_2026]
 value = "different"
 rule = "Three or more holders means three different holders, so customer to X to customer does not count."

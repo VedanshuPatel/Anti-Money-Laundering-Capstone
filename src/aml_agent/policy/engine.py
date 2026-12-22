@@ -5,6 +5,7 @@ a setting changes.
 """
 
 from collections.abc import Iterator
+from typing import Final
 
 from aml_agent.contracts import (
     CaseFacts,
@@ -20,6 +21,9 @@ from aml_agent.policy.editions import Parameters
 from aml_agent.policy.funnel import recount
 from aml_agent.policy.rules import RULES, numbers, related_on_path, service_failed
 from aml_agent.policy.settings_table import Alert2026Parameters
+
+OWNERSHIP_GAPS: Final = frozenset({"entity_unreadable", "relationships_unreadable", "owner_share_missing"})
+"""Ownership's flags for a missing record or share, so an owner, a director or a related party may be unseen."""
 
 
 def decide(facts: CaseFacts, parameters: Parameters) -> Decision:
@@ -55,6 +59,7 @@ def _failed_checks(facts: CaseFacts, parameters: Parameters) -> Iterator[Flag]:
             result, parameters.screening.max_attempts
         ):
             yield Flag(code="party_not_screened", subject_id=result.entity_id)
+    yield from (flag for flag in facts.ownership.flags if flag.code in OWNERSHIP_GAPS)
     yield from _failed_funnel_checks(facts, parameters)
 
 
@@ -90,7 +95,7 @@ def _flags(facts: CaseFacts, parameters: Parameters) -> Iterator[Flag]:
     path = set(facts.flow.path)
     for link in facts.ownership.direct_links:
         if link.entity_id in path and link.entity_id not in related:
-            yield Flag(code="group_company_on_path", subject_id=link.entity_id)
+            yield Flag(code="direct_link_on_path", subject_id=link.entity_id)
     judgment = facts.documents.activity_judgment
     if judgment is not None and judgment.judgment.value == "unclear":
         yield Flag(code="funnel_activity_unclear", subject_id=alert.account_id)
