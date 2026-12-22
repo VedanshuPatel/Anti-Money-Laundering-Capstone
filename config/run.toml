@@ -1,0 +1,27 @@
+# Run settings (plan section 7, docs/architecture.md section 7).
+#
+# Any setting can be given by an environment variable instead, which wins over this file:
+#   AML_<SECTION>__<KEY>, and one more __ for a nested key, e.g.
+#   AML_SERVICE__BASE_URL=http://holdout:8765   AML_RUN__NAME=dev-1   AML_LLM__PRIMARY__MODEL=...
+# Secrets never go here: they come from the environment only.
+
+[service]
+base_url = "http://127.0.0.1:8765"
+
+[run]
+# name: required, and set per run, e.g. AML_RUN__NAME=dev-2026-12-21.
+# workers = 1            # 1 to 4. Set from the Day 7 timings.
+# deadline_minutes =     # unset; 75 for the 90-minute holdout session.
+# preflight = true
+
+[queue]
+# poll_seconds = 10
+# stop_when_empty = false
+# only = ["ALR-D001"]    # unset: run every alert.
+
+[breaker]
+# failures = 5
+# probe_seconds = 30
+
+# [llm.primary] and [llm.fallback], each with `platform` ("bedrock" or "foundry") and `model`, are required and
+# have no default until BD-01 decides them (BP-11). Until then give them through the environment.
