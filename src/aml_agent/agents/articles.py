@@ -16,7 +16,12 @@ from aml_agent.contracts import (
     ConfigInvalid,
     Entity,
     Flag,
+    GuardrailViolation,
     ModelCallContext,
+    ModelInvalidOutput,
+    ModelRefused,
+    ModelTruncated,
+    ModelUnavailable,
     PartyRequest,
     PartyRole,
     Person,
@@ -35,7 +40,7 @@ class ArticleReader:
     prompts: PromptRegistry
     policy_reference: UntrustedText
 
-    async def read(self, ctx: CallContext, article: Article) -> ArticleReading:
+    async def read(self, ctx: CallContext, article: Article) -> ArticleReading | None:
         definition = self.prompts.load("article_facts")
         if definition.output_model is not ArticleReading:
             raise ConfigInvalid("Invalid article prompt output model")
@@ -48,10 +53,27 @@ class ArticleReader:
             },
             ModelCallContext(alert_id=ctx.alert_id, step=Step.SCREENING, agent=ctx.component),
         )
-        answer = (await self.model.complete(call)).parsed
-        if not isinstance(answer, ArticleReading):
-            raise ConfigInvalid("Unexpected article output")
-        return answer
+        for _ in range(2):
+            try:
+                answer = (await self.model.complete(call)).parsed
+            except ModelUnavailable:
+                return None
+            except (ModelInvalidOutput, ModelTruncated, ModelRefused):
+                continue
+            if not isinstance(answer, ArticleReading):
+                raise ConfigInvalid("Unexpected article output")
+            return answer
+        return None
+
+
+async def _fetch(ctx: CallContext, bank: BankGateway, article_id: str) -> Article | None:
+    try:
+        article = await bank.get_article(ctx, article_id)
+    except BankError:
+        return None
+    if article.article_id != article_id:
+        raise GuardrailViolation("The article returned by the bank does not match the search result")
+    return article
 
 
 def _associates(requests: Sequence[PartyRequest], registry: Mapping[str, Entity]) -> dict[str, set[str]]:
@@ -81,6 +103,9 @@ async def review_news(
 ) -> tuple[tuple[ArticleFacts, ...], AdverseMedia]:
     subjects: dict[str, list[str]] = {}
     for subject, forms in queries.items():
+        if subject not in registry or registry[subject].entity_id != subject:
+            flags.append(Flag(code="media_search_incomplete", subject_id=subject))
+            continue
         for name in forms:
             subjects.setdefault(name, []).append(subject)
             if isinstance(registry.get(subject), Company):
@@ -104,8 +129,22 @@ async def review_news(
     associates = _associates(requests, registry)
     facts = []
     for article_id, targets in by_article.items():
-        article = await bank.get_article(ctx, article_id)
-        reading = await reader.read(ctx, article)
+        article = await _fetch(ctx, bank, article_id)
+        reading = await reader.read(ctx, article) if article else None
+        if article is None or reading is None:
+            flags.append(Flag(code="article_unreadable", subject_id=article_id))
+            facts.extend(
+                ArticleFacts(
+                    article_id=article_id,
+                    subject_id=subject,
+                    published=article.published if article else None,
+                    reading=None,
+                    matched_identifiers=(),
+                    relevance=Relevance.DISCOUNTED,
+                )
+                for subject in targets
+            )
+            continue
         for subject in targets:
             facts.append(match_article(registry[subject], article, reading, associates.get(subject, set())))
     articles = resolve_articles(facts)
