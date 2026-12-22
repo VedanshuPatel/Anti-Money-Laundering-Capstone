@@ -50,6 +50,19 @@ async def test_search_counts_timeouts_against_the_remaining_budget(failures, use
     assert [(a.n, a.http_status) for a in search.attempts] == attempts
 
 
+async def test_search_resumes_the_saved_answer_without_repeating_a_completed_search():
+    from aml_agent.agents.screening_media import ScreeningSession
+
+    world, journal = WorldBuilder(), MemoryJournal()
+    world.fault(NAME, failures=1)
+    bank = FakeBankGateway(world.build())
+    first = await ScreeningSession(bank, journal, FakeClock()).search("A", NAME, max_attempts=3)
+
+    resumed = await ScreeningSession(bank, journal, FakeClock()).search("A", NAME, max_attempts=3)
+
+    assert (resumed, len(bank.calls)) == (first, 2)
+
+
 async def test_search_serializes_same_service_key_across_alerts():
     import asyncio
 
