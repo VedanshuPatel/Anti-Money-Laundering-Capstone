@@ -306,3 +306,30 @@ async def test_run_recognizes_a_reformatted_account_without_a_second_call(empty_
     result = await case.read()
 
     assert (result.account_found_in, len(model.calls)) == (case.alert.documents, 1)
+
+
+async def test_run_retains_verified_authority_evidence_for_a_saved_document(empty_reading):
+    from aml_agent.adapters.fakes import FakeClock
+
+    clock = FakeClock()
+    quote = "Invoice total USD 1,075.50"
+    raw = empty_reading.model_dump()
+    raw.update(
+        invoice_amount={"value": "1,075.50", "quote": quote},
+        invoice_currency={"value": "USD", "quote": quote},
+        signed={"value": True, "quote": "The director signed it."},
+        supplier_letterhead={"value": True, "quote": "The supplier letterhead."},
+    )
+    case = await _case(FakeModelClient({"document_facts": [DocReading.model_validate(raw)]}), quote)
+
+    result = await case.read(clock=clock)
+
+    saved = result.documents[0]
+    assert (
+        saved.source.record_id,
+        saved.source.retrieved_at,
+        saved.reading.invoice_amount.value,
+        saved.reading.invoice_currency.value,
+        saved.reading.signed.value,
+        saved.reading.supplier_letterhead.value,
+    ) == (case.alert.documents[0], clock.now(), "1,075.50", "USD", None, None)
