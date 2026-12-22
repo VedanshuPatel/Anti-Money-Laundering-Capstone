@@ -195,7 +195,7 @@ async def run(
     articles, media_outcome = (), AdverseMedia.NONE
     if reader and queries:
         ctx = CallContext(alert_id=alert_id, component="screening")
-        articles, media_outcome = await review_news(ctx, session.bank, reader, queries, registry)
+        articles, media_outcome = await review_news(ctx, session.bank, reader, queries, requests, registry)
     return ScreeningFindings(
         parties=tuple(parties),
         outcome=next((s for s in _PRECEDENCE if s in statuses), ScreeningResult.CLEAR),

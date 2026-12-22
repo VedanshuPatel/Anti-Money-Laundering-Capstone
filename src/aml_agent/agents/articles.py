@@ -1,7 +1,7 @@
 """Search the bank's news corpus and read each article in isolation."""
 
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from aml_agent.agents.media import match_article, resolve_articles
@@ -15,6 +15,9 @@ from aml_agent.contracts import (
     ConfigInvalid,
     Entity,
     ModelCallContext,
+    PartyRequest,
+    PartyRole,
+    Person,
     Relevance,
     Step,
     UntrustedText,
@@ -49,11 +52,28 @@ class ArticleReader:
         return answer
 
 
+def _associates(requests: Sequence[PartyRequest], registry: Mapping[str, Entity]) -> dict[str, set[str]]:
+    """Q10 accepts a company's owners and directors. Section 7 uses only directorships for a person."""
+    names: dict[str, set[str]] = {}
+    for party in requests:
+        person = registry.get(party.entity_id)
+        if not isinstance(person, Person) or not {PartyRole.DIRECTOR, PartyRole.OWNER}.intersection(party.role):
+            continue
+        for company_id in party.found_through:
+            company = registry.get(company_id)
+            if isinstance(company, Company):
+                names.setdefault(company_id, set()).add(person.name.text)
+                if PartyRole.DIRECTOR in party.role:
+                    names.setdefault(party.entity_id, set()).add(company.name.text)
+    return names
+
+
 async def review_news(
     ctx: CallContext,
     bank: BankGateway,
     reader: ArticleReader,
     queries: Mapping[str, tuple[str, ...]],
+    requests: Sequence[PartyRequest],
     registry: Mapping[str, Entity],
 ) -> tuple[tuple[ArticleFacts, ...], AdverseMedia]:
     subjects: dict[str, list[str]] = {}
@@ -71,12 +91,13 @@ async def review_news(
         for hit in response.results:
             by_article.setdefault(hit.article_id, {}).update(dict.fromkeys(ids))
 
+    associates = _associates(requests, registry)
     facts = []
     for article_id, targets in by_article.items():
         article = await bank.get_article(ctx, article_id)
         reading = await reader.read(ctx, article)
         for subject in targets:
-            facts.append(match_article(registry[subject], article, reading, set()))
+            facts.append(match_article(registry[subject], article, reading, associates.get(subject, set())))
     articles = resolve_articles(facts)
     if any(item.relevance == Relevance.RELEVANT for item in articles):
         return articles, AdverseMedia.RELEVANT
