@@ -163,3 +163,29 @@ async def test_2025_owner_is_identified_after_two_timeouts_in_either_jurisdictio
         ("C", "clear", 1),
         ("P", "confirmed_match", 3),
     ]
+
+
+@pytest.mark.parametrize(
+    ("candidate", "nationality", "outcome", "notes"),
+    [
+        pytest.param(
+            "Alex Bloom",
+            "United States",
+            "possible_match_discounted",
+            [("P", "screening_person_name_differs")],
+            id="OP-12-near-name",
+        ),
+        pytest.param("Alex Bloom", "Canada", "possible_match_discounted", [], id="OP-12-nationality-also-differs"),
+        pytest.param("Alix Bloom", "United States", "confirmed_match", [], id="OP-12-exact-name"),
+    ],
+)
+async def test_run_notes_a_person_name_difference_when_both_other_identifiers_agree(
+    candidate, nationality, outcome, notes
+):
+    subject = person("P", "Alix Bloom", birth="1989-09-02", nation="United States")
+    world = WorldBuilder()
+    world.list_entry(candidate, date_of_birth=subject.date_of_birth, nationality=nationality)
+
+    result = await exercise(world, [party(subject)], [subject])
+
+    assert (result.outcome, [(f.subject_id, f.code) for f in result.flags]) == (outcome, notes)
