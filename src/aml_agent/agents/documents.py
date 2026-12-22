@@ -6,6 +6,7 @@ from aml_agent.contracts import (
     AlertDetail,
     CallContext,
     ConfigInvalid,
+    Disagreement,
     DocFacts,
     DocReading,
     DocumentFindings,
@@ -64,6 +65,21 @@ async def _read[Output: ModelOutput](
     return None
 
 
+def _differences(first: DocReading | None, second: DocReading | None) -> tuple[str, ...]:
+    if first is None or second is None:
+        return ("reading",)
+    changed = []
+    for name in DocReading.model_fields:
+        left, right = getattr(first, name), getattr(second, name)
+        if isinstance(left, tuple):
+            differs = {item.value for item in left} != {item.value for item in right}
+        else:
+            differs = left.value != right.value
+        if differs:
+            changed.append(name)
+    return tuple(changed)
+
+
 async def run(
     alert: AlertDetail,
     *,
@@ -81,13 +97,15 @@ async def run(
         raise GuardrailViolation("Second reads require prior findings and IDs from the manifest")
     if previous is not None and tuple(doc.doc_id for doc in previous.documents) != alert.documents:
         raise GuardrailViolation("Saved documents do not match the alert manifest")
+    if previous is not None and not second_read_ids:
+        return previous
     ctx = CallContext(alert_id=alert.alert_id, component="documents")
     step = Step.SECOND_READS if second_read_ids else Step.DOCUMENTS
     prompt_id = "document_second_read" if second_read_ids else "document_facts"
     context = ModelCallContext(alert_id=alert.alert_id, step=step, agent=ctx.component)
     documents = []
     found = []
-    for doc_id in second_read_ids or alert.documents:
+    for doc_id in dict.fromkeys(second_read_ids) if second_read_ids else alert.documents:
         try:
             document = await bank.get_document(ctx, alert.alert_id, doc_id)
         except (NotFound, RecordInvalid, ServiceUnavailable):
@@ -109,6 +127,14 @@ async def run(
         }
         reading = await _read(model, prompts, prompt_id, data, context, DocReading, account_present=present)
         documents.append(DocFacts(doc_id=doc_id, reading=reading))
+    if previous is not None:
+        originals = {doc.doc_id: doc.reading for doc in previous.documents}
+        changes = {item.source_id: item for item in previous.disagreements}
+        for doc in documents:
+            fields = _differences(originals[doc.doc_id], doc.reading)
+            if fields:
+                changes[doc.doc_id] = Disagreement(source_id=doc.doc_id, fields=fields)
+        return previous.model_copy(update={"disagreements": tuple(changes.values())})
     return DocumentFindings(
         documents=tuple(documents), account_found_in=tuple(found), activity_judgment=None, disagreements=()
     )
