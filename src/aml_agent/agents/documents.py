@@ -11,6 +11,9 @@ from aml_agent.contracts import (
     DocumentFindings,
     ModelCallContext,
     ModelOutput,
+    ModelInvalidOutput,
+    ModelTruncated,
+    ModelRefused,
     Step,
     UntrustedText,
 )
@@ -27,15 +30,20 @@ async def _read[Output: ModelOutput](
     data: dict[str, UntrustedText],
     context: ModelCallContext,
     expected: type[Output],
-) -> Output:
+) -> Output | None:
     definition = prompts.load(prompt_id)
     if definition.output_model is not expected:
         raise ConfigInvalid(f"Unexpected output model for {prompt_id}")
     call = assemble_call(definition, data, context)
-    result = await model.complete(call)
-    if not isinstance(result.parsed, expected):
-        raise ConfigInvalid(f"Unexpected output for {prompt_id}")
-    return result.parsed
+    for _ in range(2):
+        try:
+            result = await model.complete(call)
+        except (ModelInvalidOutput, ModelTruncated, ModelRefused):
+            continue
+        if not isinstance(result.parsed, expected):
+            raise ConfigInvalid(f"Unexpected output for {prompt_id}")
+        return result.parsed
+    return None
 
 
 async def run(
@@ -65,10 +73,10 @@ async def run(
             "policy_reference": policy_reference,
         }
         raw = await _read(model, prompts, "document_facts", data, context, DocReading)
-        reading = check_reading(raw, document.text.text)
-        if present and not any(item.value == credited_account for item in reading.account_numbers):
+        reading = check_reading(raw, document.text.text) if raw else None
+        if reading and present and not any(item.value == credited_account for item in reading.account_numbers):
             raw = await _read(model, prompts, "document_facts", data, context, DocReading)
-            reading = check_reading(raw, document.text.text)
+            reading = check_reading(raw, document.text.text) if raw else None
         documents.append(DocFacts(doc_id=doc_id, reading=reading))
     return DocumentFindings(
         documents=tuple(documents), account_found_in=tuple(found), activity_judgment=None, disagreements=()
