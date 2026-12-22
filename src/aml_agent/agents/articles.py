@@ -163,7 +163,7 @@ async def review_news(
             by_article.setdefault(hit.article_id, {}).update(dict.fromkeys(ids))
 
     associates = _associates(requests, registry)
-    facts = []
+    facts: list[ArticleFacts] = []
     for article_id, targets in by_article.items():
         article = await _fetch(ctx, bank, article_id)
         reading = await reader.read(ctx, article) if article else None
