@@ -15,7 +15,12 @@ CONFIG = Path(__file__).resolve().parents[2] / "config"
 
 
 @pytest.fixture
-async def recording_model():
+def recording_deployment():
+    return os.environ.get("FOUNDRY_MODEL")
+
+
+@pytest.fixture
+async def recording_model(recording_deployment):
     if not os.environ.get("ANTHROPIC_FOUNDRY_API_KEY"):
         pytest.skip("Foundry credentials are required to record the prompts")
     settings = load_run_settings(CONFIG / "run.toml", {"AML_RUN__NAME": "prompt-recordings"})
@@ -29,7 +34,7 @@ async def recording_model():
     ) as sdk:
         model = FoundryModelClient(
             sdk,
-            os.environ.get("FOUNDRY_MODEL") or settings.llm.primary.model,
+            recording_deployment or settings.llm.primary.model,
             probe_call=probe,
             clock=FakeClock(),
             breaker_failures=settings.breaker.failures,

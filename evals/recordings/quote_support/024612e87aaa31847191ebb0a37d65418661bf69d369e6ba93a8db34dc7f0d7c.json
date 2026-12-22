@@ -17,9 +17,9 @@
     ]
   },
   "provider": "foundry",
-  "model": "claude-opus-5-5",
+  "model": "claude-sonnet-5-6",
   "usage": {
-    "input_tokens": 884,
+    "input_tokens": 912,
     "output_tokens": 62
   }
 }

@@ -25,6 +25,7 @@ from aml_agent.prompts.registry import PromptRegistry
 class QuoteJudge:
     model: ModelClient
     prompts: PromptRegistry
+    expected_model: str | None = None
 
     async def check(self, alert_id: str, citations: Sequence[Citation]) -> QuoteSupport:
         """Return a verdict for each pair. Only the reviewer can pass or reject the draft."""
@@ -42,7 +43,10 @@ class QuoteJudge:
         )
 
         async def read() -> QuoteSupport:
-            answer = (await self.model.complete(call)).parsed
+            response = await self.model.complete(call)
+            if self.expected_model is not None and response.model != self.expected_model:
+                raise ConfigInvalid(f"Expected judge model {self.expected_model}, got {response.model}")
+            answer = response.parsed
             if not isinstance(answer, QuoteSupport):
                 raise ConfigInvalid("Unexpected quote support output")
             if [check.index for check in answer.checks] != list(range(len(pairs))):

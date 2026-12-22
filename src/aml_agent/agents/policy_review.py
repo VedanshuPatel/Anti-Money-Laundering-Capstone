@@ -68,6 +68,14 @@ class CaseSources:
         reviewed = {item.article_id for item in facts.screening.articles}
         return {a.article_id: (a.headline.text, a.text.text) for a in self.articles if a.article_id in reviewed}
 
+    def passages(self, facts: CaseFacts) -> dict[str, tuple[str, ...]]:
+        """Keep each source within this alert and keep article headlines separate from bodies."""
+        policies = policies_in_force(self.policies, facts.alert.review_date)
+        passages: dict[str, tuple[str, ...]] = {key: (text,) for key, text in policies.items()}
+        passages.update({key: (text,) for key, text in self.document_texts(facts).items()})
+        passages.update(self.article_texts(facts))
+        return passages
+
     def review_facts(self, facts: CaseFacts) -> dict[str, Any]:
         data = findings(facts)
         data["document_texts"] = self.document_texts(facts)

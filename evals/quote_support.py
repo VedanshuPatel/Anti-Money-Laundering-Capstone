@@ -21,6 +21,16 @@ from aml_agent.agents.quote_support import QuoteJudge
 from aml_agent.contracts import Citation, Contract
 from aml_agent.ports import ModelClient
 from aml_agent.prompts.registry import PromptRegistry
+from aml_agent.runtime.config import load_run_settings
+
+CONFIG = Path(__file__).resolve().parents[1] / "config"
+
+
+def judge_model() -> str:
+    """Use the deployment named by the runtime configuration, including when replaying."""
+    settings = load_run_settings(CONFIG / "run.toml", {"AML_RUN__NAME": "quote-eval"})
+    return settings.llm.primary.model
+
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
@@ -82,9 +92,11 @@ async def evaluate(folder: Path, judge: QuoteJudge) -> dict[str, object]:
 
 
 async def run_sample(folder: Path, *, record_from: ModelClient | None = None) -> dict[str, object]:
-    prompts = PromptRegistry(Path(__file__).resolve().parents[1] / "config" / "prompts")
+    prompts = PromptRegistry(CONFIG / "prompts")
     replay = ReplayModelClient(folder / "recordings", record_from=record_from)
-    report = await evaluate(folder, QuoteJudge(replay, prompts))
+    model = judge_model()
+    report = await evaluate(folder, QuoteJudge(replay, prompts, expected_model=model))
+    report["model"] = model
     (folder / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return report
 

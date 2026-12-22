@@ -18,24 +18,14 @@ from aml_agent.contracts import (
     ReviewResult,
 )
 from aml_agent.guardrails.document_evidence import has_quote
-from aml_agent.guardrails.draft_text import check_text, conduct_failures
+from aml_agent.guardrails.draft_text import TextEvidence, conduct_failures
 from aml_agent.guardrails.policy_evidence import restore_quote
 from aml_agent.policy import Parameters, decide
 from aml_agent.policy.authority import readable_documents
-from aml_agent.policy.editions import policies_in_force
 
 
 def _failure(check: ReviewCheck, field: str, detail: str) -> ReviewFailure:
     return ReviewFailure(check=check, field=field, detail=detail)
-
-
-def _library(facts: CaseFacts, sources: CaseSources) -> dict[str, tuple[str, ...]]:
-    """Restrict the library to this alert. Headline and body are separate passages."""
-    policies = policies_in_force(sources.policies, facts.alert.review_date)
-    passages: dict[str, tuple[str, ...]] = {key: (text,) for key, text in policies.items()}
-    passages.update({key: (text,) for key, text in sources.document_texts(facts).items()})
-    passages.update(sources.article_texts(facts))
-    return passages
 
 
 def _clean(text: str) -> str:
@@ -63,7 +53,7 @@ def prepare_draft(draft: Draft, facts: CaseFacts, sources: CaseSources) -> Draft
     """C-02/C-06. Corrections happen before review and never mutate the proposed draft."""
     if _contract(draft):
         return draft
-    library = _library(facts, sources)
+    library = sources.passages(facts)
     citations = []
     for item in draft.citations:
         quote = _clean(item.quote)
@@ -148,15 +138,15 @@ def _facts(
     ):
         if getattr(draft, field) != saved:
             yield _failure(ReviewCheck.FACTS, field, "Use the value in the saved case.")
-    yield from conduct_failures(draft, facts)
-    yield from check_text(draft, facts, expected, library, sources.related_alert_ids(facts))
+    yield from conduct_failures(draft, facts, library)
+    yield from TextEvidence(facts, expected, library, sources.related_alert_ids(facts)).failures(draft)
 
 
 def code_review(draft: Draft, facts: CaseFacts, sources: CaseSources, parameters: Parameters) -> ReviewResult:
     """Return the first failed stage with its field-level repair requests. No model calls."""
     if error := _contract(draft):
         return ReviewResult(passed=False, failures=(error,))
-    library = _library(facts, sources)
+    library = sources.passages(facts)
     failures = tuple(_quotes(draft, facts, library))
     if not failures:
         expected = decide(facts, parameters)

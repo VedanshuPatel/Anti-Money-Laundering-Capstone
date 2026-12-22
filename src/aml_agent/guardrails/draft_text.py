@@ -3,10 +3,22 @@
 import re
 import unicodedata
 from collections.abc import Iterator, Mapping
+from datetime import datetime
 from decimal import Decimal
 from fractions import Fraction
 
-from aml_agent.contracts import CaseFacts, Decision, Draft, ReviewCheck, ReviewFailure, ScreeningResult
+from aml_agent.contracts import (
+    CaseFacts,
+    Decision,
+    Draft,
+    PolicyReview,
+    ReviewCheck,
+    ReviewFailure,
+    ScreeningResult,
+    View,
+)
+
+type Library = Mapping[str, tuple[str, ...]]
 
 _REPORT = re.compile(
     r"\b(?:s[\s.-]*a[\s.-]*rs?(?!\.l\b)|suspicious[\s-]+(?:activity|transaction)[\s-]+reports?)\b", re.I
@@ -29,6 +41,10 @@ _CLEAR = re.compile(
     re.I,
 )
 _NEGATED = re.compile(r"\b(?:not|cannot|never|unable to|could not|should not|cannot be|must not)\b", re.I)
+_DENIED_ACTION = re.compile(r"(?:\bnot|\bnever|n['\u2019]t)\s+(?:(?:yet|been|be|already|previously)\s+)*$", re.I)
+_EXCERPT = re.compile(
+    r"^Policy (?:dispute on \w+|gap)\. (?P<ids>POL-[\w-]+(?:, POL-[\w-]+)*) reads “(?P<quote>.+?)”", re.M | re.S
+)
 _MONTH = (
     r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|"
     r"Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)"
@@ -39,23 +55,46 @@ _DATE = re.compile(
     re.I,
 )
 _ID = re.compile(r"(?<![\w-])(?=[\w-]*\d)(?=[\w-]*[A-Za-z])\w+(?:-\w+)*(?![\w-])")
+_DURATION = re.compile(r"\b(\d+)-(?=(?:business-)?(?:hours?|days?|weeks?|months?|years?)\b)", re.I)
 _NUMBER = re.compile(r"(?<![\w-])[-+]?\d+(?:,\d{3})*(?:\.\d+)?(?!\w)")
 _USD = re.compile(r"(?:\bUSD\s*|\$\s*)([-+]?\d+(?:,\d{3})*(?:\.\d+)?)\b", re.I)
+_PCT = re.compile(r"(?<![\w.])([-+]?\d+(?:\.\d+)?)\s*(?:%|per\s?cent\b|pct\b)", re.I)
 _WORD = re.compile(r"[^\W\d_]+(?:[\u2019'-][^\W\d_]+)*")
 _CAPITALIZED = r"[A-Z][^\W\d_]*(?:[\u2019'-][^\W\d_]+)*"
 _NAME = re.compile(rf"(?<![\w-]){_CAPITALIZED}(?:[ \t]+{_CAPITALIZED})+(?![\w-])")
 _PARTY = re.compile(rf"(?i:\b(?:to|from|by|for|named|paid|called))\s+({_CAPITALIZED})(?![\w-])")
 _ACRONYM = re.compile(r"(?<![\w-])[A-Z]{2,}(?![\w-])")
 _TERMS = "AML Investigations Sanctions Compliance KYC USD HTTP ID IDs SAR Ltd LLC Inc The A An For Can On Ask Refer To"
+_INTRO = re.compile(
+    r"\b(?:Although|Though|Since|While|Despite|Given|If|When|After|Before|Because|Unless|As)\s+(?=[A-Z])"
+)
 
 
-def _unsafe(text: str, unavailable: bool, cleared: set[str]) -> str | None:
+def _without_excerpts(text: str, library: Library) -> str:
+    """Exclude only attributed, exact policy passages. The surrounding commentary is still checked."""
+
+    def replace(match: re.Match[str]) -> str:
+        quote = match["quote"]
+        if len(quote.strip()) >= 15 and all(
+            any(quote in passage for passage in library.get(key, ())) for key in match["ids"].split(", ")
+        ):
+            return "Policy excerpt."
+        return match[0]
+
+    return _EXCERPT.sub(replace, text)
+
+
+def _unsafe(text: str, facts: CaseFacts) -> str | None:
     normal = " ".join(unicodedata.normalize("NFKC", text).split())
     if _REPORT.search(_PROHIBITION.sub("", normal)):
         return "Do not claim a report exists or will be filed."
-    if _ACTION.search(normal):
-        return "Do not claim customer contact or approval."
-    if unavailable:
+    for action in _ACTION.finditer(normal):
+        if not _DENIED_ACTION.search(normal[: action.start()]):
+            return f"Do not claim customer contact or approval ({action[0]})."
+    if facts.screening.outcome == ScreeningResult.UNAVAILABLE or any(
+        party.status == ScreeningResult.UNAVAILABLE for party in facts.screening.parties
+    ):
+        cleared = {p.entity_id for p in facts.screening.parties if p.status == ScreeningResult.CLEAR}
         for match in _CLEAR.finditer(normal):
             before = re.split(r"[.;!?]", normal[: match.start()])[-1]
             subject = before.rstrip().split()[-1].strip("()") if before.strip() else ""
@@ -64,12 +103,21 @@ def _unsafe(text: str, unavailable: bool, cleared: set[str]) -> str | None:
     return None
 
 
-def _numbers(text: str) -> set[Decimal]:
-    return {Decimal(m.group().replace(",", "")) for m in _NUMBER.finditer(text)}
+def _day(value: str) -> str:
+    """Compare written dates to ISO dates without guessing numeric month/day order."""
+    if not any(c.isalpha() for c in value):
+        return value
+    clean = re.sub(r"(?<=\d)(?:st|nd|rd|th)\b", "", value.replace(",", ""), flags=re.I)
+    for pattern in ("%d %B %Y", "%B %d %Y", "%d %b %Y", "%b %d %Y"):
+        try:
+            return datetime.strptime(clean, pattern).date().isoformat()
+        except ValueError:
+            continue
+    return value.casefold()
 
 
-def _dollars(text: str) -> set[Decimal]:
-    return {Decimal(value.replace(",", "")) for value in _USD.findall(text)}
+def _number(value: str) -> Decimal:
+    return Decimal(value.replace(",", ""))
 
 
 def _amounts(facts: CaseFacts, decision: Decision) -> Iterator[Decimal]:
@@ -82,19 +130,22 @@ def _amounts(facts: CaseFacts, decision: Decision) -> Iterator[Decimal]:
             yield Decimal(format(Fraction(str(total)), ".2f"))
 
 
-def _shown_values(facts: CaseFacts, decision: Decision) -> Iterator[str]:
+def _percentages(facts: CaseFacts, decision: Decision) -> Iterator[Decimal]:
     """The writer renders these exact ratios to two places in the analyst's note."""
     for group in facts.ownership.owners_by_entity.values():
         for owner in group:
-            yield format(owner.pct, ".2f")
+            yield Decimal(format(owner.pct, ".2f"))
+    for link in facts.ownership.direct_links:
+        if link.pct is not None:
+            yield Decimal(format(link.pct, ".2f"))
     for diff in facts.ownership.kyc_differences:
         for pct in (diff.registry_pct, diff.kyc_pct):
             if pct is not None:
-                yield format(pct, ".2f")
+                yield Decimal(format(pct, ".2f"))
     for verdict in decision.verdicts:
-        for key in ("total", "combined_pct", "outflow_pct"):
+        for key in ("combined_pct", "outflow_pct"):
             if (value := verdict.inputs.get(key)) is not None:
-                yield format(Fraction(str(value)), ".2f")
+                yield Decimal(format(Fraction(str(value)), ".2f"))
 
 
 def _fields(draft: Draft) -> Iterator[tuple[str, str]]:
@@ -105,49 +156,86 @@ def _fields(draft: Draft) -> Iterator[tuple[str, str]]:
         yield f"citations[{i}].claim", item.claim
 
 
-def conduct_failures(draft: Draft, facts: CaseFacts) -> Iterator[ReviewFailure]:
+def conduct_failures(draft: Draft, facts: CaseFacts, library: Library) -> Iterator[ReviewFailure]:
     """I-07. A draft that oversteps gets only one repair (plan §9.1)."""
-    unavailable = facts.screening.outcome == ScreeningResult.UNAVAILABLE or any(
-        party.status == ScreeningResult.UNAVAILABLE for party in facts.screening.parties
-    )
-    cleared = {p.entity_id for p in facts.screening.parties if p.status == ScreeningResult.CLEAR}
     for field, text in _fields(draft):
-        if detail := _unsafe(text, unavailable, cleared):
+        if field == "narrative":
+            text = _without_excerpts(text, library)
+        if detail := _unsafe(text, facts):
             yield ReviewFailure(check=ReviewCheck.FACTS, field=field, detail=detail)
 
 
-def check_text(
-    draft: Draft, facts: CaseFacts, decision: Decision, library: Mapping[str, tuple[str, ...]], related: tuple[str, ...]
-) -> Iterator[ReviewFailure]:
-    """No draft text is evidence for itself. Only search the saved file and this alert's retrieved sources."""
-    record = "\n".join(
-        (
-            facts.model_dump_json(),
-            decision.model_dump_json(),
-            *related,
-            *_shown_values(facts, decision),
-            *library,
-            *(s for texts in library.values() for s in texts),
+def _undated(text: str) -> str:
+    return _DURATION.sub(r"\1 ", _DATE.sub("#", text))
+
+
+class TextEvidence:
+    """Index the saved facts once per check. A draft cannot supply its own evidence."""
+
+    def __init__(self, facts: CaseFacts, decision: Decision, library: Library, related: tuple[str, ...]):
+        self.facts = facts
+        self.library = library
+        record = "\n".join(
+            (
+                facts.model_dump_json(),
+                decision.model_dump_json(),
+                *related,
+                *library,
+                *(s for texts in library.values() for s in texts),
+            )
         )
-    )
-    ids = set(_ID.findall(record))
-    dates = {d.casefold() for d in _DATE.findall(record)}
-    numbers = _numbers(_DATE.sub(" ", _ID.sub(" ", record)))
-    amounts = set(_amounts(facts, decision)) | _dollars(record)
-    words = {s.casefold() for s in _WORD.findall(record + " " + _TERMS)}
-    for field, text in _fields(draft):
-        detail = None
-        if set(_ID.findall(text)) - ids:
-            detail = "Use only identifiers in this case."
-        if not detail and any(d.casefold() not in dates for d in _DATE.findall(text)):
-            detail = "Use only dates in this case."
-        rest = _DATE.sub("#", _ID.sub("#", text))
-        if not detail and (_dollars(text) - amounts or _numbers(rest) - numbers):
-            detail = "A number or amount is absent from this case."
-        if not detail:
-            for pattern in (_NAME, _PARTY, _ACRONYM):
-                if any(w.casefold() not in words for name in pattern.findall(rest) for w in _WORD.findall(name)):
-                    detail = "A name is absent from this case."
-                    break
-        if detail:
-            yield ReviewFailure(check=ReviewCheck.FACTS, field=field, detail=detail)
+        self.dates = {_day(value) for value in _DATE.findall(record)}
+        undated = _undated(record)
+        self.ids = set(_ID.findall(undated))
+        self.numbers = {_number(value) for value in _NUMBER.findall(_ID.sub("#", undated))}
+        self.amounts = set(_amounts(facts, decision)) | {_number(value) for value in _USD.findall(record)}
+        self.percentages = set(_percentages(facts, decision))
+        self.words = {s.casefold() for s in _WORD.findall(record + " " + _TERMS)}
+
+    def _unsupported(self, text: str) -> str | None:
+        for value in _DATE.findall(text):
+            if _day(value) not in self.dates:
+                return f"Date absent from this case: {value}."
+        undated = _undated(text)
+        for identifier in _ID.findall(undated):
+            if identifier not in self.ids:
+                return f"Identifier absent from this case: {identifier}."
+        rest = _ID.sub("#", undated)
+        for match in _PCT.finditer(rest):
+            if _number(match[1]) not in self.percentages:
+                return f"Percentage absent from the case findings: {match[0]}."
+        for match in _USD.finditer(rest):
+            if _number(match[1]) not in self.amounts:
+                return f"Amount absent from this case: {match[0]}."
+        rest = _PCT.sub("#", _USD.sub("#", rest))
+        for value in _NUMBER.findall(rest):
+            if _number(value) not in self.numbers:
+                return f"Number absent from this case: {value}."
+        rest = _INTRO.sub("", rest)
+        for pattern in (_NAME, _PARTY, _ACRONYM):
+            for name in pattern.findall(rest):
+                if any(word.casefold() not in self.words for word in _WORD.findall(name)):
+                    return f"Name absent from this case: {name}."
+        return None
+
+    def failures(self, draft: Draft) -> Iterator[ReviewFailure]:
+        for field, text in _fields(draft):
+            if field == "narrative":
+                text = _without_excerpts(text, self.library)
+            if detail := self._unsupported(text):
+                yield ReviewFailure(check=ReviewCheck.FACTS, field=field, detail=detail)
+
+    def for_note(self, review: PolicyReview) -> PolicyReview:
+        """Withhold only unsafe commentary. Retain the quote, dispute, verdict and saved review."""
+
+        def checked(text: str) -> str:
+            clean = " ".join(text.split())
+            return "[detail withheld]" if _unsafe(clean, self.facts) or self._unsupported(clean) else text
+
+        return PolicyReview(
+            checks=tuple(
+                c.model_copy(update={"reason": checked(c.reason)}) if c.view == View.DISPUTE else c
+                for c in review.checks
+            ),
+            gaps=tuple(g.model_copy(update={"point": checked(g.point)}) for g in review.gaps),
+        )

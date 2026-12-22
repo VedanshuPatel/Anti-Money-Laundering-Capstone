@@ -13,6 +13,7 @@ from pydantic import BaseModel, JsonValue
 
 from aml_agent.agents import documents, flow, ownership, screening_media
 from aml_agent.agents.articles import ArticleReader
+from aml_agent.agents.citations import repair_citations
 from aml_agent.agents.policy_review import CaseSources
 from aml_agent.agents.reviewer import code_review, prepare_draft
 from aml_agent.contracts import (
@@ -381,25 +382,39 @@ class AlertPipeline:
             return prepare_draft(self._parts.code_note(facts, decision, review, sources), facts, sources)
 
         failures: tuple[ReviewFailure, ...] = ()
-        rejected_evidence = False
+        repairing_evidence = False
+        use_code = False
         try:
-            for attempt in range(REPAIRS + 1):
-                proposed = await self._parts.case_writer(facts, decision, review, sources, failures)
-                draft = prepare_draft(proposed, facts, sources)
+            for attempt in range(REPAIRS + 2):
+                if use_code:
+                    draft = fallback()
+                else:
+                    proposed = await self._parts.case_writer(facts, decision, review, sources, failures)
+                    draft = prepare_draft(proposed, facts, sources)
                 result = await self._parts.reviewer(draft, facts, sources, parameters)
                 if result.passed:
                     return draft
                 failures = result.failures
-                rejected_evidence |= any(f.check == ReviewCheck.QUOTE_SUPPORT for f in failures)
-                if attempt and failures[0].check == ReviewCheck.FACTS and any(conduct_failures(draft, facts)):
+                if failures[0].check == ReviewCheck.QUOTE_SUPPORT:
+                    # Only code chooses citations. Recheck the revised draft once, including source coverage.
+                    repairing_evidence = True
+                    revised = repair_citations(draft.citations, failures)
+                    if revised != draft.citations:
+                        candidate = draft.model_copy(update={"citations": revised})
+                        if (await self._parts.reviewer(candidate, facts, sources, parameters)).passed:
+                            return candidate
                     break
-            final = fallback()
-            if (await self._parts.reviewer(final, facts, sources, parameters)).passed:
-                return final
+                if use_code:
+                    break
+                use_code = attempt >= REPAIRS or (
+                    attempt > 0
+                    and failures[0].check == ReviewCheck.FACTS
+                    and any(conduct_failures(draft, facts, sources.passages(facts)))
+                )
         except (ModelUnavailable, ModelInvalidOutput, ModelRefused, ModelTruncated):
             # The writer and fallback share code-selected citations. An outage cannot undo a rejection.
             final = fallback()
-            if not rejected_evidence and code_review(final, facts, sources, parameters).passed:
+            if not repairing_evidence and code_review(final, facts, sources, parameters).passed:
                 return final
         raise GuardrailViolation(f"no draft for {facts.alert.alert_id} passed the review")
 
