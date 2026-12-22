@@ -189,3 +189,56 @@ async def test_run_notes_a_person_name_difference_when_both_other_identifiers_ag
     result = await exercise(world, [party(subject)], [subject])
 
     assert (result.outcome, [(f.subject_id, f.code) for f in result.flags]) == (outcome, notes)
+
+
+@pytest.mark.parametrize(
+    ("registration", "region", "agreement", "difference"),
+    [
+        pytest.param("TX-67890", "United States (Texas)", "jurisdiction", "registration_id", id="S-06-registration"),
+        pytest.param("TX-12345", "United States (Ohio)", "registration_id", "jurisdiction", id="OP-16-jurisdiction"),
+    ],
+)
+async def test_run_keeps_the_company_match_and_identifies_the_conflict_for_the_note(
+    registration, region, agreement, difference
+):
+    target = company("C", "ABC Trading LLC", registration="TX-12345", region="United States (Texas)")
+    world = WorldBuilder()
+    world.list_entry(target.name.text, kind="company", registration_id=registration, jurisdiction=region)
+    request = party(target, role="path_entity")
+
+    result = await exercise(world, [request], [target])
+
+    assert (
+        result.outcome,
+        result.parties[0].hits[0].identifiers,
+        [(flag.subject_id, flag.code) for flag in result.flags],
+    ) == (
+        "confirmed_match",
+        {"name": "agree", agreement: "agree", difference: "differ"},
+        [("C", "screening_company_identifier_conflict")],
+    )
+
+
+@pytest.mark.parametrize(
+    ("registration", "region", "expected"),
+    [
+        ("TX-2", "Texas", ("C matched E on company name and jurisdiction. The registration numbers differ.",)),
+        ("TX-1", "Ohio", ("C matched E on company name and registration number. The jurisdictions differ.",)),
+        ("TX-1", "Texas", ()),
+        (None, "Texas", ()),
+        ("TX-2", "Ohio", ()),
+    ],
+)
+async def test_company_conflict_notes_explain_only_conflicting_matches(registration, region, expected):
+    from aml_agent.agents.screening_hits import company_conflict_notes
+    from aml_agent.contracts import ScreeningFindings
+
+    target = company("C", "ABC Trading LLC", registration="TX-1", region="Texas")
+    world = WorldBuilder()
+    world.list_entry(target.name.text, kind="company", registration_id=registration, jurisdiction=region, entry_id="E")
+    findings = await exercise(world, [party(target, role="path_entity")], [target])
+    saved = ScreeningFindings.model_validate_json(findings.model_dump_json())
+
+    notes = company_conflict_notes(saved)
+
+    assert notes == expected

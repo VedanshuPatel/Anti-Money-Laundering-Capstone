@@ -51,6 +51,7 @@ def _hit(**changes):
             id="OP-12-normalized-alias",
         ),
         pytest.param({"nationality": "United States"}, True, False, id="OP-16-country"),
+        pytest.param({"nationality": "United States (Ohio)"}, True, False, id="OP-16-two-states"),
         pytest.param({"nationality": "Canada"}, False, False, id="S-04-nationality-conflict"),
         pytest.param({"date_of_birth": None}, False, True, id="S-03-missing-birth"),
         pytest.param({"nationality": None}, False, True, id="S-03-missing-nationality"),
@@ -84,7 +85,9 @@ def test_compare_hit_person_requires_agreeing_name_and_two_identifiers(changes, 
         pytest.param(1.0, None, "Oakland", True, False, id="S-06-jurisdiction"),
         pytest.param(1.0, None, None, False, True, id="OP-09-missing"),
         pytest.param(0.89, "AB-003", "Oakland", False, False, id="OP-13-near-name"),
-        pytest.param(1.0, "AB-004", "Oakland", False, True, id="OP-32-conflict"),
+        pytest.param(1.0, "AB-004", "Oakland", True, False, id="OP-32-registration-differs"),
+        pytest.param(1.0, "AB-003", "Elsewhere", True, False, id="OP-32-jurisdiction-differs"),
+        pytest.param(1.0, "AB-004", None, False, False, id="only-identifier-differs"),
         pytest.param(1.0, "AB-004", "Elsewhere", False, False, id="different-company"),
     ],
 )
@@ -104,3 +107,13 @@ def test_compare_hit_company_weighs_registration_and_jurisdiction(
     result = compare_hit(COMPANY, hit)
 
     assert (result.confirmed, result.unresolved) == (confirmed, unresolved)
+
+
+def test_company_requires_exact_normalized_name_even_if_score_rounds_to_one():
+    from aml_agent.agents.screening_hits import compare_hit
+
+    hit = _hit(type="company", name="Fern Systems Ltd", score=1.0, registration_id="AB-003", jurisdiction="Oakland")
+
+    result = compare_hit(COMPANY, hit)
+
+    assert result.confirmed is False

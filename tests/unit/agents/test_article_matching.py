@@ -103,3 +103,15 @@ def test_resolve_articles_requires_a_later_resolution_of_the_same_allegation(res
     result = resolve_articles([later, first])
 
     assert result[1].relevance == expected
+
+
+@pytest.mark.parametrize(("age", "expected"), [(43, "discounted"), (44, "relevant"), (45, "discounted")])
+def test_match_article_uses_exact_age_on_the_birthday(age, expected):
+    from aml_agent.agents.media import match_article
+
+    subject = person("P", "Mira Holt", birth="1982-05-16")
+    article, reading = story(age=age, city="Dublin", published="2026-05-16")
+
+    result = match_article(subject, article, reading, set())
+
+    assert result.relevance == expected
