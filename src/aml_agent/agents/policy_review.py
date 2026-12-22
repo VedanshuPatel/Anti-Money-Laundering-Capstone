@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from aml_agent.contracts import (
+    AlertQueue,
     Article,
     CaseFacts,
     ConfigInvalid,
@@ -38,6 +39,21 @@ class CaseSources:
     documents: Sequence[Document] = ()
     articles: Sequence[Article] = ()
     kyc: KycProfile | None = None
+    queue: AlertQueue | None = None
+
+    def related_alert_ids(self, facts: CaseFacts) -> tuple[str, ...]:
+        """B-09 uses queue summaries only. No other alert's data goes to a model."""
+        if self.queue is None:
+            return ()
+        return tuple(
+            sorted(
+                {
+                    row.alert_id
+                    for row in self.queue.alerts
+                    if row.customer_id == facts.alert.customer_id and row.alert_id != facts.alert.alert_id
+                }
+            )
+        )
 
     def policy_texts(self, facts: CaseFacts, decision: Decision) -> dict[str, str]:
         texts = policies_in_force(self.policies, facts.alert.review_date)

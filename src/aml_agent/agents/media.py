@@ -69,6 +69,31 @@ def _identified(ids: Sequence[Identifier], reading: ArticleReading) -> bool:
     return sum((Identifier.AGE in ids, location, Identifier.NAMED_ASSOCIATE in ids)) >= 2
 
 
+def unresolved_lead(article: ArticleFacts) -> bool:
+    """Distinguish a thin report from conflicting identifiers or a resolved allegation."""
+    reading = article.reading
+    if not reading or article.relevance != Relevance.DISCOUNTED or Identifier.NAME not in article.matched_identifiers:
+        return False
+    if not _active_allegation(reading):
+        return False
+    available = [Identifier.NAME]
+    if reading.subject_kind.value == SubjectKind.COMPANY:
+        if reading.registration_id.value:
+            available.append(Identifier.REGISTRATION_ID)
+        if reading.jurisdiction.value:
+            available.append(Identifier.JURISDICTION)
+    else:
+        if reading.age.value is not None:
+            available.append(Identifier.AGE)
+        if reading.nationality.value:
+            available.append(Identifier.NATIONALITY)
+    if reading.city.value:
+        available.append(Identifier.CITY)
+    if reading.named_associates:
+        available.append(Identifier.NAMED_ASSOCIATE)
+    return not _identified(available, reading)
+
+
 _OFFENCES = {
     "fraud": r"\b(?:fraud|fraudulent|defraud\w*)\b",
     "bribery": r"\b(?:bribery|bribing|bribes?|kickbacks?)\b",
@@ -87,6 +112,14 @@ _OFFENCES = {
 def _offences(reading: ArticleReading) -> set[str]:
     text = (reading.allegation.value or "").casefold().replace("-", " ")
     return {kind for kind, pattern in _OFFENCES.items() if re.search(pattern, text)}
+
+
+def _active_allegation(reading: ArticleReading) -> bool:
+    return (
+        reading.subject_role.value == SubjectRole.ACCUSED
+        and reading.status.value in {AllegationStatus.ALLEGED, AllegationStatus.CHARGED, AllegationStatus.CONVICTED}
+        and bool(_offences(reading))
+    )
 
 
 def same_allegation(first: ArticleReading, second: ArticleReading) -> bool:
@@ -115,12 +148,7 @@ def match_article(
     """Check the reading before comparing it to trusted registry facts for this subject."""
     checked = check_article(reading, article)
     ids = _identifiers(entity, article.published, checked, associates, threshold)
-    relevant = (
-        _identified(ids, checked)
-        and checked.subject_role.value == SubjectRole.ACCUSED
-        and checked.status.value in {AllegationStatus.ALLEGED, AllegationStatus.CHARGED, AllegationStatus.CONVICTED}
-        and bool(_offences(checked))
-    )
+    relevant = _identified(ids, checked) and _active_allegation(checked)
     return ArticleFacts(
         article_id=article.article_id,
         subject_id=entity.entity_id,

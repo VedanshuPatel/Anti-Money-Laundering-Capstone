@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from aml_agent.agents.case_note import narrative, permitted, team
+from aml_agent.agents.case_note import KYC_REFRESH, narrative, permitted, team
 from aml_agent.agents.citations import citations
 from aml_agent.agents.policy_review import CaseSources, findings, labelled
 from aml_agent.contracts import (
@@ -62,14 +62,19 @@ def _fallback(decision: Decision) -> CaseProse:
     )
 
 
-def _valid(prose: CaseProse, decision: Decision) -> bool:
-    if not all(permitted(s) for s in (prose.reasoning, prose.innocent_explanation, prose.next_check)):
+def _valid(prose: CaseProse, decision: Decision, *, refresh_active: bool) -> bool:
+    sections = (prose.reasoning, prose.innocent_explanation, prose.next_check, *(q.question for q in prose.follow_ups))
+    if not refresh_active:
+        text = " ".join(" ".join(sections).upper().split())
+        if KYC_REFRESH in text or "KYC REFRESH" in text:
+            return False
+    if not all(permitted(s) for s in sections):
         return False
     if {item.reason for item in prose.follow_ups} != set(decision.reasons):
         return False
     for item in prose.follow_ups:
         question = item.question.strip()
-        if not permitted(question) or len(question) < 15 or team(item.reason).casefold() not in question.casefold():
+        if len(question) < 15 or team(item.reason).casefold() not in question.casefold():
             return False
     return True
 
@@ -77,7 +82,7 @@ def _valid(prose: CaseProse, decision: Decision) -> bool:
 def _routed(item: FollowUp) -> FollowUp:
     if item.reason != ReasonCode.UNDISCLOSED_RELATED_PARTY or "kyc refresh" in item.question.casefold():
         return item
-    return FollowUp(reason=item.reason, question=item.question + " Request a KYC refresh under POL-KYC-REFRESH-2026.")
+    return FollowUp(reason=item.reason, question=item.question + f" Request a KYC refresh under {KYC_REFRESH}.")
 
 
 def build_draft(
@@ -86,7 +91,8 @@ def build_draft(
     """Also used without prose after writer failure or exhausted reviewer repairs."""
     policies = sources.policy_texts(facts, decision)
     checked = check_review(review, decision, policies)
-    if prose is None or not _valid(prose, decision):
+    refresh_active = KYC_REFRESH in policies
+    if prose is None or not _valid(prose, decision, refresh_active=refresh_active):
         prose = _fallback(decision)
     return Draft(
         alert_id=facts.alert.alert_id,
@@ -98,8 +104,15 @@ def build_draft(
         screening_result=facts.screening.outcome,
         adverse_media=facts.screening.media_outcome,
         citations=citations(facts, decision, sources, policies),
-        follow_ups=tuple(map(_routed, prose.follow_ups)),
-        narrative=narrative(facts, decision, checked, prose),
+        follow_ups=tuple(map(_routed, prose.follow_ups)) if refresh_active else prose.follow_ups,
+        narrative=narrative(
+            facts,
+            decision,
+            checked,
+            prose,
+            refresh_active=refresh_active,
+            related_alerts=sources.related_alert_ids(facts),
+        ),
     )
 
 
@@ -109,7 +122,8 @@ class CaseWriter:
     prompts: PromptRegistry
 
     async def write(self, facts: CaseFacts, decision: Decision, review: PolicyReview, sources: CaseSources) -> Draft:
-        checked = check_review(review, decision, sources.policy_texts(facts, decision))
+        policies = sources.policy_texts(facts, decision)
+        checked = check_review(review, decision, policies)
         definition = self.prompts.load("case_writer")
         if definition.output_model is not CaseProse:
             raise ConfigInvalid("Expected CaseProse")
@@ -136,6 +150,6 @@ class CaseWriter:
                 continue
             if not isinstance(prose, CaseProse):
                 raise ConfigInvalid("Unexpected case writer output")
-            if _valid(prose, decision):
+            if _valid(prose, decision, refresh_active=KYC_REFRESH in policies):
                 return build_draft(facts, decision, checked, sources, prose=prose)
         return build_draft(facts, decision, checked, sources)

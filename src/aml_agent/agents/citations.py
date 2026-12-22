@@ -43,10 +43,19 @@ def _policy(policy_id: str, text: str, decision: Decision) -> Iterator[Citation]
     yield Citation(source_id=policy_id, claim=claim, quote=clause)
 
 
-def _document(doc_id: str, reading: DocReading, text: str) -> Citation:
+def _document(doc_id: str, reading: DocReading, text: str) -> Iterator[Citation]:
     evidence = [
         (reading.result.quote, f"The recorded authority result was {reading.result.value}."),
         (reading.stated_purpose.quote, f"The customer described the purpose as {reading.stated_purpose.value}."),
+        (reading.made_by.quote, f"The {reading.made_by.value} made the record."),
+        (reading.supplied_by.quote, f"The {reading.supplied_by.value} supplied the record."),
+        (reading.contact_source.quote, f"The contact source was {reading.contact_source.value}."),
+        (reading.confirmed_by.quote, f"The record attributes confirmation to {reading.confirmed_by.value}."),
+        (reading.confirmed_by_role.quote, f"The confirming party was the {reading.confirmed_by_role.value}."),
+        (reading.made_on.quote, f"The record was made on {reading.made_on.value}."),
+        (reading.valid_from.quote, f"The validity period starts on {reading.valid_from.value}."),
+        (reading.valid_until.quote, f"The validity period ends on {reading.valid_until.value}."),
+        (reading.unclear_validity.quote, "The validity period is unclear."),
         *(
             (link.quote, f"The record links {link.invoice_number} to account {link.account_number}.")
             for link in reading.invoice_accounts
@@ -55,10 +64,14 @@ def _document(doc_id: str, reading: DocReading, text: str) -> Citation:
         *((item.quote, f"The record names invoice {item.value}.") for item in reading.invoice_numbers),
         (reading.kind.quote, f"The document is a {reading.kind.value}."),
     ]
+    by_quote: dict[str, list[str]] = {}
     for quote, claim in evidence:
         if quote and has_quote(quote, text):
-            return Citation(source_id=doc_id, claim=claim, quote=quote)
-    return Citation(source_id=doc_id, claim=f"Document {doc_id} contains this statement.", quote=_excerpt(text))
+            by_quote.setdefault(quote, []).append(claim)
+    for quote, claims in by_quote.items():
+        yield Citation(source_id=doc_id, claim=" ".join(dict.fromkeys(claims)), quote=quote)
+    if not by_quote:
+        yield Citation(source_id=doc_id, claim=f"Document {doc_id} contains this statement.", quote=_excerpt(text))
 
 
 def citations(
@@ -72,7 +85,7 @@ def citations(
         result.extend(_policy(policy_id, policies[policy_id], decision))
     for doc in readable_documents(facts):
         if doc.reading and doc.doc_id in documents:
-            result.append(_document(doc.doc_id, doc.reading, documents[doc.doc_id]))
+            result.extend(_document(doc.doc_id, doc.reading, documents[doc.doc_id]))
     seen: set[str] = set()
     for article in facts.screening.articles:
         key, reading = article.article_id, article.reading

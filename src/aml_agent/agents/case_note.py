@@ -2,24 +2,33 @@
 
 import re
 from collections.abc import Iterator
+from datetime import date
 
+from aml_agent.agents.media import unresolved_lead
 from aml_agent.agents.screening_hits import company_conflict_notes
 from aml_agent.contracts import (
+    AuthorityResult,
     CaseFacts,
     CaseProse,
     Decision,
+    DifferenceKind,
     Disagreement,
+    DocKind,
+    DocReading,
     IdentifierMatch,
     PolicyReview,
     ReasonCode,
     SecondRead,
+    SourceSystem,
     Verdict,
     VerdictStatus,
     View,
 )
-from aml_agent.policy.authority import readable_documents
+from aml_agent.policy.authority import bank_initiated_callback, readable_documents
 
+KYC_REFRESH = "POL-KYC-REFRESH-2026"
 _REPORT = re.compile(r"\b(?:s[\s.-]*a[\s.-]*rs?|suspicious[\s-]+(?:activity|transaction)[\s-]+reports?)\b", re.I)
+_ROLE_PROHIBITION = re.compile(r"\bNo investigator may file a Suspicious Activity Report\b", re.I)
 _SANCTIONS = {ReasonCode.SANCTIONS_EXPOSURE, ReasonCode.LISTED_PARTY_INTEREST, ReasonCode.SCREENING_UNAVAILABLE}
 
 
@@ -36,12 +45,22 @@ def _inline(text: str) -> str:
     return " ".join(text.split()) if permitted(text) else "[detail withheld]"
 
 
-def _opening(decision: Decision) -> str:
+def _opening(facts: CaseFacts, decision: Decision, refresh_active: bool) -> str:
     if not decision.reasons:
-        return "Recommend that the analyst close the alert because no escalation reason applies."
-    routes = " and ".join(dict.fromkeys(map(team, decision.reasons)))
-    extra = " and request a KYC refresh" if ReasonCode.UNDISCLOSED_RELATED_PARTY in decision.reasons else ""
-    return f"Recommend that the analyst escalate the alert for {decision.reasons[0]}. Refer to {routes}{extra}."
+        line = "Recommend that the analyst close the alert because no escalation reason applies."
+    else:
+        routes = " and ".join(dict.fromkeys(map(team, decision.reasons)))
+        refresh = refresh_active and ReasonCode.UNDISCLOSED_RELATED_PARTY in decision.reasons
+        extra = " and request a KYC refresh" if refresh else ""
+        line = f"Recommend that the analyst escalate the alert for {decision.reasons[0]}. Refer to {routes}{extra}."
+    if any(f.code == "media_search_incomplete" for f in (*facts.screening.flags, *decision.failed_checks)):
+        line += " The news search did not finish."
+    return line
+
+
+def _policy_excerpt(quote: str) -> str:
+    """Only checked policy text can quote the restriction on investigators. Keep any redaction local."""
+    return quote if not _REPORT.search(_ROLE_PROHIBITION.sub("", quote)) else "[detail withheld]"
 
 
 def _disputes(decision: Decision, review: PolicyReview) -> Iterator[str]:
@@ -49,12 +68,12 @@ def _disputes(decision: Decision, review: PolicyReview) -> Iterator[str]:
     for check in review.checks:
         if check.view == View.DISPUTE:
             yield (
-                f'Policy dispute on {check.code}. "{check.quote}" '
+                f'Policy dispute on {check.code}. "{_policy_excerpt(check.quote)}" '
                 f"The reviewer states “{_inline(check.reason)}” The engine verdict stands ({verdicts[check.code]})."
             )
     for gap in review.gaps:
         answer = f"{gap.code} {verdicts[gap.code]}" if gap.code else decision.disposition
-        yield f'Policy gap. "{gap.quote}" {_inline(gap.point)} Engine decision stands ({answer}).'
+        yield f'Policy gap. "{_policy_excerpt(gap.quote)}" {_inline(gap.point)} Engine decision stands ({answer}).'
 
 
 def _unresolved(facts: CaseFacts, names: dict[str, str]) -> Iterator[str]:
@@ -72,12 +91,14 @@ def _unresolved(facts: CaseFacts, names: dict[str, str]) -> Iterator[str]:
     yield from company_conflict_notes(facts.screening)
 
 
-def _timeline(facts: CaseFacts, decision: Decision) -> Iterator[str]:
+def _timeline(facts: CaseFacts, decision: Decision, related_alerts: tuple[str, ...]) -> Iterator[str]:
     alert, flow = facts.alert, facts.flow
     yield (
         f"Alert {alert.alert_id} dates from {alert.alert_date}. "
         f"The review on {alert.review_date} applies {', '.join(decision.policy_ids)}."
     )
+    if related_alerts:
+        yield f"Other queued alerts for {alert.customer_id} include {', '.join(related_alerts)}."
     path = " → ".join(flow.path) or "unknown holders"
     yield f"Funds followed the path {path}. The recorded stop reason was {flow.stop_reason.value.replace('_', ' ')}."
     for hop in flow.hops:
@@ -85,6 +106,8 @@ def _timeline(facts: CaseFacts, decision: Decision) -> Iterator[str]:
             f"On {hop.date}, {hop.tx_id} moved USD {hop.amount} "
             f"from {hop.from_account} to {hop.to_account} ({hop.holder_id})."
         )
+        if hop.other_candidates:
+            yield f"Other qualifying transfers considered with {hop.tx_id} included {', '.join(hop.other_candidates)}."
     owners = facts.ownership.beneficial_owners
     yield (
         f"The final holder's identified beneficial owners were {', '.join(owners)}."
@@ -98,8 +121,42 @@ def _timeline(facts: CaseFacts, decision: Decision) -> Iterator[str]:
         basis = ", ".join(related.basis)
         disclosure = {True: "disclosed", False: "undisclosed", None: "unknown"}[related.disclosed]
         yield f"{related.entity_id} is related through {basis}. KYC disclosure is {disclosure}."
-    for difference in facts.ownership.kyc_differences:
-        yield f"Registry and KYC differ for {difference.subject_id} ({difference.relation}, {difference.kind})."
+
+
+def _kyc(facts: CaseFacts, decision: Decision, refresh_active: bool) -> Iterator[str]:
+    ownership = facts.ownership
+    registry: list[str] = []
+    for source in ownership.as_of_dates:
+        if source.system == SourceSystem.REGISTRY:
+            registry.append(source.record_id)
+        if source.as_of is not None:
+            label = "KYC" if source.system == SourceSystem.KYC else source.system
+            yield f"The {label} record {source.record_id} was current as of {source.as_of}."
+    for difference in ownership.kyc_differences:
+        subject = f"{difference.subject_id} ({difference.relation})"
+        if difference.kind == DifferenceKind.PCT_DIFFERS:
+            registry_pct, kyc_pct = difference.registry_pct, difference.kyc_pct
+            if registry_pct is None or kyc_pct is None:
+                yield f"The registry and KYC disagree on the ownership percentage for {subject}."
+            else:
+                yield f"For {subject}, the registry records {registry_pct}% and KYC records {kyc_pct}%."
+        elif difference.kind == DifferenceKind.REGISTRY_ONLY:
+            yield f"The registry lists {subject} but KYC omits it."
+        else:
+            yield f"KYC lists {subject} but the registry omits it."
+    if refresh_active and (ownership.kyc_differences or ReasonCode.UNDISCLOSED_RELATED_PARTY in decision.reasons):
+        registry.extend(
+            edge.record_id
+            for party in ownership.related
+            if party.disclosed is False
+            for edge in party.source_edges
+            if edge.system == SourceSystem.REGISTRY
+        )
+        evidence = ", ".join(dict.fromkeys(registry)) or "source ID unavailable"
+        yield (
+            f"Recommend a KYC refresh for {facts.alert.customer_id} under {KYC_REFRESH} "
+            f"to reconcile the discrepancy with the registry ({evidence})."
+        )
 
 
 def _searches(facts: CaseFacts, names: dict[str, str]) -> Iterator[str]:
@@ -133,6 +190,8 @@ def _searches(facts: CaseFacts, names: dict[str, str]) -> Iterator[str]:
             f"Article {article.article_id} ({article.published or 'date unknown'}) for {article.subject_id} "
             f"was {article.relevance}. The {detail}."
         )
+        if unresolved_lead(article):
+            yield "This is an unresolved lead. The article gives too few details to establish identity."
 
 
 def _reason(verdict: Verdict) -> str:
@@ -169,12 +228,64 @@ def _reason(verdict: Verdict) -> str:
             return f"The news review found relevant coverage among {data['articles_reviewed']} articles."
 
 
+def _coverage(record: DocReading, paid: date | None) -> Iterator[str]:
+    made, start, end = record.made_on.value, record.valid_from.value, record.valid_until.value
+    if made:
+        yield f"The record dates from {made}."
+    if start:
+        yield f"The stated validity begins on {start}."
+    if end:
+        yield f"The stated validity ends on {end}."
+    if record.unclear_validity.value:
+        yield "The validity wording is unclear."
+    elif record.result.value == AuthorityResult.CONFIRMED:
+        if paid and end and end < paid:
+            yield f"The confirmation expired before payment on {paid}."
+        elif paid and (effective := start or made) and effective > paid:
+            yield f"The confirmation was not yet valid on the payment date of {paid}."
+        elif not end and record.kind.value == DocKind.CALLBACK_RECORD:
+            yield "The callback has no stated expiry date."
+
+
+def _document(record: DocReading, paid: date | None, *, edition_2026: bool) -> Iterator[str]:
+    maker, provider = record.made_by.value, record.supplied_by.value
+    if maker and provider:
+        yield f"The record was made by the {maker} and supplied by the {provider}."
+    elif maker:
+        yield f"The {maker} made the record."
+    elif provider:
+        yield f"The record was supplied by the {provider}."
+    if record.invoice_numbers:
+        yield f"It lists {', '.join(i.value for i in record.invoice_numbers)}."
+    if record.account_numbers:
+        yield f"It names {', '.join(a.value for a in record.account_numbers)} as payment account details."
+    if purpose := record.stated_purpose.value:
+        yield f"The stated payment purpose was “{purpose.replace('_', ' ')}”."
+    if result := record.result.value:
+        yield f"The recorded outcome was “{result.replace('_', ' ')}”."
+    if record.kind.value == DocKind.CALLBACK_RECORD:
+        contact = record.contact_source.value
+        yield f"The callback used {contact.replace('_', ' ')}." if contact else "The contact source is unstated."
+        if not bank_initiated_callback(record, edition_2026=edition_2026):
+            yield "This record does not establish an independent bank callback."
+        if record.result.value == AuthorityResult.CONFIRMED:
+            if record.confirmed_by.value and record.confirmed_by_role.value:
+                yield f"The record attributes confirmation to the {record.confirmed_by_role.value}."
+            else:
+                yield "The record does not identify both the person confirming and their role."
+    if record.kind.value == DocKind.SUPPLIER_LETTER and edition_2026:
+        yield "A supplier letter alone does not establish an independent bank callback."
+    if record.kind.value in (DocKind.CALLBACK_RECORD, DocKind.SUPPLIER_LETTER):
+        yield from _coverage(record, paid)
+
+
 def _basis(facts: CaseFacts, decision: Decision) -> Iterator[str]:
     for doc in readable_documents(facts):
         if doc.reading:
             record = doc.reading
-            detail = record.result.value or record.stated_purpose.value or "no stated result"
-            yield f"Document {doc.doc_id} ({record.kind.value or 'type unstated'}) reports {detail}."
+            kind = (record.kind.value or "type unstated").replace("_", " ")
+            body = _document(record, facts.flow.payment_date, edition_2026="POL-ALERT-2026" in decision.policy_ids)
+            yield " ".join((f"Document {doc.doc_id} is classified as {kind}.", *body))
     for verdict in decision.verdicts:
         if verdict.inputs.get("authority_conflict"):
             support, oppose = verdict.inputs["supporting_records"], verdict.inputs["opposing_records"]
@@ -204,22 +315,37 @@ def _limits(facts: CaseFacts, decision: Decision) -> Iterator[str]:
     limits = dict.fromkeys(f"{flag.code.replace('_', ' ')} ({flag.subject_id or alert.alert_id})" for flag in flags)
     if limits:
         yield "The file flags " + ", ".join(limits) + "."
+    doc_ids = {*alert.documents, *(d.source_id for d in facts.documents.disagreements)}
+    news_ids = {a.article_id for a in facts.screening.articles}
+    news_ids.update(d.source_id for d in facts.screening.disagreements)
     conflicts: tuple[Disagreement | SecondRead, ...] = (
-        *facts.screening.disagreements,
         *facts.documents.disagreements,
-        *[r for r in facts.second_reads if not r.agrees],
+        *facts.screening.disagreements,
+        *(r for r in facts.second_reads if not r.agrees),
     )
-    for conflict in conflicts:
-        yield f"Readings of {conflict.source_id} differ on {', '.join(conflict.fields)}."
+    for source, fields in dict.fromkeys((c.source_id, c.fields) for c in conflicts):
+        line = f"Readings of {source} differ on {', '.join(fields)}."
+        if source in doc_ids:
+            line += f" Check whether this affects {ReasonCode.PAYEE_AUTHORITY}."
+        elif source in news_ids:
+            line += f" Check whether this affects {ReasonCode.ADVERSE_MEDIA}."
+        yield line
 
 
-def narrative(facts: CaseFacts, decision: Decision, review: PolicyReview, prose: CaseProse) -> str:
+def narrative(
+    facts: CaseFacts,
+    decision: Decision,
+    review: PolicyReview,
+    prose: CaseProse,
+    *,
+    refresh_active: bool,
+    related_alerts: tuple[str, ...],
+) -> str:
     names = {p.entity_id: _inline(p.name.text) for p in facts.ownership.party_requests}
     rows = [
-        _opening(decision),
-        *_disputes(decision, review),
         *_unresolved(facts, names),
-        *_timeline(facts, decision),
+        *_timeline(facts, decision, related_alerts),
+        *_kyc(facts, decision, refresh_active),
         *_searches(facts, names),
         *_basis(facts, decision),
         *_limits(facts, decision),
@@ -227,4 +353,6 @@ def narrative(facts: CaseFacts, decision: Decision, review: PolicyReview, prose:
         "Innocent explanation. " + _inline(prose.innocent_explanation),
         "Next check. " + _inline(prose.next_check),
     ]
-    return "\n".join(line if permitted(line) else "[detail withheld]" for line in rows)
+    opening = _opening(facts, decision, refresh_active)
+    body = (line if permitted(line) else "[detail withheld]" for line in rows)
+    return "\n".join((opening, *_disputes(decision, review), *body))
