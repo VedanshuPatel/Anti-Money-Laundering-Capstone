@@ -13,9 +13,14 @@ def contains_account(text: str, account: str) -> bool:
     if not key:
         return False
     pattern = r"[ -]*".join(re.escape(char) for char in key)
-    return any(
-        contains_identifier(text, match.group()) for match in re.finditer(rf"(?<![\w-]){pattern}(?![\w-])", text)
-    )
+    for match in re.finditer(rf"(?<![\w-]){pattern}(?![\w-])", text):
+        if key[0].isdigit() and re.search(r"\d +$", text[: match.start()]):
+            continue
+        if key[-1].isdigit() and re.match(r" +\d+\b(?!-)", text[match.end() :]):
+            continue
+        if contains_identifier(text, match.group()):
+            return True
+    return False
 
 
 def contains_identifier(text: str, value: str) -> bool:
@@ -53,6 +58,28 @@ def _date_in_quote(value: date, quote: str) -> bool:
     return any(re.search(rf"\b0?{a}([./-])0?{b}\1(?:{year})\b", quote) for a, b in ((day, month), (month, day)))
 
 
+_VALIDITY_DATE = re.compile(
+    r"\b(?:valid\s+from|effective(?:\s+from)?|valid\s+starting|from|until|through|expires?(?:\s+on)?)"
+    r"\s*:?\s*(?P<literal>(?P<first>\d{1,2})(?P<sep>[./-])(?P<second>\d{1,2})(?P=sep)\d{4})\b",
+    re.IGNORECASE,
+)
+
+
+def _ambiguous_validity(text: str) -> Stated[str] | None:
+    """Preserve an uncertain boundary even when both ISO fields were correctly left unstated."""
+    for match in _VALIDITY_DATE.finditer(text):
+        a, b = int(match["first"]), int(match["second"])
+        if 1 <= a <= 12 and 1 <= b <= 12 and a != b:
+            quote = text[max(0, match.start() - 15) : match.end()]
+            return Stated[str](value=match["literal"], quote=quote)
+    return None
+
+
+def _currency_in_quote(currency: str, quote: str) -> bool:
+    """Allow digits beside the currency, but never read the dollar sign in CA$ as USD."""
+    return bool(currency.strip() and re.search(rf"(?<![A-Za-z]){re.escape(currency)}(?![A-Za-z])", quote))
+
+
 def check_reading(reading: DocReading, text: str) -> DocReading:
     """Keep supported values and clear both halves of an unsupported fact."""
     fields = reading.model_dump()
@@ -63,11 +90,13 @@ def check_reading(reading: DocReading, text: str) -> DocReading:
         if (
             not has_quote(fact.quote, text)
             or (isinstance(fact.value, date) and not _date_in_quote(fact.value, fact.quote or ""))
-            or (
-                name in {"invoice_amount", "invoice_currency"} and not contains_identifier(fact.quote or "", fact.value)
-            )
+            or (name == "unclear_validity" and fact.value not in (fact.quote or ""))
+            or (name == "invoice_amount" and not contains_identifier(fact.quote or "", fact.value))
+            or (name == "invoice_currency" and not _currency_in_quote(fact.value, fact.quote or ""))
         ):
             fields[name] = {"value": None, "quote": None}
+    if ambiguity := _ambiguous_validity(text):
+        fields["unclear_validity"] = ambiguity
     confirmer = reading.confirmed_by
     if confirmer.value is not None and not contains_identifier(confirmer.quote or "", confirmer.value):
         fields["confirmed_by"] = {"value": None, "quote": None}
@@ -79,4 +108,16 @@ def check_reading(reading: DocReading, text: str) -> DocReading:
             and contains_identifier(item["quote"], item["value"])
             and contains_identifier(text, item["value"])
         ]
+    invoices = {item["value"] for item in fields["invoice_numbers"]}
+    accounts = {item["value"] for item in fields["account_numbers"]}
+    # A quote spanning two accounts cannot establish which one belongs to this invoice.
+    fields["invoice_accounts"] = [
+        link
+        for link in reading.invoice_accounts
+        if link.invoice_number in invoices
+        and link.account_number in accounts
+        and has_quote(link.quote, text)
+        and contains_identifier(link.quote, link.invoice_number)
+        and {a for a in accounts if contains_identifier(link.quote, a)} == {link.account_number}
+    ]
     return DocReading.model_validate(fields)

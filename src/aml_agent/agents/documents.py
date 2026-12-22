@@ -82,7 +82,11 @@ def _differences(first: DocReading | None, second: DocReading | None) -> tuple[s
     changed = []
     for name in DocReading.model_fields:
         left, right = getattr(first, name), getattr(second, name)
-        if isinstance(left, tuple):
+        if name == "invoice_accounts":
+            differs = {(p.invoice_number, p.account_number) for p in first.invoice_accounts} != {
+                (p.invoice_number, p.account_number) for p in second.invoice_accounts
+            }
+        elif isinstance(left, tuple):
             differs = {item.value for item in left} != {item.value for item in right}
         else:
             differs = left.value != right.value

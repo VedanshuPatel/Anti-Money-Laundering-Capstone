@@ -66,9 +66,11 @@ def _eligible(record: DocReading, edition_2026: bool) -> bool:
     )
 
 
-def _records(matching: dict[str, DocReading], number: str, paid: date, edition_2026: bool) -> Iterator[_Record]:
+def _records(
+    matching: dict[str, DocReading], number: str, account: str, paid: date, edition_2026: bool
+) -> Iterator[_Record]:
     for doc_id, record in matching.items():
-        if not _eligible(record, edition_2026) or not any(item.value == number for item in record.invoice_numbers):
+        if not _eligible(record, edition_2026) or number not in record.invoices_for(account):
             continue
         made = record.made_on.value
         if record.result.value in (AuthorityResult.DENIED, AuthorityResult.WITHDRAWN):
@@ -77,12 +79,14 @@ def _records(matching: dict[str, DocReading], number: str, paid: date, edition_2
                 continue
             if made is None or made <= paid or _valid(record, paid):
                 yield _Record(doc_id, made, False)
-        elif record.kind.value == DocKind.SUPPLIER_LETTER:
+        if record.result.value != AuthorityResult.CONFIRMED or record.unclear_validity.value is not None:
+            continue
+        if record.kind.value == DocKind.SUPPLIER_LETTER:
             open_ended = record.valid_until.value is None and made is not None and made < paid
             if (open_ended and (record.valid_from.value or paid) <= paid) or _valid(record, paid):
                 yield _Record(doc_id, made, True)
         elif (
-            record.result.value == AuthorityResult.CONFIRMED
+            record.confirmed_by_role.value == RecordParty.SUPPLIER
             and (record.confirmed_by.value or "").strip()
             and _valid(record, paid)
         ):
@@ -131,14 +135,18 @@ def _assess(facts: CaseFacts, parameters: Parameters, *, edition_2026: bool) -> 
         for doc_id, r in readings.items()
         if doc_id in facts.documents.account_found_in and account and r.names_account(account)
     }
-    direct_invoices = [r for r in matching.values() if r in invoices]
-    direct_numbers = {item.value for r in direct_invoices for item in r.invoice_numbers}
-    direct = bool(direct_invoices) and cited <= direct_numbers
+    direct_invoices = [r for r in matching.values() if r in invoices and r.made_by.value == RecordParty.SUPPLIER]
+    direct_numbers = {number for r in direct_invoices if account for number in r.invoices_for(account)}
+    direct = (
+        cited <= direct_numbers
+        if cited
+        else bool(direct_numbers) or any(not r.invoice_numbers and len(r.account_numbers) == 1 for r in direct_invoices)
+    )
     # With an explicit list, one confirmed invoice cannot settle the rest.
     groups = {
-        number: list(_records(matching, number, paid, edition_2026))
+        number: list(_records(matching, number, account, paid, edition_2026))
         for number in sorted(numbers - direct_numbers)
-        if in_scope and paid and not direct
+        if in_scope and account and paid and not direct
     }
     records = {record for group in groups.values() for record in group}
     decisions = [_latest(group) for group in groups.values()]

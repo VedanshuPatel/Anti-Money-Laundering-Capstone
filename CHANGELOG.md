@@ -16,6 +16,8 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Contract**
 
+- BP-16 adds quoted invoice and account links, the confirming party's role and unresolved validity wording in contract 1.4.0. Older readings load with empty links and unstated fields.
+
 - BP-16 adds optional document provenance and quoted signature, supplier letterhead, invoice amount and currency fields in contract 1.3.0. Existing readings load these as unstated.
 - BP-08 extends the 1.2.0 Journal interface to save and restore screening attempts and answers within an alert (R-09) and release a reservation only on `ScreeningNotSent` (OP-48).
 - BP-08 updates contract 1.1.0 to 1.2.0. Screening retains company links, per-hit decisions, article dates, flags and second-read disagreements. Identifier comparisons now cover aliases, age, city and named associates.
@@ -28,6 +30,8 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 - Contract version 1.0.1 to 1.1.0: `PreflightAnswer` added, the answer to the `preflight` prompt. No other shape changed. The new snapshot is `tests/contract/snapshots/contracts-1.1.0.json` (BP-11).
 
 **Prompts**
+
+- BP-16 updates `document_facts` to 0.6.0 and `document_second_read` to 0.3.0. Both request invoice and account links, confirmer roles, explicit grants and unresolved validity wording.
 
 - BP-16 updates `document_facts` to 0.5.0 and `document_second_read` to 0.2.0 for the four new document fields.
 - BP-08 adds `article_facts` and `article_second_read` at 0.1.0 for one article and the applicable news policy excerpt.
@@ -82,6 +86,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Other**
 
+- BP-16 checks the supplier's role, invoice and account pairing, and explicit collection authority. Unclear dates cannot qualify for the open-ended letter exception. Attached currency symbols retain invoice discrepancy flags.
 - BP-08 retries connections that failed before sending, with a separate limit of three failures. Article rereads accept a shorter description of the same verified allegation.
 
 - BP-07 adds per-document extraction, quote and account checks, independent second reads and the gated comparison with expected activity.

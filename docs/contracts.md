@@ -1,6 +1,6 @@
 # Contracts: agents and adapter interfaces
 
-Contract version: **1.3.0**.
+Contract version: **1.4.0**.
 
 This document fixes what each agent takes and returns, what it may call, what it must never do, and what it does when it fails. It also fixes the five interfaces between our code and the outside world. The data shapes come from `docs/plans/plan.md` §3.1 and are not redesigned here.
 
@@ -110,7 +110,9 @@ DocReading        kind[invoice | callback_record | supplier_letter | customer_ex
                   contact_source[details_on_file | details_supplied_with_request],
                   result[confirmed | denied | not_reached | withdrawn], confirmed_by, invoice_numbers, account_numbers,
                   made_on, valid_from, valid_until, stated_purpose[supplier_invoice | other],
-                  signed, supplier_letterhead, invoice_amount, invoice_currency
+                  signed, supplier_letterhead, invoice_amount, invoice_currency, invoice_accounts[InvoiceAccount],
+                  confirmed_by_role[bank | supplier | payee | customer], unclear_validity
+InvoiceAccount    invoice_number, account_number, quote
 Stated            value, quote
 Quoted            value, quote
 Disagreement      source_id, fields
@@ -201,6 +203,10 @@ Identifiers include alias, age, city and named associate. Articles retain their 
 | On failure | The document supports nothing and creates no code, and the alert can't close (plan §3.1). What the alert then does is OP-27. A comparison that can't be made is OP-03 |
 | Model calls | `document_facts`, `funnel_activity`, and `document_second_read` at step 7 |
 | Open points | OP-01, OP-03, OP-05, OP-06, OP-20, OP-21, OP-22, OP-23, OP-24, OP-27, OP-29, OP-30, OP-31 |
+
+For a record with several invoices or accounts, each `InvoiceAccount` quote must link both identifiers and cover a single account. A single invoice with one account needs no separate link. A direct invoice must come from the supplier. A positive callback needs a named confirmer and evidence that the person represents the supplier. A supplier letter needs an explicit grant (`result = confirmed`) in addition to a signature and supplier letterhead.
+
+An ambiguous validity boundary stays unset in the ISO date field under OP-22. Preserve its literal wording in `unclear_validity`. This prevents applying the record date as a fallback start or treating an unreadable end as an omitted end. Older readings remain loadable. Reread the source when required evidence is missing.
 
 ### 3.5 Policy review (model), BP-09
 

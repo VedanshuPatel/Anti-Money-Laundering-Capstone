@@ -3,7 +3,7 @@
 import datetime as dt
 from enum import StrEnum
 
-from aml_agent.contracts.base import Contract, ModelOutput, Quoted, Source, Stated
+from aml_agent.contracts.base import Contract, ModelOutput, NonEmpty, Quoted, Source, Stated
 
 
 class DocKind(StrEnum):
@@ -43,6 +43,14 @@ def account_key(value: str) -> str:
     return value.replace(" ", "").replace("-", "")
 
 
+class InvoiceAccount(Contract):
+    """A source passage linking a particular invoice and account."""
+
+    invoice_number: NonEmpty
+    account_number: NonEmpty
+    quote: NonEmpty
+
+
 class DocReading(ModelOutput):
     """What a reading call takes from one document (plan §6.5). It asks who did what, never whether it was valid.
 
@@ -66,10 +74,25 @@ class DocReading(ModelOutput):
     supplier_letterhead: Stated[bool] = Stated[bool](value=None, quote=None)
     invoice_amount: Stated[str] = Stated[str](value=None, quote=None)
     invoice_currency: Stated[str] = Stated[str](value=None, quote=None)
+    invoice_accounts: tuple[InvoiceAccount, ...] = ()
+    confirmed_by_role: Stated[RecordParty] = Stated[RecordParty](value=None, quote=None)
+    unclear_validity: Stated[str] = Stated[str](value=None, quote=None)
 
     def names_account(self, account: str) -> bool:
         key = account_key(account)
         return bool(key) and any(account_key(item.value) == key for item in self.account_numbers)
+
+    def invoices_for(self, account: str) -> set[str]:
+        """A single invoice and account are unambiguous. Larger lists require quoted links."""
+        numbers = {item.value for item in self.invoice_numbers}
+        if self.invoice_accounts:
+            return {
+                link.invoice_number
+                for link in self.invoice_accounts
+                if link.invoice_number in numbers and account_key(link.account_number) == account_key(account)
+            }
+        accounts = {account_key(item.value) for item in self.account_numbers}
+        return numbers if len(numbers) == 1 and accounts == {account_key(account)} else set()
 
 
 class DocFacts(Contract):
