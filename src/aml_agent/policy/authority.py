@@ -1,8 +1,10 @@
 """Assess the triggering payment under POL-ALERT §4 and §5 using only saved facts."""
 
+import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 
 from aml_agent.contracts import (
     AuthorityResult,
@@ -134,9 +136,28 @@ def _assess(facts: CaseFacts, parameters: Parameters, *, modern: bool) -> Verdic
     )
 
 
+def _invoice_flags(facts: CaseFacts) -> Iterator[Flag]:
+    """The ledger is in USD. Never convert a foreign invoice or guess its units."""
+    for doc in facts.documents.documents:
+        invoice = doc.reading
+        if not invoice or invoice.kind.value != DocKind.INVOICE:
+            continue
+        currency = invoice.invoice_currency.value
+        if not currency:
+            continue
+        if currency.upper() not in ("USD", "US$", "$"):
+            yield Flag(code="invoice_currency_mismatch", subject_id=doc.doc_id)
+            continue
+        total = invoice.invoice_amount.value
+        if total and facts.flow.hops and re.fullmatch(r"(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]+)?", total):
+            if Decimal(total.replace(",", "")) != facts.flow.hops[0].amount:
+                yield Flag(code="invoice_amount_mismatch", subject_id=doc.doc_id)
+
+
 def authority_flags(facts: CaseFacts, verdicts: tuple[Verdict, ...]) -> Iterator[Flag]:
     """Carry evidence gaps to the case writer without manufacturing a reason code."""
     authority = next(v for v in verdicts if v.code == ReasonCode.PAYEE_AUTHORITY)
+    yield from _invoice_flags(facts)
     if authority.inputs["supporting_records"] and authority.inputs["opposing_records"]:
         yield Flag(code="authority_conflict", subject_id=facts.alert.alert_id)
     for code in ("missing_invoice", "unclear_payment_purpose"):
