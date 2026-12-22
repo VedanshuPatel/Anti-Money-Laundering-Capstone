@@ -102,3 +102,12 @@ async def test_run_exhausted_read_fails_only_one_document(empty_reading: DocRead
     findings = await case.read()
 
     assert [doc.reading for doc in findings.documents] == [None, empty_reading]
+
+
+async def test_run_limits_combined_retry_and_missed_account_to_two_calls(empty_reading: DocReading):
+    model = FakeModelClient({"document_facts": [ModelRefused(), empty_reading, empty_reading]})
+    case = await _case(model, f"Settlement account {ACCOUNT}.")
+
+    await case.read()
+
+    assert len(model.calls) == 2
