@@ -3,7 +3,7 @@
 import re
 from dataclasses import dataclass
 
-from aml_agent.contracts import Attempt, CallContext, ScreeningSearch
+from aml_agent.contracts import Attempt, CallContext, ScreeningSearch, ScreeningTimeout, ServiceUnavailable
 from aml_agent.ports import BankGateway, Clock, Journal
 
 _SUFFIXES = frozenset({"llc", "inc", "ltd", "co", "corp", "plc", "group", "holdings", "limited", "company"})
@@ -30,15 +30,25 @@ class ScreeningSession:
     bank: BankGateway
     journal: Journal
     clock: Clock
+    retry_delay: float = 0.1
 
     async def search(self, alert_id: str, name: str, *, max_attempts: int) -> Search:
         """Reserve the next attempt durably before contacting the bank."""
         key = normalize_name(name)
         used = await self.journal.screening_attempts(alert_id, key)
-        if used >= max_attempts:
-            return Search((), None)
-        await self.journal.record_screening_attempt(alert_id, key, used + 1)
-        at = self.clock.now()
-        response = await self.bank.search_screening(CallContext(alert_id=alert_id, component="screening"), name)
-        attempt = Attempt(n=used + 1, name_key=key, http_status=200, search_id=response.search_id, at=at)
-        return Search((attempt,), response)
+        ctx = CallContext(alert_id=alert_id, component="screening")
+        attempts: list[Attempt] = []
+        for n in range(used + 1, max_attempts + 1):
+            if n > 1:
+                await self.clock.sleep(self.retry_delay)
+            await self.journal.record_screening_attempt(alert_id, key, n)
+            at = self.clock.now()
+            try:
+                response = await self.bank.search_screening(ctx, name)
+            except (ScreeningTimeout, ServiceUnavailable) as error:
+                status = 503 if isinstance(error, ScreeningTimeout) else None
+                attempts.append(Attempt(n=n, name_key=key, http_status=status, search_id=None, at=at))
+            else:
+                attempts.append(Attempt(n=n, name_key=key, http_status=200, search_id=response.search_id, at=at))
+                return Search(tuple(attempts), response)
+        return Search(tuple(attempts), None)
