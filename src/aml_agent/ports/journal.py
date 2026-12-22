@@ -1,0 +1,67 @@
+"""The one durable store of a run (docs/contracts.md section 5.3, ADR 0004)."""
+
+from typing import Protocol
+
+from pydantic import JsonValue
+
+from aml_agent.contracts import AlertSummary, Draft, Progress, RunInfo, SeenStatus, Step
+
+
+class Journal(Protocol):
+    """Resume and "post once" both depend on it. Raises only `RunMismatch` and `JournalCorrupt`."""
+
+    async def open_run(self, run: RunInfo) -> None:
+        """Create or reopen the run. Refuse a service URL or dataset that differs from the stored one (R-07)."""
+        ...
+
+    async def record_seen(self, row: AlertSummary) -> SeenStatus:
+        """Record `first_seen` for a new alert. Say whether the row is new, unchanged or changed."""
+        ...
+
+    async def mark_started(self, alert_id: str) -> None:
+        """Record `started`."""
+        ...
+
+    async def save_step(self, alert_id: str, step: Step, payload: JsonValue, graph_snapshot: JsonValue) -> None:
+        """Save one finished step, its findings and the graph snapshot, in one transaction."""
+        ...
+
+    async def load_progress(self, alert_id: str) -> Progress:
+        """The last finished step, its saved findings and the latest snapshot, for that alert only."""
+        ...
+
+    async def record_screening_attempt(self, alert_id: str, name_key: str, n: int) -> None:
+        """Written before the search is sent."""
+        ...
+
+    async def screening_attempts(self, alert_id: str, name_key: str) -> int:
+        """How many attempts this alert has used for that name."""
+        ...
+
+    async def mark_post_started(self, alert_id: str, draft: Draft, draft_hash: str) -> None:
+        """Written before the review is posted."""
+        ...
+
+    async def save_receipt(self, alert_id: str, review_id: str, draft_hash: str) -> None:
+        """The receipt of a posted review."""
+        ...
+
+    async def mark_receipt_confirmed(self, alert_id: str) -> None:
+        """The read-back showed the review pending with our hash."""
+        ...
+
+    async def hold_for_operator(self, alert_id: str, why: str) -> None:
+        """A draft that may or may not be queued, or a queue row that changed. `why` is a short code."""
+        ...
+
+    async def record_exception(self, alert_id: str, kind: str, detail: str) -> None:
+        """An operational exception, such as a review date out of range. No case text in `detail`."""
+        ...
+
+    async def posted_drafts(self) -> tuple[Draft, ...]:
+        """The drafts from which `submissions.json` is rebuilt."""
+        ...
+
+    async def unfinished_alerts(self) -> tuple[str, ...]:
+        """What a restart resumes."""
+        ...
