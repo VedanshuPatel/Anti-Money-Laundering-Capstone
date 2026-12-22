@@ -176,6 +176,8 @@ def test_latest_reliable_record_decides_a_conflict(denial, expected, deciding):
     "ignored",
     [
         pytest.param({"made_on": "2026-07-11"}, id="after-payment"),
+        pytest.param({"valid_from": "2026-07-11"}, id="withdrawal-effective-later"),
+        pytest.param({"valid_until": "2026-07-09"}, id="denial-period-ended"),
         pytest.param({"made_by": "customer"}, id="not-bank"),
         pytest.param({"invoice": "INV-813"}, id="unrelated"),
     ],
