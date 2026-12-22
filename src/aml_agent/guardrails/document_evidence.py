@@ -43,6 +43,9 @@ def check_reading(reading: DocReading, text: str) -> DocReading:
             isinstance(fact.value, date) and not _date_in_quote(fact.value, fact.quote or "")
         ):
             fields[name] = {"value": None, "quote": None}
+    confirmer = reading.confirmed_by
+    if confirmer.value is not None and not contains_identifier(confirmer.quote or "", confirmer.value):
+        fields["confirmed_by"] = {"value": None, "quote": None}
     for name in ("account_numbers", "invoice_numbers"):
         fields[name] = [
             item
