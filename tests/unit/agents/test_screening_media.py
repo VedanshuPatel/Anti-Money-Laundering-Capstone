@@ -46,3 +46,20 @@ async def test_run_retains_indirect_listed_ownership_during_an_outage():
     findings = await exercise(world, requests, registry, owners_by_entity=owners)
 
     assert (findings.parties[0].found_through, findings.listed_ownership_by_entity) == (("H",), {"C": 35})
+
+
+async def test_run_shares_each_name_search_but_resolves_each_person_separately():
+    from aml_agent.adapters.fakes import FakeBankGateway
+
+    world = WorldBuilder()
+    world.list_entry("Rene Bernal", date_of_birth="1982-05-16", nationality="Ireland")
+    first = person("P", "René Bernal")
+    second = person("Q", "René Bernal", birth="2000-03-04")
+    bank = FakeBankGateway(world.build())
+
+    findings = await exercise(world, (party(first), party(second)), (first, second), bank=bank)
+
+    assert ([c.args[0] for c in bank.calls], [(p.entity_id, p.status, len(p.hits)) for p in findings.parties]) == (
+        ["René Bernal", "Rene Bernal"],
+        [("P", "confirmed_match", 1), ("Q", "possible_match_discounted", 1)],
+    )
