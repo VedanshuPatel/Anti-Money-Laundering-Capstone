@@ -1,0 +1,164 @@
+"""Claude on Microsoft Foundry. The SDK is real and its HTTP layer answers in memory, so nothing is sent."""
+
+import json
+
+import httpx2
+import pytest
+from anthropic import AsyncAnthropicFoundry
+
+from aml_agent.adapters.fakes import FakeClock
+from aml_agent.adapters.model.foundry import FoundryModelClient
+from aml_agent.contracts import ModelInvalidOutput, ModelRefused, ModelTruncated, ModelUnavailable
+from aml_agent.resilience.breaker import BreakerState
+from tests.contract.suites.samples import ACTIVITY, activity_call
+from tests.unit.adapters.model._platform import GOOD, PROBE
+
+
+def _message(text=GOOD, stop_reason="end_turn"):
+    content = [{"type": "text", "text": text}] if text is not None else []
+    return httpx2.Response(
+        200,
+        json={
+            "id": "msg_1",
+            "type": "message",
+            "role": "assistant",
+            "model": "claude-test",
+            "content": content,
+            "stop_reason": stop_reason,
+            "stop_sequence": None,
+            "usage": {"input_tokens": 10, "output_tokens": 2},
+        },
+    )
+
+
+def _error(status, **headers):
+    body = {"type": "error", "error": {"type": "x", "message": "secret text"}}
+    return httpx2.Response(status, json=body, headers=headers)
+
+
+class Service:
+    def __init__(self):
+        self.replies = [_message()]
+        self.requests = []
+
+    def __call__(self, request):
+        self.requests.append(request)
+        reply = self.replies.pop(0) if len(self.replies) > 1 else self.replies[0]
+        if isinstance(reply, Exception):
+            raise reply
+        return httpx2.Response(reply.status_code, headers=reply.headers, content=reply.content)
+
+
+@pytest.fixture
+def service():
+    return Service()
+
+
+@pytest.fixture
+def clock():
+    return FakeClock()
+
+
+@pytest.fixture
+async def client(service, clock):
+    http = httpx2.AsyncClient(transport=httpx2.MockTransport(service))
+    sdk = AsyncAnthropicFoundry(resource="test", api_key="key-for-test", http_client=http)
+    client = FoundryModelClient(
+        sdk, "claude-test", probe_call=PROBE, clock=clock, breaker_failures=5, probe_seconds=30, random=lambda: 1.0
+    )
+    yield client
+    await client.breaker.aclose()
+
+
+async def test_foundry_returns_the_answer_and_its_tokens(client):
+    result = await client.complete(activity_call())
+
+    assert (result.parsed, result.provider, result.usage.input_tokens) == (ACTIVITY, "foundry", 10)
+
+
+async def test_foundry_instructions_are_the_prompt_text_alone(client, service):
+    await client.complete(activity_call())
+
+    assert json.loads(service.requests[0].content)["system"] == activity_call().prompt.instructions
+
+
+async def test_foundry_request_offers_no_tools_and_one_user_turn(client, service):
+    await client.complete(activity_call())
+
+    body = json.loads(service.requests[0].content)
+    assert ("tools" in body, [message["role"] for message in body["messages"]]) == (False, ["user"])
+
+
+async def test_foundry_asks_for_the_output_schema(client, service):
+    await client.complete(activity_call())
+
+    asked = json.loads(service.requests[0].content)["output_config"]["format"]
+    assert (asked["type"], sorted(asked["schema"]["properties"])) == ("json_schema", ["judgment", "quote"])
+
+
+@pytest.mark.parametrize(
+    "reply", [_error(500), _error(529), _error(429), httpx2.ReadTimeout("slow"), httpx2.ConnectError("down")]
+)
+async def test_foundry_failed_request_is_sent_exactly_four_times(client, service, reply):
+    service.replies = [reply]
+
+    with pytest.raises(ModelUnavailable):
+        await client.complete(activity_call())
+
+    assert len(service.requests) == 4
+
+
+async def test_foundry_rate_limit_waits_as_long_as_it_states(client, service, clock):
+    service.replies = [_error(429, **{"retry-after": "7"}), _message()]
+
+    await client.complete(activity_call())
+
+    assert clock.sleeps == [7]
+
+
+@pytest.mark.parametrize("status", [400, 401, 403, 404])
+async def test_foundry_rejected_request_is_not_repeated(client, service, status):
+    service.replies = [_error(status)]
+
+    with pytest.raises(ModelUnavailable):
+        await client.complete(activity_call())
+
+    assert len(service.requests) == 1
+
+
+async def test_foundry_expired_key_opens_the_breaker(client, service):
+    service.replies = [_error(401)]
+    for _ in range(4):
+        with pytest.raises(ModelUnavailable):
+            await client.complete(activity_call())
+
+    client.breaker.record_failure()
+
+    assert client.breaker.state is BreakerState.OPEN
+
+
+@pytest.mark.parametrize(
+    ("reply", "error"),
+    [
+        pytest.param(_message(stop_reason="refusal"), ModelRefused, id="refusal"),
+        pytest.param(_message('{"judg', "max_tokens"), ModelTruncated, id="cut-off"),
+        pytest.param(_message(None), ModelInvalidOutput, id="no-text"),
+        pytest.param(_message(stop_reason="schema_enforcement_failed"), ModelInvalidOutput, id="schema"),
+    ],
+)
+async def test_foundry_failed_read_is_raised_after_one_request(client, service, reply, error):
+    service.replies = [reply]
+
+    with pytest.raises(error):
+        await client.complete(activity_call())
+
+    assert len(service.requests) == 1
+
+
+async def test_foundry_error_message_holds_neither_the_key_nor_the_body(client, service):
+    service.replies = [_error(400)]
+
+    with pytest.raises(ModelUnavailable) as caught:
+        await client.complete(activity_call())
+
+    assert not any(word in str(caught.value) for word in ("key-for-test", "secret text"))

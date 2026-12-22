@@ -1,0 +1,156 @@
+"""A model on Amazon Bedrock. The SDK is real and its HTTP layer is replaced, so nothing is sent."""
+
+import io
+import json
+
+import pytest
+from botocore.awsrequest import AWSResponse
+from botocore.exceptions import ConnectTimeoutError, ReadTimeoutError
+
+from aml_agent.adapters.fakes import FakeClock
+from aml_agent.adapters.model.bedrock import BedrockModelClient, bedrock_runtime
+from aml_agent.contracts import ModelInvalidOutput, ModelRefused, ModelTruncated, ModelUnavailable
+from tests.contract.suites.samples import ACTIVITY, activity_call
+from tests.unit.adapters.model._platform import GOOD, PROBE
+
+
+class _Raw(io.BytesIO):
+    def stream(self, **_):
+        yield self.read()
+
+
+def _response(status, body, **headers):
+    return lambda url: AWSResponse(url, status, {"Content-Type": "application/json", **headers}, _Raw(body))
+
+
+def _answer(text=GOOD, stop_reason="end_turn"):
+    content = [{"reasoningContent": {"reasoningText": {"text": "thinking"}}}, {"text": text}]
+    body = {
+        "output": {"message": {"role": "assistant", "content": content}},
+        "stopReason": stop_reason,
+        "usage": {"inputTokens": 10, "outputTokens": 2, "totalTokens": 12},
+        "metrics": {"latencyMs": 1},
+    }
+    return _response(200, json.dumps(body).encode())
+
+
+def _error(status, code):
+    return _response(status, b'{"message": "secret text"}', **{"x-amzn-ErrorType": code})
+
+
+class Service:
+    def __init__(self):
+        self.replies = [_answer()]
+        self.requests = []
+
+    def __call__(self, request, **_):
+        self.requests.append(request)
+        reply = self.replies.pop(0) if len(self.replies) > 1 else self.replies[0]
+        if isinstance(reply, Exception):
+            raise reply
+        return reply(request.url)
+
+
+@pytest.fixture
+def service():
+    return Service()
+
+
+@pytest.fixture
+async def client(service, monkeypatch):
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "id-for-test")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "key-for-test")
+    monkeypatch.delenv("AWS_BEARER_TOKEN_BEDROCK", raising=False)
+    sdk = bedrock_runtime("us-east-1")
+    sdk.meta.events.register("before-send.bedrock-runtime.Converse", service)
+    client = BedrockModelClient(
+        sdk, "us.model-test", probe_call=PROBE, clock=FakeClock(), breaker_failures=5, probe_seconds=30
+    )
+    yield client
+    await client.breaker.aclose()
+
+
+async def test_bedrock_returns_the_answer_and_its_tokens(client):
+    result = await client.complete(activity_call())
+
+    assert (result.parsed, result.provider, result.usage.output_tokens) == (ACTIVITY, "bedrock", 2)
+
+
+async def test_bedrock_instructions_are_the_prompt_text_alone(client, service):
+    await client.complete(activity_call())
+
+    assert json.loads(service.requests[0].body)["system"] == [{"text": activity_call().prompt.instructions}]
+
+
+async def test_bedrock_request_offers_no_tools_and_one_user_turn(client, service):
+    await client.complete(activity_call())
+
+    body = json.loads(service.requests[0].body)
+    assert ("toolConfig" in body, [message["role"] for message in body["messages"]]) == (False, ["user"])
+
+
+async def test_bedrock_asks_for_the_output_schema(client, service):
+    await client.complete(activity_call())
+
+    asked = json.loads(service.requests[0].body)["outputConfig"]["textFormat"]["structure"]["jsonSchema"]
+    assert sorted(json.loads(asked["schema"])["properties"]) == ["judgment", "quote"]
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        pytest.param(_error(500, "InternalServerException"), id="500"),
+        pytest.param(_error(503, "ServiceUnavailableException"), id="503"),
+        pytest.param(_error(429, "ThrottlingException"), id="rate-limit"),
+        pytest.param(_error(408, "ModelTimeoutException"), id="model-timeout"),
+        pytest.param(ReadTimeoutError(endpoint_url="x"), id="read-timeout"),
+        pytest.param(ConnectTimeoutError(endpoint_url="x"), id="connect-timeout"),
+    ],
+)
+async def test_bedrock_failed_request_is_sent_exactly_four_times(client, service, reply):
+    service.replies = [reply]
+
+    with pytest.raises(ModelUnavailable):
+        await client.complete(activity_call())
+
+    assert len(service.requests) == 4
+
+
+@pytest.mark.parametrize(
+    ("status", "code"),
+    [(400, "ValidationException"), (403, "ExpiredTokenException"), (404, "ResourceNotFoundException")],
+)
+async def test_bedrock_rejected_request_is_not_repeated(client, service, status, code):
+    service.replies = [_error(status, code)]
+
+    with pytest.raises(ModelUnavailable):
+        await client.complete(activity_call())
+
+    assert len(service.requests) == 1
+
+
+@pytest.mark.parametrize(
+    ("reply", "error"),
+    [
+        pytest.param(_answer(stop_reason="content_filtered"), ModelRefused, id="refusal"),
+        pytest.param(_answer('{"judg', "max_tokens"), ModelTruncated, id="cut-off"),
+        pytest.param(_answer(stop_reason="malformed_model_output"), ModelInvalidOutput, id="malformed"),
+        pytest.param(_answer("I can't help with that."), ModelInvalidOutput, id="not-json"),
+    ],
+)
+async def test_bedrock_failed_read_is_raised_after_one_request(client, service, reply, error):
+    service.replies = [reply]
+
+    with pytest.raises(error):
+        await client.complete(activity_call())
+
+    assert len(service.requests) == 1
+
+
+async def test_bedrock_error_message_holds_neither_the_key_nor_the_body(client, service):
+    service.replies = [_error(400, "ValidationException")]
+
+    with pytest.raises(ModelUnavailable) as caught:
+        await client.complete(activity_call())
+
+    assert not any(word in str(caught.value) for word in ("key-for-test", "secret text"))
