@@ -63,27 +63,14 @@ def test_rulings_cover_the_seven_decisions_in_the_screening_ticket():
     assert {"OP-04", "OP-09", "OP-12", "OP-13", "OP-15", "OP-16", "OP-32"} <= decisions
 
 
-def test_legacy_review_includes_all_foreign_payee_beneficial_owners_without_expanding_screening():
+def test_op04_names_one_screening_policy_for_all_in_scope_reviews():
     import tomllib
     from pathlib import Path
 
     config = Path(__file__).resolve().parents[3] / "config/rulings.toml"
     with config.open("rb") as source:
-        ruling = tomllib.load(source)["screening"]["legacy_mode"]
+        screening = tomllib.load(source)["screening"]
 
-    scope = ruling["value"], ruling.get("foreign_payee_owner_review")
+    policies = {key: item["value"] for key, item in screening.items() if item.get("open_point") == "OP-04"}
 
-    assert scope == ("direct_payee_only", "all_beneficial_owners")
-
-
-def test_legacy_ruling_excludes_news_from_2025_reviews():
-    import tomllib
-    from pathlib import Path
-
-    config = Path(__file__).resolve().parents[3] / "config/rulings.toml"
-    with config.open("rb") as source:
-        ruling = tomllib.load(source)["screening"]["legacy_mode"]
-
-    review_news = ruling.get("review_news")
-
-    assert review_news is False
+    assert policies == {"in_scope_policy": "POL-SCREEN-2026"}
