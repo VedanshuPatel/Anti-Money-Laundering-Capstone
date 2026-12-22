@@ -35,7 +35,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 **Settings and rulings**
 
 - BD-01: the primary platform is Microsoft Foundry with `claude-sonnet-5-6`, and the fallback is Amazon Bedrock with `us.openai.gpt-6.2-sol`. Both are set in `config/run.toml` (BP-11).
-- BP-08 records seven team rulings in `config/rulings.toml`. Under `screening`, `legacy_mode` is `direct_payee_only` (OP-04), `company_missing` and `company_conflict` are `discount_and_flag` (OP-09 and OP-32), `person_name_agrees` and `company_name_agrees` are 1.0 (OP-12 and OP-13) and `country_normalize` is `us_state_suffix` (OP-16). `media.age_tolerance` is zero years (OP-15).
+- BP-08 records seven proposed rulings in `config/rulings.toml`. Under `screening`, `legacy_mode` is `direct_payee_only` and `legacy_mode.foreign_payee_owner_review` is `all_beneficial_owners` (OP-04), `company_missing` and `company_conflict` are `discount_and_flag` (OP-09 and OP-32), `person_name_agrees` and `company_name_agrees` are 1.0 (OP-12 and OP-13) and `country_normalize` is `us_state_suffix` (OP-16). `media.age_tolerance` is zero years (OP-15).
 - `funnel.window_edge = "inclusive"` added in `config/rulings.toml`. Source: OP-19. BP-06 builds the loader.
 - `funnel.window_edge = "inclusive"` added in `config/rulings.toml`. Source: OP-19.
 - BP-07 sets `authority.ambiguous_date` to `unstated` under OP-22. Neither alert policy specifies a date order (plan §15.7).
@@ -44,7 +44,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Open points answered**
 
-- OP-04 uses the direct payee, a strict score above 0.9, one retry and no news in 2025. A match maps to sanctions exposure and exhausted attempts to screening unavailable (P-02).
+- OP-04 applies the 25% effective ownership threshold in POL-SCREEN-2026 §2 to every owner of a foreign payee in 2025. POL-SCREEN-2024 still limits screening to the direct payee, with a strict score above 0.9 and one retry. A match maps to sanctions exposure and exhausted attempts to screening unavailable. News remains open (P-02).
 - OP-09 discounts and flags a company hit without either identifier (`OP-09-missing`).
 - OP-12 discounts similar person names below a full score (`OP-12-near-name`).
 - OP-13 discounts similar company names below a full score (S-06).
