@@ -173,7 +173,7 @@ The model is plan §4's, unchanged:
 Rules:
 
 - Configuration is loaded once, at start, into typed models. A missing or invalid value stops the run before the first alert.
-- Environment variables override run settings, so the container takes the service URL as configuration (BRIEF §6).
+- Environment variables override run settings, so the container takes the service URL as configuration (BRIEF §6). The name is `AML_<SECTION>__<KEY>`, with one more `__` for a nested key: `AML_SERVICE__BASE_URL`, `AML_LLM__PRIMARY__MODEL`. The value is read as a TOML value, and as text if it is not one. Any other variable is ignored.
 - Secrets come from the environment only. They are never in a file, an image, a log or a trace.
 - A setting whose open point is unanswered has no value and no default. Its ticket is not done until the point is answered.
 - The run record stores a fingerprint of all three files, the policy text fingerprints and the build tag (plan §9.3).

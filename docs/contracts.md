@@ -500,4 +500,6 @@ A contract change needs all of these in one PR: the version bump, the updated sc
 | `HttpBankGateway` has exactly the methods of section 5.2 | A write that should not exist |
 | Every agent's `run` accepts and returns the contract types of section 3 | An agent drifting from its contract |
 
+The suites are in `tests/contract/suites/`, one base class per interface; `tests/contract/test_fakes_pass_shared_suites.py` runs each against its fake. The fakes and `WorldBuilder`, which makes a bank world in the kit's format for tests, are in `aml_agent.adapters.fakes`. `FakeBankGateway` keeps the gateway's guards: a document outside the manifest read for the alert, and a ledger read of an account outside the bank, raise `GuardrailViolation` and are never sent.
+
 The shared suites run the real adapters as slow tests: `HttpBankGateway` against a local `tools/runtime.py`, `SqliteJournal` against a temporary file, and the model adapters against recordings. The live tier runs the model adapters against the real platforms.
