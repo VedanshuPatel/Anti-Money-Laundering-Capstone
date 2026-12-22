@@ -108,12 +108,42 @@ async def test_unsuccessful_repairs_trigger_a_reviewed_code_note(invalid, attemp
 
 
 async def test_unsupported_citations_cannot_be_posted_by_the_fallback():
-    pipeline, journal, _ = _run([GOOD] * 3, [_verdict("insufficient")] * 4)
+    pipeline, journal, model = _run([GOOD] * 3, [_verdict("insufficient")] * 4)
 
     with pytest.raises(GuardrailViolation):
         await pipeline.run(ALERT)
 
-    assert await journal.posted_drafts() == ()
+    calls = [c.prompt.prompt_id for c in model.calls]
+    assert (await journal.posted_drafts(), calls.count("case_writer"), calls.count("quote_support")) == ((), 1, 2)
+
+
+async def test_one_insufficient_claim_is_replaced_without_rewriting_or_losing_its_source():
+    def reject_document(call):
+        pairs = json.loads(call.data[0].content.text)
+        return QuoteSupport.model_validate(
+            {
+                "checks": [
+                    {"index": p["index"], "verdict": "insufficient" if "customer" in p["claim"] else "supported"}
+                    for p in pairs
+                ]
+            }
+        )
+
+    pipeline, journal, model = _run([GOOD] * 2, [reject_document, _verdict("supported")])
+
+    await pipeline.run(ALERT)
+    (posted,) = await journal.posted_drafts()
+    first, second = [json.loads(c.data[0].content.text) for c in model.calls if c.prompt.prompt_id == "quote_support"]
+    (changed,) = [i for i, item in enumerate(first) if item != second[i]]
+    citation = posted.citations[changed]
+
+    assert (
+        sum(c.prompt.prompt_id == "case_writer" for c in model.calls),
+        citation.source_id,
+        citation.quote,
+        citation.claim,
+        GOOD in posted.narrative,
+    ) == (1, "DOC-000001", first[changed]["quote"], second[changed]["claim"], True)
 
 
 async def test_judge_outage_uses_a_code_note_after_the_deterministic_checks():

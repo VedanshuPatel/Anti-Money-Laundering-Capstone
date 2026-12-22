@@ -6,7 +6,7 @@ import pytest
 
 from aml_agent.adapters.fakes import FakeModelClient
 from aml_agent.agents.quote_support import QuoteJudge
-from aml_agent.contracts import QuoteSupport
+from aml_agent.contracts import ConfigInvalid, QuoteSupport
 from tests.unit.agents._writing import PROMPTS
 
 
@@ -63,16 +63,35 @@ async def test_invalid_labels_stop_before_the_judge_runs(tmp_path, options):
         await evaluate(sample, QuoteJudge(FakeModelClient({}), PROMPTS))
 
 
+def _reject_all(call):
+    pairs = json.loads(call.data[0].content.text)
+    return QuoteSupport.model_validate({"checks": [{"index": p["index"], "verdict": "contradicted"} for p in pairs]})
+
+
+class _RecordingClient(FakeModelClient):
+    def __init__(self, model):
+        super().__init__({"quote_support": [_reject_all] * 6})
+        self.model = model
+
+    async def complete(self, call):
+        answer = await super().complete(call)
+        return answer.model_copy(update={"provider": "foundry", "model": self.model})
+
+
+async def test_calibration_rejects_an_answer_from_a_different_model(tmp_path):
+    from evals.quote_support import run_sample
+
+    sample = _sample(tmp_path)
+    wrong = _RecordingClient("claude-opus-5-5")
+
+    with pytest.raises(ConfigInvalid, match="model"):
+        await run_sample(sample, record_from=wrong)
+
+
 async def test_report_can_be_reproduced_from_recordings_without_sending_labels(tmp_path):
     from evals.quote_support import run_sample
 
-    def reject_all(call):
-        pairs = json.loads(call.data[0].content.text)
-        return QuoteSupport.model_validate(
-            {"checks": [{"index": p["index"], "verdict": "contradicted"} for p in pairs]}
-        )
-
-    model = FakeModelClient({"quote_support": [reject_all] * 60})
+    model = _RecordingClient("claude-sonnet-5-6")
     sample = _sample(tmp_path)
     recorded = await run_sample(sample, record_from=model)
 
@@ -80,8 +99,9 @@ async def test_report_can_be_reproduced_from_recordings_without_sending_labels(t
     report = json.loads((sample / "report.json").read_text())
     fields = {key for call in model.calls for pair in json.loads(call.data[0].content.text) for key in pair}
 
-    assert (recorded == replayed == report, report["false_positives"], fields) == (
+    assert (recorded == replayed == report, report["model"], report["false_positives"], fields) == (
         True,
+        model.model,
         50,
         {"index", "claim", "quote"},
     )

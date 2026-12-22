@@ -1,0 +1,138 @@
+"""Keep grounded prose and policy evidence, even when a saved review needs redaction."""
+
+import pytest
+
+from aml_agent.agents.case_writer import build_draft
+from aml_agent.agents.policy_review import CaseSources
+from aml_agent.agents.reviewer import code_review
+from aml_agent.contracts import Citation, PolicyGap, ReviewCheck, ReviewFailure, View
+from aml_agent.policy import parameters_in_force
+from tests.unit.agents._writing import outage, review_for
+from tests.unit.policy._config import RULINGS, TABLE
+from tests.unit.policy._facts import POLICIES, case, decision, owner, request
+
+SOURCES = CaseSources(POLICIES)
+
+
+def test_rejected_claim_can_be_dropped_when_another_quote_covers_that_source():
+    from aml_agent.agents.citations import repair_citations
+
+    bad = Citation(source_id="DOC-A", quote="The funds were sent yesterday.", claim="The account was closed.")
+    good = Citation(source_id="DOC-A", quote="The bank sent the funds.", claim="The bank sent the funds.")
+    failure = ReviewFailure(check=ReviewCheck.QUOTE_SUPPORT, field="citations[0].claim", detail="insufficient")
+
+    repaired = repair_citations((bad, good), (failure,))
+
+    assert repaired == (good,)
+
+
+def _review(facts, line):
+    answer = decision(facts)
+    draft = build_draft(facts, answer, review_for(answer), SOURCES)
+    candidate = draft.model_copy(update={"narrative": draft.narrative + "\n" + line})
+
+    return code_review(candidate, facts, SOURCES, parameters_in_force(facts.editions, TABLE, RULINGS))
+
+
+@pytest.mark.parametrize("opening", ["Although", "Since", "Despite", "While", "Given"])
+def test_sentence_opener_is_not_part_of_a_known_legal_name(opening):
+    company = request("X", "path_entity")
+    company["name"]["text"] = "Harbor Timber Company"
+    facts = case(party_requests=(company,))
+
+    result = _review(facts, f"{opening} Harbor Timber Company received funds, the purpose needs checking.")
+
+    assert result.passed, result.failures
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Payment was made on 10 July 2026.",
+        "The payment date was July 10, 2026.",
+        "The policy uses a 5-day window.",
+        "The payment has not been approved.",
+        "The transfer was never approved.",
+        "The customer has not been contacted.",
+    ],
+)
+def test_equivalent_dates_durations_and_negative_statements_are_allowed(line):
+    facts = case()
+
+    result = _review(facts, line)
+
+    assert result.passed, result.failures
+
+
+@pytest.mark.parametrize(
+    ("line", "token"),
+    [
+        ("Although Unrecorded Timber Ltd received the funds.", "Unrecorded"),
+        ("The transfer on 11 July 2026 was unrelated.", "11 July 2026"),
+        ("Reference INV-937 is missing.", "INV-937"),
+        ("The payment was USD 648.50.", "648.50"),
+        ("The ownership share was 40%.", "40%"),
+        ("The owner holds 40 percent.", "40 percent"),
+        ("The amount was not disputed but the transfer was approved.", "approved"),
+        ("Approval was not given. The customer was contacted.", "contacted"),
+        ("Policy gap. POL-KYC-REFRESH-2026 reads “The bank approved the payment.”", "approved"),
+    ],
+)
+def test_feedback_identifies_the_unverified_value_or_forbidden_action(line, token):
+    facts = case()
+
+    result = _review(facts, line)
+
+    assert any(token in failure.detail for failure in result.failures), result.failures
+
+
+def test_a_recorded_ownership_percentage_is_allowed():
+    facts = case(owners_by_entity={"X": (owner("Y", "75/2"),)})
+
+    result = _review(facts, "The ownership share was 37.5%.")
+
+    assert result.passed, result.failures
+
+
+def test_an_exact_policy_quote_is_distinct_from_an_approval_claim():
+    facts = case()
+    answer = decision(facts)
+    policy = SOURCES.policy_texts(facts, answer)["POL-KYC-REFRESH-2026"]
+    quote = "An approved refresh" + policy.split("An approved refresh", 1)[1].split(".", 1)[0] + "."
+    gap = PolicyGap(code=None, point="Check when the refresh takes effect.", quote=quote)
+    opinion = review_for(answer, gaps=(gap,))
+    params = parameters_in_force(facts.editions, TABLE, RULINGS)
+
+    draft = build_draft(facts, answer, opinion, SOURCES)
+    result = code_review(draft, facts, SOURCES, params)
+
+    assert (result.passed, quote in draft.narrative, gap.point in draft.narrative) == (True, True, True)
+
+
+@pytest.mark.parametrize("role", ["gap", "dispute"])
+@pytest.mark.parametrize("wording", ["17 days after the first credit.", "The bank approved the payment."])
+def test_only_unsafe_commentary_is_withheld_from_the_fallback(role, wording):
+    facts = outage()
+    answer = decision(facts)
+    opinion = review_for(answer, dispute=True)
+    dispute = next(c for c in opinion.checks if c.view == View.DISPUTE)
+    if role == "dispute":
+        checks = tuple(c.model_copy(update={"reason": wording}) if c == dispute else c for c in opinion.checks)
+        opinion = opinion.model_copy(update={"checks": checks})
+    else:
+        gap = PolicyGap(code=None, point=wording, quote=dispute.quote)
+        opinion = opinion.model_copy(update={"gaps": (gap,)})
+    before = opinion.model_dump_json()
+    params = parameters_in_force(facts.editions, TABLE, RULINGS)
+
+    draft = build_draft(facts, answer, opinion, SOURCES)
+    result = code_review(draft, facts, SOURCES, params)
+
+    assert (
+        result.passed,
+        f"Policy {role}" in draft.narrative,
+        dispute.quote in draft.narrative,
+        wording in draft.narrative,
+        "[detail withheld]" in draft.narrative,
+        opinion.model_dump_json() == before,
+    ) == (True, True, True, False, True, True)
