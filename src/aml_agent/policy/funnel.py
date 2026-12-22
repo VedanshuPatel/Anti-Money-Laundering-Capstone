@@ -16,7 +16,7 @@ from aml_agent.policy.settings_table import Alert2026Parameters
 
 @dataclass(frozen=True)
 class FunnelSpan:
-    """The credits from individuals between two dates, and how much of their total left the account."""
+    """The credits from unrelated individuals between two dates, and how much of their total left the account."""
 
     first: dt.date
     last: dt.date
@@ -38,9 +38,10 @@ class FunnelSpan:
 
 @dataclass(frozen=True)
 class FunnelRecount:
-    """`span` is the one that comes closest, or None with no credit from an individual.
+    """`span` is the one that comes closest, or None with no credit from an unrelated individual.
 
-    `turns_on_unknown` is true when the counts and the outflow hold only if senders of unknown type are individuals.
+    `turns_on_unknown` is true when the counts and the outflow hold only if senders we can't place are unrelated
+    individuals.
     """
 
     span: FunnelSpan | None
@@ -60,27 +61,30 @@ def span_days(parameters: Alert2026Parameters, rulings: Rulings) -> int:
 def recount(
     funnel: Funnel, senders: Sequence[FunnelSender], parameters: Alert2026Parameters, rulings: Rulings
 ) -> FunnelRecount:
-    """Count again with individuals only. Any span of ten days may meet the test (client, Q12).
-
-    Only unrelated individuals should count. `FunnelSender` can't say who is related until OP-01 is answered (BP-05),
-    so for now a related individual is still counted.
-    """
-    types = {sender.entity_id: sender.type for sender in senders}
-    span = _closest(funnel, _from(funnel, types, {SenderType.PERSON}), parameters, rulings)
+    """Count again with unrelated individuals only. Any span of ten days may meet the test (client, Q12)."""
+    counts = {sender.entity_id: _counts(sender) for sender in senders}
+    span = _closest(funnel, _from(funnel, counts, {True}), parameters, rulings)
     if span is not None and span.met:
         return FunnelRecount(span=span, turns_on_unknown=False)
-    widest = _closest(funnel, _from(funnel, types, {SenderType.PERSON, SenderType.UNKNOWN}), parameters, rulings)
+    widest = _closest(funnel, _from(funnel, counts, {True, None}), parameters, rulings)
     return FunnelRecount(span=span, turns_on_unknown=widest is not None and widest.met)
 
 
+def _counts(sender: FunnelSender) -> bool | None:
+    """Whether a sender is an unrelated individual (OP-01), or None when a record needed to tell is unread (OP-02)."""
+    if sender.type is SenderType.COMPANY or sender.related is True:
+        return False
+    return None if sender.type is SenderType.UNKNOWN or sender.related is None else True
+
+
 def _from(
-    funnel: Funnel, types: Mapping[str, SenderType], wanted: Collection[SenderType]
+    funnel: Funnel, counts: Mapping[str, bool | None], wanted: Collection[bool | None]
 ) -> list[tuple[str, FunnelCredit]]:
-    """Each credit whose sender is of a wanted type, with who sent it. An unread account stands for its holder."""
+    """Each credit whose sender is wanted, with who sent it. An unread account stands for its holder."""
     return [
         (credit.sender_id or credit.from_account, credit)
         for credit in funnel.credits
-        if types.get(credit.sender_id or "", SenderType.UNKNOWN) in wanted
+        if counts.get(credit.sender_id or "") in wanted
     ]
 
 

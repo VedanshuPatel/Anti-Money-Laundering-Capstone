@@ -1,6 +1,6 @@
 # Contracts: agents and adapter interfaces
 
-Contract version: **1.4.0**.
+Contract version: **1.5.0**.
 
 This document fixes what each agent takes and returns, what it may call, what it must never do, and what it does when it fails. It also fixes the five interfaces between our code and the outside world. The data shapes come from `docs/plans/plan.md` §3.1 and are not redesigned here.
 
@@ -53,7 +53,7 @@ OwnershipFindings owners_by_entity, beneficial_owners, related[RelatedParty], di
                   kyc_differences, as_of_dates, expected_activity, funnel_senders[FunnelSender], flags
   RelatedParty    entity_id, basis[director | owner | address], disclosed, source_edges
   PartyRequest    entity_id, name, name_forms, checks[screen | media], role, found_through[entity_id]
-  FunnelSender    entity_id, type[person | company | unknown]
+  FunnelSender    entity_id, type[person | company | unknown], related
 ScreeningFindings parties[PartyResult], outcome, listed_ownership_by_entity, articles[ArticleFacts], media_outcome,
                   flags[Flag], disagreements[Disagreement]
   PartyResult     entity_id, status, attempts[Attempt], list_version, hits[HitComparison], found_through[entity_id]
@@ -126,7 +126,8 @@ SecondRead        source_id, agrees, fields
 ### 2.2 Answers recorded in these shapes
 
 - **OP-37, the fields of Flow's funnel output.** `Funnel` holds raw ledger facts only. `lookback` is the span credits are taken from (the 30 days before the alert, under the client's Q12 answer). `ledger_span` is the span read, the lookback plus the three days after it, so every debit the outflow test could use is listed. Every credit names its sender, or `None` when the sender's account record can't be read (B-06). Every credit and debit says whether it is one of the alert's triggering transactions, because the client wrote that "The alert's triggering transactions tell you which credits and debit raised it". `raw_counts_met` is stage 1 of plan §6.6, with every sender counted. The total and the outflow share are not here: the client counts only "the credits from those individuals", which is known only after Ownership has checked the senders, so step 5b works them out. `FlowFindings.funnel` is `None` when the alert procedure in force has no funnel test, because only `POL-ALERT-2026` defines `funnel_activity`. It is also `None`, with the flag `funnel_ledger_unreadable`, when the customer's own ledger can't be read. The numbers 30 and 3 are settings, not part of the shape.
-- `FunnelSender` has no "related" field until OP-01 is answered.
+- **OP-01 and OP-02, the funnel's senders.** `FunnelSender.related` says whether the registry or the KYC profile links the sender to the customer. It is `None` when a record that could show a link can't be read. The recount leaves out companies and related senders. A sender of unknown type, or whose `related` is `None`, is not counted either, and `funnel_sender_unknown` is a failed check when counting it would meet the test.
+- **O-05, an owner with no usable percentage.** `Relationships.owners_without_pct` names each owner whose percentage is missing, unreadable or outside 0 to 100, so the rest of the record still loads. `owners` holds only owners with a percentage.
 
 ---
 
@@ -154,13 +155,28 @@ The "Open points" row lists the points the agent's ticket decides or meets. `doc
 | | |
 | --- | --- |
 | Job | Effective ownership, related parties, KYC differences, the list of parties to check, the customer's expected activity. When the raw funnel counts are met, whether each sender is a person or a company (plan §6.2) |
-| Input | `FlowFindings`, the parameters of the editions in force, the case graph |
-| Output | `OwnershipFindings` |
+| Input | Alert detail, `FlowFindings`, the parameters of the editions in force, the case graph |
+| Output | `OwnershipFindings`. The entity records it read stay in the case graph, where `entity_records()` gives them to Screening |
 | May call | `get_entity`, `get_relationships`, `get_kyc` |
 | Must never | Decide that a link is harmless |
 | On failure | A party it can't identify counts as not screened. A KYC profile it can't read is reported as unread, and the rule that needed it adds no code (plan §8). What the alert then does is OP-27 |
 | Model calls | None |
 | Open points | OP-01, OP-02, OP-04, OP-07, OP-08, OP-14, OP-18, OP-27, OP-28, OP-35, OP-44 |
+
+`owners_by_entity` lists persons only, for the customer and every company on the path. `beneficial_owners` are the last holder's. `direct_links` names every path holder that owns or directs the customer, or that the customer owns, at any size. The engine flags one that is not a related party as `direct_link_on_path`, for the note.
+
+`found_through` names each path entity a person directs or owns, then each holding company on the way. It is empty for a path entity. A party whose registry record can't be read is still requested, with its ID as its name. Screening never searches that ID, because it has no registry record for it, and reports the party as `unavailable`.
+
+| Flag | Means | Failed check |
+| --- | --- | --- |
+| `entity_unreadable`, `relationships_unreadable` | A registry record behind a path entity or the customer can't be read | Yes |
+| `owner_share_missing` | A company has an owner with no usable percentage | Yes |
+| `kyc_unreadable` | The KYC profile can't be read. `disclosed` is `None`, and `expected_activity` is `None` | Only through the rule that needed it |
+| `funnel_sender_unreadable` | A funnel sender's entity record can't be read | Only when it would decide the test |
+| `circular_ownership`, `owner_shares_not_100` | A chain came back to a company it had passed. Direct shares don't add up to 100 | No |
+| `registered_address_missing` | A path company or the customer has no address to compare | No |
+| `kyc_dated_after_review` | The profile is later than the review. From 2026-04-01 it discloses nothing (OP-08) and the funnel test does not use it, so `expected_activity` is `None` (OP-62) | Only through the rule that needed it |
+| `expected_activity_missing` | The profile states no expected activity | Only through the rule that needed it |
 
 ### 3.3 Screening and media (code and model), BP-08
 
@@ -388,7 +404,8 @@ AccountLedger     account_id, transactions[Transaction], invalid[InvalidRecord]
 Company           entity_id, type, name, jurisdiction, registration_id, registered_address, activity, incorporated,
                   registry_as_of
 Person            entity_id, type, name, date_of_birth, nationality, city
-Relationships     entity_id, registry_as_of, owners[OwnerLink], directors, owns[Holding], directorships
+Relationships     entity_id, registry_as_of, owners[OwnerLink], directors, owns[Holding], directorships,
+                  owners_without_pct
   OwnerLink       owner_id, pct
   Holding         entity_id, pct
 EntityAccounts    entity_id, accounts[AccountSummary], invalid[InvalidRecord]

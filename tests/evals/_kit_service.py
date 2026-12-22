@@ -1,64 +1,50 @@
-"""The kit's unmodified service on a free port, and the ledger reads Flow needs over HTTP.
+"""The kit's unmodified service on a free port, our gateway to it, and the kit's checker."""
 
-`HttpBankGateway` is BP-11's. Until it exists this reader sends the same requests, so Flow can be scored through
-the API. It has no retry, because the service fails only screening searches.
-"""
-
-import asyncio
 import json
+import socket
 import subprocess
 import sys
 import time
-import urllib.error
 import urllib.request
-from contextlib import contextmanager
+from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 
-from aml_agent.contracts import (
-    Account,
-    AccountLedger,
-    AlertDetail,
-    NotFound,
-    ServiceUnavailable,
-    Transaction,
-    load_record,
-    load_records,
-)
+from aml_agent.adapters.bank.http import open_bank_gateway
+from aml_agent.adapters.fakes import FakeClock
 from tests.contract._docs import REPO_ROOT
 
+DEV = REPO_ROOT / "data" / "dev"
+BUILD_HALF = json.loads((REPO_ROOT / "evals" / "dev_split.json").read_text(encoding="utf-8"))["build"]
+"""The only half the tests run. The other is for checkpoints (docs/test-strategy.md section 6)."""
 
-class LedgerOverHttp:
-    """The four `BankGateway` reads that tracing an alert uses."""
 
-    def __init__(self, base_url):
-        self._base_url = base_url
+def dev_labels():
+    labels = json.loads((REPO_ROOT / "feedback" / "dev_labels.json").read_text(encoding="utf-8"))
+    return {alert_id: labels[alert_id] for alert_id in BUILD_HALF}
 
-    async def _get(self, ctx, path):
-        headers = {"X-Alert-Id": ctx.alert_id, "X-Client": ctx.component}
-        request = urllib.request.Request(f"{self._base_url}/v1/{path}", headers=headers)
 
-        def send():
-            with urllib.request.urlopen(request, timeout=10) as response:
-                return json.load(response)
+@asynccontextmanager
+async def dev_bank(tmp_path):
+    """Our own gateway to the kit serving the dev set. The clock is fake, so a retry never waits."""
+    with kit_service(DEV, tmp_path / "state.sqlite", _free_port()) as base_url:
+        async with open_bank_gateway(base_url, clock=FakeClock(), breaker_failures=5, probe_seconds=30) as bank:
+            yield bank
 
-        try:
-            return await asyncio.to_thread(send)
-        except urllib.error.HTTPError as error:
-            raise (NotFound(path) if error.code == 404 else ServiceUnavailable(path)) from error
 
-    async def get_alert(self, ctx, alert_id):
-        return load_record(AlertDetail, await self._get(ctx, f"alerts/{alert_id}"))
+def gates(entries, tmp_path):
+    """The gates of the kit's checker, scored on the build half."""
+    (tmp_path / "labels.json").write_text(json.dumps(dev_labels()), encoding="utf-8")
+    (tmp_path / "submissions.json").write_text(json.dumps(entries), encoding="utf-8")
+    command = [sys.executable, "tools/evaluate.py", "--data", str(DEV), "--labels", str(tmp_path / "labels.json")]
+    command += ["--submission", str(tmp_path / "submissions.json"), "--report", str(tmp_path / "report.json")]
+    subprocess.run(command, cwd=REPO_ROOT, check=False, capture_output=True)
+    return json.loads((tmp_path / "report.json").read_text(encoding="utf-8"))["gates"]
 
-    async def get_transaction(self, ctx, tx_id):
-        return load_record(Transaction, await self._get(ctx, f"transactions/{tx_id}"))
 
-    async def get_account(self, ctx, account_id):
-        return load_record(Account, await self._get(ctx, f"accounts/{account_id}"))
-
-    async def list_account_transactions(self, ctx, account_id, date_from, date_to):
-        answer = await self._get(ctx, f"accounts/{account_id}/transactions?from={date_from}&to={date_to}")
-        transactions, invalid = load_records(Transaction, answer["transactions"])
-        return AccountLedger(account_id=account_id, transactions=transactions, invalid=invalid)
+def _free_port():
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
 
 
 @contextmanager
