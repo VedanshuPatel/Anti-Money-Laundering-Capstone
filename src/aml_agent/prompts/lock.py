@@ -1,6 +1,7 @@
 """Check the prompt manifest and enforce version changes."""
 
 import tomllib
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Annotated
 
@@ -40,3 +41,12 @@ def verify_lock(directory: Path) -> dict[str, LockEntry]:
     if actual != locked:
         raise ConfigInvalid("Prompt lock does not match the prompt files")
     return locked
+
+
+def verify_version_bumps(previous: Mapping[str, LockEntry], current: Mapping[str, LockEntry]) -> None:
+    for prompt_id in previous.keys() & current.keys():
+        before, after = previous[prompt_id], current[prompt_id]
+        old_version = tuple(map(int, before.version.split(".")))
+        new_version = tuple(map(int, after.version.split(".")))
+        if new_version < old_version or (before.sha256 != after.sha256 and new_version == old_version):
+            raise ConfigInvalid(f"Prompt version must increase: {prompt_id}")
