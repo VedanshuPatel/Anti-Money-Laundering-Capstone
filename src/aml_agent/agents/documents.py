@@ -73,8 +73,14 @@ async def run(
     credited_account: str,
     payment_date: date,
     policy_reference: UntrustedText,
+    previous: DocumentFindings | None = None,
+    second_read_ids: tuple[str, ...] = (),
 ) -> DocumentFindings:
     """Read each source on the alert's manifest and return evidence-backed findings."""
+    if second_read_ids and (previous is None or not set(second_read_ids).issubset(alert.documents)):
+        raise GuardrailViolation("Second reads require prior findings and IDs from the manifest")
+    if previous is not None and tuple(doc.doc_id for doc in previous.documents) != alert.documents:
+        raise GuardrailViolation("Saved documents do not match the alert manifest")
     ctx = CallContext(alert_id=alert.alert_id, component="documents")
     context = ModelCallContext(alert_id=alert.alert_id, step=Step.DOCUMENTS, agent=ctx.component)
     documents = []
