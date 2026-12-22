@@ -73,8 +73,16 @@ def findings(facts: CaseFacts) -> dict[str, Any]:
 
 
 def labelled(values: Mapping[str, object], alert_id: str) -> dict[str, UntrustedText]:
+    # ADR 0006 keys replay on model input. Retrieval and attempt clocks live only in the case file.
+    def stable(value: object) -> object:
+        if isinstance(value, dict):
+            return {k: stable(v) for k, v in value.items() if k not in ("retrieved_at", "at")}
+        if isinstance(value, list):
+            return [stable(v) for v in value]
+        return value
+
     return {
-        key: UntrustedText(text=json.dumps(value, ensure_ascii=False, sort_keys=True), source_id=alert_id)
+        key: UntrustedText(text=json.dumps(stable(value), ensure_ascii=False, sort_keys=True), source_id=alert_id)
         for key, value in values.items()
     }
 
