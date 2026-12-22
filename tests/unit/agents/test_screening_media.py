@@ -101,3 +101,34 @@ def _incomplete_bank(name, fault):
     if fault == "unsent":
         bank.fail_next("search_screening", ScreeningNotSent())
     return world, bank
+
+
+@pytest.mark.parametrize(
+    ("candidate", "failures", "expected"),
+    [
+        pytest.param("abcdefghij", 0, "confirmed_match", id="above-cutoff"),
+        pytest.param("abcdefghiX", 0, "possible_match_discounted", id="exactly-0.9"),
+        pytest.param("abcdefghij", "always", "unavailable", id="one-retry"),
+        pytest.param("unrelated", 0, "clear", id="no-hit"),
+    ],
+)
+async def test_run_legacy_edition_checks_only_payee_by_score(candidate, failures, expected):
+    from aml_agent.agents.screening_media import ScreeningParameters
+    from tests.unit.agents._screening import company
+
+    payee = company("C", "abcdefghij")
+    other = person("P", "Gemma North")
+    world = WorldBuilder()
+    world.list_entry(candidate, kind="company")
+    world.fault(payee.name.text, failures=failures)
+    requests = (party(other), party(payee, checks=("screen", "media"), role="path_entity"))
+
+    result = await exercise(
+        world,
+        requests,
+        (other, payee),
+        direct_payee_id="C",
+        parameters=ScreeningParameters("POL-SCREEN-2024", max_attempts=2, score_above=0.9),
+    )
+
+    assert [(p.entity_id, p.status) for p in result.parties] == [("C", expected)]
