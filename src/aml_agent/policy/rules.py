@@ -159,8 +159,11 @@ def funnel_activity_2026(facts: CaseFacts, parameters: Parameters) -> Verdict:
 
 # ---------- sanctions ----------
 def _confirmed(facts: CaseFacts) -> dict[str, PartyResult]:
+    """A failed spelling can make a party unavailable without undoing a confirmed hit on another spelling."""
     return {
-        party.entity_id: party for party in facts.screening.parties if party.status is ScreeningResult.CONFIRMED_MATCH
+        party.entity_id: party
+        for party in facts.screening.parties
+        if party.status is ScreeningResult.CONFIRMED_MATCH or any(hit.confirmed for hit in party.hits)
     }
 
 
