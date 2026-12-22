@@ -152,6 +152,31 @@ def test_ownership_percentage_loads_as_exact_fraction():
     assert load_record(Relationships, record).owners[0].pct == Fraction(167, 5)
 
 
+@pytest.mark.parametrize(
+    "stated",
+    [
+        pytest.param({}, id="missing"),
+        pytest.param({"pct": None}, id="null"),
+        pytest.param({"pct": "about half"}, id="not-a-number"),
+        pytest.param({"pct": 140}, id="above-100"),
+        pytest.param({"pct": -5}, id="negative"),
+    ],
+)
+def test_owner_without_a_usable_percentage_is_kept_apart(stated):
+    owners = [{"owner_id": "ENT-00003", **stated}, {"owner_id": "ENT-00004", "pct": 40}]
+
+    record = load_record(Relationships, {"entity_id": "ENT-00002", "owners": owners, "directors": []})
+
+    assert ([owner.owner_id for owner in record.owners], record.owners_without_pct) == (["ENT-00004"], ("ENT-00003",))
+
+
+def test_owner_without_an_id_makes_the_record_invalid():
+    record = {"entity_id": "ENT-00002", "owners": [{"pct": 40}], "directors": []}
+
+    with pytest.raises(RecordInvalid):
+        load_record(Relationships, record)
+
+
 def test_ownership_percentage_sent_as_json_float_keeps_its_written_digits():
     record = {"entity_id": "ENT-00002", "owners": [{"owner_id": "ENT-00003", "pct": 33.4}], "directors": []}
 
