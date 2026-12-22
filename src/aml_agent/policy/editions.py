@@ -46,6 +46,13 @@ def check_editions(
     return EditionResult(policy_ids=tuple(edition.policy_id for edition in editions), editions=tuple(editions))
 
 
+def policies_in_force(policies: Sequence[Policy], day: dt.date) -> dict[str, str]:
+    """OP-45 keeps every effective policy family for the independent reading."""
+    if day < dt.date(2025, 1, 1):
+        raise RecordInvalid("Policy", day.isoformat(), ("review_date",))
+    return {p.policy_id: p.text.text for p in sorted(policies, key=lambda p: p.policy_id) if _in_force(p, day)}
+
+
 def _in_force(policy: Policy, day: dt.date) -> bool:
     """Apply client Q1 to screening and use inclusive effective dates for other policies."""
     if day >= dt.date(2025, 1, 1) and policy.policy_id.startswith(FAMILY_PREFIX[PolicyFamily.SCREENING]):

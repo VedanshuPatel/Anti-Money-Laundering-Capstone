@@ -190,3 +190,17 @@ value = "flag_without_reason"
 source = "Team decision based on plan §6.5, §15.8 and ADR 0008"
 rule = "With neither an invoice nor a stated purpose, flag the gap for the narrative. Close if no other reason applies."
 fixture = "A-11"
+
+[writing.routing_2025]
+open_point = "OP-25"
+value = "use_2026_routes"
+source = "Team interpretation of POL-ALERT-2025 §6 using POL-ALERT-2026 §7"
+rule = "Use the explicit 2026 routing groups in both editions, including screening_unavailable in Sanctions Compliance and a KYC refresh request for undisclosed_related_party."
+fixture = "OP-25-routing"
+
+[writing.review_scope]
+open_point = "OP-45"
+value = "all_in_force"
+source = "Team decision under plan §5 and the screening override in OP-04"
+rule = "Review full policies from every family in force on the review date. Exclude the client's answers. The engine still selects the draft policy IDs."
+fixture = "OP-45-dates"

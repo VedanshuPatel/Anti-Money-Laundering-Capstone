@@ -13,19 +13,23 @@ from pydantic import BaseModel, JsonValue
 
 from aml_agent.agents import documents, flow, ownership, screening_media
 from aml_agent.agents.articles import ArticleReader
+from aml_agent.agents.policy_review import CaseSources
 from aml_agent.contracts import (
     AlertDetail,
+    Article,
     CallContext,
     CaseFacts,
     Decision,
     Disposition,
     DocFacts,
+    Document,
     DocumentFindings,
     Draft,
     EditionResult,
     FlowFindings,
     GuardrailViolation,
     OwnershipFindings,
+    Policy,
     PolicyFamily,
     PolicyReview,
     ScreeningFindings,
@@ -49,7 +53,7 @@ from aml_agent.policy import (
     parameters_in_force,
     recount,
 )
-from aml_agent.policy.editions import FAMILY_PREFIX
+from aml_agent.policy.editions import policies_in_force
 from aml_agent.policy.settings_table import Alert2026Parameters
 from aml_agent.ports import BankGateway, Clock, Journal, ModelClient, TraceSink
 from aml_agent.prompts.registry import PromptRegistry
@@ -69,6 +73,16 @@ class SavedEditions(Contract):
     alert: AlertDetail
     result: EditionResult
     texts: tuple[UntrustedText, ...]
+
+
+class _SavedDocuments(Contract):
+    findings: DocumentFindings
+    originals: tuple[Document, ...]
+
+
+class _SavedScreening(Contract):
+    findings: ScreeningFindings
+    originals: tuple[Article, ...]
 
 
 class SecondReads(Contract):
@@ -171,53 +185,55 @@ class AlertPipeline:
     # ---------- the steps ----------
     async def _investigate(self, case: _Case, editions: SavedEditions, parameters: Parameters) -> Draft:
         """Steps 3 to 8, in the order of plan §3.2."""
-        reader = self._article_reader(editions)
         found = await self._step(case, Step.FLOW, FlowFindings, lambda: self._flow(case, parameters))
-        owners, read = await _both(
+        owners, documents_step = await _both(
             self._step(
                 case,
                 Step.OWNERSHIP,
                 OwnershipFindings,
                 lambda: self._ownership(case, parameters, found),
             ),
-            self._step(case, Step.DOCUMENTS, DocumentFindings, lambda: self._documents(case, editions, found)),
+            self._step(case, Step.DOCUMENTS, _SavedDocuments, lambda: self._documents(case, editions, found)),
         )
-        screening, read = await _both(
+        screening_step, read = await _both(
             self._step(
                 case,
                 Step.SCREENING,
-                ScreeningFindings,
-                lambda: self._screen(case, editions, parameters, owners, reader),
+                _SavedScreening,
+                lambda: self._screen(case, editions, parameters, owners),
             ),
-            self._funnel_activity(case, editions, parameters, found, owners, read),
+            self._funnel_activity(case, editions, parameters, found, owners, documents_step.findings),
+        )
+        # Keep full texts out of CaseFacts. A restart or a second read must use the original citation sources.
+        sources = CaseSources(
+            policies=tuple(Policy(policy_id=text.source_id, text=text) for text in editions.texts),
+            documents=documents_step.originals,
+            articles=screening_step.originals,
+            kyc=case.graph.kyc(case.alert.customer_id),
         )
         facts = CaseFacts(
             alert=case.alert,
             editions=editions.result,
             flow=found,
             ownership=owners,
-            screening=screening,
+            screening=screening_step.findings,
             documents=read,
         )
         decision = await self._step(case, Step.DECISION, Decision, lambda: _done(decide(facts, parameters)))
         review = await self._step(
-            case, Step.POLICY_REVIEW, PolicyReview, lambda: self._parts.policy_review(facts, decision, editions.texts)
+            case, Step.POLICY_REVIEW, PolicyReview, lambda: self._parts.policy_review(facts, decision, sources)
         )
         if decision.disposition is Disposition.CLOSE:
-            facts = await self._read_again(case, editions, facts, decision, reader)
-        return await self._step(case, Step.DRAFT, Draft, lambda: self._draft(facts, decision, review))
+            facts = await self._read_again(case, editions, facts, decision, self._article_reader(editions))
+        return await self._step(case, Step.DRAFT, Draft, lambda: self._draft(facts, decision, review, sources))
 
     async def _editions(self, case: _Case) -> SavedEditions:
-        prefixes = tuple(FAMILY_PREFIX.values())
         listed = (await self._bank.list_policies(case.ctx)).policies
-        policies = [
-            await self._bank.get_policy(case.ctx, item.policy_id)
-            for item in listed
-            if item.policy_id.startswith(prefixes)
-        ]
+        policies = [await self._bank.get_policy(case.ctx, item.policy_id) for item in listed]
         result = check_editions(case.alert.review_date, case.alert.rule_id, policies, self._table)
-        in_force = [policy.text for policy in policies if policy.policy_id in result.policy_ids]
-        return SavedEditions(alert=case.alert, result=result, texts=tuple(in_force))
+        active = policies_in_force(policies, case.alert.review_date) if edition_of(result, PolicyFamily.ALERT) else {}
+        texts = tuple(policy.text for policy in policies if policy.policy_id in active)
+        return SavedEditions(alert=case.alert, result=result, texts=texts)
 
     async def _flow(self, case: _Case, parameters: Parameters) -> FlowFindings:
         numbers = flow.FlowParameters.of(parameters)
@@ -227,12 +243,15 @@ class AlertPipeline:
         numbers = ownership.OwnershipParameters.of(parameters)
         return await ownership.run(case.alert, found, numbers, case.graph, bank=self._bank, clock=self._clock)
 
-    async def _documents(self, case: _Case, editions: SavedEditions, found: FlowFindings) -> DocumentFindings:
+    async def _documents(self, case: _Case, editions: SavedEditions, found: FlowFindings) -> _SavedDocuments:
+        originals: list[Document] = []
         if found.credited_account is None or found.payment_date is None:
             # With no payment to compare them with, the documents can support nothing.
             unread = tuple(DocFacts(doc_id=doc_id, reading=None) for doc_id in case.alert.documents)
-            return DocumentFindings(documents=unread, account_found_in=(), activity_judgment=None, disagreements=())
-        return await self._read_documents(case, editions, found)
+            read = DocumentFindings(documents=unread, account_found_in=(), activity_judgment=None, disagreements=())
+        else:
+            read = await self._read_documents(case, editions, found, on_document=originals.append)
+        return _SavedDocuments(findings=read, originals=tuple(originals))
 
     async def _read_documents(
         self, case: _Case, editions: SavedEditions, found: FlowFindings, **later: Any
@@ -256,8 +275,8 @@ class AlertPipeline:
         editions: SavedEditions,
         parameters: Parameters,
         owners: OwnershipFindings,
-        reader: ArticleReader,
-    ) -> ScreeningFindings:
+    ) -> _SavedScreening:
+        originals: list[Article] = []
         procedure = edition_of(editions.result, PolicyFamily.SCREENING)
         assert procedure is not None  # parameters_in_force found one
         findings = await screening_media.run(
@@ -269,11 +288,11 @@ class AlertPipeline:
             parameters=screening_media.ScreeningParameters(procedure.policy_id, parameters.screening.max_attempts),
             rulings=self._rulings.screening,
             owners_by_entity=owners.owners_by_entity,
-            reader=reader,
+            reader=self._article_reader(editions, originals.append),
         )
         if findings is None:
             raise GuardrailViolation("Screening refused a review date that has procedures in force")
-        return findings
+        return _SavedScreening(findings=findings, originals=tuple(originals))
 
     async def _funnel_activity(
         self,
@@ -342,24 +361,28 @@ class AlertPipeline:
             update={"documents": second.documents, "screening": second.screening, "second_reads": second.reads}
         )
 
-    async def _draft(self, facts: CaseFacts, decision: Decision, review: PolicyReview) -> Draft:
+    async def _draft(self, facts: CaseFacts, decision: Decision, review: PolicyReview, sources: CaseSources) -> Draft:
         """Step 8. No draft is queued that the reviewer has not passed, the one code writes included."""
-        draft = await self._parts.case_writer(facts, decision, review, ())
+        draft = await self._parts.case_writer(facts, decision, review, sources, ())
         for _ in range(REPAIRS):
             result = await self._parts.reviewer(draft, facts)
             if result.passed:
                 return draft
-            draft = await self._parts.case_writer(facts, decision, review, result.failures)
-        for final in (draft, self._parts.code_note(facts, decision, review)):
-            if (await self._parts.reviewer(final, facts)).passed:
-                return final
+            draft = await self._parts.case_writer(facts, decision, review, sources, result.failures)
+        if (await self._parts.reviewer(draft, facts)).passed:
+            return draft
+        final = self._parts.code_note(facts, decision, review, sources)
+        if (await self._parts.reviewer(final, facts)).passed:
+            return final
         raise GuardrailViolation(f"no draft for {facts.alert.alert_id} passed the review")
 
-    def _article_reader(self, editions: SavedEditions) -> ArticleReader:
+    def _article_reader(
+        self, editions: SavedEditions, on_article: Callable[[Article], None] | None = None
+    ) -> ArticleReader:
         policy = _text(editions, PolicyFamily.SCREENING)
         news = [part for part in policy.text.split("\n## ")[1:] if part.startswith("7.")]
         excerpt = UntrustedText(text=f"## {news[0].strip()}", source_id=policy.source_id) if news else policy
-        return ArticleReader(self._model, self._prompts, excerpt)
+        return ArticleReader(self._model, self._prompts, excerpt, on_article=on_article)
 
 
 async def _done[T](value: T) -> T:

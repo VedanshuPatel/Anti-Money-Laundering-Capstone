@@ -1,5 +1,6 @@
 """Document and profile agent, plan sections 6.5 and 6.6."""
 
+from collections.abc import Callable
 from datetime import date
 
 from aml_agent.contracts import (
@@ -11,6 +12,7 @@ from aml_agent.contracts import (
     Disagreement,
     DocFacts,
     DocReading,
+    Document,
     DocumentFindings,
     GuardrailViolation,
     ModelCallContext,
@@ -133,6 +135,7 @@ async def run(
     previous: DocumentFindings | None = None,
     second_read_ids: tuple[str, ...] = (),
     comparison: FunnelComparison | None = None,
+    on_document: Callable[[Document], None] | None = None,
 ) -> DocumentFindings:
     """Read the manifest at step 4b. Pass the saved findings for later steps.
 
@@ -165,6 +168,8 @@ async def run(
             continue
         if document.doc_id != doc_id or document.text.source_id != doc_id:
             raise GuardrailViolation("Document source does not match the manifest")
+        if on_document is not None and previous is None:
+            on_document(document)
         if not document.text.text.strip():
             documents.append(DocFacts(doc_id=doc_id, reading=None))
             continue

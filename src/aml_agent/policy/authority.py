@@ -32,7 +32,8 @@ def payee_authority_2026(facts: CaseFacts, parameters: Parameters) -> Verdict:
     return _assess(facts, parameters, edition_2026=True)
 
 
-def _bank_check(record: DocReading, edition_2026: bool) -> bool:
+def bank_initiated_callback(record: DocReading, *, edition_2026: bool) -> bool:
+    """Check provenance only. Supplier confirmation and date coverage are separate requirements."""
     if edition_2026 and record.supplied_by.value not in (None, RecordParty.BANK):
         return False
     on_file = record.contact_source.value == ContactSource.DETAILS_ON_FILE
@@ -58,7 +59,7 @@ class _Record:
 
 def _eligible(record: DocReading, edition_2026: bool) -> bool:
     if record.kind.value == DocKind.CALLBACK_RECORD:
-        return _bank_check(record, edition_2026)
+        return bank_initiated_callback(record, edition_2026=edition_2026)
     return (
         not edition_2026
         and record.kind.value == DocKind.SUPPLIER_LETTER

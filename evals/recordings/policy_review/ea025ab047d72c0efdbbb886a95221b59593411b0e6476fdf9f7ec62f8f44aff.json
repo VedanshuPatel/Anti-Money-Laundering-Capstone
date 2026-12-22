@@ -1,0 +1,62 @@
+{
+  "key": "ea025ab047d72c0efdbbb886a95221b59593411b0e6476fdf9f7ec62f8f44aff",
+  "parsed": {
+    "checks": [
+      {
+        "code": "payee_authority",
+        "view": "agree",
+        "reason": "No narrative, documents or invoices are on file, so the customer has not described TX-1 as settling a supplier invoice. The engine flagged the purpose as unclear rather than inferring one. Without that description, the first condition of the red flag is not met.",
+        "quote": "the customer describes the payment as settling a supplier invoice, the credited account is not named on that invoice, and section 4 authority is missing, expired, or covers a different invoice or account"
+      },
+      {
+        "code": "round_tripping",
+        "view": "agree",
+        "reason": "The traced path is CUST -> X, which is only two holders. Funds stopped at an account held at another bank, not with the customer or a related party. Both the three-holder condition and the ending condition fail.",
+        "quote": "the flow path has three or more holders and the funds end with the customer or with a party related to the customer"
+      },
+      {
+        "code": "undisclosed_related_party",
+        "view": "agree",
+        "reason": "The only non-customer path entity is X. The record shows no shared director, 25 percent common owner or shared address linking X to CUST, so a relationship is not established. However, no ownership or director records for X were retrieved, so this is an absence of evidence rather than a confirmed negative, and the case note should state it as a search limit.",
+        "quote": "an entity on the flow path, other than the customer, is related to the customer and the relationship is not disclosed"
+      },
+      {
+        "code": "funnel_activity",
+        "view": "agree",
+        "reason": "The alert concerns a single 1000 debit from NMB-1. No funnel data shows eight or more credits from six or more unrelated individuals within ten days, so the cumulative conditions are not met.",
+        "quote": "the account received eight or more credits from six or more unrelated individuals within ten days, the activity is inconsistent with the expected activity in the KYC profile, and at least 80 percent of the total left the account within three days of the last credit"
+      },
+      {
+        "code": "sanctions_exposure",
+        "view": "agree",
+        "reason": "Screening of X returned no result after three attempts, so no confirmed match exists to meet this code. This does not mean X is clear. The unresolved risk is carried by screening_unavailable, not by sanctions_exposure.",
+        "quote": "a flow-path entity is itself a confirmed match, or listed persons with confirmed matches together hold 50 percent or more effective ownership of a flow-path entity"
+      },
+      {
+        "code": "listed_party_interest",
+        "view": "agree",
+        "reason": "No confirmed listed person has been identified as a director or as a 10 percent or greater owner of X. Screening was unavailable and no owners or directors were recorded, so the condition is not established. X must not be described as clear.",
+        "quote": "a confirmed listed person holds 10 percent or more effective ownership of, or is a director of, a flow-path entity, and sanctions_exposure does not apply"
+      },
+      {
+        "code": "adverse_media",
+        "view": "agree",
+        "reason": "The media search for X found no articles (outcome none). With no relevant article alleging unresolved financial crime, the code does not apply. No directors or beneficial owners of X were identified to search, which is a search limit for the note.",
+        "quote": "Outcomes: relevant (reason code adverse_media), discounted (articles reviewed, none relevant), none (no articles found)."
+      },
+      {
+        "code": "screening_unavailable",
+        "view": "agree",
+        "reason": "Screening of flow-path entity X failed on all three permitted attempts (HTTP 503 on scr_X_1, scr_X_2 and scr_X_3). The policy treats a failure after the maximum three attempts as unavailable, and this code must be applied.",
+        "quote": "Make at most three attempts in total for the same search. If the service still fails, record screening as unavailable, describe the attempts, apply reason code screening_unavailable, and do not state that the party is clear."
+      }
+    ],
+    "gaps": []
+  },
+  "provider": "foundry",
+  "model": "claude-opus-5-5",
+  "usage": {
+    "input_tokens": 6846,
+    "output_tokens": 2019
+  }
+}

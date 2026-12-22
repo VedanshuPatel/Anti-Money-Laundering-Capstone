@@ -78,7 +78,13 @@ class MediaRulings(Contract):
     age_tolerance: Ruling[int]
 
 
+class WritingRulings(Contract):
+    routing_2025: Ruling[Literal["use_2026_routes"]]
+    review_scope: Ruling[Literal["all_in_force"]]
+
+
 class Rulings(Contract):
+    writing: WritingRulings
     funnel: FunnelRulings
     related: RelatedRulings
     round_trip: RoundTripRulings

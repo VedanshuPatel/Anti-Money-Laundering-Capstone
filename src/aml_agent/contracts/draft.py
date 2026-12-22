@@ -4,7 +4,7 @@ from typing import Self
 
 from pydantic import model_validator
 
-from aml_agent.contracts.base import Contract
+from aml_agent.contracts.base import Contract, ModelOutput, NonEmpty
 from aml_agent.contracts.codes import AdverseMedia, Disposition, ReasonCode, ScreeningResult
 
 
@@ -17,6 +17,15 @@ class Citation(Contract):
 class FollowUp(Contract):
     reason: ReasonCode
     question: str
+
+
+class CaseProse(ModelOutput):
+    """The writer supplies prose only. Each follow-up refers to an existing decision reason."""
+
+    reasoning: NonEmpty
+    innocent_explanation: NonEmpty
+    next_check: NonEmpty
+    follow_ups: tuple[FollowUp, ...]
 
 
 class Draft(Contract):
