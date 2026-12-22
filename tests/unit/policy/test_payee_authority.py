@@ -186,3 +186,38 @@ def test_unrelated_denial_cannot_overturn_a_valid_confirmation(ignored):
     result = decision(facts)
 
     assert (result.reasons, result.flags) == ((), ())
+
+
+@pytest.mark.parametrize(
+    "review, changes, accepted",
+    [
+        pytest.param(EARLIER, {}, True, id="A-08-open-ended"),
+        pytest.param(EARLIER, {"valid_until": "2026-07-10"}, True, id="last-day"),
+        pytest.param(EARLIER, {"valid_until": "2026-07-09"}, False, id="expired"),
+        pytest.param(EARLIER, {"made_on": "2026-07-11"}, False, id="late"),
+        pytest.param(EARLIER, {"made_on": None}, False, id="undated"),
+        pytest.param(EARLIER, {"signed": False}, False, id="unsigned"),
+        pytest.param(EARLIER, {"signed": None}, False, id="signature-unstated"),
+        pytest.param(EARLIER, {"supplier_letterhead": None}, False, id="no-letterhead"),
+        pytest.param(EARLIER, {"made_by": "payee"}, False, id="payee"),
+        pytest.param(EARLIER, {"invoices": ("INV-813",)}, False, id="different-invoice"),
+        pytest.param(EARLIER, {"accounts": ("NMB-3",)}, False, id="different-account"),
+        pytest.param(EARLIER, {"result": "withdrawn"}, False, id="withdrawn"),
+        pytest.param(CURRENT, {}, False, id="2026-requires-bank-check"),
+    ],
+)
+def test_signed_supplier_letter_can_authorise_collection_under_the_2025_edition(review, changes, accepted):
+    fields = {
+        "made_by": "supplier",
+        "supplied_by": "customer",
+        "signed": True,
+        "supplier_letterhead": True,
+        "made_on": "2026-07-05",
+        "accounts": (ACCOUNT,),
+    }
+    letter = _document("LETTER", "supplier_letter", **{**fields, **changes})
+    facts = _case(_invoice(), letter, review=review)
+
+    result = reasons(facts)
+
+    assert ("payee_authority" not in result) is accepted
