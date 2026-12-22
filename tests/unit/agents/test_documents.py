@@ -15,6 +15,7 @@ from aml_agent.contracts import (
     DocReading,
     DocumentFindings,
     GuardrailViolation,
+    ModelError,
     ModelInvalidOutput,
     ModelRefused,
     ModelTruncated,
@@ -99,6 +100,28 @@ async def test_run_reads_again_when_model_misses_credited_account(empty_reading:
     findings = await case.read()
 
     assert findings.documents[0].reading == answer
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        pytest.param(ModelRefused, id="refused"),
+        pytest.param(ModelUnavailable, id="unavailable"),
+        pytest.param(ModelInvalidOutput, id="invalid-output"),
+        pytest.param(ModelTruncated, id="truncated"),
+    ],
+)
+async def test_run_failed_account_retry_keeps_verified_facts(empty_reading: DocReading, error: type[ModelError]):
+    quote = "Please pay invoice INV-41790."
+    facts = {**empty_reading.model_dump(), "invoice_numbers": [{"value": "INV-41790", "quote": quote}]}
+    # The account is in the document but the model's quote only supports the invoice.
+    first = DocReading.model_validate({**facts, "account_numbers": [{"value": ACCOUNT, "quote": quote}]})
+    model = FakeModelClient({"document_facts": [first, error()]})
+    case = await _case(model, f"{quote} Settlement account {ACCOUNT}.")
+
+    findings = await case.read()
+
+    assert findings.documents[0].reading == DocReading.model_validate(facts)
 
 
 @pytest.mark.parametrize("error", [ModelInvalidOutput, ModelRefused, ModelTruncated])
