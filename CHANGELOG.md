@@ -42,5 +42,10 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 - `aml-agent run` and `aml-agent preflight` (also `python -m aml_agent`) load the run settings and stop with exit code 2 on a bad one. Both are stubs that exit 1 until BP-11 and BP-12 wire them.
 - The package skeleton of `docs/architecture.md` §1, with an empty package for each later ticket.
 - pytest-asyncio added to the dev group, with `asyncio_mode = "auto"`.
+- CI runs on every pull request with no credentials: ruff, mypy, pytest, the repo checks and the image build. `All checks` passes only when every one of them does. The build-half gate job is there and off until BP-12 (BP-02).
+- `repo_checks/` holds the import rule, the dataset rule, the dev-wording check, the secret scan and the image check. Each runs with `python -m repo_checks.<name>`.
+- `Dockerfile` and `.dockerignore`: the image holds `src/` and `config/` only, on Python 3.12.
+- `evals/dev_split.json` splits the 52 dev alerts into a build half of 28 and a checkpoint half of 24. `listed_party_interest` and `screening_unavailable` are on one dev alert each, so they are in the build half only.
+- The live and deployed tiers are workflows started by hand. BP-11 confirms the credential names.
 
 - The build plan and its documents are written: `docs/plans/build-plan.md`, `docs/architecture.md`, `docs/contracts.md`, `docs/adr/0001` to `0008`, `docs/test-strategy.md`, `docs/reliability-slo.md`, `docs/security-guardrails.md`, `docs/runbooks.md`, `docs/open-points.md` and `GLOSSARY.md`.

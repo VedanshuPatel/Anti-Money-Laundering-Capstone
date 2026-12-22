@@ -32,6 +32,7 @@ tests/
   unit/           One folder per package
   contract/       Schema snapshots and the shared suite per interface
 evals/            Dev split, fixture worlds, eval harness, recordings, reports
+repo_checks/      Import rule, dataset rule, dev wording, secret scan, image contents
 config/
   prompts/        One file per prompt, and prompts.lock
   settings_table.toml   Numbers per policy edition, each beside its policy sentence

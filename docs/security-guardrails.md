@@ -87,7 +87,7 @@ Behaviour guards are the strongest and prompt wording the weakest, so the design
 | No key in the repo, an image, a log, a trace or a recording | Credentials come from the environment only, at run time |
 | The repo is scanned | A secret scan runs on every pull request, over the diff and the history |
 | Run output is scanned | A key-pattern search runs over `runs/` before traces are shared |
-| Local files | `.env` is already in `.gitignore`. BP-02 adds `runs/` and `.state/` |
+| Local files | `.env`, `runs/` and `.state/` are in `.gitignore` |
 | Least privilege | The cloud credentials allow model calls on the chosen models and nothing else |
 | A leaked key | It is rotated at once. Deleting the commit is not enough |
 | CI | Jobs that need credentials never run on a pull request from a fork |
