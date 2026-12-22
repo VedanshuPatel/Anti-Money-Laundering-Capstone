@@ -82,10 +82,12 @@ async def run(
     if previous is not None and tuple(doc.doc_id for doc in previous.documents) != alert.documents:
         raise GuardrailViolation("Saved documents do not match the alert manifest")
     ctx = CallContext(alert_id=alert.alert_id, component="documents")
-    context = ModelCallContext(alert_id=alert.alert_id, step=Step.DOCUMENTS, agent=ctx.component)
+    step = Step.SECOND_READS if second_read_ids else Step.DOCUMENTS
+    prompt_id = "document_second_read" if second_read_ids else "document_facts"
+    context = ModelCallContext(alert_id=alert.alert_id, step=step, agent=ctx.component)
     documents = []
     found = []
-    for doc_id in alert.documents:
+    for doc_id in second_read_ids or alert.documents:
         try:
             document = await bank.get_document(ctx, alert.alert_id, doc_id)
         except (NotFound, RecordInvalid, ServiceUnavailable):
@@ -105,7 +107,7 @@ async def run(
             "payment_date": UntrustedText(text=payment_date.isoformat(), source_id=alert.alert_id),
             "policy_reference": policy_reference,
         }
-        reading = await _read(model, prompts, "document_facts", data, context, DocReading, account_present=present)
+        reading = await _read(model, prompts, prompt_id, data, context, DocReading, account_present=present)
         documents.append(DocFacts(doc_id=doc_id, reading=reading))
     return DocumentFindings(
         documents=tuple(documents), account_found_in=tuple(found), activity_judgment=None, disagreements=()
