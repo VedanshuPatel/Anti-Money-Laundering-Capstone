@@ -1,15 +1,31 @@
 """One alert's graph of what was read (plan §3.4). Nothing in it is shared between alerts."""
 
 import copy
-from typing import Any, Self
+from fractions import Fraction
+from typing import Any, Literal, Self
 
 import networkx as nx
 from pydantic import JsonValue
 
-from aml_agent.contracts import Account, DateSpan, GuardrailViolation, InvalidRecord, Source, Transaction
+from aml_agent.contracts import (
+    Account,
+    Company,
+    DateSpan,
+    Entity,
+    GuardrailViolation,
+    InvalidRecord,
+    KycProfile,
+    Relationships,
+    ServiceRecord,
+    Source,
+    Transaction,
+    load_entity,
+)
+from aml_agent.graph.addresses import address_key
 from aml_agent.graph.schema import EDGE_ENDS, EdgeKind, NodeKind, Provenance
 
 type Node = tuple[NodeKind, str]
+type RecordKind = Literal["entity", "relationships", "kyc"]
 
 
 def _key(node: Node) -> str:
@@ -87,6 +103,86 @@ class CaseGraph:
         if node is None:
             return None
         return {name: copy.deepcopy(value) for name, value in node.items() if name not in ("kind", "service_id")}
+
+    def add_entity(self, entity: Entity, provenance: Provenance) -> None:
+        """Set what a holder, an owner or a director is: its type, its name and a company's registered address."""
+        node = (NodeKind.ENTITY, entity.entity_id)
+        if not self._keep(node, "entity", entity, provenance):
+            return
+        address = entity.registered_address if isinstance(entity, Company) else None
+        if address is not None and (key := address_key(address.text)):
+            self.add_edge(EdgeKind.REGISTERED_AT, node, (NodeKind.ADDRESS, key), provenance)
+
+    def entity_record(self, entity_id: str) -> Entity | None:
+        """The entity's record, or None when it has not been read."""
+        kept = self._kept(entity_id, "entity")
+        return load_entity(kept["record"]) if kept is not None else None
+
+    def entity_records(self) -> dict[str, Entity]:
+        """Every entity record read, by ID. Screening compares its hits with these."""
+        ids = [node["service_id"] for _, node in self._graph.nodes(data=True) if "entity" in node]
+        return {entity_id: record for entity_id in ids if (record := self.entity_record(entity_id)) is not None}
+
+    # ---------- ownership and KYC ----------
+    def add_relationships(self, relationships: Relationships, provenance: Provenance) -> None:
+        """Add an entity's direct owners and directors. An owner's edge has no percentage when none is stated."""
+        node = (NodeKind.ENTITY, relationships.entity_id)
+        if not self._keep(node, "relationships", relationships, provenance):
+            return
+        shares: dict[str, Fraction] = {}
+        for link in relationships.owners:
+            shares[link.owner_id] = shares.get(link.owner_id, Fraction()) + link.pct
+        for owner_id in dict.fromkeys((*shares, *relationships.owners_without_pct)):
+            pct = str(shares[owner_id]) if owner_id in shares else None
+            self.add_edge(EdgeKind.OWNS, (NodeKind.ENTITY, owner_id), node, provenance, pct=pct)
+        for director_id in relationships.directors:
+            self.add_edge(EdgeKind.DIRECTS, (NodeKind.ENTITY, director_id), node, provenance)
+
+    def relationships(self, entity_id: str) -> Relationships | None:
+        """The entity's direct owners and directors, or None when they have not been read."""
+        kept = self._kept(entity_id, "relationships")
+        return Relationships.model_validate(kept["record"]) if kept is not None else None
+
+    def add_kyc(self, profile: KycProfile, provenance: Provenance) -> None:
+        """Add what the KYC profile declares, on edges of its own so it never mixes with registry facts."""
+        node = (NodeKind.ENTITY, profile.customer_id)
+        if not self._keep(node, "kyc", profile, provenance):
+            return
+        for owner in profile.declared_owners:
+            person = (NodeKind.ENTITY, owner.person_id)
+            self.add_edge(EdgeKind.DECLARED_OWNS, person, node, provenance, pct=str(owner.pct))
+        for director_id in profile.declared_directors:
+            self.add_edge(EdgeKind.DECLARED_DIRECTS, (NodeKind.ENTITY, director_id), node, provenance)
+        for party_id in profile.declared_related_parties:
+            self.add_edge(EdgeKind.DECLARED_RELATED, node, (NodeKind.ENTITY, party_id), provenance)
+
+    def kyc(self, customer_id: str) -> KycProfile | None:
+        """The customer's KYC profile, or None when it has not been read."""
+        kept = self._kept(customer_id, "kyc")
+        return KycProfile.model_validate(kept["record"]) if kept is not None else None
+
+    def record_source(self, entity_id: str, kind: RecordKind) -> Source:
+        """Where one of the entity's records in the graph came from."""
+        kept = self._kept(entity_id, kind)
+        if kept is None:
+            raise KeyError(f"no {kind} record of {entity_id} is in the graph")
+        return Provenance.model_validate(kept["provenance"]).source
+
+    def _keep(self, node: Node, kind: RecordKind, record: ServiceRecord, provenance: Provenance) -> bool:
+        """Hold a record on its node. Returns False when the node already has one, which is kept as first read."""
+        if self._kept(node[1], kind) is not None:
+            return False
+        held: dict[str, JsonValue] = {
+            "record": record.model_dump(mode="json"),
+            "provenance": provenance.model_dump(mode="json"),
+        }
+        self._add_node(node, **{kind: held})
+        return True
+
+    def _kept(self, entity_id: str, kind: RecordKind) -> dict[str, Any] | None:
+        node = self._node((NodeKind.ENTITY, entity_id)) or {}
+        kept: dict[str, Any] | None = node.get(kind)
+        return kept
 
     # ---------- accounts and transfers ----------
     def add_account(self, account: Account, provenance: Provenance) -> None:
