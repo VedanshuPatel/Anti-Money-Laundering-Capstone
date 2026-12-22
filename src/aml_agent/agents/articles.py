@@ -10,10 +10,12 @@ from aml_agent.contracts import (
     Article,
     ArticleFacts,
     ArticleReading,
+    BankError,
     CallContext,
     Company,
     ConfigInvalid,
     Entity,
+    Flag,
     ModelCallContext,
     PartyRequest,
     PartyRole,
@@ -75,6 +77,7 @@ async def review_news(
     queries: Mapping[str, tuple[str, ...]],
     requests: Sequence[PartyRequest],
     registry: Mapping[str, Entity],
+    flags: list[Flag],
 ) -> tuple[tuple[ArticleFacts, ...], AdverseMedia]:
     subjects: dict[str, list[str]] = {}
     for subject, forms in queries.items():
@@ -87,7 +90,14 @@ async def review_news(
 
     by_article: dict[str, dict[str, None]] = {}
     for name, ids in subjects.items():
-        response = await bank.search_media(ctx, name)
+        try:
+            response = await bank.search_media(ctx, name) if len(name.strip()) >= 3 else None
+        except BankError:
+            response = None
+        if response is None or response.invalid:
+            flags.extend(Flag(code="media_search_incomplete", subject_id=subject) for subject in ids)
+        if response is None:
+            continue
         for hit in response.results:
             by_article.setdefault(hit.article_id, {}).update(dict.fromkeys(ids))
 
