@@ -20,3 +20,44 @@ def test_article_prompt_allows_only_a_single_article_and_policy(prompt_id):
         ArticleReading,
         ("headline", "article_text", "policy_reference"),
     )
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "quote", "supported"),
+    [
+        pytest.param("age", 35, "Arlo Jay, 35, of Erie", True, id="age"),
+        pytest.param("age", 5, "Arlo Jay, 35, of Erie", False, id="age-fragment"),
+        pytest.param("subject_name", "Arlo Jay", "Arlo Jay, 35", False, id="too-short"),
+        pytest.param("status", "charged", "Arlo Jay charged with bribery", True, id="headline"),
+        pytest.param("status", "charged", "charged with bribery Arlo Jay", False, id="spliced"),
+        pytest.param("allegation", "fraud", "Arlo Jay charged with bribery", False, id="invented-offence"),
+        pytest.param("city", "Erie", "Arlo Jay, 35, of Erie", True, id="verbatim-city"),
+        pytest.param("named_associates", "Sun Ltd", "Arlo Jay, 35, of Erie", False, id="invented-associate"),
+    ],
+)
+def test_check_article_requires_evidence_in_one_source_field(field, value, quote, supported):
+    from aml_agent.guardrails.article_evidence import check_article
+
+    article, reading = _source(field, value, quote)
+
+    checked = check_article(reading, article)
+
+    assert (getattr(checked, field) == getattr(reading, field)) is supported
+
+
+def _source(field, value, quote):
+    from aml_agent.contracts import Article
+
+    article = Article.model_validate(
+        {
+            "article_id": "N",
+            "published": "2026-02-10",
+            "headline": "Arlo Jay charged with bribery",
+            "text": "Arlo Jay, 35, of Erie was taken into custody.",
+        }
+    )
+    facts = dict.fromkeys(ArticleReading.model_fields, {"value": None, "quote": None})
+    facts["named_associates"] = []
+    item = {"value": value, "quote": quote}
+    facts[field] = [item] if field == "named_associates" else item
+    return article, ArticleReading.model_validate(facts)
