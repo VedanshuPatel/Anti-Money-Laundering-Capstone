@@ -209,7 +209,7 @@ BRIEF §4 asks for the schema in the architecture. It is plan §3.4's, held in `
 | `TRANSFERRED_TO` | Account → Account | Transaction ID, date, amount, reference |
 | `OWNS` | Company or Person → Company | Percentage |
 | `DIRECTS` | Person → Company | Source record |
-| `REGISTERED_AT` | Company → Address | Source record |
+| `REGISTERED_AT` | Company → Address | Source record. The key ignores capitals, spacing and punctuation (OP-18) |
 | `DECLARED_RELATED` | Company → Company or Person | Kept apart from registry facts |
 | `DECLARED_OWNS`, `DECLARED_DIRECTS` | Person → Company | KYC-declared owners and directors, kept apart from registry facts |
 | `CANDIDATE_HIT` | Company or Person → List entry | Score and each identifier comparison |
