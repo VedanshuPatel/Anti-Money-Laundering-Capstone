@@ -87,6 +87,9 @@ def _callback(doc_id="CALL", *, invoice=INVOICE, account=ACCOUNT, **changes):
         pytest.param(CURRENT, {"contact_source": None}, False, id="A-06-OP-20-2026"),
         pytest.param(EARLIER, {"contact_source": None}, True, id="A-06-OP-20-2025"),
         pytest.param(CURRENT, {"made_by": None}, True, id="A-07-bank-file"),
+        pytest.param(CURRENT, {"supplied_by": "customer"}, False, id="I-02-customer-copy"),
+        pytest.param(CURRENT, {"supplied_by": "payee"}, False, id="I-02-payee-copy"),
+        pytest.param(CURRENT, {"supplied_by": "bank"}, True, id="I-02-direct-from-bank"),
         pytest.param(CURRENT, {"made_by": None, "supplied_by": "customer"}, False, id="A-07-customer-copy"),
         pytest.param(CURRENT, {"valid_until": None}, False, id="A-03-no-validity-OP-05-2026"),
         pytest.param(EARLIER, {"valid_until": None}, False, id="A-03-no-validity-OP-05-2025"),
@@ -350,6 +353,14 @@ def _with_validity_text(doc, period, **values):
         pytest.param("Valid from 05/06/2026 until 2026-08-01.", {}, {"payee_authority"}, id="ambiguous-start"),
         pytest.param("Invoice dated 05/06/2026. Valid until 2026-08-01.", {}, set(), id="unrelated-date"),
         pytest.param(
+            "Order from 05/06/2025. Authority valid from 2026-05-05 until 2026-08-01.",
+            {"valid_from": "2026-05-05"},
+            set(),
+            id="unrelated-order-date",
+        ),
+        pytest.param("Details on file from 05/06/2025. Valid until 2026-08-01.", {}, set(), id="unrelated-phone-date"),
+        pytest.param("Authority from 05/06/2026 until 2026-08-01.", {}, {"payee_authority"}, id="authority-start"),
+        pytest.param(
             "Valid from next spring until 2026-08-01.",
             {"unclear_validity": "next spring"},
             {"payee_authority"},
@@ -369,6 +380,7 @@ def test_ambiguous_start_cannot_fall_back_to_the_callback_date(period, values, e
     ("period", "expected"),
     [
         pytest.param("Valid until 05/06/2026.", {"payee_authority"}, id="ambiguous-end"),
+        pytest.param("Valid from 2026-05-01 until 05/06/2026.", {"payee_authority"}, id="ambiguous-range-end"),
         pytest.param("No expiry date stated.", set(), id="absent-end"),
     ],
 )
@@ -396,6 +408,9 @@ def test_2025_letter_exception_requires_an_absent_end_date(period, expected):
         pytest.param("$1,250.00", "$", ["invoice_amount_mismatch"], id="dollar"),
         pytest.param("US$1,250.00", "US$", ["invoice_amount_mismatch"], id="us-dollar"),
         pytest.param("USD 1,250.00", "USD", ["invoice_amount_mismatch"], id="code"),
+        pytest.param("USD1,250.00", "USD", ["invoice_amount_mismatch"], id="attached-code"),
+        pytest.param("USD1,250.001", "USD", [], id="partial-total"),
+        pytest.param("USD11,250.00", "USD", [], id="partial-digits"),
         pytest.param("€1,250.00", "€", ["invoice_currency_mismatch"], id="euro"),
         pytest.param("CA$1,250.00", "$", [], id="incomplete-symbol"),
         pytest.param("1,250.00", "$", [], id="missing-symbol"),

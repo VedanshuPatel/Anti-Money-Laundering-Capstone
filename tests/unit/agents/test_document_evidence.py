@@ -12,6 +12,9 @@ from aml_agent.guardrails.document_evidence import check_reading, contains_ident
         pytest.param("**EXT-8493001**", "EXT-8493001", True, id="markdown-bold"),
         pytest.param("• 8493001", "8493001", True, id="numeric-list-item"),
         pytest.param("****4821", "4821", False, id="masked-with-stars"),
+        pytest.param("****12-3456", "12-3456", False, id="masked-with-hyphens"),
+        pytest.param("••••12 3456", "12 3456", False, id="masked-with-spaces"),
+        pytest.param("* 12-3456", "12-3456", True, id="grouped-list-item"),
         pytest.param("••••4821", "4821", False, id="masked-with-bullets"),
     ],
 )
@@ -99,6 +102,9 @@ def test_check_reading_keeps_explicit_end_date(empty_reading: DocReading):
     ("text", "account"),
     [
         ("Pay account NMB-2 03.", "NMB-2"),
+        ("Pay account NMB-2 03-45.", "NMB-2"),
+        ("Pay account ****12-3456.", "123456"),
+        ("Pay account ••••12 3456.", "123456"),
         ("Pay account 1234 5678.", "5678"),
     ],
 )
