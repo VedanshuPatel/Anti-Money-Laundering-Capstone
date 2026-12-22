@@ -51,7 +51,7 @@ def _failed_checks(facts: CaseFacts, parameters: Parameters) -> Iterator[Flag]:
     if not RULES[parameters.screening_rules]:
         yield Flag(code="screening_rules_undecided", subject_id=parameters.screening_rules)
     for result in facts.screening.parties:
-        if result.status is ScreeningResult.UNAVAILABLE and not service_failed(result):
+        if result.status is ScreeningResult.UNAVAILABLE and not service_failed(result, parameters.screening.max_attempts):
             yield Flag(code="party_not_screened", subject_id=result.entity_id)
     yield from _failed_funnel_checks(facts, parameters)
 

@@ -243,16 +243,17 @@ def listed_party_interest_2026(facts: CaseFacts, parameters: Parameters) -> Verd
 
 
 # ---------- screening outage and news ----------
-def service_failed(party: PartyResult) -> bool:
-    """Whether the service failed this party's search. A refused or never-sent search is not a service failure."""
+def service_failed(party: PartyResult, max_attempts: int) -> bool:
+    """Only a search still failing at its last permitted attempt triggers the outage code."""
     return party.status is ScreeningResult.UNAVAILABLE and any(
-        attempt.http_status is None or attempt.http_status >= 500 for attempt in party.attempts
+        attempt.n == max_attempts and (attempt.http_status is None or attempt.http_status >= 500)
+        for attempt in party.attempts
     )
 
 
 def screening_unavailable_2026(facts: CaseFacts, parameters: Parameters) -> Verdict:
     """The service could not return a result for a party after the permitted attempts (§6)."""
-    failed = [party for party in facts.screening.parties if service_failed(party)]
+    failed = [party for party in facts.screening.parties if service_failed(party, parameters.screening.max_attempts)]
     return _verdict(
         ReasonCode.SCREENING_UNAVAILABLE,
         parameters.screening_rules,
