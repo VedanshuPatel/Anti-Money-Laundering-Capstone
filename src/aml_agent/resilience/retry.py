@@ -2,6 +2,7 @@
 
 import random as _random
 from collections.abc import Awaitable, Callable
+from contextvars import ContextVar
 from dataclasses import dataclass
 
 from aml_agent.contracts import AmlAgentError
@@ -32,6 +33,10 @@ MODEL_POLICY = RetryPolicy(tries=4, first_cap=1, largest_cap=20, longest_stated_
 """A platform that asks for longer is given up on at once, because the other one can answer now."""
 
 
+requests_sent: ContextVar[int] = ContextVar("requests_sent", default=0)
+"""Goes up by one per request sent through `call_with_retry`, so a trace can show how often a call was retried."""
+
+
 @dataclass(frozen=True)
 class Answer[T]:
     value: T
@@ -57,6 +62,7 @@ async def call_with_retry[T](
         if not breaker.is_closed:
             raise BreakerOpen(breaker.name)
         tries += 1
+        requests_sent.set(requests_sent.get() + 1)
         try:
             value = await request()
         except RequestFailed as failure:

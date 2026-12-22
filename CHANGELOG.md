@@ -57,6 +57,9 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Open points answered**
 
+- OP-17: each alert has its own screening attempts, whatever another alert used for the same name. Fixture in `tests/unit/agents/test_screening_search.py` (BP-12).
+- OP-41: the graph is saved with every finished step. Fixture in `tests/unit/pipeline/test_alert.py` (BP-12).
+- OP-46: a changed verdict has no recording, so replay stops and the live tier makes a new one. Fixture in `tests/unit/adapters/model/test_replay.py` (BP-12).
 - OP-04 uses the same screening and news checks for every in-scope review (P-02). Review dates before 2025-01-01 stop that alert and produce an operational exception. Alert procedure selection remains date-based.
 - OP-09 allows closure if an unresolved company name match is the only concern. The narrative must explain that the list lacks both registration number and jurisdiction and ask for verification (`OP-09-missing`).
 - OP-12 uses a provisional 0.90 person name threshold for sanctions and news. Keep the other identifiers and flag a list name below the threshold when birth date and nationality agree (`OP-12-near-name`).
@@ -86,6 +89,8 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Other**
 
+- `AlertPipeline` runs one alert through every step, saves each one, and starts again from the last one saved. A draft is posted once and read back. After a stop between the post and the receipt, the alert is held for the operator. Each bank request and model call has a trace entry (BP-12).
+- Ownership, the policy review, the case writer and the reviewer are passed to the pipeline as `Parts` and are not built yet. What a failed check does to a draft is BP-17's, so the pipeline must not run on real alerts before then (BP-12).
 - `SqliteJournal` and `JsonlTraceSink` added in `aml_agent.adapters.store` (BP-12). The journal saves each write whole, outlives a crash, and refuses a damaged file or a second run on the same folder. The shared journal suite now also covers releasing a screening attempt and saving its result.
 - BP-16 checks the supplier's role, invoice and account pairing, and explicit collection authority. Unclear dates cannot qualify for the open-ended letter exception. Attached currency symbols retain invoice discrepancy flags.
 - BP-08 retries connections that failed before sending, with a separate limit of three failures. Article rereads accept a shorter description of the same verified allegation.
