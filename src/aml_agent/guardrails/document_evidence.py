@@ -16,25 +16,25 @@ def contains_account(text: str, account: str) -> bool:
     for match in re.finditer(rf"(?<![\w-]){pattern}(?![\w-])", text):
         if key[0].isdigit() and re.search(r"\d +$", text[: match.start()]):
             continue
-        if key[-1].isdigit() and re.match(r" +\d+\b(?!-)", text[match.end() :]):
+        if key[-1].isdigit() and re.match(r" +\d", text[match.end() :]):
             continue
-        if contains_identifier(text, match.group()):
+        if _unmasked(text[: match.start()], match.group()):
             return True
     return False
 
 
+def _unmasked(prefix: str, value: str) -> bool:
+    if re.search(r"[*•]|[Xx]{3,}\d", value) or re.search(r"(?:\bending(?: in)?|X{3,})\s*$", prefix, re.IGNORECASE):
+        return False
+    return not (account_key(value).isdigit() and prefix.endswith(("*", "•")))
+
+
 def contains_identifier(text: str, value: str) -> bool:
     """Match the complete identifier, preserving its spaces and hyphens."""
-    if not value.strip() or re.search(r"[*•]|[Xx]{3,}\d", value):
+    if not value.strip():
         return False
-    for match in re.finditer(rf"(?<![\w-]){re.escape(value)}(?![\w-])", text):
-        prefix = text[: match.start()]
-        if re.search(r"(?:\bending(?: in)?|X{3,})\s*$", prefix, re.IGNORECASE):
-            continue
-        if value.isdigit() and prefix.endswith(("*", "•")):
-            continue
-        return True
-    return False
+    matches = re.finditer(rf"(?<![\w-]){re.escape(value)}(?![\w-])", text)
+    return any(_unmasked(text[: match.start()], value) for match in matches)
 
 
 def has_quote(quote: str | None, text: str) -> bool:
@@ -59,7 +59,9 @@ def _date_in_quote(value: date, quote: str) -> bool:
 
 
 _VALIDITY_DATE = re.compile(
-    r"\b(?:valid\s+from|effective(?:\s+from)?|valid\s+starting|from|until|through|expires?(?:\s+on)?)"
+    r"\b(?:(?:valid|recorded|approved|authority|authori[sz]ation|confirmation|appointment|coverage)"
+    r"\s+(?:(?:from|starting)\s+[\d./-]+\s+)?(?:from|starting|through|until|to)"
+    r"|effective(?:\s+from)?|expires?(?:\s+on)?)"
     r"\s*:?\s*(?P<literal>(?P<first>\d{1,2})(?P<sep>[./-])(?P<second>\d{1,2})(?P=sep)\d{4})\b",
     re.IGNORECASE,
 )
@@ -73,6 +75,11 @@ def _ambiguous_validity(text: str) -> Stated[str] | None:
             quote = text[max(0, match.start() - 15) : match.end()]
             return Stated[str](value=match["literal"], quote=quote)
     return None
+
+
+def _amount_in_quote(amount: str, currency: str | None, quote: str) -> bool:
+    unit = re.escape(currency or "")
+    return bool(re.search(rf"(?<![\w.,])(?:{unit})?{re.escape(amount)}(?!\w|[.,]\d)", quote))
 
 
 def _currency_in_quote(currency: str, quote: str) -> bool:
@@ -91,7 +98,10 @@ def check_reading(reading: DocReading, text: str) -> DocReading:
             not has_quote(fact.quote, text)
             or (isinstance(fact.value, date) and not _date_in_quote(fact.value, fact.quote or ""))
             or (name == "unclear_validity" and fact.value not in (fact.quote or ""))
-            or (name == "invoice_amount" and not contains_identifier(fact.quote or "", fact.value))
+            or (
+                name == "invoice_amount"
+                and not _amount_in_quote(fact.value, reading.invoice_currency.value, fact.quote or "")
+            )
             or (name == "invoice_currency" and not _currency_in_quote(fact.value, fact.quote or ""))
         ):
             fields[name] = {"value": None, "quote": None}

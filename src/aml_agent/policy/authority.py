@@ -33,6 +33,8 @@ def payee_authority_2026(facts: CaseFacts, parameters: Parameters) -> Verdict:
 
 
 def _bank_check(record: DocReading, edition_2026: bool) -> bool:
+    if edition_2026 and record.supplied_by.value not in (None, RecordParty.BANK):
+        return False
     on_file = record.contact_source.value == ContactSource.DETAILS_ON_FILE
     if record.made_by.value is None:
         return on_file and record.supplied_by.value not in (RecordParty.CUSTOMER, RecordParty.PAYEE)
