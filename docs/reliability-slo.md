@@ -86,6 +86,8 @@ There is one retry layer. The model SDK's own retries and the HTTP client's are 
 - A dropped connection on a screening search counts as one attempt, because the service may have counted it (plan §9.2). The service counts attempts by name and keeps the count (`tools/runtime.py:290`).
 - Random waits stop parallel alerts from retrying at the same instant.
 
+**Answers that are not one of these [Assumed].** A bank answer whose body is not a JSON object is retried like a 5xx and does not count toward the breaker. A screening search that was sent and got no usable answer raises `ServiceUnavailable`, and the agent has already recorded its attempt. A review whose receipt can't be read is held for the operator.
+
 **A failed read.** A refusal, a cut-off answer or output that doesn't fit the schema is not a platform failure. The agent asks once more. If the second answer also fails, the read has failed and section 6 applies.
 
 ---
@@ -108,6 +110,8 @@ ADR 0003 has the decision. Numbers: `breaker.failures = 5`, `breaker.probe_secon
 | Fallback model platform | One small model call | If the primary is open too, no new alert starts and running alerts wait |
 
 A `503 upstream_timeout` from a screening search never counts toward a breaker. It belongs to one name.
+
+A bank call waits out an open breaker and starts its tries again, up to 3 times [Assumed]. After that the failure belongs to the call. Without this limit, two records that always fail could open the breaker after every good probe and hold the queue for ever.
 
 The operations page shows each breaker's state, when it opened, how often it has opened and the total time open.
 

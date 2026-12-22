@@ -59,6 +59,8 @@ async def call_with_retry[T](
         except RequestFailed as failure:
             if failure.counts:
                 breaker.record_failure()
+            if not failure.retry:
+                raise
             if not breaker.is_closed:
                 raise BreakerOpen(breaker.name) from failure
             if tries == policy.tries:

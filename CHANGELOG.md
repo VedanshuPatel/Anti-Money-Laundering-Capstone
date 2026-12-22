@@ -47,5 +47,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 - `Dockerfile` and `.dockerignore`: the image holds `src/` and `config/` only, on Python 3.12.
 - `evals/dev_split.json` splits the 52 dev alerts into a build half of 28 and a checkpoint half of 24. `listed_party_interest` and `screening_unavailable` are on one dev alert each, so they are in the build half only.
 - The live and deployed tiers are workflows started by hand. BP-11 confirms the credential names.
+- `aml_agent.resilience` holds the one retry layer and the circuit breaker (BP-11).
+- `HttpBankGateway` in `aml_agent.adapters.bank.http`, built with `open_bank_gateway`. It passes the shared suite against `tools/runtime.py`. `httpx` is a new dependency.
 
 - The build plan and its documents are written: `docs/plans/build-plan.md`, `docs/architecture.md`, `docs/contracts.md`, `docs/adr/0001` to `0008`, `docs/test-strategy.md`, `docs/reliability-slo.md`, `docs/security-guardrails.md`, `docs/runbooks.md`, `docs/open-points.md` and `GLOSSARY.md`.
