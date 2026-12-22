@@ -6,6 +6,7 @@ from aml_agent.contracts import (
     AlertDetail,
     CallContext,
     ConfigInvalid,
+    Contract,
     Disagreement,
     DocFacts,
     DocReading,
@@ -27,6 +28,16 @@ from aml_agent.guardrails.document_evidence import check_reading, contains_ident
 from aml_agent.ports import BankGateway, ModelClient
 from aml_agent.prompts.assembly import assemble_call
 from aml_agent.prompts.registry import PromptRegistry
+
+
+class FunnelComparison(Contract):
+    """Stage 2 counts and eligibility from BP-06 plus the expected activity from Ownership."""
+
+    credit_count: int
+    sender_count: int
+    counts_met: bool
+    outflow_met: bool
+    expected_activity: UntrustedText | None
 
 
 async def _read[Output: ModelOutput](
@@ -91,12 +102,18 @@ async def run(
     policy_reference: UntrustedText,
     previous: DocumentFindings | None = None,
     second_read_ids: tuple[str, ...] = (),
+    comparison: FunnelComparison | None = None,
 ) -> DocumentFindings:
     """Read each source on the alert's manifest and return evidence-backed findings."""
     if second_read_ids and (previous is None or not set(second_read_ids).issubset(alert.documents)):
         raise GuardrailViolation("Second reads require prior findings and IDs from the manifest")
     if previous is not None and tuple(doc.doc_id for doc in previous.documents) != alert.documents:
         raise GuardrailViolation("Saved documents do not match the alert manifest")
+    if comparison is not None:
+        if previous is None or second_read_ids:
+            raise GuardrailViolation("Funnel comparison requires its own step after document reading")
+        if not comparison.counts_met or not comparison.outflow_met or not comparison.expected_activity:
+            return previous.model_copy(update={"activity_judgment": None})
     if previous is not None and not second_read_ids:
         return previous
     ctx = CallContext(alert_id=alert.alert_id, component="documents")
