@@ -8,7 +8,13 @@ from aml_agent.contracts import DocReading, Stated
 
 def contains_identifier(text: str, value: str) -> bool:
     """Match the complete identifier, preserving its spaces and hyphens."""
-    return bool(value.strip()) and re.search(rf"(?<![\w-]){re.escape(value)}(?![\w-])", text) is not None
+    if not value.strip() or re.search(r"[*•]|[Xx]{3,}\d", value):
+        return False
+    for match in re.finditer(rf"(?<![\w-]){re.escape(value)}(?![\w-])", text):
+        prefix = text[: match.start()]
+        if not re.search(r"(?:\bending(?: in)?|[*•]|[Xx]{3,})\s*$", prefix, re.IGNORECASE):
+            return True
+    return False
 
 
 def has_quote(quote: str | None, text: str) -> bool:
