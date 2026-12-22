@@ -26,13 +26,16 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 **Prompts**
 
 - Document facts: 0.3.2 to 0.4.0, aligned with the DocReading contract (BP-03).
+- BP-07 adds `document_second_read` and `funnel_activity`, both at 0.1.0.
 
 **Settings and rulings**
 
 - `funnel.window_edge = "inclusive"` added in `config/rulings.toml`. Source: OP-19. BP-06 builds the loader.
+- BP-07 sets `authority.ambiguous_date` to `unstated` under OP-22. Neither alert policy specifies a date order (plan §15.7).
 
 **Open points answered**
 
+- OP-22 leaves dates with two possible interpretations unstated. A-13 awaits independent labelling.
 - OP-47: the edition check is built in BP-06 and the policy review agent in BP-09.
 - OP-37: Flow's funnel output holds raw ledger facts only. That means the credits in the lookback with their senders, the debits to three days after it, a mark on the triggering transactions, and whether the raw counts are met. The total and the outflow share come at step 5b (client, Q12). No fixture, because it is a shape.
 - OP-19: funnel credits whose first and last dates are ten days apart are within ten days. Fixture: the OP-19 cases in `tests/unit/agents/test_flow_funnel.py` (BP-04).
@@ -43,6 +46,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Other**
 
+- BP-07 adds per-document extraction, quote and account checks, independent second reads and the gated comparison with expected activity.
 - `pyproject.toml` added: Python 3.12 or later, Pydantic, and pytest, mypy (strict on `src/`) and ruff as the dev group.
 - In-memory fakes of the five interfaces in `aml_agent.adapters.fakes`: `FakeBankGateway`, `FakeModelClient`, `MemoryJournal`, `MemoryTraceSink` and `FakeClock`. Each passes its interface's shared suite in `tests/contract/suites/` (BP-01).
 - `WorldBuilder` makes a small bank world in the kit's format for tests. The kit service loads what it builds.
