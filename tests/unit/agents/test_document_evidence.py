@@ -1,12 +1,11 @@
 import pytest
 
 from aml_agent.contracts import DocReading
+from aml_agent.guardrails.document_evidence import check_reading
 
 
 @pytest.mark.parametrize("quote", ["A bank checked the number.", "Bank", "   "], ids=["invented", "short", "blank"])
 def test_check_reading_discards_unsupported_field(empty_reading: DocReading, quote: str):
-    from aml_agent.guardrails.document_evidence import check_reading
-
     raw = empty_reading.model_dump()
     raw["made_by"] = {"value": "bank", "quote": quote}
 
@@ -17,8 +16,6 @@ def test_check_reading_discards_unsupported_field(empty_reading: DocReading, quo
 
 @pytest.mark.parametrize("field", ["invoice_numbers", "account_numbers"])
 def test_check_reading_keeps_only_identifiers_in_their_own_quote(empty_reading: DocReading, field: str):
-    from aml_agent.guardrails.document_evidence import check_reading
-
     text = "Reference AX-199 and AX-1234 appear here. Reference AX-147 is separate."
     quote = "Reference AX-199 and AX-1234 appear here."
     raw = empty_reading.model_dump()
@@ -40,8 +37,6 @@ def test_check_reading_keeps_only_identifiers_in_their_own_quote(empty_reading: 
     ],
 )
 def test_check_reading_verifies_date_in_own_quote(empty_reading: DocReading, field: str, written: str, supported: bool):
-    from aml_agent.guardrails.document_evidence import check_reading
-
     quote = f"Record date is {written}."
     raw = empty_reading.model_dump()
     raw[field] = {"value": "2026-05-06", "quote": quote}
@@ -54,8 +49,6 @@ def test_check_reading_verifies_date_in_own_quote(empty_reading: DocReading, fie
 
 
 def test_check_reading_requires_named_confirmer_in_quote(empty_reading: DocReading):
-    from aml_agent.guardrails.document_evidence import check_reading
-
     text = "Director Nia Chen confirmed the appointment."
     raw = empty_reading.model_dump()
     raw["confirmed_by"] = {"value": "Ann Li", "quote": text}
@@ -67,8 +60,6 @@ def test_check_reading_requires_named_confirmer_in_quote(empty_reading: DocReadi
 
 @pytest.mark.parametrize("fragment", ["ending 4821", "****4821", "****-4821", "ending in 4821"])
 def test_check_reading_discards_masked_suffix(empty_reading: DocReading, fragment: str):
-    from aml_agent.guardrails.document_evidence import check_reading
-
     quote = f"Send the funds to the account {fragment}."
     raw = empty_reading.model_dump()
     raw["account_numbers"] = [{"value": "4821", "quote": quote}]
@@ -79,8 +70,6 @@ def test_check_reading_discards_masked_suffix(empty_reading: DocReading, fragmen
 
 
 def test_check_reading_keeps_explicit_end_date(empty_reading: DocReading):
-    from aml_agent.guardrails.document_evidence import check_reading
-
     text = "Authority for the period ending 2026-10-01."
     raw = empty_reading.model_dump()
     raw["valid_until"] = {"value": "2026-10-01", "quote": text}

@@ -4,17 +4,24 @@ from pathlib import Path
 
 import pytest
 
+from aml_agent.adapters.fakes import FakeBankGateway, FakeModelClient, WorldBuilder
+from aml_agent.agents.documents import FunnelComparison
 from aml_agent.contracts import (
+    ActivityFit,
+    ActivityJudgment,
+    AlertDetail,
+    CallContext,
+    Disagreement,
+    DocReading,
+    DocumentFindings,
+    GuardrailViolation,
     ModelInvalidOutput,
-    ModelTruncated,
     ModelRefused,
+    ModelTruncated,
     ModelUnavailable,
     NotFound,
-    GuardrailViolation,
+    UntrustedText,
 )
-
-from aml_agent.adapters.fakes import FakeBankGateway, FakeModelClient, WorldBuilder
-from aml_agent.contracts import AlertDetail, CallContext, DocReading, DocumentFindings, UntrustedText
 from aml_agent.prompts.registry import PromptRegistry
 
 PROMPTS = Path(__file__).resolve().parents[3] / "config" / "prompts"
@@ -151,8 +158,6 @@ async def test_run_second_read_sees_only_the_selected_source_and_context(empty_r
 
 
 async def test_run_second_read_compares_values_independent_of_quote_length(empty_reading: DocReading):
-    from aml_agent.contracts import Disagreement
-
     original = _invoice_reading(empty_reading, "supplier", INVOICE)
     revised = _invoice_reading(empty_reading, "customer", INVOICE[2:])
     case = await _case(FakeModelClient({"document_facts": [original], "document_second_read": [revised]}), INVOICE)
@@ -172,8 +177,6 @@ def _invoice_reading(empty: DocReading, party: str, quote: str) -> DocReading:
 
 @pytest.mark.parametrize(("counts_met", "outflow_met"), [(False, True), (True, False)], ids=["counts", "outflow"])
 async def test_run_skips_ineligible_funnel(counts_met: bool, outflow_met: bool):
-    from aml_agent.agents.documents import FunnelComparison
-
     case = await _case(FakeModelClient({}))
     first = await case.read()
     comparison = FunnelComparison(
@@ -193,16 +196,12 @@ ACTIVITY = UntrustedText(text="We expect a single monthly credit.", source_id="C
 
 
 def _eligible():
-    from aml_agent.agents.documents import FunnelComparison
-
     return FunnelComparison(
         credit_count=8, sender_count=6, counts_met=True, outflow_met=True, expected_activity=ACTIVITY
     )
 
 
 async def _activity_case(quote: str) -> Case:
-    from aml_agent.contracts import ActivityFit, ActivityJudgment
-
     output = ActivityJudgment(judgment=ActivityFit.INCONSISTENT, quote=quote)
     return await _case(FakeModelClient({"funnel_activity": [output]}))
 

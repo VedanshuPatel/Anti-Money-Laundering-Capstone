@@ -12,16 +12,16 @@ from aml_agent.contracts import (
     DocFacts,
     DocReading,
     DocumentFindings,
+    GuardrailViolation,
     ModelCallContext,
+    ModelInvalidOutput,
     ModelOutput,
+    ModelRefused,
+    ModelTruncated,
     ModelUnavailable,
     NotFound,
     RecordInvalid,
     ServiceUnavailable,
-    GuardrailViolation,
-    ModelInvalidOutput,
-    ModelTruncated,
-    ModelRefused,
     Step,
     UntrustedText,
 )
@@ -61,19 +61,18 @@ async def _read[Output: ModelOutput](
             return None
         except (ModelInvalidOutput, ModelTruncated, ModelRefused):
             continue
-        if not isinstance(result.parsed, expected):
-            raise ConfigInvalid(f"Unexpected output for {prompt_id}")
-        if isinstance(result.parsed, DocReading):
-            reading = check_reading(result.parsed, data["document_text"].text)
+        answer = result.parsed
+        if isinstance(answer, DocReading):
+            answer = check_reading(answer, data["document_text"].text)
             if (
                 attempt == 0
                 and account_present
-                and not any(item.value == data["credited_account"].text for item in reading.account_numbers)
+                and not any(item.value == data["credited_account"].text for item in answer.account_numbers)
             ):
                 continue
-            if isinstance(reading, expected):
-                return reading
-        return result.parsed
+        if not isinstance(answer, expected):
+            raise ConfigInvalid(f"Unexpected output for {prompt_id}")
+        return answer
     return None
 
 
@@ -92,6 +91,31 @@ def _differences(first: DocReading | None, second: DocReading | None) -> tuple[s
     return tuple(changed)
 
 
+async def _compare_activity(
+    alert_id: str,
+    comparison: FunnelComparison,
+    model: ModelClient,
+    prompts: PromptRegistry,
+) -> ActivityJudgment | None:
+    if (
+        not comparison.counts_met
+        or not comparison.outflow_met
+        or comparison.expected_activity is None
+        or not comparison.expected_activity.text.strip()
+    ):
+        return None
+    activity_data = {
+        "expected_activity": comparison.expected_activity,
+        "credit_count": UntrustedText(text=str(comparison.credit_count), source_id=alert_id),
+        "sender_count": UntrustedText(text=str(comparison.sender_count), source_id=alert_id),
+    }
+    activity_ctx = ModelCallContext(alert_id=alert_id, step=Step.FUNNEL_ACTIVITY, agent="documents")
+    judgment = await _read(model, prompts, "funnel_activity", activity_data, activity_ctx, ActivityJudgment)
+    if judgment is not None and not has_quote(judgment.quote, comparison.expected_activity.text):
+        judgment = None
+    return judgment
+
+
 async def run(
     alert: AlertDetail,
     *,
@@ -105,7 +129,11 @@ async def run(
     second_read_ids: tuple[str, ...] = (),
     comparison: FunnelComparison | None = None,
 ) -> DocumentFindings:
-    """Read each source on the alert's manifest and return evidence-backed findings."""
+    """Read the manifest at step 4b. Pass the saved findings for later steps.
+
+    At 5b supply the eligible counts and expected activity in comparison.
+    At 7 supply only the deciding source IDs for independent review.
+    """
     if second_read_ids and (previous is None or not set(second_read_ids).issubset(alert.documents)):
         raise GuardrailViolation("Second reads require prior findings and IDs from the manifest")
     if previous is not None and tuple(doc.doc_id for doc in previous.documents) != alert.documents:
@@ -113,22 +141,7 @@ async def run(
     if comparison is not None:
         if previous is None or second_read_ids:
             raise GuardrailViolation("Funnel comparison requires its own step after document reading")
-        if (
-            not comparison.counts_met
-            or not comparison.outflow_met
-            or comparison.expected_activity is None
-            or not comparison.expected_activity.text.strip()
-        ):
-            return previous.model_copy(update={"activity_judgment": None})
-        activity_data = {
-            "expected_activity": comparison.expected_activity,
-            "credit_count": UntrustedText(text=str(comparison.credit_count), source_id=alert.alert_id),
-            "sender_count": UntrustedText(text=str(comparison.sender_count), source_id=alert.alert_id),
-        }
-        activity_ctx = ModelCallContext(alert_id=alert.alert_id, step=Step.FUNNEL_ACTIVITY, agent="documents")
-        judgment = await _read(model, prompts, "funnel_activity", activity_data, activity_ctx, ActivityJudgment)
-        if judgment is not None and not has_quote(judgment.quote, comparison.expected_activity.text):
-            judgment = None
+        judgment = await _compare_activity(alert.alert_id, comparison, model, prompts)
         return previous.model_copy(update={"activity_judgment": judgment})
     if previous is not None and not second_read_ids:
         return previous
@@ -138,7 +151,8 @@ async def run(
     context = ModelCallContext(alert_id=alert.alert_id, step=step, agent=ctx.component)
     documents = []
     found = []
-    for doc_id in dict.fromkeys(second_read_ids) if second_read_ids else alert.documents:
+    selected = tuple(dict.fromkeys(second_read_ids)) if second_read_ids else alert.documents
+    for doc_id in selected:
         try:
             document = await bank.get_document(ctx, alert.alert_id, doc_id)
         except (NotFound, RecordInvalid, ServiceUnavailable):
