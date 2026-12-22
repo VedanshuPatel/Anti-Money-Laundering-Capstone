@@ -5,13 +5,14 @@ from pathlib import Path
 
 import pytest
 
-from aml_agent.adapters.fakes import FakeModelClient
 from aml_agent.adapters.model.replay import ReplayModelClient
 from aml_agent.contracts import Citation
 from aml_agent.prompts.registry import PromptRegistry
 
 ROOT = Path(__file__).resolve().parents[2]
 PROMPTS = PromptRegistry(ROOT / "config" / "prompts")
+RECORDINGS = ROOT / "evals" / "recordings"
+EXPECTED_VERDICTS = ("supported", "insufficient", "contradicted")
 CITATIONS = (
     Citation(source_id="A", claim="The bank waived the fee.", quote="The bank cancelled the fee in full."),
     Citation(source_id="B", claim="The bank waived the fee.", quote="The bank received a request to waive the fee."),
@@ -29,28 +30,23 @@ async def _check(client):
     return await QuoteJudge(client, PROMPTS).check("ALR-QUOTE", CITATIONS)
 
 
-async def test_quote_support_replays_offline(tmp_path):
-    # A scripted response tests serialization only. The real recording uses the live test below.
-    response = PROMPTS.load("quote_support").output_model.model_validate(
-        {"checks": [{"index": i, "verdict": "insufficient"} for i in range(len(CITATIONS))]}
-    )
-    model = FakeModelClient({"quote_support": [response]})
-    recorded = await _check(ReplayModelClient(tmp_path, record_from=model))
+async def test_quote_support_replays_offline():
+    replay = ReplayModelClient(RECORDINGS)
 
-    replayed = await _check(ReplayModelClient(tmp_path))
+    replayed = await _check(replay)
 
-    assert replayed == recorded
+    assert tuple(check.verdict for check in replayed.checks) == EXPECTED_VERDICTS
 
 
 @pytest.mark.live
 @pytest.mark.slow
 async def test_real_quote_support_recording_on_foundry(recording_model):
-    folder = ROOT / "evals" / "recordings"
-    recorded = await _check(ReplayModelClient(folder, record_from=recording_model))
+    recorder = ReplayModelClient(RECORDINGS, record_from=recording_model)
 
-    replayed = await _check(ReplayModelClient(folder))
+    recorded = await _check(recorder)
+    replayed = await _check(ReplayModelClient(RECORDINGS))
 
-    assert replayed == recorded
+    assert (replayed, tuple(check.verdict for check in recorded.checks)) == (recorded, EXPECTED_VERDICTS)
 
 
 @pytest.mark.live
