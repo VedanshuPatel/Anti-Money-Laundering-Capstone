@@ -27,6 +27,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 - A ledger transaction dated with a timestamp now loads as its date part (B-02). It was refused before. No field changed (BP-04).
 - Contract version 1.0.0 to 1.0.1, wording only: `docs/contracts.md` §2.2 and the `FlowFindings` docstring now give both reasons `funnel` can be `None` (OP-37). No field changed, and the output contract is untouched. The new snapshot is `tests/contract/snapshots/contracts-1.0.1.json` (BP-04).
+- Contract version 1.4.0 to 1.5.0, two optional fields: `FunnelSender.related` (OP-01) and `Relationships.owners_without_pct` (O-05). An owner with no usable percentage no longer makes the whole record invalid. The output contract is untouched. The new snapshot is `tests/contract/snapshots/contracts-1.5.0.json` (BP-05).
 - Contract version 1.0.1 to 1.1.0: `PreflightAnswer` added, the answer to the `preflight` prompt. No other shape changed. The new snapshot is `tests/contract/snapshots/contracts-1.1.0.json` (BP-11).
 
 **Prompts**
@@ -54,6 +55,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 - BP-07 sets `authority.ambiguous_date` to `unstated` under OP-22. Neither alert policy specifies a date order (plan §15.7).
 - `config/settings_table.toml` added, with the numbers of `POL-ALERT-2025`, `POL-ALERT-2026`, `POL-SCREEN-2024` and `POL-SCREEN-2026`. Each value has its exact policy sentence beside it, and one without stops the load (BP-06).
 - `config/rulings.toml`: every ruling now has `value`, `rule` and `source`. Added `funnel.lookback_days = 30` (client, Q12), `funnel.unclear_activity = "applies"` (OP-30), `round_trip.holders_2026 = "different"` (OP-10), `round_trip.final_holder_2025 = "not_counted"` (OP-11) and `sanctions.customer_is_path_entity = true` (OP-14) (BP-06).
+- `config/rulings.toml`: added `funnel.related_sender` (OP-01), `funnel.unknown_sender` (OP-02), `funnel.late_kyc` (OP-62), `related.shared_owner_2025 = "direct"` (OP-07), `related.late_kyc_2025_until = 2026-04-01` (OP-08), `related.address` (OP-18) and `related.customer_owner` (OP-61) (BP-05).
 
 **Open points answered**
 
@@ -86,6 +88,11 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 - OP-35: a parent or subsidiary that meets no related-party test adds no code and is flagged. Fixture in `tests/unit/policy/test_related_and_round_trip_rules.py` (BP-06).
 - OP-43 and OP-44: an edition's entry names its rule set. A changed or new edition runs on reviewed numbers, marked as provisional. Fixtures in `tests/unit/policy/test_policy_config.py` and `test_editions.py` (BP-06).
 - OP-56 to OP-60: a path that couldn't be fully traced, when `screening_unavailable` applies, a funnel sender of unknown type, two editions of one family in force, and an unreadable effective date. Fixtures in `tests/unit/policy/` (BP-06).
+- OP-01 and OP-02: a funnel sender the registry or KYC links to the customer is not counted. One we can't place is not counted either, and is a failed check if it would decide the test. Fixtures in `tests/unit/agents/test_ownership_senders.py` and `tests/unit/policy/test_funnel_rule.py` (BP-05).
+- OP-07 and OP-61: a shared owner, or a person who owns the customer, counts from 25 percent. The 2025 edition counts direct shares and the 2026 edition effective ones. Fixtures in `tests/unit/agents/test_ownership_related.py` (BP-05).
+- OP-08: under the 2025 edition, a KYC profile dated after the review discloses nothing for reviews from 2026-04-01. Fixture in the same file (BP-05).
+- OP-62: in the funnel test, a KYC profile dated after the review is not used, for sender links or expected activity. Fixture in `tests/unit/agents/test_ownership_senders.py` (BP-05).
+- OP-18: registered addresses match when they differ only in capitals, spacing or punctuation. Fixture in `tests/unit/graph/test_registry_records.py` (BP-05).
 
 **Other**
 
@@ -94,8 +101,10 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 - `submissions.json` is rebuilt after every alert. The run is not finished while an alert it has seen has no entry (BP-12).
 - `aml-agent preflight` checks the service, the policy text and both model platforms. It exits 0 when a run may start, 1 when it may not and 2 on a bad setting. One platform down, or a policy that differs from the reviewed text, is a warning (BP-12).
 - `AlertPipeline` runs one alert through every step, saves each one, and starts again from the last one saved. A draft is posted once and read back. After a stop between the post and the receipt, the alert is held for the operator. Each bank request and model call has a trace entry (BP-12).
-- Ownership, the policy review, the case writer and the reviewer are passed to the pipeline as `Parts` and are not built yet. What a failed check does to a draft is BP-17's, so the pipeline must not run on real alerts before then (BP-12).
+- The policy review, the case writer and the reviewer are passed to the pipeline as `Parts` and are not built yet. What a failed check does to a draft is BP-17's, so the pipeline must not run on real alerts before then (BP-12).
 - `SqliteJournal` and `JsonlTraceSink` added in `aml_agent.adapters.store` (BP-12). The journal saves each write whole, outlives a crash, and refuses a damaged file or a second run on the same folder. The shared journal suite now also covers releasing a screening attempt and saving its result.
+- The Ownership agent in `aml_agent.agents.ownership`, with registry and KYC records and effective ownership in `aml_agent.graph`. On the dev build half, read through the kit's API, beneficial owners match the labels on 28 of 28 alerts. The build-half evals now run the real Flow, Ownership and Screening agents through `HttpBankGateway`, with no stand-ins (BP-05).
+- The engine lists an unreadable ownership record or a missing share as a failed check, and its flag `group_company_on_path` is now `direct_link_on_path`, since it also covers a person with a small share (BP-05).
 - BP-16 checks the supplier's role, invoice and account pairing, and explicit collection authority. Unclear dates cannot qualify for the open-ended letter exception. Attached currency symbols retain invoice discrepancy flags.
 - BP-08 retries connections that failed before sending, with a separate limit of three failures. Article rereads accept a shorter description of the same verified allegation.
 

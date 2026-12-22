@@ -8,9 +8,10 @@ record that lacks one still loads and the gap stays visible. A missing or unread
 import datetime as dt
 from collections.abc import Sequence
 from enum import StrEnum
+from fractions import Fraction
 from typing import Annotated, Any, Literal
 
-from pydantic import BeforeValidator, Field, StrictBool, ValidationError, model_validator
+from pydantic import BeforeValidator, Field, StrictBool, TypeAdapter, ValidationError, model_validator
 
 from aml_agent.contracts.base import Amount, Contract, ExactFraction, ServiceRecord, UntrustedText
 from aml_agent.contracts.errors import RecordInvalid
@@ -142,7 +143,23 @@ class Holding(ServiceRecord):
     pct: ExactFraction
 
 
+_SHARE: TypeAdapter[Fraction] = TypeAdapter(ExactFraction)
+
+
+def _is_share(value: object) -> bool:
+    """Whether a value reads as a percentage from 0 to 100."""
+    try:
+        return 0 <= _SHARE.validate_python(value) <= 100
+    except ValidationError:
+        return False
+
+
 class Relationships(ServiceRecord):
+    """An entity's direct links. `owners_without_pct` names each owner whose percentage is missing or unreadable.
+
+    Such an owner is still known, so it doesn't make the record invalid (O-05). Its share is never guessed.
+    """
+
     record_id_field = "entity_id"
 
     entity_id: str
@@ -151,6 +168,20 @@ class Relationships(ServiceRecord):
     directors: tuple[str, ...]
     owns: tuple[Holding, ...] = ()
     directorships: tuple[str, ...] = ()
+    owners_without_pct: tuple[str, ...] = ()
+
+    @model_validator(mode="before")
+    @classmethod
+    def _set_apart_owners_without_pct(cls, data: Any) -> Any:
+        if not isinstance(data, dict) or not isinstance(data.get("owners"), list):
+            return data
+        kept, without = [], list(data.get("owners_without_pct") or ())
+        for row in data["owners"]:
+            if isinstance(row, dict) and isinstance(row.get("owner_id"), str) and not _is_share(row.get("pct")):
+                without.append(row["owner_id"])
+            else:
+                kept.append(row)
+        return {**data, "owners": kept, "owners_without_pct": without}
 
 
 class AccountSummary(ServiceRecord):

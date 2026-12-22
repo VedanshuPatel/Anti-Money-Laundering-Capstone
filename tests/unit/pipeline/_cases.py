@@ -4,6 +4,7 @@ The customer has a funnel whose activity the model calls consistent, one explana
 about a victim. So the engine closes it, and the documents and the article are read twice.
 """
 
+import asyncio
 from pathlib import Path
 
 from aml_agent.adapters.fakes import FakeBankGateway, FakeClock, FakeModelClient, MemoryJournal, MemoryTraceSink
@@ -11,10 +12,8 @@ from aml_agent.contracts import (
     ActivityJudgment,
     DocReading,
     Draft,
-    OwnershipFindings,
     PolicyReview,
     ReviewResult,
-    load_entity,
 )
 from aml_agent.pipeline.alert import AlertPipeline
 from aml_agent.pipeline.parts import Parts
@@ -60,7 +59,12 @@ def _add_alert(case, prefix, alert_id, review_date, credits):
     if prefix:
         case.holder(customer)
         case.account(customer, f"NMB-{prefix}C")
-    case.parties(f"EXT-{payee}", *(f"EXT-{prefix}S{n}" for n in range(6)))
+    world.company(f"{payee} Ltd", entity_id=payee, jurisdiction="Ireland", registration_id=f"{prefix}1")
+    case.account(payee, f"EXT-{payee}")
+    for sender in (f"{prefix}S{n}" for n in range(6)):
+        world.person(f"Private {sender}", entity_id=sender)
+        case.account(sender, f"EXT-{sender}")
+    world.kyc(customer, kyc_as_of="2026-01-05", expected_activity=EXPECTED)
     for n in range(credits):
         case.pay(f"TX-{prefix}C{n}", f"EXT-{prefix}S{n % 6}", f"NMB-{prefix}C", 100, n)
     case.pay(f"TX-{prefix}1", f"NMB-{prefix}C", f"EXT-{payee}", 800, 8)
@@ -90,56 +94,6 @@ def world(*, review_date="2026-08-09", credits=8, second_alert=False, listed=Non
 
 
 # ---------- the agents passed in ----------
-class StandInOwnership:
-    """Every company on the path is screened, and every funnel sender is a person. It reads no record."""
-
-    def __init__(self, error=None):
-        self.runs = []
-        self._error = error
-
-    async def run(self, alert, flow, parameters, graph):
-        self.runs.append(alert.alert_id)
-        if self._error is not None:
-            raise self._error
-        senders = {credit.sender_id for credit in flow.funnel.credits} if flow.funnel else ()
-        return OwnershipFindings.model_validate(
-            {
-                "owners_by_entity": {},
-                "beneficial_owners": (),
-                "related": (),
-                "direct_links": (),
-                "party_requests": [
-                    {
-                        "entity_id": entity_id,
-                        "name": {"text": f"{entity_id} Ltd", "source_id": entity_id},
-                        "name_forms": (),
-                        "checks": ("screen", "media"),
-                        "role": ("path_entity",),
-                        "found_through": (),
-                    }
-                    for entity_id in flow.path[1:]
-                ],
-                "kyc_differences": (),
-                "as_of_dates": (),
-                "expected_activity": {"text": EXPECTED, "source_id": alert.customer_id},
-                "funnel_senders": [{"entity_id": sender, "type": "person"} for sender in sorted(senders)],
-            }
-        )
-
-    def registry(self, requests, graph):
-        return {
-            request.entity_id: load_entity(
-                {
-                    "entity_id": request.entity_id,
-                    "type": "company",
-                    "name": request.name.text,
-                    "jurisdiction": "Ireland",
-                }
-            )
-            for request in requests
-        }
-
-
 class StandInWriter:
     """Writes the facts into the draft as they are, and records what it was given."""
 
@@ -205,11 +159,10 @@ ARTICLE_OF = {
 class Run:
     """A pipeline over fakes. Give it another run's bank and journal to continue where that run stopped."""
 
-    def __init__(self, bank=None, *, journal=None, model=None, ownership=None, reviewer=None, rulings=RULINGS):
+    def __init__(self, bank=None, *, journal=None, model=None, reviewer=None, rulings=RULINGS):
         self.bank = bank or FakeBankGateway(world())
         self.journal = journal or MemoryJournal()
         self.model = model or FakeModelClient(answers())
-        self.ownership = ownership or StandInOwnership()
         self.writer = StandInWriter()
         self.trace = MemoryTraceSink()
         clock = FakeClock()
@@ -223,7 +176,6 @@ class Run:
             settings_table=TABLE,
             rulings=rulings,
             parts=Parts(
-                ownership=self.ownership,
                 policy_review=_no_dispute,
                 case_writer=self.writer.write,
                 reviewer=(reviewer or StandInReviewer()).review,
@@ -256,3 +208,14 @@ class StoppingJournal(MemoryJournal):
         if step == self.stop_after and alert_id == self._alert_id:
             self.stop_after = None
             raise Stopped
+
+
+class StopsInOwnership(FakeBankGateway):
+    """The process stops while Ownership reads the KYC profile. A document takes longer to arrive."""
+
+    async def get_kyc(self, ctx, customer_id):
+        raise Stopped
+
+    async def get_document(self, ctx, alert_id, doc_id):
+        await asyncio.sleep(0.01)
+        return await super().get_document(ctx, alert_id, doc_id)

@@ -11,7 +11,7 @@ from typing import Any
 
 from pydantic import BaseModel, JsonValue
 
-from aml_agent.agents import documents, flow, screening_media
+from aml_agent.agents import documents, flow, ownership, screening_media
 from aml_agent.agents.articles import ArticleReader
 from aml_agent.contracts import (
     AlertDetail,
@@ -165,12 +165,12 @@ class AlertPipeline:
         """Steps 3 to 8, in the order of plan §3.2."""
         reader = self._article_reader(editions)
         found = await self._step(case, Step.FLOW, FlowFindings, lambda: self._flow(case, parameters))
-        ownership, read = await _both(
+        owners, read = await _both(
             self._step(
                 case,
                 Step.OWNERSHIP,
                 OwnershipFindings,
-                lambda: self._parts.ownership.run(case.alert, found, parameters, case.graph),
+                lambda: self._ownership(case, parameters, found),
             ),
             self._step(case, Step.DOCUMENTS, DocumentFindings, lambda: self._documents(case, editions, found)),
         )
@@ -179,15 +179,15 @@ class AlertPipeline:
                 case,
                 Step.SCREENING,
                 ScreeningFindings,
-                lambda: self._screen(case, editions, parameters, ownership, reader),
+                lambda: self._screen(case, editions, parameters, owners, reader),
             ),
-            self._funnel_activity(case, editions, parameters, found, ownership, read),
+            self._funnel_activity(case, editions, parameters, found, owners, read),
         )
         facts = CaseFacts(
             alert=case.alert,
             editions=editions.result,
             flow=found,
-            ownership=ownership,
+            ownership=owners,
             screening=screening,
             documents=read,
         )
@@ -214,6 +214,10 @@ class AlertPipeline:
     async def _flow(self, case: _Case, parameters: Parameters) -> FlowFindings:
         numbers = flow.FlowParameters.of(parameters)
         return await flow.run(case.alert, numbers, case.graph, bank=self._bank, clock=self._clock)
+
+    async def _ownership(self, case: _Case, parameters: Parameters, found: FlowFindings) -> OwnershipFindings:
+        numbers = ownership.OwnershipParameters.of(parameters)
+        return await ownership.run(case.alert, found, numbers, case.graph, bank=self._bank, clock=self._clock)
 
     async def _documents(self, case: _Case, editions: SavedEditions, found: FlowFindings) -> DocumentFindings:
         if found.credited_account is None or found.payment_date is None:
@@ -243,20 +247,20 @@ class AlertPipeline:
         case: _Case,
         editions: SavedEditions,
         parameters: Parameters,
-        ownership: OwnershipFindings,
+        owners: OwnershipFindings,
         reader: ArticleReader,
     ) -> ScreeningFindings:
         procedure = edition_of(editions.result, PolicyFamily.SCREENING)
         assert procedure is not None  # parameters_in_force found one
         findings = await screening_media.run(
-            ownership.party_requests,
+            owners.party_requests,
             alert_id=case.alert.alert_id,
             session=self._screening,
             review_date=case.alert.review_date,
-            registry=self._parts.ownership.registry(ownership.party_requests, case.graph),
+            registry=case.graph.entity_records(),
             parameters=screening_media.ScreeningParameters(procedure.policy_id, parameters.screening.max_attempts),
             rulings=self._rulings.screening,
-            owners_by_entity=ownership.owners_by_entity,
+            owners_by_entity=owners.owners_by_entity,
             reader=reader,
         )
         if findings is None:
@@ -269,13 +273,13 @@ class AlertPipeline:
         editions: SavedEditions,
         parameters: Parameters,
         found: FlowFindings,
-        ownership: OwnershipFindings,
+        owners: OwnershipFindings,
         read: DocumentFindings,
     ) -> DocumentFindings:
         """Step 5b: one comparison, only when the counts and the outflow hold without the senders that don't count."""
         if not isinstance(parameters.alert, Alert2026Parameters) or found.funnel is None:
             return read
-        result = recount(found.funnel, ownership.funnel_senders, parameters.alert, self._rulings)
+        result = recount(found.funnel, owners.funnel_senders, parameters.alert, self._rulings)
         if result.span is None or not result.met:
             return read
         comparison = documents.FunnelComparison(
@@ -283,7 +287,7 @@ class AlertPipeline:
             sender_count=result.span.senders,
             counts_met=result.span.counts_met,
             outflow_met=result.span.outflow_met,
-            expected_activity=ownership.expected_activity,
+            expected_activity=owners.expected_activity,
         )
         return await self._step(
             case,

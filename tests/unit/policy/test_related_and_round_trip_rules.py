@@ -2,6 +2,7 @@
 
 import pytest
 
+from aml_agent.contracts import Flag
 from tests.unit.policy._facts import case, codes, decision, flow, link, reasons, related, rulings, verdict
 
 EDITION_2025 = "2026-06-30"
@@ -84,6 +85,17 @@ def test_related_party_with_unread_kyc_is_a_failed_check():
     assert "disclosure_not_checked" in codes(decision(facts).failed_checks)
 
 
+@pytest.mark.parametrize("code", ["entity_unreadable", "relationships_unreadable", "owner_share_missing"])
+def test_ownership_record_that_could_not_be_read_is_a_failed_check(code):
+    assert code in codes(decision(case(flags=[Flag(code=code, subject_id="X")])).failed_checks)
+
+
+def test_ownership_observation_for_the_note_is_not_a_failed_check():
+    facts = case(flags=[Flag(code="owner_shares_not_100", subject_id="X")])
+
+    assert "owner_shares_not_100" not in codes(decision(facts).failed_checks)
+
+
 def test_undisclosed_related_party_names_the_party_in_its_inputs():
     assert verdict(case(related=[related("X")]), "undisclosed_related_party").inputs["undisclosed"] == "X"
 
@@ -95,10 +107,16 @@ def test_group_company_that_meets_no_related_party_test_adds_no_code(relation):
 
 
 def test_group_company_that_meets_no_related_party_test_is_flagged():
-    assert "group_company_on_path" in codes(decision(case(direct_links=[link("X")])).flags)
+    assert "direct_link_on_path" in codes(decision(case(direct_links=[link("X")])).flags)
 
 
-def test_person_who_owns_the_customer_is_not_flagged_as_a_group_company():
+def test_small_owner_of_the_customer_on_the_path_is_flagged_and_adds_no_code():
+    result = decision(case(direct_links=[link("X", "owns_customer", 8)]))
+
+    assert (result.reasons, "direct_link_on_path" in codes(result.flags)) == ((), True)
+
+
+def test_related_party_on_the_path_is_not_flagged_as_a_direct_link():
     facts = case(related=[related("X", basis=("owner",))], direct_links=[link("X", "owns_customer")])
 
-    assert "group_company_on_path" not in codes(decision(facts).flags)
+    assert "direct_link_on_path" not in codes(decision(facts).flags)

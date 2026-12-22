@@ -62,7 +62,7 @@ async def check(settings: RunSettings, environ: Mapping[str, str]) -> list[Check
 
 def run_command(command: str, settings: RunSettings, environ: Mapping[str, str]) -> int:
     if command == "run":
-        missing = "Ownership, the policy review, the case writer and the reviewer are not built yet."
+        missing = "The policy review, the case writer and the reviewer are not built yet."
         print(f"aml-agent run: {missing}", file=sys.stderr)
         return EXIT_NOT_READY
     checks = asyncio.run(check(settings, environ))

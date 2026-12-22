@@ -96,16 +96,21 @@ class SenderType(StrEnum):
 
 
 class FunnelSender(Contract):
-    """A funnel sender's entity type. No "related" field until OP-01 is answered."""
+    """A funnel sender's entity type, and whether the registry or KYC links it to the customer (OP-01).
+
+    `related` is None when a record that could show a link couldn't be read.
+    """
 
     entity_id: str
     type: SenderType
+    related: bool | None = None
 
 
 class OwnershipFindings(Contract):
     """Owners, related parties, KYC differences and the parties to check.
 
-    `expected_activity` is None when the KYC profile couldn't be read. `as_of_dates` holds the source of every
+    `expected_activity` is None when the KYC profile couldn't be read, states none, or is dated after the review
+    (OP-62). `as_of_dates` holds the source of every
     registry and KYC record read, each with its as-of date.
     """
 

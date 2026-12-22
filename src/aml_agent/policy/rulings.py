@@ -1,5 +1,6 @@
 """Client and team rulings: rule choices that no single policy number states (docs/architecture.md section 7)."""
 
+import datetime as dt
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -23,6 +24,16 @@ class FunnelRulings(Contract):
     lookback_days: Ruling[int]
     window_edge: Ruling[Literal["inclusive", "exclusive"]]
     unclear_activity: Ruling[Literal["applies", "does_not_apply"]]
+    related_sender: Ruling[Literal["registry_or_kyc"]]
+    unknown_sender: Ruling[Literal["not_counted"]]
+    late_kyc: Ruling[Literal["not_used"]]
+
+
+class RelatedRulings(Contract):
+    shared_owner_2025: Ruling[Literal["direct", "effective"]]
+    customer_owner: Ruling[Literal["related_owner_min_pct"]]
+    address: Ruling[Literal["ignore_case_spacing_punctuation"]]
+    late_kyc_2025_until: Ruling[dt.date]
 
 
 class RoundTripRulings(Contract):
@@ -69,6 +80,7 @@ class MediaRulings(Contract):
 
 class Rulings(Contract):
     funnel: FunnelRulings
+    related: RelatedRulings
     round_trip: RoundTripRulings
     sanctions: SanctionsRulings
     authority: AuthorityRulings

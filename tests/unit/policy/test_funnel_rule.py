@@ -12,11 +12,17 @@ def _judgment(answer):
     return None if answer is None else {"judgment": answer, "quote": "Receipts from commercial clients"}
 
 
-def _case(credits=None, debits=((10, 800),), *, activity="inconsistent", companies=(), unknown=(), **options):
+def _case(
+    credits=None, debits=((10, 800),), *, activity="inconsistent", companies=(), unknown=(), related_to=None, **options
+):
     """Eight credits of 100 from six people in eight days, and 800 out three days after the last."""
     credits = credits or [(day, PEOPLE[n % 6], 100) for n, day in enumerate(DAYS)]
     kinds = dict.fromkeys(companies, "company") | dict.fromkeys(unknown, "unknown")
-    senders = [{"entity_id": s, "type": kinds.get(s, "person")} for s in dict.fromkeys(c[1] for c in credits)]
+    links = related_to or {}
+    senders = [
+        {"entity_id": s, "type": kinds.get(s, "person"), "related": links.get(s, False)}
+        for s in dict.fromkeys(c[1] for c in credits)
+    ]
     facts = flow("CUST", "X", funnel=funnel(credits, debits, options.pop("raw_counts_met", True)))
     return case(flow=facts, funnel_senders=senders, activity_judgment=_judgment(activity), **options)
 
@@ -97,6 +103,27 @@ def test_funnel_sender_of_unknown_type_that_would_decide_it_is_a_failed_check():
     facts = _case(unknown=["P0"])
 
     assert (reasons(facts), codes(decision(facts).failed_checks)[-1]) == (set(), "funnel_sender_unknown")
+
+
+# ---------- U-02, OP-01: related senders ----------
+def test_funnel_related_sender_is_left_out_of_the_counts():
+    assert reasons(_case(related_to={"P0": True})) == set()
+
+
+def test_funnel_related_sender_is_not_a_failed_check():
+    assert "funnel_sender_unknown" not in codes(decision(_case(related_to={"P0": True})).failed_checks)
+
+
+def test_funnel_sender_that_may_be_related_and_would_decide_it_is_a_failed_check():
+    facts = _case(related_to={"P0": None})
+
+    assert (reasons(facts), codes(decision(facts).failed_checks)[-1]) == (set(), "funnel_sender_unknown")
+
+
+def test_funnel_related_sender_of_unknown_type_is_left_out():
+    facts = _case(unknown=["P0"], related_to={"P0": True})
+
+    assert "funnel_sender_unknown" not in codes(decision(facts).failed_checks)
 
 
 # ---------- U-04, OP-30: the KYC comparison ----------

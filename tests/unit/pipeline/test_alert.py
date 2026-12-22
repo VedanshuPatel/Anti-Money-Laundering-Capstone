@@ -14,10 +14,10 @@ from tests.unit.pipeline._cases import (
     OTHER,
     REFUSED,
     Run,
-    StandInOwnership,
     StandInReviewer,
     Stopped,
     StoppingJournal,
+    StopsInOwnership,
     answers,
     reading,
     world,
@@ -208,16 +208,10 @@ async def test_run_after_a_restart_continues_with_the_same_graph():
     assert saved[0].graph_snapshot == saved[1].graph_snapshot
 
 
-class SlowDocuments(FakeBankGateway):
-    async def get_document(self, ctx, alert_id, doc_id):
-        await asyncio.sleep(0.01)
-        return await super().get_document(ctx, alert_id, doc_id)
-
-
 async def test_run_when_one_of_two_steps_side_by_side_fails_keeps_the_other():
-    run = Run(SlowDocuments(world()), ownership=StandInOwnership(ServiceUnavailable("down")))
+    run = Run(StopsInOwnership(world()))
 
-    with pytest.raises(ServiceUnavailable):
+    with pytest.raises(Stopped):
         await run.start()
 
     assert Step.DOCUMENTS in (await run.journal.load_progress(ALERT)).findings
@@ -277,8 +271,8 @@ async def test_real_journal_gives_the_same_draft_after_it_is_closed_and_opened(t
     await whole.start()
     bank = FakeBankGateway(world())
     async with open_journal(tmp_path / "journal.sqlite", clock=FakeClock()) as journal:
-        with pytest.raises(ServiceUnavailable):
-            await Run(bank, journal=journal, ownership=StandInOwnership(ServiceUnavailable("down"))).start()
+        with pytest.raises(Stopped):
+            await Run(StopsInOwnership(world()), journal=journal).start()
 
     async with open_journal(tmp_path / "journal.sqlite", clock=FakeClock()) as journal:
         await Run(bank, journal=journal).start()
