@@ -73,3 +73,32 @@ async def test_run_preserves_punctuation_for_gateway_with_and_without_company_su
     await _review(world, FakeModelClient({}), subject=target, bank=bank)
 
     assert [call.args[0] for call in bank.calls if call.method == "search_media"] == [name, stem]
+
+
+@pytest.mark.parametrize(
+    ("target", "relation", "expected"),
+    [
+        ("P", "director", "relevant"),
+        ("P", "owner", "discounted"),
+        ("C", "director", "relevant"),
+        ("C", "owner", "relevant"),
+    ],
+)
+async def test_run_verifies_named_associates_from_the_ownership_links(target, relation, expected):
+    from tests.unit.agents._screening import company
+
+    director = person("P", "Mira Holt")
+    firm = company("C", "North Bank Ltd")
+    who, associate = (director, firm) if target == "P" else (firm, director)
+    source, answer = story(
+        name=who.name.text, kind=who.type, city=None, age=43 if target == "P" else None, associate=associate.name.text
+    )
+    requests = [
+        party(director, through=("C",), role=relation, checks=("media",) if target == "P" else ("screen",)),
+        party(firm, role="path_entity", checks=("media",) if target == "C" else ("screen",)),
+    ]
+    reader = _reader(FakeModelClient({"article_facts": [answer]}))
+
+    result = await exercise(_world(source), requests, [director, firm], reader=reader)
+
+    assert result.media_outcome == expected
