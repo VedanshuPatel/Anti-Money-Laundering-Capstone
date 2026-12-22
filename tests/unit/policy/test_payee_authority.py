@@ -146,3 +146,43 @@ def test_account_missing_from_the_document_cannot_support_closure():
     result = reasons(facts.model_copy(update={"documents": checked}))
 
     assert result == {"payee_authority"}
+
+
+@pytest.mark.parametrize(
+    "denial, expected, deciding",
+    [
+        pytest.param({"made_on": "2026-07-08", "result": "withdrawn"}, {"payee_authority"}, "STOP", id="withdrawn"),
+        pytest.param({"made_on": "2026-07-04"}, set(), "CALL", id="reconfirmed"),
+        pytest.param({"made_on": "2026-07-05"}, {"payee_authority"}, None, id="same-day"),
+        pytest.param({"made_on": None}, {"payee_authority"}, None, id="unknown-date"),
+    ],
+)
+def test_latest_reliable_record_decides_a_conflict(denial, expected, deciding):
+    stop = _callback("STOP", **{"result": "denied", "valid_until": None, **denial})
+    facts = _case(_invoice(), stop, _callback())
+
+    result = decision(facts)
+
+    inputs = next(v.inputs for v in result.verdicts if v.code == ReasonCode.PAYEE_AUTHORITY)
+    assert (set(result.reasons), inputs["deciding_record"], inputs["opposing_records"], result.flags[0].code) == (
+        expected,
+        deciding,
+        "STOP",
+        "authority_conflict",
+    )
+
+
+@pytest.mark.parametrize(
+    "ignored",
+    [
+        pytest.param({"made_on": "2026-07-11"}, id="after-payment"),
+        pytest.param({"made_by": "customer"}, id="not-bank"),
+        pytest.param({"invoice": "INV-813"}, id="unrelated"),
+    ],
+)
+def test_unrelated_denial_cannot_overturn_a_valid_confirmation(ignored):
+    facts = _case(_invoice(), _callback(), _callback("STOP", result="denied", **ignored))
+
+    result = decision(facts)
+
+    assert (result.reasons, result.flags) == ((), ())
