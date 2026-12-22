@@ -12,6 +12,9 @@ from aml_agent.guardrails.document_evidence import check_reading, contains_ident
         pytest.param("**EXT-8493001**", "EXT-8493001", True, id="markdown-bold"),
         pytest.param("• 8493001", "8493001", True, id="numeric-list-item"),
         pytest.param("****4821", "4821", False, id="masked-with-stars"),
+        pytest.param("****12-3456", "12-3456", False, id="masked-with-hyphens"),
+        pytest.param("••••12 3456", "12 3456", False, id="masked-with-spaces"),
+        pytest.param("* 12-3456", "12-3456", True, id="grouped-list-item"),
         pytest.param("••••4821", "4821", False, id="masked-with-bullets"),
     ],
 )
@@ -47,6 +50,9 @@ def test_check_reading_keeps_only_identifiers_in_their_own_quote(empty_reading: 
     [
         pytest.param("2026-05-06", True, id="iso"),
         pytest.param("6 May 2026", True, id="named-month"),
+        pytest.param("6th May 2026", True, id="day-first-ordinal"),
+        pytest.param("May 6th, 2026", True, id="month-first-ordinal"),
+        pytest.param("6st May 2026", False, id="malformed-ordinal"),
         pytest.param("05/06/2026", False, id="ambiguous"),
         pytest.param("2026-06-05", False, id="different-date"),
     ],
@@ -61,6 +67,33 @@ def test_check_reading_verifies_date_in_own_quote(empty_reading: DocReading, fie
     checked = check_reading(reading, quote + " Another record is dated 2026-05-06.")
 
     assert getattr(checked, field) == expected
+
+
+@pytest.mark.parametrize("field", ["valid_from", "valid_until"])
+def test_rejected_validity_date_preserves_the_source_wording(empty_reading: DocReading, field: str):
+    wording = "Validity boundary on the first of May 2026."
+    data = empty_reading.model_dump()
+    data[field] = {"value": "2026-05-01", "quote": wording}
+
+    checked = check_reading(DocReading.model_validate(data), wording)
+
+    assert (getattr(checked, field).value, checked.unclear_validity.value, checked.unclear_validity.quote) == (
+        None,
+        wording,
+        wording,
+    )
+
+
+@pytest.mark.parametrize("quote", ["15th May", "An expiry quote missing from the source."])
+def test_unverified_boundary_cannot_leave_an_unconditional_confirmation(empty_reading: DocReading, quote: str):
+    text = "The supplier confirmed collection, subject to expiry on 15th May."
+    data = empty_reading.model_dump()
+    data["result"] = {"value": "confirmed", "quote": text}
+    data["valid_until"] = {"value": "2026-05-15", "quote": quote}
+
+    checked = check_reading(DocReading.model_validate(data), text)
+
+    assert (checked.result.value, checked.unclear_validity.quote) == (None, None)
 
 
 def test_check_reading_requires_named_confirmer_in_quote(empty_reading: DocReading):
@@ -93,3 +126,19 @@ def test_check_reading_keeps_explicit_end_date(empty_reading: DocReading):
     checked = check_reading(reading, text)
 
     assert checked.valid_until == reading.valid_until
+
+
+@pytest.mark.parametrize(
+    ("text", "account"),
+    [
+        ("Pay account NMB-2 03.", "NMB-2"),
+        ("Pay account NMB-2 03-45.", "NMB-2"),
+        ("Pay account ****12-3456.", "123456"),
+        ("Pay account ••••12 3456.", "123456"),
+        ("Pay account 1234 5678.", "5678"),
+    ],
+)
+def test_account_search_rejects_one_group_from_a_longer_number(text, account):
+    from aml_agent.guardrails.document_evidence import contains_account
+
+    assert not contains_account(text, account)

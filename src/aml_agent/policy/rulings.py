@@ -36,6 +36,13 @@ class SanctionsRulings(Contract):
 
 class AuthorityRulings(Contract):
     ambiguous_date: Ruling[Literal["unstated"]]
+    callback_no_validity: Ruling[Literal["require_stated_coverage"]]
+    last_valid_day: Ruling[Literal["inclusive"]]
+    unstated_contact_source: Ruling[Literal["accept_2025_only"]]
+    missing_invoice: Ruling[Literal["require_alternative"]]
+    account_format: Ruling[Literal["ignore_spaces_and_hyphens"]]
+    conflicting_records: Ruling[Literal["latest_reliable"]]
+    unclear_purpose: Ruling[Literal["flag_without_reason"]]
 
 
 class NarrativeRuling[V](Ruling[V]):

@@ -24,6 +24,7 @@ from aml_agent.contracts import (
     Verdict,
     VerdictStatus,
 )
+from aml_agent.policy.authority import payee_authority_2025, payee_authority_2026
 from aml_agent.policy.editions import Parameters
 from aml_agent.policy.funnel import recount
 from aml_agent.policy.settings_table import (
@@ -243,22 +244,36 @@ def listed_party_interest_2026(facts: CaseFacts, parameters: Parameters) -> Verd
 
 
 # ---------- screening outage and news ----------
-def service_failed(party: PartyResult, max_attempts: int) -> bool:
-    """Only a search still failing at its last permitted attempt triggers the outage code."""
-    return party.status is ScreeningResult.UNAVAILABLE and any(
+def failed_service_attempts(facts: CaseFacts, party: PartyResult, max_attempts: int) -> int:
+    """Count attempts only for an outage, including an interrupted final reservation (R-09)."""
+    if party.status is not ScreeningResult.UNAVAILABLE:
+        return 0
+    if any(
+        flag.code == "screening_final_attempt_interrupted" and flag.subject_id == party.entity_id
+        for flag in facts.screening.flags
+    ):
+        return max(max_attempts, len(party.attempts) + 1)
+    if any(
         attempt.n == max_attempts and (attempt.http_status is None or attempt.http_status >= 500)
         for attempt in party.attempts
-    )
+    ):
+        return len(party.attempts)
+    return 0
 
 
 def screening_unavailable_2026(facts: CaseFacts, parameters: Parameters) -> Verdict:
     """The service could not return a result for a party after the permitted attempts (§6)."""
-    failed = [party for party in facts.screening.parties if service_failed(party, parameters.screening.max_attempts)]
+    failed = []
+    attempts = 0
+    for party in facts.screening.parties:
+        if count := failed_service_attempts(facts, party, parameters.screening.max_attempts):
+            failed.append(party)
+            attempts += count
     return _verdict(
         ReasonCode.SCREENING_UNAVAILABLE,
         parameters.screening_rules,
         bool(failed),
-        {"parties": _listed(party.entity_id for party in failed), "attempts": sum(len(p.attempts) for p in failed)},
+        {"parties": _listed(party.entity_id for party in failed), "attempts": attempts},
         _screening_sources(failed),
     )
 
@@ -275,14 +290,14 @@ def adverse_media_2026(facts: CaseFacts, parameters: Parameters) -> Verdict:
 
 
 # ---------- the rule table ----------
-RULES: Final[Mapping[str, Mapping[ReasonCode, Rule | None]]] = {
+RULES: Final[Mapping[str, Mapping[ReasonCode, Rule]]] = {
     "POL-ALERT-2025": {
-        ReasonCode.PAYEE_AUTHORITY: None,  # BP-16
+        ReasonCode.PAYEE_AUTHORITY: payee_authority_2025,
         ReasonCode.ROUND_TRIPPING: round_tripping_2025,
         ReasonCode.UNDISCLOSED_RELATED_PARTY: undisclosed_related_party,
     },
     "POL-ALERT-2026": {
-        ReasonCode.PAYEE_AUTHORITY: None,  # BP-16
+        ReasonCode.PAYEE_AUTHORITY: payee_authority_2026,
         ReasonCode.ROUND_TRIPPING: round_tripping_2026,
         ReasonCode.UNDISCLOSED_RELATED_PARTY: undisclosed_related_party,
         ReasonCode.FUNNEL_ACTIVITY: funnel_activity_2026,
@@ -295,4 +310,4 @@ RULES: Final[Mapping[str, Mapping[ReasonCode, Rule | None]]] = {
         ReasonCode.SCREENING_UNAVAILABLE: screening_unavailable_2026,
     },
 }
-"""Every reason code each edition defines. None marks a rule another ticket still has to plug in."""
+"""Every reason code each edition defines."""

@@ -2,10 +2,10 @@
 
 import pytest
 
-from aml_agent.adapters.fakes import FakeBankGateway, MemoryJournal, WorldBuilder
-from aml_agent.contracts import RecordInvalid, ScreeningNotSent, ScreeningTimeout
+from aml_agent.adapters.fakes import FakeBankGateway, FakeClock, MemoryJournal, WorldBuilder
+from aml_agent.contracts import Attempt, RecordInvalid, ScreeningNotSent, ScreeningTimeout
 from tests.unit.agents._screening import company, exercise, party, person
-from tests.unit.policy._facts import case, reasons
+from tests.unit.policy._facts import case, decision, reasons
 
 
 def _policy_reasons(findings, request):
@@ -22,6 +22,24 @@ async def test_director_match_survives_an_outage_on_the_accented_spelling():
     findings = await exercise(world, [request], [director])
 
     assert _policy_reasons(findings, request) == {"screening_unavailable", "listed_party_interest"}
+
+
+async def test_restarted_search_keeps_the_final_attempt_when_the_result_was_not_saved():
+    entity = company("X", "Vale Ltd")
+    request = party(entity)
+    world, journal = WorldBuilder(), MemoryJournal()
+    key = world.fault(entity.name.text, failures="always")
+    for n in (1, 2):
+        await journal.record_screening_attempt("A", key, n)
+        timeout = Attempt(n=n, name_key=key, http_status=503, search_id=None, at=FakeClock().now())
+        await journal.save_screening_result("A", timeout, None)
+    await journal.record_screening_attempt("A", key, 3)
+
+    resumed = await exercise(world, [request], [entity], journal=journal)
+    result = decision(case(party_requests=[request]).model_copy(update={"screening": resumed}))
+
+    unavailable = next(v for v in result.verdicts if v.code == "screening_unavailable")
+    assert (result.reasons, unavailable.inputs["attempts"], result.failed_checks) == (("screening_unavailable",), 3, ())
 
 
 async def test_retry_after_exhaustion_preserves_the_outage_verdict():

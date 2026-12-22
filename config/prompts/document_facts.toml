@@ -1,5 +1,5 @@
 id = "document_facts"
-version = "0.4.0"
+version = "0.6.0"
 owner = "Jihyung"
 output_model = "DocReading"
 allowed_fields = ["document_text", "credited_account", "payment_date", "policy_reference"]
@@ -38,16 +38,30 @@ Fields
   the request. A successful call alone does not establish their source.
 - Distinguish confirmation, denial, withdrawal and failure to reach the
   supplier. For confirmation, quote who confirmed what and record the
-  confirming person or party in confirmed_by if stated. A bare "verified"
-  is insufficient. Lack of confirmation alone does not establish denial.
+  confirming person or party in confirmed_by. In confirmed_by_role quote
+  evidence of whom the confirmer represents. A bare "verified" is
+  insufficient. Lack of confirmation alone does not establish denial.
 - Copy all invoice and account numbers covered by the record, even when
   they differ from the payment context. Preserve spaces and hyphens.
   Never complete masked numbers or report them as exact identifiers.
+  In invoice_accounts pair only identifiers explicitly linked in the text.
+  Quote both numbers together, covering a single account per quote.
+  Never pair numbers by position or combine separate instructions.
 - Copy the record date and each validity boundary as written. Leave
   ambiguous dates unstated. Use ISO dates for values, retaining the
-  original wording in quotes.
+  original wording in quotes. For an ambiguous or unreadable validity
+  boundary, copy its literal wording into unclear_validity with a quote.
+  Leave unclear_validity unstated if no such boundary appears.
 - Report the customer's stated purpose. An attached invoice alone does
   not establish that the customer said the payment settles an invoice.
+- For a supplier letter, report signed and supplier_letterhead separately.
+  Quote the signature or explicit signing statement and the issuer's
+  letterhead. A sender, seal or claim of verification alone proves neither.
+  Use result=confirmed only for an explicit grant of collection authority.
+  A pending request or a signature alone leaves the result unstated.
+- On an invoice copy invoice_amount (total due, digits and separators)
+  and invoice_currency (code or symbol) exactly as printed. Quote the
+  total, not a line item. Do not convert amounts or infer missing units.
 """
 
 [parameters]
