@@ -148,3 +148,23 @@ async def test_run_second_read_sees_only_the_selected_source_and_context(empty_r
     assert [(call.prompt.prompt_id, call.data) for call in model.calls[2:]] == [
         ("document_second_read", model.calls[1].data)
     ]
+
+
+async def test_run_second_read_compares_values_independent_of_quote_length(empty_reading: DocReading):
+    from aml_agent.contracts import Disagreement
+
+    original = _invoice_reading(empty_reading, "supplier", INVOICE)
+    revised = _invoice_reading(empty_reading, "customer", INVOICE[2:])
+    case = await _case(FakeModelClient({"document_facts": [original], "document_second_read": [revised]}), INVOICE)
+    first = await case.read()
+
+    checked = await case.read(previous=first, second_read_ids=case.alert.documents)
+
+    assert checked.disagreements == (Disagreement(source_id=case.alert.documents[0], fields=("made_by",)),)
+
+
+def _invoice_reading(empty: DocReading, party: str, quote: str) -> DocReading:
+    raw = empty.model_dump()
+    raw["kind"] = {"value": "invoice", "quote": quote}
+    raw["made_by"] = {"value": party, "quote": quote}
+    return DocReading.model_validate(raw)
