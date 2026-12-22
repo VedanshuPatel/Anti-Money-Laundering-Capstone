@@ -44,3 +44,17 @@ def test_assembly_preserves_file_instructions(definition: PromptDefinition):
     call = assemble_call(definition, {"document_text": data}, CONTEXT)
 
     assert call.prompt.instructions == "Extract the document facts."
+
+
+def test_assembled_call_supplies_trace_prompt_identity(definition: PromptDefinition):
+    from aml_agent.prompts.assembly import prompt_trace_fields
+
+    call = assemble_call(definition, {}, CONTEXT)
+
+    fields = prompt_trace_fields(call)
+
+    assert fields == {
+        "prompt_id": definition.prompt.prompt_id,
+        "prompt_version": definition.prompt.version,
+        "prompt_hash": definition.prompt.prompt_hash,
+    }
