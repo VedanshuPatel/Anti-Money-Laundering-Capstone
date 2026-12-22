@@ -1,0 +1,44 @@
+"""News search and reading through the Screening agent's public interface."""
+
+from pathlib import Path
+
+import pytest
+
+from aml_agent.adapters.fakes import FakeBankGateway, FakeModelClient, WorldBuilder
+from aml_agent.contracts import UntrustedText
+from aml_agent.prompts.registry import PromptRegistry
+from tests.unit.agents._articles import story
+from tests.unit.agents._screening import exercise, party, person
+
+
+def _world(*articles):
+    world = WorldBuilder()
+    for article in articles:
+        world.article(
+            article.headline.text, article.text.text, published=article.published, article_id=article.article_id
+        )
+    return world
+
+
+def _reader(model):
+    from aml_agent.agents.articles import ArticleReader
+
+    prompts = PromptRegistry(Path(__file__).resolve().parents[3] / "config/prompts")
+    policy = UntrustedText(text="News rules, section 7", source_id="POL-SCREEN-2026")
+    return ArticleReader(model, prompts, policy)
+
+
+async def _review(world, model, *, subject=None, **kwargs):
+    target = subject or person("P", "Mira Holt")
+    return await exercise(world, [party(target, checks=("media",))], [target], reader=_reader(model), **kwargs)
+
+
+@pytest.mark.parametrize(("kind", "outcome"), [("missing", "none"), ("victim", "discounted"), ("accused", "relevant")])
+async def test_run_reports_the_result_of_the_articles_found(kind, outcome):
+    source, answer = story(role="victim" if kind == "victim" else "accused")
+    world = WorldBuilder() if kind == "missing" else _world(source)
+    model = FakeModelClient({"article_facts": [answer]})
+
+    result = await _review(world, model)
+
+    assert result.media_outcome == outcome
