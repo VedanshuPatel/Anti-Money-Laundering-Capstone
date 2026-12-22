@@ -25,18 +25,18 @@ from aml_agent.policy.editions import Parameters
 
 
 def payee_authority_2025(facts: CaseFacts, parameters: Parameters) -> Verdict:
-    return _assess(facts, parameters, modern=False)
+    return _assess(facts, parameters, edition_2026=False)
 
 
 def payee_authority_2026(facts: CaseFacts, parameters: Parameters) -> Verdict:
-    return _assess(facts, parameters, modern=True)
+    return _assess(facts, parameters, edition_2026=True)
 
 
-def _bank_check(record: DocReading, modern: bool) -> bool:
+def _bank_check(record: DocReading, edition_2026: bool) -> bool:
     on_file = record.contact_source.value == ContactSource.DETAILS_ON_FILE
     if record.made_by.value is None:
         return on_file and record.supplied_by.value not in (RecordParty.CUSTOMER, RecordParty.PAYEE)
-    return record.made_by.value == RecordParty.BANK and (on_file or not modern)
+    return record.made_by.value == RecordParty.BANK and (on_file or not edition_2026)
 
 
 def _valid(record: DocReading, paid: date) -> bool:
@@ -54,32 +54,39 @@ class _Record:
     supports: bool
 
 
-def _records(matching: dict[str, DocReading], number: str, paid: date, modern: bool) -> Iterator[_Record]:
+def _eligible(record: DocReading, edition_2026: bool) -> bool:
+    if record.kind.value == DocKind.CALLBACK_RECORD:
+        return _bank_check(record, edition_2026)
+    return (
+        not edition_2026
+        and record.kind.value == DocKind.SUPPLIER_LETTER
+        and record.made_by.value == RecordParty.SUPPLIER
+        and record.signed.value is True
+        and record.supplier_letterhead.value is True
+    )
+
+
+def _records(matching: dict[str, DocReading], number: str, paid: date, edition_2026: bool) -> Iterator[_Record]:
     for doc_id, record in matching.items():
-        if not any(item.value == number for item in record.invoice_numbers):
+        if not _eligible(record, edition_2026) or not any(item.value == number for item in record.invoice_numbers):
             continue
         made = record.made_on.value
-        letter = record.kind.value == DocKind.SUPPLIER_LETTER
-        if letter:
-            if modern or record.made_by.value != RecordParty.SUPPLIER:
-                continue
-            if record.signed.value is not True or record.supplier_letterhead.value is not True:
-                continue
-        elif record.kind.value != DocKind.CALLBACK_RECORD or not _bank_check(record, modern):
-            continue
         if record.result.value in (AuthorityResult.DENIED, AuthorityResult.WITHDRAWN):
             # A withdrawal takes effect when made. A later record needs explicit retrospective coverage.
             if (record.valid_from.value or paid) > paid or (record.valid_until.value or paid) < paid:
                 continue
             if made is None or made <= paid or _valid(record, paid):
                 yield _Record(doc_id, made, False)
-        elif letter:
+        elif record.kind.value == DocKind.SUPPLIER_LETTER:
             open_ended = record.valid_until.value is None and made is not None and made < paid
-            if open_ended and (record.valid_from.value or paid) <= paid or _valid(record, paid):
+            if (open_ended and (record.valid_from.value or paid) <= paid) or _valid(record, paid):
                 yield _Record(doc_id, made, True)
-        elif record.result.value == AuthorityResult.CONFIRMED:
-            if record.confirmed_by.value and record.confirmed_by.value.strip() and _valid(record, paid):
-                yield _Record(doc_id, made, True)
+        elif (
+            record.result.value == AuthorityResult.CONFIRMED
+            and (record.confirmed_by.value or "").strip()
+            and _valid(record, paid)
+        ):
+            yield _Record(doc_id, made, True)
 
 
 def _latest(records: list[_Record]) -> _Record | None:
@@ -103,7 +110,7 @@ def readable_documents(facts: CaseFacts) -> Iterator[DocFacts]:
         yield doc
 
 
-def _assess(facts: CaseFacts, parameters: Parameters, *, modern: bool) -> Verdict:
+def _assess(facts: CaseFacts, parameters: Parameters, *, edition_2026: bool) -> Verdict:
     account, paid = facts.flow.credited_account, facts.flow.payment_date
     documents = tuple(readable_documents(facts))
     readings = {doc.doc_id: doc.reading for doc in documents if doc.reading}
@@ -129,7 +136,7 @@ def _assess(facts: CaseFacts, parameters: Parameters, *, modern: bool) -> Verdic
     direct = bool(direct_invoices) and cited <= direct_numbers
     # With an explicit list, one confirmed invoice cannot settle the rest.
     groups = {
-        number: list(_records(matching, number, paid, modern))
+        number: list(_records(matching, number, paid, edition_2026))
         for number in sorted(numbers - direct_numbers)
         if in_scope and paid and not direct
     }
@@ -178,9 +185,14 @@ def _invoice_flags(facts: CaseFacts) -> Iterator[Flag]:
             yield Flag(code="invoice_currency_mismatch", subject_id=doc.doc_id)
             continue
         total = invoice.invoice_amount.value
-        if total and facts.flow.hops and re.fullmatch(r"(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]+)?", total):
-            if Decimal(total.replace(",", "")) != facts.flow.hops[0].amount:
-                yield Flag(code="invoice_amount_mismatch", subject_id=doc.doc_id)
+        if (
+            not total
+            or not facts.flow.hops
+            or not re.fullmatch(r"(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]+)?", total)
+        ):
+            continue
+        if Decimal(total.replace(",", "")) != facts.flow.hops[0].amount:
+            yield Flag(code="invoice_amount_mismatch", subject_id=doc.doc_id)
 
 
 def authority_flags(facts: CaseFacts, verdicts: tuple[Verdict, ...]) -> Iterator[Flag]:

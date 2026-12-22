@@ -29,15 +29,14 @@ def decide(facts: CaseFacts, parameters: Parameters) -> Decision:
     `failed_checks` names what a rule needed and did not have. What a failed check does to the draft is BP-17's.
     """
     table = {**RULES[parameters.alert_rules], **RULES[parameters.screening_rules]}
-    verdicts = tuple(rule(facts, parameters) for rule in table.values() if rule is not None)
+    verdicts = tuple(rule(facts, parameters) for rule in table.values())
     reasons = tuple(verdict.code for verdict in verdicts if verdict.status is VerdictStatus.APPLIES)
-    not_built = [Flag(code="rule_not_built", subject_id=code) for code, rule in table.items() if rule is None]
     return Decision(
         policy_ids=facts.editions.policy_ids,
         verdicts=verdicts,
         reasons=reasons,
         disposition=Disposition.ESCALATE if reasons else Disposition.CLOSE,
-        failed_checks=(*not_built, *_failed_checks(facts, parameters)),
+        failed_checks=tuple(_failed_checks(facts, parameters)),
         flags=(*_flags(facts, parameters), *authority_flags(facts, verdicts)),
         required_citations=_required_citations(facts),
     )

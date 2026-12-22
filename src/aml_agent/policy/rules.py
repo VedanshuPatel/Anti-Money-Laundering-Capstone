@@ -276,7 +276,7 @@ def adverse_media_2026(facts: CaseFacts, parameters: Parameters) -> Verdict:
 
 
 # ---------- the rule table ----------
-RULES: Final[Mapping[str, Mapping[ReasonCode, Rule | None]]] = {
+RULES: Final[Mapping[str, Mapping[ReasonCode, Rule]]] = {
     "POL-ALERT-2025": {
         ReasonCode.PAYEE_AUTHORITY: payee_authority_2025,
         ReasonCode.ROUND_TRIPPING: round_tripping_2025,
@@ -296,4 +296,4 @@ RULES: Final[Mapping[str, Mapping[ReasonCode, Rule | None]]] = {
         ReasonCode.SCREENING_UNAVAILABLE: screening_unavailable_2026,
     },
 }
-"""Every reason code each edition defines. None marks a rule another ticket still has to plug in."""
+"""Every reason code each edition defines."""

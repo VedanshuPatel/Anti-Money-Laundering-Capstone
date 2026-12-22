@@ -73,7 +73,10 @@ def test_decide_requires_every_readable_document_as_a_citation():
 def test_decide_rule_outside_the_editions_scope_closes_with_a_flag(review_date, rule_id):
     result = decision(case(review_date, rule_id=rule_id))
 
-    assert (result.disposition, codes(result.flags)) == (Disposition.CLOSE, ["rule_outside_scope", "unclear_payment_purpose"])
+    assert (result.disposition, codes(result.flags)) == (
+        Disposition.CLOSE,
+        ["rule_outside_scope", "unclear_payment_purpose"],
+    )
 
 
 def test_decide_rule_outside_the_editions_scope_still_reports_a_reason_that_holds():
