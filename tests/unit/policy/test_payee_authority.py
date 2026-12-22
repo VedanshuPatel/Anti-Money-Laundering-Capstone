@@ -117,3 +117,32 @@ def test_customer_statement_determines_the_relevant_invoice_and_note(docs, expec
     result = decision(facts)
 
     assert (set(result.reasons), [f.code for f in result.flags]) == (expected, [flag] if flag else [])
+
+
+@pytest.mark.parametrize(
+    "printed, expected",
+    [
+        pytest.param("NMB 2", set(), id="space"),
+        pytest.param("NMB2", set(), id="compact"),
+        pytest.param("NM-B-2", set(), id="hyphens"),
+        pytest.param("NMB-20", {"payee_authority"}, id="longer"),
+        pytest.param("****2", {"payee_authority"}, id="masked"),
+        pytest.param("NMB/2", {"payee_authority"}, id="unapproved-separator"),
+    ],
+)
+def test_account_comparison_ignores_only_spaces_and_hyphens(printed, expected):
+    facts = _case(_invoice(printed))
+    checked = facts.documents.model_copy(update={"account_found_in": ("INV",)})
+
+    result = reasons(facts.model_copy(update={"documents": checked}))
+
+    assert result == expected
+
+
+def test_account_missing_from_the_document_cannot_support_closure():
+    facts = _case(_invoice(ACCOUNT))
+    checked = facts.documents.model_copy(update={"account_found_in": ()})
+
+    result = reasons(facts.model_copy(update={"documents": checked}))
+
+    assert result == {"payee_authority"}

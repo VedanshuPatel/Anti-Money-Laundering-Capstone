@@ -293,3 +293,16 @@ async def test_run_retains_quote_backed_activity_judgment():
     findings = await case.read(previous=first, comparison=_eligible())
 
     assert findings.activity_judgment == ActivityJudgment(judgment=ActivityFit.INCONSISTENT, quote=ACTIVITY.text)
+
+
+@pytest.mark.parametrize("printed", ["EXT 8493001", "EXT8493001", "EXT-849-3001"], ids=["space", "compact", "hyphens"])
+async def test_run_recognizes_a_reformatted_account_without_a_second_call(empty_reading, printed):
+    quote = f"Settle by bank transfer to {printed}."
+    raw = empty_reading.model_dump()
+    raw["account_numbers"] = [{"value": printed, "quote": quote}]
+    model = FakeModelClient({"document_facts": [DocReading.model_validate(raw)]})
+    case = await _case(model, quote)
+
+    result = await case.read()
+
+    assert (result.account_found_in, len(model.calls)) == (case.alert.documents, 1)
