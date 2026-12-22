@@ -457,6 +457,8 @@ Progress          last_step, findings, graph_snapshot
 
 Errors: `RunMismatch`, `JournalCorrupt`. Adapters: `SqliteJournal` (one writer task fed by a queue, plan §4), `MemoryJournal`.
 
+`open_journal` opens the SQLite journal and keeps the file locked until it is closed. A second run on the same folder is refused with `JournalCorrupt`, because two runs could each post the same review. So is a file that is damaged or has another table layout.
+
 ### 5.4 `TraceSink`
 
 ```python

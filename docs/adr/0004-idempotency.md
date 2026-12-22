@@ -20,6 +20,7 @@ A post is retried only if the connection was never made or the service returned 
 
 ## Consequences
 
+- One process owns a run folder. The journal file stays locked while a run is open, so it can be read with another tool only after the run stops.
 - A crash between the post and the receipt leaves one alert that only an operator can confirm. On dev that is `runtime.py pending`. On the holdout only the assessors can check.
 - A step is the smallest unit of resume. Work inside an unfinished step is done again, except screening attempts, which are counted first.
 - An attempt recorded just before a crash may never have been sent. It is still counted, so the limit can never be exceeded.

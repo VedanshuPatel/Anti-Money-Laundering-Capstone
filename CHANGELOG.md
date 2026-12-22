@@ -76,6 +76,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Other**
 
+- `SqliteJournal` and `JsonlTraceSink` added in `aml_agent.adapters.store` (BP-12). The journal saves each write whole, outlives a crash, and refuses a damaged file or a second run on the same folder. The shared journal suite now also covers releasing a screening attempt and saving its result.
 - BP-08 retries connections that failed before sending, with a separate limit of three failures. Article rereads accept a shorter description of the same verified allegation.
 
 - BP-07 adds per-document extraction, quote and account checks, independent second reads and the gated comparison with expected activity.
