@@ -27,3 +27,27 @@ def test_check_reading_keeps_only_identifiers_in_their_own_quote(empty_reading: 
     checked = check_reading(DocReading.model_validate(raw), text)
 
     assert [item.value for item in getattr(checked, field)] == ["AX-199"]
+
+
+@pytest.mark.parametrize("field", ["made_on", "valid_from", "valid_until"])
+@pytest.mark.parametrize(
+    ("written", "supported"),
+    [
+        pytest.param("2026-05-06", True, id="iso"),
+        pytest.param("6 May 2026", True, id="named-month"),
+        pytest.param("05/06/2026", False, id="ambiguous"),
+        pytest.param("2026-06-05", False, id="different-date"),
+    ],
+)
+def test_check_reading_verifies_date_in_own_quote(empty_reading: DocReading, field: str, written: str, supported: bool):
+    from aml_agent.guardrails.document_evidence import check_reading
+
+    quote = f"Record date is {written}."
+    raw = empty_reading.model_dump()
+    raw[field] = {"value": "2026-05-06", "quote": quote}
+    reading = DocReading.model_validate(raw)
+    expected = getattr(reading if supported else empty_reading, field)
+
+    checked = check_reading(reading, quote + " Another record is dated 2026-05-06.")
+
+    assert getattr(checked, field) == expected
