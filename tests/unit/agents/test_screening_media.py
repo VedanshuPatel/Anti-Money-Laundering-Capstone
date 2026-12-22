@@ -1,10 +1,12 @@
 """Alert-level behaviour of the screening and media agent."""
 
+from datetime import date
+
 import pytest
 
 from aml_agent.adapters.fakes import WorldBuilder
 from aml_agent.contracts import ScreeningResult
-from tests.unit.agents._screening import exercise, party, person
+from tests.unit.agents._screening import company, exercise, party, person
 
 
 @pytest.mark.parametrize(
@@ -83,8 +85,6 @@ async def test_run_shares_each_name_search_but_resolves_each_person_separately()
     ],
 )
 async def test_run_flags_incomplete_checks(name, fault, status, flag):
-    from tests.unit.agents._screening import company
-
     entity = company("C", name)
     world, bank = _incomplete_bank(name, fault)
     registry = () if fault == "missing" else (entity,)
@@ -111,10 +111,6 @@ def _incomplete_bank(name, fault):
 
 @pytest.mark.parametrize("review_date", ["2025-01-01", "2025-12-31", "2026-01-01", "2026-07-01"])
 async def test_run_applies_2026_screening_to_every_in_scope_review(review_date):
-    from datetime import date
-
-    from tests.unit.agents._screening import company
-
     payee = company("C", "Ocean Freight Ltd")
     owner = person("P", "Rana Holm")
     world = WorldBuilder()
@@ -128,10 +124,7 @@ async def test_run_applies_2026_screening_to_every_in_scope_review(review_date):
 
 @pytest.mark.parametrize("review_date", ["2024-01-15", "2024-06-01", "2024-12-31"])
 async def test_run_stops_out_of_range_reviews_before_any_search(review_date):
-    from datetime import date
-
     from aml_agent.adapters.fakes import FakeBankGateway, MemoryJournal
-    from tests.unit.agents._screening import company
 
     payee = company("C", "Ocean Freight Ltd")
     world = WorldBuilder()
@@ -153,3 +146,20 @@ async def test_run_stops_out_of_range_reviews_before_any_search(review_date):
         [],
         [("A", "review_date_out_of_range")],
     )
+
+
+@pytest.mark.parametrize("region", ["United States", "Ireland"], ids=["P-02-us", "P-02-foreign"])
+async def test_2025_owner_is_identified_after_two_timeouts_in_either_jurisdiction(region):
+    payee = company("C", "Ocean Freight Ltd", region=region)
+    owner = person("P", "Rana Holm")
+    world = WorldBuilder()
+    world.list_entry(owner.name.text, date_of_birth=owner.date_of_birth, nationality=owner.nationality)
+    world.fault(owner.name.text, failures=2)
+    requests = [party(payee, role="path_entity"), party(owner, through=("C",))]
+
+    result = await exercise(world, requests, [payee, owner], review_date=date(2025, 6, 30))
+
+    assert [(p.entity_id, p.status, len(p.attempts)) for p in result.parties] == [
+        ("C", "clear", 1),
+        ("P", "confirmed_match", 3),
+    ]

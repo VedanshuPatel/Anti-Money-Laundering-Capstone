@@ -1,5 +1,6 @@
 """News search and reading through the Screening agent's public interface."""
 
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -34,12 +35,13 @@ async def _review(world, model, *, subject=None, **kwargs):
 
 
 @pytest.mark.parametrize(("kind", "outcome"), [("missing", "none"), ("victim", "discounted"), ("accused", "relevant")])
-async def test_run_reports_the_result_of_the_articles_found(kind, outcome):
+@pytest.mark.parametrize("review_date", [date(2025, 12, 31), date(2026, 1, 1)])
+async def test_run_reports_the_result_of_the_articles_found(kind, outcome, review_date):
     source, answer = story(role="victim" if kind == "victim" else "accused")
     world = WorldBuilder() if kind == "missing" else _world(source)
     model = FakeModelClient({"article_facts": [answer]})
 
-    result = await _review(world, model)
+    result = await _review(world, model, review_date=review_date)
 
     assert result.media_outcome == outcome
 
