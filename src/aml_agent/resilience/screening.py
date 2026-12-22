@@ -1,7 +1,9 @@
 """One run's screening attempts, keyed exactly like the bank service."""
 
+import asyncio
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from weakref import WeakValueDictionary
 
 from aml_agent.contracts import Attempt, CallContext, ScreeningSearch, ScreeningTimeout, ServiceUnavailable
 from aml_agent.ports import BankGateway, Clock, Journal
@@ -31,10 +33,15 @@ class ScreeningSession:
     journal: Journal
     clock: Clock
     retry_delay: float = 0.1
+    _locks: WeakValueDictionary[str, asyncio.Lock] = field(default_factory=WeakValueDictionary, init=False)
 
     async def search(self, alert_id: str, name: str, *, max_attempts: int) -> Search:
         """Reserve the next attempt durably before contacting the bank."""
         key = normalize_name(name)
+        async with self._locks.setdefault(key, asyncio.Lock()):
+            return await self._search(alert_id, name, key, max_attempts)
+
+    async def _search(self, alert_id: str, name: str, key: str, max_attempts: int) -> Search:
         used = await self.journal.screening_attempts(alert_id, key)
         ctx = CallContext(alert_id=alert_id, component="screening")
         attempts: list[Attempt] = []
