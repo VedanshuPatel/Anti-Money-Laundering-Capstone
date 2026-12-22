@@ -5,12 +5,15 @@ from datetime import UTC, datetime
 from aml_agent.contracts import (
     ActivityJudgment,
     AlertSummary,
+    Attempt,
     DataBlock,
     Draft,
     ModelCall,
     ModelCallContext,
     Prompt,
     RunInfo,
+    ScreeningHit,
+    ScreeningSearch,
     TraceEntry,
     UntrustedText,
 )
@@ -29,6 +32,27 @@ def alert_row(alert_id: str = "ALR-W001", review_date: str = "2026-06-10") -> Al
             "alert_date": "2026-06-04",
             "review_date": review_date,
         }
+    )
+
+
+def attempt(n: int = 1, status: int | None = 200, name_key: str = "corran mills") -> Attempt:
+    return Attempt(n=n, name_key=name_key, http_status=status, search_id="scr_1" if status == 200 else None, at=STARTED)
+
+
+def answer() -> ScreeningSearch:
+    hit = ScreeningHit.model_validate(
+        {
+            "entry_id": "RPL-1",
+            "type": "person",
+            "name": "Corran Mills",
+            "aliases": ["C. Mills"],
+            "date_of_birth": "1980-02-03",
+            "nationality": "Ireland",
+            "score": 1.0,
+        }
+    )
+    return ScreeningSearch(
+        search_id="scr_1", searched_name="Corran Mills", list_version="v1", threshold=0.82, hits=(hit,)
     )
 
 
