@@ -111,7 +111,7 @@ ADR 0003 has the decision. Numbers: `breaker.failures = 5`, `breaker.probe_secon
 
 A `503 upstream_timeout` from a screening search never counts toward a breaker. It belongs to one name.
 
-A bank call waits out an open breaker and starts its tries again, up to 3 times [Assumed]. After that the failure belongs to the call. Without this limit, two records that always fail could open the breaker after every good probe and hold the queue for ever.
+A bank call waits out an open breaker and starts its tries again, up to 3 times [Assumed]. After that the failure belongs to the call. Without this limit, two records that always fail could open the breaker after every good probe and hold the queue for ever. A model call has the same limit.
 
 The operations page shows each breaker's state, when it opened, how often it has opened and the total time open.
 

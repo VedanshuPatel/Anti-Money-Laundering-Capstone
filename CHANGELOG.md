@@ -50,5 +50,6 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 - The live and deployed tiers are workflows started by hand. BP-11 confirms the credential names.
 - `aml_agent.resilience` holds the one retry layer and the circuit breaker (BP-11).
 - `HttpBankGateway` in `aml_agent.adapters.bank.http`, built with `open_bank_gateway`. It passes the shared suite against `tools/runtime.py`. `httpx` is a new dependency.
+- `FailoverModelClient` routes each call to the primary platform, then the fallback. `ReplayModelClient` records model calls and answers from the recordings, one JSON file per call. `PlatformModelClient` holds what both platform adapters share.
 
 - The build plan and its documents are written: `docs/plans/build-plan.md`, `docs/architecture.md`, `docs/contracts.md`, `docs/adr/0001` to `0008`, `docs/test-strategy.md`, `docs/reliability-slo.md`, `docs/security-guardrails.md`, `docs/runbooks.md`, `docs/open-points.md` and `GLOSSARY.md`.
