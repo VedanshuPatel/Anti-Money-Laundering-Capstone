@@ -56,3 +56,28 @@ def _address():
     from aml_agent.contracts import UntrustedText
 
     return UntrustedText(text="15 Burr Street, Dublin, Ireland", source_id="C")
+
+
+@pytest.mark.parametrize(
+    ("role", "status", "offence", "wanted"),
+    [
+        pytest.param("accused", "convicted", "sanctions evasion", "relevant", id="conviction"),
+        pytest.param("accused", "alleged", "money laundering", "relevant", id="open-allegation"),
+        pytest.param("accused", "charged", "bribery", "relevant", id="pending"),
+        pytest.param("victim", "alleged", "fraud", "discounted", id="victim"),
+        pytest.param("other", "alleged", "fraud", "discounted", id="other"),
+        pytest.param("accused", "withdrawn", "fraud", "discounted", id="withdrawn"),
+        pytest.param("accused", "cleared", "bribery", "discounted", id="acquitted"),
+        pytest.param("accused", "charged", "safety violations", "discounted", id="M-04-safety"),
+        pytest.param("accused", None, None, "discounted", id="unsupported"),
+    ],
+)
+def test_match_article_requires_an_unresolved_financial_allegation(role, status, offence, wanted):
+    from aml_agent.agents.media import match_article
+
+    subject = person("P", "Mira Holt")
+    source, reading = story(role=role, status=status, offence=offence)
+
+    facts = match_article(subject, source, reading, set())
+
+    assert facts.relevance == wanted
