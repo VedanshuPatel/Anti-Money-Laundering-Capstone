@@ -1,7 +1,22 @@
 import pytest
 
 from aml_agent.contracts import DocReading
-from aml_agent.guardrails.document_evidence import check_reading
+from aml_agent.guardrails.document_evidence import check_reading, contains_identifier
+
+
+@pytest.mark.parametrize(
+    ("text", "account", "found"),
+    [
+        pytest.param("• EXT-8493001", "EXT-8493001", True, id="bullet"),
+        pytest.param("* EXT-8493001", "EXT-8493001", True, id="markdown-list"),
+        pytest.param("**EXT-8493001**", "EXT-8493001", True, id="markdown-bold"),
+        pytest.param("• 8493001", "8493001", True, id="numeric-list-item"),
+        pytest.param("****4821", "4821", False, id="masked-with-stars"),
+        pytest.param("••••4821", "4821", False, id="masked-with-bullets"),
+    ],
+)
+def test_contains_identifier_distinguishes_formatting_from_masked_digits(text: str, account: str, found: bool):
+    assert contains_identifier(text, account) is found
 
 
 @pytest.mark.parametrize("quote", ["A bank checked the number.", "Bank", "   "], ids=["invented", "short", "blank"])
