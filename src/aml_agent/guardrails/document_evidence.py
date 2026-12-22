@@ -60,8 +60,10 @@ def check_reading(reading: DocReading, text: str) -> DocReading:
         fact = getattr(reading, name)
         if not isinstance(fact, Stated) or fact.value is None:
             continue
-        if not has_quote(fact.quote, text) or (
-            isinstance(fact.value, date) and not _date_in_quote(fact.value, fact.quote or "")
+        if (
+            not has_quote(fact.quote, text)
+            or (isinstance(fact.value, date) and not _date_in_quote(fact.value, fact.quote or ""))
+            or (name in {"invoice_amount", "invoice_currency"} and not contains_identifier(fact.quote or "", fact.value))
         ):
             fields[name] = {"value": None, "quote": None}
     confirmer = reading.confirmed_by

@@ -22,11 +22,13 @@ from aml_agent.contracts import (
     NotFound,
     RecordInvalid,
     ServiceUnavailable,
+    Source,
+    SourceSystem,
     Step,
     UntrustedText,
 )
 from aml_agent.guardrails.document_evidence import check_reading, contains_account, has_quote
-from aml_agent.ports import BankGateway, ModelClient
+from aml_agent.ports import BankGateway, Clock, ModelClient
 from aml_agent.prompts.assembly import assemble_call
 from aml_agent.prompts.registry import PromptRegistry
 
@@ -123,6 +125,7 @@ async def run(
     credited_account: str,
     payment_date: date,
     policy_reference: UntrustedText,
+    clock: Clock | None = None,
     previous: DocumentFindings | None = None,
     second_read_ids: tuple[str, ...] = (),
     comparison: FunnelComparison | None = None,
@@ -161,6 +164,11 @@ async def run(
         if not document.text.text.strip():
             documents.append(DocFacts(doc_id=doc_id, reading=None))
             continue
+        source = (
+            Source(system=SourceSystem.DOCUMENT, record_id=doc_id, as_of=None, retrieved_at=clock.now())
+            if clock is not None
+            else None
+        )
         present = contains_account(document.text.text, credited_account)
         if present:
             found.append(doc_id)
@@ -171,7 +179,7 @@ async def run(
             "policy_reference": policy_reference,
         }
         reading = await _read(model, prompts, prompt_id, data, context, DocReading, account_present=present)
-        documents.append(DocFacts(doc_id=doc_id, reading=reading))
+        documents.append(DocFacts(doc_id=doc_id, reading=reading, source=source))
     if previous is not None:
         originals = {doc.doc_id: doc.reading for doc in previous.documents}
         changes = {item.source_id: item for item in previous.disagreements}

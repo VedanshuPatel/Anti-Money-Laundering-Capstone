@@ -1,6 +1,6 @@
 # Contracts: agents and adapter interfaces
 
-Contract version: **1.2.0**.
+Contract version: **1.3.0**.
 
 This document fixes what each agent takes and returns, what it may call, what it must never do, and what it does when it fails. It also fixes the five interfaces between our code and the outside world. The data shapes come from `docs/plans/plan.md` §3.1 and are not redesigned here.
 
@@ -104,12 +104,13 @@ ArticleFacts      article_id, subject_id, reading, matched_identifiers, relevanc
 ArticleReading    subject_name, subject_kind[person | company], age, nationality, city, jurisdiction, registration_id,
                   named_associates, allegation, subject_role[accused | victim | other],
                   status[alleged | charged | convicted | withdrawn | cleared]
-DocFacts          doc_id, reading
+DocFacts          doc_id, reading, source
 DocReading        kind[invoice | callback_record | supplier_letter | customer_explanation | other],
                   made_by[bank | supplier | payee | customer], supplied_by[bank | supplier | payee | customer],
                   contact_source[details_on_file | details_supplied_with_request],
                   result[confirmed | denied | not_reached | withdrawn], confirmed_by, invoice_numbers, account_numbers,
-                  made_on, valid_from, valid_until, stated_purpose[supplier_invoice | other]
+                  made_on, valid_from, valid_until, stated_purpose[supplier_invoice | other],
+                  signed, supplier_letterhead, invoice_amount, invoice_currency
 Stated            value, quote
 Quoted            value, quote
 Disagreement      source_id, fields

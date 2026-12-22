@@ -3,7 +3,7 @@
 import datetime as dt
 from enum import StrEnum
 
-from aml_agent.contracts.base import Contract, ModelOutput, Quoted, Stated
+from aml_agent.contracts.base import Contract, ModelOutput, Quoted, Source, Stated
 
 
 class DocKind(StrEnum):
@@ -62,6 +62,10 @@ class DocReading(ModelOutput):
     valid_from: Stated[dt.date]
     valid_until: Stated[dt.date]
     stated_purpose: Stated[StatedPurpose]
+    signed: Stated[bool] = Stated[bool](value=None, quote=None)
+    supplier_letterhead: Stated[bool] = Stated[bool](value=None, quote=None)
+    invoice_amount: Stated[str] = Stated[str](value=None, quote=None)
+    invoice_currency: Stated[str] = Stated[str](value=None, quote=None)
 
     def names_account(self, account: str) -> bool:
         key = account_key(account)
@@ -73,6 +77,7 @@ class DocFacts(Contract):
 
     doc_id: str
     reading: DocReading | None
+    source: Source | None = None
 
 
 class ActivityFit(StrEnum):

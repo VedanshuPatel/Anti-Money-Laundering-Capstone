@@ -16,6 +16,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Contract**
 
+- BP-16 adds optional document provenance and quoted signature, supplier letterhead, invoice amount and currency fields in contract 1.3.0. Existing readings load these as unstated.
 - BP-08 extends the 1.2.0 Journal interface to save and restore screening attempts and answers within an alert (R-09) and release a reservation only on `ScreeningNotSent` (OP-48).
 - BP-08 updates contract 1.1.0 to 1.2.0. Screening retains company links, per-hit decisions, article dates, flags and second-read disagreements. Identifier comparisons now cover aliases, age, city and named associates.
 - Contract version 1.0.0 is implemented in `aml_agent.contracts`, with the five interfaces in `aml_agent.ports` (BP-01). Its JSON-schema snapshot is `tests/contract/snapshots/contracts-1.0.0.json`.
@@ -28,6 +29,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Prompts**
 
+- BP-16 updates `document_facts` to 0.5.0 and `document_second_read` to 0.2.0 for the four new document fields.
 - BP-08 adds `article_facts` and `article_second_read` at 0.1.0 for one article and the applicable news policy excerpt.
 - Document facts: 0.3.2 to 0.4.0, aligned with the DocReading contract (BP-03).
 - BP-07 adds `document_second_read` and `funnel_activity`, both at 0.1.0.

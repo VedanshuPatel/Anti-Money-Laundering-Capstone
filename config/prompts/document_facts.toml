@@ -1,5 +1,5 @@
 id = "document_facts"
-version = "0.4.0"
+version = "0.5.0"
 owner = "Jihyung"
 output_model = "DocReading"
 allowed_fields = ["document_text", "credited_account", "payment_date", "policy_reference"]
@@ -48,6 +48,12 @@ Fields
   original wording in quotes.
 - Report the customer's stated purpose. An attached invoice alone does
   not establish that the customer said the payment settles an invoice.
+- For a supplier letter, report signed and supplier_letterhead separately.
+  Quote the signature or explicit signing statement and the issuer's
+  letterhead. A sender, seal or claim of verification alone proves neither.
+- On an invoice copy invoice_amount (total due, digits and separators)
+  and invoice_currency (code or symbol) exactly as printed. Quote the
+  total, not a line item. Do not convert amounts or infer missing units.
 """
 
 [parameters]
