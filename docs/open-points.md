@@ -151,4 +151,4 @@ These are not policy points. They are choices the team said it would make during
 
 | ID | Decision | Taken in | Recorded in | Answer |
 | --- | --- | --- | --- | --- |
-| BD-01 | Which platform is the primary and which the fallback, and the model each one serves | BP-11 | `config/run.toml`, ADR 0002, `CHANGELOG.md` | |
+| BD-01 | Which platform is the primary and which the fallback, and the model each one serves | BP-11 | `config/run.toml`, ADR 0002, `CHANGELOG.md` | **Primary:** Microsoft Foundry with Claude Sonnet 5.6 (`claude-sonnet-5-6`). **Fallback:** Amazon Bedrock with GPT-6.2 Sol (`us.openai.gpt-6.2-sol`). **Basis:** Harshitha's decision, 2026-12-22. Both platforms passed `tests/live/test_model_platforms.py` on 2026-12-22 |

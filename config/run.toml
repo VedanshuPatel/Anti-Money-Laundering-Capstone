@@ -23,5 +23,11 @@ base_url = "http://127.0.0.1:8765"
 # failures = 5
 # probe_seconds = 30
 
-# [llm.primary] and [llm.fallback], each with `platform` ("bedrock" or "foundry") and `model`, are required and
-# have no default until BD-01 decides them (BP-11). Until then give them through the environment.
+# BD-01. A Foundry model is its deployment name. A Bedrock model is its inference profile ID.
+[llm.primary]
+platform = "foundry"
+model = "claude-sonnet-5-6"
+
+[llm.fallback]
+platform = "bedrock"
+model = "us.openai.gpt-6.2-sol"

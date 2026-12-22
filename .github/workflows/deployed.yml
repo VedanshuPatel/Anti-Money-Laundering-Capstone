@@ -50,13 +50,7 @@ jobs:
           AML_SERVICE__BASE_URL: ${{ inputs.service_url || 'http://host.docker.internal:8765' }}
           AML_RUN__NAME: deployed-${{ github.run_id }}
           AML_QUEUE__STOP_WHEN_EMPTY: "true"
-          AML_LLM__PRIMARY__PLATFORM: ${{ vars.LLM_PRIMARY_PLATFORM }}
-          AML_LLM__PRIMARY__MODEL: ${{ vars.LLM_PRIMARY_MODEL }}
-          AML_LLM__FALLBACK__PLATFORM: ${{ vars.LLM_FALLBACK_PLATFORM }}
-          AML_LLM__FALLBACK__MODEL: ${{ vars.LLM_FALLBACK_MODEL }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+          AWS_BEARER_TOKEN_BEDROCK: ${{ secrets.AWS_BEARER_TOKEN_BEDROCK }}
           AWS_REGION: ${{ vars.AWS_REGION }}
           ANTHROPIC_FOUNDRY_RESOURCE: ${{ vars.ANTHROPIC_FOUNDRY_RESOURCE }}
           ANTHROPIC_FOUNDRY_API_KEY: ${{ secrets.ANTHROPIC_FOUNDRY_API_KEY }}
@@ -65,9 +59,7 @@ jobs:
           for command in preflight run; do
             docker run --rm --add-host host.docker.internal:host-gateway -v "$PWD/runs:/app/runs" \
               -e AML_SERVICE__BASE_URL -e AML_RUN__NAME -e AML_QUEUE__STOP_WHEN_EMPTY \
-              -e AML_LLM__PRIMARY__PLATFORM -e AML_LLM__PRIMARY__MODEL \
-              -e AML_LLM__FALLBACK__PLATFORM -e AML_LLM__FALLBACK__MODEL \
-              -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN -e AWS_REGION \
+              -e AWS_BEARER_TOKEN_BEDROCK -e AWS_REGION \
               -e ANTHROPIC_FOUNDRY_RESOURCE -e ANTHROPIC_FOUNDRY_API_KEY \
               "$IMAGE" "$command"
           done

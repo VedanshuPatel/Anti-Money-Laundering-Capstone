@@ -3,7 +3,7 @@
 The file is TOML. An environment variable `AML_<SECTION>__<KEY>` overrides one setting; a nested key adds another
 `__`, as in `AML_LLM__PRIMARY__MODEL`. Its value is read as a TOML value, so `4` is a number and `false` a boolean,
 and anything that is not one is taken as text. Any problem raises `ConfigInvalid` naming the setting, never its value,
-before anything runs. A setting whose open point is unanswered has no default: `llm` waits on BD-01.
+before anything runs. `llm` has no default in code: `config/run.toml` holds the team's choice (BD-01).
 """
 
 import tomllib
@@ -63,7 +63,7 @@ class ModelChoice(Settings):
 
 
 class LlmSettings(Settings):
-    """One platform is the primary and the other the fallback (plan §7). Which is which is BD-01."""
+    """One platform is the primary and the other the fallback (plan §7). Which is which is BD-01, in run.toml."""
 
     primary: ModelChoice
     fallback: ModelChoice

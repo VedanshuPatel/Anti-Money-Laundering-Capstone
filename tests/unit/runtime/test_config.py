@@ -85,7 +85,7 @@ def test_missing_required_value_raises_config_invalid_naming_it(tmp_path, line, 
 
 
 def test_models_not_chosen_raise_config_invalid(tmp_path):
-    """BD-01 is unanswered, so `llm` has no default (architecture §7)."""
+    """`llm` has no default in code. The team's choice is in run.toml (BD-01)."""
     text = COMPLETE.split("[llm.primary]")[0]
 
     with pytest.raises(ConfigInvalid, match="llm"):

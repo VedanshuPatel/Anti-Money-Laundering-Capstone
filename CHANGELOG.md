@@ -32,6 +32,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Settings and rulings**
 
+- BD-01: the primary platform is Microsoft Foundry with `claude-sonnet-5-6`, and the fallback is Amazon Bedrock with `us.openai.gpt-6.2-sol`. Both are set in `config/run.toml` (BP-11).
 - `funnel.window_edge = "inclusive"` added in `config/rulings.toml`. Source: OP-19. BP-06 builds the loader.
 - BP-07 sets `authority.ambiguous_date` to `unstated` under OP-22. Neither alert policy specifies a date order (plan §15.7).
 
@@ -67,7 +68,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 - `aml_agent.resilience` holds the one retry layer and the circuit breaker (BP-11).
 - `HttpBankGateway` in `aml_agent.adapters.bank.http`, built with `open_bank_gateway`. It passes the shared suite against `tools/runtime.py`. `httpx` is a new dependency.
 - `FailoverModelClient` routes each call to the primary platform, then the fallback. `ReplayModelClient` records model calls and answers from the recordings, one JSON file per call. `PlatformModelClient` holds what both platform adapters share.
-- `FoundryModelClient` (Claude, Anthropic SDK) and `BedrockModelClient` (any model, Converse API), built with `open_model_client`. Credentials come from `ANTHROPIC_FOUNDRY_RESOURCE`, `ANTHROPIC_FOUNDRY_API_KEY`, `AWS_REGION` and the usual AWS variables. A prompt may set `max_tokens` and `effort` under `[parameters]`. `anthropic` and `boto3` are new dependencies.
+- `FoundryModelClient` (Claude, Anthropic SDK) and `BedrockModelClient` (any model, Converse API), built with `open_model_client`. Credentials come from `ANTHROPIC_FOUNDRY_RESOURCE`, `ANTHROPIC_FOUNDRY_API_KEY`, `AWS_REGION` and `AWS_BEARER_TOKEN_BEDROCK`, or the usual AWS variables. A prompt may set `max_tokens` and `effort` under `[parameters]`. `anthropic` and `boto3` are new dependencies.
 - `tests/live/test_model_platforms.py` checks both real platforms, including that each accepts every output schema.
 
 - The build plan and its documents are written: `docs/plans/build-plan.md`, `docs/architecture.md`, `docs/contracts.md`, `docs/adr/0001` to `0008`, `docs/test-strategy.md`, `docs/reliability-slo.md`, `docs/security-guardrails.md`, `docs/runbooks.md`, `docs/open-points.md` and `GLOSSARY.md`.

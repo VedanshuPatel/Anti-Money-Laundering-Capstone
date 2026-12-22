@@ -37,8 +37,8 @@ def _call(prompt, output_model, **data):
 
 @pytest.fixture(params=["primary", "fallback"])
 async def platform(request):
-    if "AML_LLM__PRIMARY__MODEL" not in os.environ and "CI" not in os.environ:
-        pytest.skip("no model settings in the environment")
+    if "ANTHROPIC_FOUNDRY_API_KEY" not in os.environ and "CI" not in os.environ:
+        pytest.skip("no model credentials in the environment")
     settings = load_run_settings(CONFIG / "run.toml", os.environ)
     preflight = PromptRegistry(CONFIG / "prompts").load("preflight")
     async with open_model_client(
