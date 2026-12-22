@@ -2,6 +2,17 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
+import pytest
+
+from aml_agent.contracts import (
+    ModelInvalidOutput,
+    ModelTruncated,
+    ModelRefused,
+    ModelUnavailable,
+    NotFound,
+    GuardrailViolation,
+)
+
 from aml_agent.adapters.fakes import FakeBankGateway, FakeModelClient, WorldBuilder
 from aml_agent.contracts import AlertDetail, CallContext, DocReading, DocumentFindings, UntrustedText
 from aml_agent.prompts.registry import PromptRegistry
@@ -81,3 +92,13 @@ async def test_run_reads_again_when_model_misses_credited_account(empty_reading:
     findings = await case.read()
 
     assert findings.documents[0].reading == answer
+
+
+@pytest.mark.parametrize("error", [ModelInvalidOutput, ModelRefused, ModelTruncated])
+async def test_run_exhausted_read_fails_only_one_document(empty_reading: DocReading, error):
+    model = FakeModelClient({"document_facts": [error(), error(), empty_reading]})
+    case = await _case(model, INVOICE, LETTER)
+
+    findings = await case.read()
+
+    assert [doc.reading for doc in findings.documents] == [None, empty_reading]
