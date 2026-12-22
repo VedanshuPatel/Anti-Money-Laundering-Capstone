@@ -1,6 +1,13 @@
 """Check document readings against the text actually supplied to the model."""
 
+import re
+
 from aml_agent.contracts import DocReading, Stated
+
+
+def contains_identifier(text: str, value: str) -> bool:
+    """Match the complete identifier, preserving its spaces and hyphens."""
+    return bool(value.strip()) and re.search(rf"(?<![\w-]){re.escape(value)}(?![\w-])", text) is not None
 
 
 def has_quote(quote: str | None, text: str) -> bool:
@@ -15,4 +22,12 @@ def check_reading(reading: DocReading, text: str) -> DocReading:
         fact = getattr(reading, name)
         if isinstance(fact, Stated) and not has_quote(fact.quote, text):
             fields[name] = {"value": None, "quote": None}
+    for name in ("account_numbers", "invoice_numbers"):
+        fields[name] = [
+            item
+            for item in fields[name]
+            if has_quote(item["quote"], text)
+            and contains_identifier(item["quote"], item["value"])
+            and contains_identifier(text, item["value"])
+        ]
     return DocReading.model_validate(fields)
