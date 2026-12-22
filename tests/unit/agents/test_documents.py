@@ -128,3 +128,11 @@ async def _unreadable_case(empty_reading: DocReading, failure: str) -> Case:
     if failure == "missing":
         case.bank.fail_next("get_document", NotFound())
     return case
+
+
+async def test_run_refuses_second_read_outside_manifest_before_fetch(empty_reading: DocReading):
+    case = await _case(FakeModelClient({"document_facts": [empty_reading]}), INVOICE)
+    first = await case.read()
+
+    with pytest.raises(GuardrailViolation, match="manifest"):
+        await case.read(previous=first, second_read_ids=(*case.alert.documents, "DOC-OUTSIDE"))
