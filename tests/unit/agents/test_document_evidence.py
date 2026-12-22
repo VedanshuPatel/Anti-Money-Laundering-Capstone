@@ -63,3 +63,16 @@ def test_check_reading_requires_named_confirmer_in_quote(empty_reading: DocReadi
     checked = check_reading(DocReading.model_validate(raw), text)
 
     assert checked.confirmed_by == empty_reading.confirmed_by
+
+
+@pytest.mark.parametrize("fragment", ["ending 4821", "****4821", "****-4821", "ending in 4821"])
+def test_check_reading_discards_masked_suffix(empty_reading: DocReading, fragment: str):
+    from aml_agent.guardrails.document_evidence import check_reading
+
+    quote = f"Send the funds to the account {fragment}."
+    raw = empty_reading.model_dump()
+    raw["account_numbers"] = [{"value": "4821", "quote": quote}]
+
+    checked = check_reading(DocReading.model_validate(raw), quote)
+
+    assert checked.account_numbers == ()
