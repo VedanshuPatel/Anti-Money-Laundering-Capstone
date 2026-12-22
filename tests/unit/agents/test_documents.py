@@ -187,3 +187,32 @@ async def test_run_skips_ineligible_funnel(counts_met: bool, outflow_met: bool):
     await case.read(previous=first, comparison=comparison)
 
     assert case.model.calls == []
+
+
+ACTIVITY = UntrustedText(text="We expect a single monthly credit.", source_id="C-1")
+
+
+def _eligible():
+    from aml_agent.agents.documents import FunnelComparison
+
+    return FunnelComparison(
+        credit_count=8, sender_count=6, counts_met=True, outflow_met=True, expected_activity=ACTIVITY
+    )
+
+
+async def _activity_case(quote: str) -> Case:
+    from aml_agent.contracts import ActivityFit, ActivityJudgment
+
+    output = ActivityJudgment(judgment=ActivityFit.INCONSISTENT, quote=quote)
+    return await _case(FakeModelClient({"funnel_activity": [output]}))
+
+
+async def test_run_limits_funnel_data_to_counts_and_activity():
+    case = await _activity_case(ACTIVITY.text)
+    first = await case.read()
+
+    await case.read(previous=first, comparison=_eligible())
+
+    assert [[(block.label, block.content.text) for block in call.data] for call in case.model.calls] == [
+        [("expected_activity", ACTIVITY.text), ("credit_count", "8"), ("sender_count", "6")]
+    ]
