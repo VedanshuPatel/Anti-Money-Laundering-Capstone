@@ -71,7 +71,7 @@ class MaskingModelClient:
         table = _table.get()
         if table is None:
             raise GuardrailViolation(f"no lookup table for {call.prompt.prompt_id}: the call was not sent")
-        masker = table.masker()
+        masker = table.masker(document=call.prompt.prompt_id in {"document_facts", "document_second_read"})
         blocks = []
         for block in call.data:
             if block.label not in POLICY_LABELS:
@@ -105,6 +105,7 @@ def case_table(
     confirmers = (reading.confirmed_by.value for reading in readings)
     return PiiTable(
         parties,
+        customer_id=alert.customer_id,
         searched={key: normalize_name(entity.name.text) for key, entity in entities.items()},
         people=[tuple(_person_names(name)) for name in confirmers if name and _is_person_name(name)],
         accounts=(

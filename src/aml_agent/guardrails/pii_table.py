@@ -14,6 +14,7 @@ from aml_agent.contracts.documents import account_key
 _PLACEHOLDER = r"\[\[[^\[\]]*\]\]"
 _EMAIL = r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)*"
 _LABEL = re.compile(r"[\w-]+")
+_CUSTOMER = "CUSTOMER-1"
 _SHORTEST_ACCOUNT = 4
 _ENTITY_ID = re.compile(r"ENT-[0-9]+")
 _ENTITY_FIELDS = frozenset(
@@ -84,6 +85,7 @@ class PiiTable:
         self,
         parties: Mapping[str, Iterable[str]],
         *,
+        customer_id: str | None = None,
         searched: Mapping[str, str] | None = None,
         people: Iterable[str | tuple[str, ...]] = (),
         accounts: Iterable[str] = (),
@@ -95,9 +97,18 @@ class PiiTable:
         self._spellings: dict[str, list[str]] = {}
         self._search_words: list[str] = []
         labels = {key: key if _LABEL.fullmatch(key) else f"PARTY-{n}" for n, key in enumerate(parties, 1)}
-        for entity_id, names in parties.items():
+        self._document_labels: dict[str, str] = {}
+        for n, (entity_id, names) in enumerate(parties.items(), 1):
+            label = labels[entity_id]
+            if entity_id == customer_id:
+                self._document_labels[label] = _CUSTOMER
+            elif label == _CUSTOMER:
+                # An unrelated registry ID can look like the role or its replacement.
+                while f"PARTY-{n}" in labels.values():
+                    n += 1
+                self._document_labels[label] = f"PARTY-{n}"
             for name in filter(str.strip, names):
-                self._add(labels[entity_id], name)
+                self._add(label, name)
                 self._spellings.setdefault(_key(name), []).append(name)
         for entity_id, name in (searched or {}).items():
             if not name.strip() or entity_id not in labels:
@@ -146,16 +157,17 @@ class PiiTable:
     def label_of(self, found: str) -> str | None:
         return self._names.get(_key(found)) or self._accounts.get(account_key(found))
 
-    def masker(self) -> "Masker":
-        """A new one for each model call."""
-        return Masker(self, self._pattern)
+    def masker(self, *, document: bool = False) -> "Masker":
+        """Document readers need the customer's role. Other calls link names to structured entity IDs."""
+        return Masker(self, self._pattern, self._document_labels if document else {})
 
 
 class Masker:
     """Masks one call and restores its answer. Each spelling has its own placeholder, so a quote comes back exactly."""
 
-    def __init__(self, table: PiiTable, pattern: re.Pattern[str]) -> None:
+    def __init__(self, table: PiiTable, pattern: re.Pattern[str], labels: Mapping[str, str]) -> None:
         self._table, self._pattern = table, pattern
+        self._labels = labels
         self._originals: dict[str, str] = {}
         self._entity_ids: set[str] = set()
         self._placeholders: dict[str, str] = {}
@@ -200,6 +212,7 @@ class Masker:
         if label is None:
             return self._next("TEXT")
         recorded = self._table.recorded[label]
+        label = self._labels.get(label, label)
         self._originals.setdefault(f"[[{label}]]", recorded)
         if found == recorded:
             return f"[[{label}]]"
