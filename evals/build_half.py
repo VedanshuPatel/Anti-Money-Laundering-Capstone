@@ -4,7 +4,8 @@
     uv run --env-file .env python -m evals.build_half --record --alerts 10 real models, on the first 10 alerts
 
 It serves the dev alerts with the kit's own service and works them with the code of `aml-agent run`. With `--record`,
-a model call that has no recording goes to the real model and its answer is saved. The checkpoint half is not here.
+a model call that has no recording goes to the real model and its answer is saved. So does a call that repeats in one
+run, because the agent repeats a call when it refused the answer. The checkpoint half is not here.
 The exit code is the checker's: 0 when every gate passes.
 """
 
@@ -25,14 +26,15 @@ from tests.evals._kit_service import BUILD_HALF, DEV, dev_labels, free_port, kit
 
 from aml_agent.adapters.bank.http import open_bank_gateway
 from aml_agent.adapters.clock import SystemClock
-from aml_agent.adapters.model.replay import ReplayModelClient
-from aml_agent.app import connect, trace_sink, work_queue
+from aml_agent.adapters.model.replay import ReplayModelClient, recording_key
+from aml_agent.app import Connections, check, connect, print_checks, trace_sink, work_queue
 from aml_agent.contracts import ModelCall, ModelOutput, ModelResult, RecordingMissing
 from aml_agent.pipeline.tracing import TracingBankGateway
 from aml_agent.ports import ModelClient
 from aml_agent.resilience.breaker import CircuitBreaker
 from aml_agent.runtime.config import RunSettings, load_run_settings
 from aml_agent.runtime.poller import until_healthy
+from aml_agent.runtime.preflight import may_start
 from aml_agent.runtime.submissions import SubmissionsIncomplete
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,12 +43,21 @@ RUNS = ROOT / "runs"
 
 
 class RecordMissing:
-    """Answers from a recording when there is one. Otherwise it asks the real model and saves the answer."""
+    """Answers from a recording when there is one. Otherwise it asks the real model and saves the answer.
+
+    The agent sends the same input again when it refused the answer. A recording would give the refused answer each
+    time, so a repeated input always goes to the real model and the new answer replaces the saved one.
+    """
 
     def __init__(self, folder: Path, live: ModelClient) -> None:
         self._replay, self._record = ReplayModelClient(folder), ReplayModelClient(folder, record_from=live)
+        self._asked: set[str] = set()
 
     async def complete[OutputT: ModelOutput](self, call: ModelCall[OutputT]) -> ModelResult[OutputT]:
+        key = recording_key(call)
+        if key in self._asked:
+            return await self._record.complete(call)
+        self._asked.add(key)
         try:
             return await self._replay.complete(call)
         except RecordingMissing:
@@ -89,7 +100,7 @@ async def run(
                 bank=bank,
                 model=model,
                 clock=clock,
-                ready=partial(until_healthy, bank.breakers, ()),
+                ready=partial(until_healthy, bank.breakers, model_breakers),
                 breakers=(*bank.breakers, *model_breakers),
                 runs=runs,
             )
@@ -130,9 +141,19 @@ def explain(folder: Path) -> None:
         print(f"Tokens: {sum(u['input_tokens'] for u in used)} in, {sum(u['output_tokens'] for u in used)} out")
 
 
-async def _record(settings: RunSettings) -> None:
+async def record(to: Connections, settings: RunSettings, *, recordings: Path, runs: Path) -> bool:
+    """Run with the real models. It returns False, with no alert started, when a check before the run failed."""
+    checks = await check(to, settings, runs)
+    print_checks(checks)
+    if not may_start(checks):
+        return False
+    await run(settings, live=to.model, recordings=recordings, runs=runs, model_breakers=to.model.breakers)
+    return True
+
+
+async def _record(settings: RunSettings) -> bool:
     async with connect(settings, os.environ) as to:
-        await run(settings, live=to.model, recordings=RECORDINGS, runs=RUNS, model_breakers=to.model.breakers)
+        return await record(to, settings, recordings=RECORDINGS, runs=RUNS)
 
 
 def main() -> int:
@@ -147,7 +168,11 @@ def main() -> int:
     folder.mkdir(parents=True)
     with kit_service(DEV, folder / "service.sqlite", free_port()) as url:
         settings = settings_for(name, url, alert_ids, args.workers)
-        asyncio.run(_record(settings) if args.record else run(settings, live=None, recordings=RECORDINGS, runs=RUNS))
+        if not args.record:
+            asyncio.run(run(settings, live=None, recordings=RECORDINGS, runs=RUNS))
+        elif not asyncio.run(_record(settings)):
+            print("Nothing was recorded: a check before the run failed.")
+            return 1
     code = score(folder, alert_ids)
     explain(folder)
     print(f"Run folder: {folder.relative_to(ROOT)}")

@@ -52,7 +52,8 @@ ANSWERS = {
 
 
 class SilentModel:
-    def __init__(self):
+    def __init__(self, name="silent"):
+        self.name = name
         self.calls = 0
 
     async def complete(self, call):
@@ -61,7 +62,7 @@ class SilentModel:
         return ModelResult[call.output_model](
             parsed=call.output_model.model_validate_json(answer),
             provider="foundry",
-            model="silent",
+            model=self.name,
             usage=Usage(input_tokens=1, output_tokens=1),
             duration_ms=0,
             tries=1,

@@ -11,6 +11,8 @@ from aml_agent.runtime.config import load_run_settings
 from tests.unit.pipeline._cases import world
 from tests.unit.runtime.test_config import COMPLETE
 
+ALLOWED = "--allow-unsafe-closures"
+
 
 def _explode(command, settings):
     raise AssertionError("the runner must not be called")
@@ -31,11 +33,11 @@ def test_command_with_a_missing_required_value_stops_before_anything_runs(tmp_pa
     assert (code, "run.name" in capsys.readouterr().err) == (2, True)
 
 
-@pytest.mark.parametrize("command", ["run", "preflight"])
-def test_command_with_valid_configuration_reaches_the_runner(tmp_path, command):
+@pytest.mark.parametrize(("command", "options"), [("run", [ALLOWED]), ("preflight", [])], ids=["run", "preflight"])
+def test_command_with_valid_configuration_reaches_the_runner(tmp_path, command, options):
     seen = []
 
-    code = main([command, "--config", _config(tmp_path)], environ={}, runner=lambda c, s: seen.append(c) or 0)
+    code = main([command, "--config", _config(tmp_path), *options], environ={}, runner=lambda c, s: seen.append(c) or 0)
 
     assert (code, seen) == (0, [command])
 
@@ -43,7 +45,7 @@ def test_command_with_valid_configuration_reaches_the_runner(tmp_path, command):
 def test_runner_receives_the_loaded_settings(tmp_path):
     seen = []
 
-    main(["run", "--config", _config(tmp_path)], environ={}, runner=lambda c, s: seen.append(s.run.name) or 0)
+    main(["run", ALLOWED, "--config", _config(tmp_path)], environ={}, runner=lambda c, s: seen.append(s.run.name) or 0)
 
     assert seen == ["dev-2026-12-21"]
 
@@ -52,7 +54,7 @@ def test_environment_given_to_main_overrides_the_file(tmp_path):
     seen = []
 
     main(
-        ["run", "--config", _config(tmp_path)],
+        ["run", ALLOWED, "--config", _config(tmp_path)],
         environ={"AML_RUN__NAME": "holdout-1"},
         runner=lambda c, s: seen.append(s.run.name) or 0,
     )
@@ -61,7 +63,7 @@ def test_environment_given_to_main_overrides_the_file(tmp_path):
 
 
 def test_run_command_with_no_credentials_names_the_variable_and_stops(tmp_path, capsys):
-    code = main(["run", "--config", _config(tmp_path)], environ={})
+    code = main(["run", ALLOWED, "--config", _config(tmp_path)], environ={})
 
     assert (code, "is not set" in capsys.readouterr().err) == (2, True)
 
@@ -70,7 +72,7 @@ def test_command_that_ends_in_one_of_our_errors_tells_it_and_fails(tmp_path, cap
     def runner(command, settings):
         raise RunMismatch("run dev-1 belongs to another service_url")
 
-    code = main(["run", "--config", _config(tmp_path)], environ={}, runner=runner)
+    code = main(["run", ALLOWED, "--config", _config(tmp_path)], environ={}, runner=runner)
 
     assert (code, capsys.readouterr().err) == (
         1,
@@ -82,6 +84,19 @@ def test_preflight_command_with_no_credentials_names_the_variable_and_stops(tmp_
     code = main(["preflight", "--config", _config(tmp_path)], environ={})
 
     assert (code, "is not set" in capsys.readouterr().err) == (2, True)
+
+
+# ---------- a failed check does not stop a closure yet ----------
+def test_run_without_the_permission_stops_before_anything_runs(tmp_path):
+    code = main(["run", "--config", _config(tmp_path)], environ={}, runner=_explode)
+
+    assert code == 2
+
+
+def test_run_without_the_permission_names_the_option(tmp_path, capsys):
+    main(["run", "--config", _config(tmp_path)], environ={}, runner=_explode)
+
+    assert ALLOWED in capsys.readouterr().err
 
 
 def test_unknown_command_exits_with_usage_error():

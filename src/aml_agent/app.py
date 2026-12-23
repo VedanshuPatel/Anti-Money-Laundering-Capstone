@@ -50,6 +50,9 @@ type Runner = Callable[[str, RunSettings], int]
 DEFAULT_CONFIG = "config/run.toml"
 EXIT_CONFIG_INVALID = 2
 EXIT_FAILED = 1
+ALLOW_UNSAFE = "--allow-unsafe-closures"
+UNSAFE = "a draft can still close an alert when one of its checks failed."
+"""Remove the option when the engine no longer closes such an alert."""
 PROMPTS = Path("config/prompts")
 SETTINGS_TABLE = Path("config/settings_table.toml")
 RULINGS = Path("config/rulings.toml")
@@ -106,6 +109,11 @@ async def check(to: Connections, settings: RunSettings, runs: Path = RUNS) -> li
     models = {platform.provider: partial(platform.attempt, _probe()) for platform in to.model.platforms}
     bank = TracingBankGateway(to.bank, trace_sink(settings, runs), to.clock)
     return await preflight(bank, models, load_settings_table(SETTINGS_TABLE))
+
+
+def print_checks(checks: Sequence[Check]) -> None:
+    for item in checks:
+        print(f"{item.result.value.upper():8}{item.name}{': ' + item.detail if item.detail else ''}")
 
 
 async def work_queue(
@@ -190,8 +198,7 @@ async def _run(command: str, settings: RunSettings, environ: Mapping[str, str]) 
     async with connect(settings, environ) as to:
         if command == "preflight" or settings.run.preflight:
             checks = await check(to, settings)
-            for item in checks:
-                print(f"{item.result.value.upper():8}{item.name}{': ' + item.detail if item.detail else ''}")
+            print_checks(checks)
             if command == "preflight" or not may_start(checks):
                 return 0 if may_start(checks) else EXIT_FAILED
         ready = partial(until_healthy, to.bank.breakers, to.model.breakers)
@@ -220,6 +227,8 @@ def _parser() -> argparse.ArgumentParser:
     for name, text in (("run", "Investigate the alert queue."), ("preflight", "Check the service and the models.")):
         command = commands.add_parser(name, help=text)
         command.add_argument("--config", default=DEFAULT_CONFIG, help=f"Run settings file (default {DEFAULT_CONFIG}).")
+        if name == "run":
+            command.add_argument(ALLOW_UNSAFE, action="store_true", help=f"Run although {UNSAFE} Never on real alerts.")
     return parser
 
 
@@ -231,6 +240,12 @@ def main(
     command: str = args.command
     try:
         settings = load_run_settings(args.config, environ)
+        if command == "run" and not args.allow_unsafe_closures:
+            print(
+                f"aml-agent run: not started, because {UNSAFE} {ALLOW_UNSAFE} starts it anyway: never on real alerts.",
+                file=sys.stderr,
+            )
+            return EXIT_CONFIG_INVALID
         return runner(command, settings) if runner is not None else run_command(command, settings, environ)
     except ConfigInvalid as error:
         print(f"aml-agent {command}: {error}", file=sys.stderr)
