@@ -160,3 +160,20 @@ def test_label_that_could_break_a_placeholder_is_not_used():
 
 def test_empty_table_hides_nothing_but_email_addresses():
     assert PiiTable({}).masker().mask("Ines Calloway, a@b.example") == "Ines Calloway, [[EMAIL-1]]"
+
+
+def test_search_for_an_unknown_entity_cannot_relabel_a_known_person():
+    masker = _masker(searched={"OTHER": PERSON})
+
+    masked = masker.mask(PERSON)
+
+    assert masked == "[[ENT-2]]"
+
+
+def test_unicode_spelling_without_a_unique_lookup_key_stays_hidden():
+    # The case-insensitive name pattern also matches dotted I. Its casefolded key is different.
+    masker = PiiTable({"P": ("Iris Reed",)}).masker()
+
+    masked = masker.mask("İris Reed")
+
+    assert masked == "[[TEXT-1]]"

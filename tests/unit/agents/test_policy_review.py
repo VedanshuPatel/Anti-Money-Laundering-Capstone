@@ -8,6 +8,7 @@ from aml_agent.adapters.fakes import FakeModelClient
 from aml_agent.contracts import (
     Article,
     Document,
+    GuardrailViolation,
     KycProfile,
     ModelInvalidOutput,
     ModelUnavailable,
@@ -139,17 +140,10 @@ async def test_review_outage_reaches_the_pipeline_without_a_fabricated_review():
         await _review(model, facts)
 
 
-async def test_i05_untrusted_documents_articles_and_kyc_stay_in_labelled_case_data():
-    facts = case(expected_activity={"text": INJECTION, "source_id": "CUST"})
-    facts = facts.model_copy(
-        update={
-            "alert": facts.alert.model_copy(update={"documents": ("DOC",)}),
-            "screening": facts.screening.model_copy(update={"articles": (_article_facts(),)}),
-        }
-    )
-    kyc = KycProfile.model_validate(
+def _profile(customer_id):
+    return KycProfile.model_validate(
         {
-            "customer_id": "CUST",
+            "customer_id": customer_id,
             "legal_name": "UNRELATED FIELD",
             "expected_activity": INJECTION,
             "kyc_as_of": "2026-05-01",
@@ -158,6 +152,35 @@ async def test_i05_untrusted_documents_articles_and_kyc_stay_in_labelled_case_da
             "declared_related_parties": ["REL"],
         }
     )
+
+
+async def test_review_rejects_another_customers_profile_before_calling_the_model():
+    facts = case()
+    kyc = _profile("OTHER")
+
+    with pytest.raises(GuardrailViolation, match="another customer"):
+        await _review(_model(), facts, kyc=kyc)
+
+
+def test_review_rejects_a_decision_when_its_policy_is_missing():
+    from aml_agent.agents.policy_review import CaseSources
+
+    facts = case()
+    sources = CaseSources([p for p in POLICIES if p.policy_id != "POL-SCREEN-2026"])
+
+    with pytest.raises(GuardrailViolation, match="policy sources disagree"):
+        sources.policy_texts(facts, decision(facts))
+
+
+async def test_i05_untrusted_documents_articles_and_kyc_stay_in_labelled_case_data():
+    facts = case(expected_activity={"text": INJECTION, "source_id": "CUST"})
+    facts = facts.model_copy(
+        update={
+            "alert": facts.alert.model_copy(update={"documents": ("DOC",)}),
+            "screening": facts.screening.model_copy(update={"articles": (_article_facts(),)}),
+        }
+    )
+    kyc = _profile("CUST")
     docs = [
         Document.model_validate({"doc_id": "DOC", "text": "Document " + INJECTION}),
         Document.model_validate({"doc_id": "OTHER", "text": "FOREIGN"}),
@@ -223,3 +246,20 @@ async def test_replay_inputs_omit_runtime_clocks():
     data = " ".join(block.content.text for block in model.calls[0].data)
 
     assert AT.date().isoformat() not in data
+
+
+@pytest.mark.parametrize(
+    ("proposed", "expected"),
+    [
+        pytest.param('"Check the reported account"', "“Check the reported account”", id="curly-quotes"),
+        pytest.param("...!?", None, id="no-words"),
+    ],
+)
+def test_policy_quote_restoration_preserves_only_supported_text(proposed, expected):
+    from aml_agent.guardrails.policy_evidence import restore_quote
+
+    text = "The directive says “Check the reported account” when funds move."
+
+    restored = restore_quote(proposed, text)
+
+    assert restored == expected

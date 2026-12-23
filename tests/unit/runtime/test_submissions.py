@@ -81,3 +81,19 @@ def test_finish_submissions_that_is_refused_still_writes_what_there_is(path):
         finish_submissions(path, [FIRST], {"ALR-W001", "ALR-W002"})
 
     assert _ids(path) == ["ALR-W001"]
+
+
+def test_failed_sync_keeps_the_previous_submission_without_leaving_a_temporary_file(path, monkeypatch):
+    import os
+
+    write_submissions(path, [FIRST])
+
+    def full_disk(fd):
+        raise OSError("disk full")
+
+    # Fail the operating system sync after the temporary file has been populated.
+    monkeypatch.setattr(os, "fsync", full_disk)
+    with pytest.raises(OSError, match="disk full"):
+        write_submissions(path, [SECOND])
+
+    assert {file.name: _ids(file) for file in path.parent.iterdir()} == {path.name: [FIRST.alert_id]}

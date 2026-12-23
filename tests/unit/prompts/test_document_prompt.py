@@ -35,6 +35,15 @@ def test_document_facts_returns_doc_reading():
     assert definition.output_model is DocReading
 
 
+@pytest.mark.parametrize("prompt_id", ["document_facts", "document_second_read"], ids=["first", "second"])
+def test_document_prompt_requires_a_verbatim_confirmer(prompt_id: str):
+    registry = PromptRegistry(PROMPT_DIR)
+
+    prompt = registry.load(prompt_id).prompt
+
+    assert "Copy confirmed_by verbatim from its own quote" in " ".join(prompt.instructions.split())
+
+
 def test_document_second_read_appends_an_independent_check_to_the_full_extraction_rules():
     registry = PromptRegistry(PROMPT_DIR)
     first = registry.load("document_facts").prompt.instructions

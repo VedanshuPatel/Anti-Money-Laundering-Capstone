@@ -129,3 +129,112 @@ async def test_run_that_reaches_its_deadline_still_writes_an_entry(tmp_path):
     )
 
     assert [entry["disposition"] for entry in json.loads(output.read_text(encoding="utf-8"))] == ["escalate"]
+
+
+# ---------- Command line with offline service adapters ----------
+def test_module_entrypoint_shows_help_without_a_configuration(monkeypatch, capsys):
+    import runpy
+    import sys
+
+    monkeypatch.setattr(sys, "argv", ["aml-agent", "--help"])
+
+    with pytest.raises(SystemExit) as stopped:
+        runpy.run_module("aml_agent", run_name="__main__")
+
+    assert (stopped.value.code, "preflight" in capsys.readouterr().out) == (0, True)
+
+
+class OfflineBank(FakeBankGateway):
+    """An in-process service has no network circuit breakers."""
+
+    breakers = ()
+
+
+class OfflineProviders:
+    """The probe is healthy but inference goes down during the first alert."""
+
+    breakers = ()
+
+    def __init__(self, clock):
+        from tests.unit.adapters.model._platform import ScriptedPlatform
+
+        self.platforms = (ScriptedPlatform("foundry", clock),)
+
+    async def complete(self, call):
+        from aml_agent.contracts import ModelUnavailable
+
+        raise ModelUnavailable("offline")
+
+
+@pytest.fixture
+def offline_command(tmp_path, monkeypatch):
+    """Keep the CLI, preflight, journal and queue real. Only service adapters and time are local."""
+    from contextlib import asynccontextmanager
+
+    from aml_agent import app
+
+    bank = OfflineBank(world())
+
+    @asynccontextmanager
+    async def open_bank(*args, **kwargs):
+        yield bank
+
+    @asynccontextmanager
+    async def open_models(*args, clock, **kwargs):
+        yield OfflineProviders(clock)
+
+    monkeypatch.setattr(app, "open_bank_gateway", open_bank)
+    monkeypatch.setattr(app, "open_model_client", open_models)
+    monkeypatch.setattr(app, "SystemClock", FakeClock)
+    for name in ("PROMPTS", "SETTINGS_TABLE", "RULINGS"):
+        monkeypatch.setattr(app, name, getattr(app, name).resolve())
+    monkeypatch.chdir(tmp_path)
+    return bank
+
+
+def test_preflight_reports_a_successful_model_probe(offline_command, tmp_path, capsys):
+    code = main(["preflight", "--config", _config(tmp_path)], environ={})
+
+    checks = [line.split() for line in capsys.readouterr().out.splitlines()]
+    assert (code, ["OK", "foundry"] in checks) == (0, True)
+
+
+def test_a_failed_bank_check_stops_run_before_queue_work(offline_command, tmp_path):
+    from aml_agent.contracts import ServiceUnavailable
+
+    offline_command.fail_next("health", ServiceUnavailable("unreachable"))
+
+    code = main(["run", "--config", _config(tmp_path)], environ={})
+
+    assert (code, [call.method for call in offline_command.calls]) == (1, ["health"])
+
+
+def test_run_refuses_to_finish_if_a_selected_alert_never_arrives(offline_command, tmp_path, capsys):
+    settings = COMPLETE + '\n[queue]\nonly = ["ALR-OTHER"]\nstop_when_empty = true\n'
+
+    code = main(["run", "--config", _config(tmp_path, settings)], environ={})
+
+    assert (code, "no entry: ALR-OTHER" in capsys.readouterr().err) == (1, True)
+
+
+@pytest.mark.parametrize("preflight", ["true", "false"], ids=["with-checks", "skip-checks"])
+def test_run_still_submits_a_draft_if_inference_fails(offline_command, tmp_path, preflight):
+    settings = COMPLETE + "\n[queue]\nstop_when_empty = true\n"
+
+    code = main(["run", "--config", _config(tmp_path, settings)], environ={"AML_RUN__PREFLIGHT": preflight})
+
+    output = tmp_path / "runs" / "dev-2026-12-21" / "submissions.json"
+    assert (code, [item["disposition"] for item in json.loads(output.read_text())]) == (0, ["escalate"])
+
+
+def test_interrupted_run_reports_the_name_needed_to_resume(offline_command, tmp_path, monkeypatch, capsys):
+    from aml_agent import app
+
+    def interrupted(*args, **kwargs):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(app, "open_model_client", interrupted)
+
+    code = main(["run", "--config", _config(tmp_path)], environ={})
+
+    assert (code, "resumes it: dev-2026-12-21" in capsys.readouterr().err) == (1, True)

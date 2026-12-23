@@ -432,6 +432,8 @@ def test_payment_links_need_a_quote_specific_to_the_account(empty_reading):
     first, second = "Invoice INV-812 goes to NMB-1.", "Invoice INV-813 goes to NMB-2."
     pairs = [
         ("INV-812", "NMB-1", first),
+        ("INV-999", "NMB-1", first),
+        ("INV-812", "NMB-9", first),
         ("INV-812", "NMB-2", second),
         ("INV-812", "NMB-2", f"{first} {second}"),
         ("INV-813", "NMB-1", "Invoice INV-813 goes to NMB-1."),
@@ -488,3 +490,52 @@ def test_both_readings_request_the_evidence_needed_to_verify_authority(prompt_id
     instructions = prompts.load(prompt_id).prompt.instructions
 
     assert [field for field in fields if field not in instructions] == []
+
+
+async def test_run_refuses_a_saved_reading_from_a_different_manifest(empty_reading: DocReading):
+    original = await _case(FakeModelClient({"document_facts": [empty_reading]}), INVOICE)
+    first = await original.read()
+    other = await _case(FakeModelClient({}), INVOICE, LETTER)
+
+    with pytest.raises(GuardrailViolation, match="Saved documents"):
+        await other.read(previous=first)
+
+
+async def test_run_rejects_a_funnel_comparison_before_reading_documents():
+    case = await _case(FakeModelClient({}), INVOICE)
+
+    with pytest.raises(GuardrailViolation, match="own step"):
+        await case.read(comparison=_eligible())
+
+
+async def test_run_resumes_saved_documents_without_requesting_a_new_read(empty_reading: DocReading):
+    case = await _case(FakeModelClient({"document_facts": [empty_reading]}), INVOICE)
+    first = await case.read()
+
+    resumed = await case.read(previous=first)
+
+    assert resumed == first
+
+
+async def test_run_marks_a_failed_independent_read_as_a_disagreement(empty_reading: DocReading):
+    model = FakeModelClient({"document_facts": [empty_reading], "document_second_read": [ModelUnavailable()]})
+    case = await _case(model, INVOICE)
+    first = await case.read()
+
+    second = await case.read(previous=first, second_read_ids=case.alert.documents)
+
+    assert second.disagreements == (Disagreement(source_id=case.alert.documents[0], fields=("reading",)),)
+
+
+async def test_run_refuses_a_document_carried_under_another_id():
+    from aml_agent.contracts import Document
+
+    class MisdirectedBank(FakeBankGateway):
+        async def get_document(self, ctx, alert_id, doc_id):
+            return Document.model_validate({"doc_id": "OTHER", "text": LETTER})
+
+    case = await _case(FakeModelClient({}), INVOICE)
+    case.bank = MisdirectedBank(WorldBuilder().build())
+
+    with pytest.raises(GuardrailViolation, match="source does not match"):
+        await case.read()

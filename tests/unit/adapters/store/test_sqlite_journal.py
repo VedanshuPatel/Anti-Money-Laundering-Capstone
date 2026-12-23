@@ -281,3 +281,36 @@ async def test_run_state_after_a_restart_has_the_time_of_each_first_mark(path):
 
     waited, worked = alert.started - alert.first_seen, alert.receipt_confirmed - alert.started
     assert (waited.total_seconds(), worked.total_seconds()) == (60, 600)
+
+
+async def test_journal_closed_early_releases_the_file_only_once(path):
+    async with _open(path) as journal:
+        await journal.record_seen(alert_row())
+        await journal.aclose()
+
+    async with _open(path) as reopened:
+        assert await reopened.seen_alerts() == (ALERT,)
+
+
+async def test_journal_keeps_working_if_a_cancelled_write_was_invalid(path):
+    async with _open(path) as journal:
+        # Yield once so the refused release has entered the writer queue before cancellation.
+        task = asyncio.create_task(journal.release_screening_attempt(ALERT, NAME, 1))
+        await asyncio.sleep(0)
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+
+        await journal.record_screening_attempt(ALERT, NAME, 1)
+
+        assert await journal.screening_attempts(ALERT, NAME) == 1
+
+
+async def test_journal_reports_a_database_rollback_without_rolling_back_twice(path):
+    async with _open(path):
+        pass
+    # A SQLite trigger can abort the whole transaction before the journal sees the failure.
+    _change(path, "CREATE TRIGGER abort_run BEFORE INSERT ON run BEGIN SELECT RAISE(ROLLBACK, 'reject run'); END")
+
+    async with _open(path) as journal:
+        with pytest.raises(JournalCorrupt, match="IntegrityError"):
+            await journal.open_run(RUN)

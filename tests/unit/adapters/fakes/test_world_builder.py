@@ -99,3 +99,12 @@ def test_build_returns_a_copy_the_test_can_change():
     first["alerts"].clear()
 
     assert len(world.build()["alerts"]) == 1
+
+
+def test_generated_document_id_skips_an_explicitly_reserved_id():
+    world = WorldBuilder()
+    world.document("First", doc_id="DOC-000001")
+
+    assigned = world.document("Second")
+
+    assert assigned == "DOC-000002"

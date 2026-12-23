@@ -111,3 +111,41 @@ def test_fake_does_not_change_the_world_it_was_given():
     FakeBankGateway(world).fail_next("health", ServiceUnavailable("down"))
 
     assert world == suite_world()
+
+
+async def test_get_document_reports_a_missing_file_listed_in_the_manifest():
+    from aml_agent.contracts import NotFound
+
+    world = suite_world()
+    del world["documents"]["DOC-100001"]
+    gateway = _gateway(world)
+    await gateway.get_alert(CTX, "ALR-W001")
+
+    with pytest.raises(NotFound):
+        await gateway.get_document(CTX, "ALR-W001", "DOC-100001")
+
+
+async def test_ledger_for_an_unknown_account_is_not_empty():
+    from aml_agent.contracts import NotFound
+
+    date = dt.date(2026, 6, 1)
+
+    with pytest.raises(NotFound):
+        await _gateway().list_account_transactions(CTX, "NMB-ABSENT", date, date)
+
+
+async def test_entity_search_keeps_the_id_of_an_unrecognised_entity_type():
+    world = suite_world()
+    world["entities"]["E"] = {"name": "Missing Type", "entity_id": "E"}
+
+    found = await _gateway(world).search_entities(CTX, name="Missing Type")
+
+    assert [record.record_id for record in found.invalid] == ["E"]
+
+
+async def test_post_review_for_an_unknown_alert_is_refused():
+    from aml_agent.contracts import BadRequest
+    from tests.contract.suites.samples import draft
+
+    with pytest.raises(BadRequest, match="unknown_alert"):
+        await _gateway().post_review(CTX, "ALR-UNKNOWN", draft(alert_id="ALR-UNKNOWN"))

@@ -173,6 +173,7 @@ def test_resolve_articles_requires_a_later_resolution_of_the_same_allegation(res
     ("charged", "withdrawn", "expected"),
     [
         pytest.param("fraud", "fraud charges", "discounted", id="generic-fraud"),
+        pytest.param("wire fraud", "wire, mail, and bank fraud", "discounted", id="shared-noun-after-oxford-comma"),
         pytest.param("wire and mail fraud", "mail fraud", "relevant", id="wire-still-open"),
         pytest.param("wire and mail fraud", "wire fraud", "relevant", id="mail-still-open"),
         pytest.param("wire fraud", "wire and mail fraud charges", "discounted", id="joint-withdrawal"),
@@ -239,3 +240,38 @@ def test_match_article_uses_exact_age_on_the_birthday(age, expected):
     result = match_article(subject, article, reading, set())
 
     assert result.relevance == expected
+
+
+def test_nationality_can_supply_the_location_match_when_city_is_omitted():
+    from aml_agent.agents.media import match_article
+
+    subject = person("P", "Mira Holt")
+    article, reading = story(city=None, nationality="Ireland")
+
+    result = match_article(subject, article, reading, set())
+
+    assert result.relevance == "relevant"
+
+
+@pytest.mark.parametrize(
+    ("subject", "details", "unresolved"),
+    [
+        pytest.param(company("C", "Vale Ltd"), {}, True, id="name-only"),
+        pytest.param(company("C", "Vale Ltd"), {"number": "OTHER"}, False, id="different-registration"),
+        pytest.param(company("C", "Vale Ltd"), {"region": "Canada"}, False, id="different-region"),
+        pytest.param(person("P", "Mira Holt"), {"nationality": "Canada"}, True, id="location-alone"),
+        pytest.param(
+            person("P", "Mira Holt"),
+            {"nationality": "Canada", "associate": "Amber Ltd"},
+            False,
+            id="two-conflicting-identifiers",
+        ),
+    ],
+)
+def test_article_distinguishes_missing_from_conflicting_identifiers(subject, details, unresolved):
+    from aml_agent.agents.media import match_article, unresolved_lead
+
+    article, reading = story(kind=subject.type, name=subject.name.text, age=None, city=None, **details)
+    result = match_article(subject, article, reading, set())
+
+    assert unresolved_lead(result) is unresolved

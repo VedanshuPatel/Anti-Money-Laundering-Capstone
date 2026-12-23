@@ -32,3 +32,35 @@ def test_version_guard_refuses_changed_hash_without_increase(version: str):
 
     with pytest.raises(ConfigInvalid, match="version"):
         verify_version_bumps(previous, current)
+
+
+def test_lock_returns_the_pinned_version_and_digest(locked_prompt: Path):
+    expected = LockEntry(version="1.2.3", sha256=sha256(locked_prompt.read_bytes()).hexdigest())
+
+    actual = verify_lock(locked_prompt.parent)
+
+    assert actual == {"document_example": expected}
+
+
+def test_lock_missing_manifest_is_a_configuration_error(prompt_file: Path):
+    with pytest.raises(ConfigInvalid, match="Missing prompt lock"):
+        verify_lock(prompt_file.parent)
+
+
+@pytest.mark.parametrize("raw", [b"[prompts", b"\xff", b"[prompts.writer]\nversion='x'"], ids=["toml", "utf8", "entry"])
+def test_lock_rejects_invalid_manifest(tmp_path: Path, raw: bytes):
+    (tmp_path / "prompts.lock").write_bytes(raw)
+
+    with pytest.raises(ConfigInvalid, match="Invalid prompt lock"):
+        verify_lock(tmp_path)
+
+
+def test_version_guard_accepts_an_unchanged_prompt_and_a_numeric_version_increase():
+    from aml_agent.prompts.lock import verify_version_bumps
+
+    old = LockEntry(version="1.2.9", sha256="a" * 64)
+    new = LockEntry(version="1.2.10", sha256="b" * 64)
+    previous = {"writer": old, "reviewer": old}
+    current = {"writer": new, "reviewer": old}
+
+    assert verify_version_bumps(previous, current) is None

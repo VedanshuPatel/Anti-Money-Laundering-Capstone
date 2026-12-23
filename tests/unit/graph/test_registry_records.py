@@ -146,3 +146,50 @@ def test_address_key_ignores_capitals_spacing_and_punctuation(written):
 )
 def test_address_key_keeps_different_addresses_apart(one, other):
     assert address_key(one) != address_key(other)
+
+
+# ---------- First-read provenance ----------
+def test_graph_is_distinct_from_its_serialised_snapshot():
+    graph = _graph(X=[("P", 25)])
+
+    assert graph != graph.snapshot()
+
+
+def test_registry_source_is_unavailable_for_a_holder_not_yet_read():
+    graph = CaseGraph("ALR-W001")
+    graph.add_holder("X")
+
+    with pytest.raises(KeyError, match="no entity record"):
+        graph.record_source("X", "entity")
+
+
+def test_adding_the_same_company_again_cannot_change_its_name_or_address():
+    graph = CaseGraph("ALR-W001")
+    company = {"entity_id": "X", "type": "company", "name": "X Ltd", "registered_address": "1 Main St"}
+    graph.add_entity(load_entity(company), _provenance("X"))
+    saved = graph.snapshot()
+
+    graph.add_entity(load_entity({**company, "name": "New Name", "registered_address": "8 Elm St"}), _provenance("X"))
+
+    assert graph.snapshot() == saved
+
+
+def test_repeated_relationships_cannot_add_later_owners():
+    graph = _graph(X=[("P", 25)])
+    update = load_record(Relationships, {"entity_id": "X", "owners": [{"owner_id": "Q", "pct": 55}], "directors": []})
+
+    graph.add_relationships(update, _provenance("X"))
+
+    assert set(owners_of(graph, "X").stakes) == {"P"}
+
+
+def test_repeated_kyc_profile_keeps_the_original_disclosure():
+    graph = CaseGraph("ALR-W001")
+    data = {"customer_id": "C", "kyc_as_of": "2026-01-01", "declared_owners": [], "declared_directors": []}
+    first = load_record(KycProfile, {**data, "declared_related_parties": ["R"]})
+    graph.add_kyc(first, _provenance("C", "kyc"))
+    update = load_record(KycProfile, {**data, "declared_related_parties": []})
+
+    graph.add_kyc(update, _provenance("C", "kyc"))
+
+    assert graph.kyc("C") == first

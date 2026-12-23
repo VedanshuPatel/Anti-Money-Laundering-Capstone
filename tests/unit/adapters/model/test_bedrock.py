@@ -154,3 +154,12 @@ async def test_bedrock_error_message_holds_neither_the_key_nor_the_body(client, 
         await client.complete(activity_call())
 
     assert not any(word in str(caught.value) for word in ("key-for-test", "secret text"))
+
+
+async def test_bedrock_sends_the_configured_effort_with_the_output_schema(client, service):
+    call = activity_call()
+    prompt = call.prompt.model_copy(update={"parameters": {"effort": "low"}})
+
+    await client.complete(call.model_copy(update={"prompt": prompt}))
+
+    assert json.loads(service.requests[0].body)["outputConfig"]["effort"] == "low"

@@ -7,6 +7,7 @@ from aml_agent.guardrails.document_evidence import check_reading, contains_ident
 @pytest.mark.parametrize(
     ("text", "account", "found"),
     [
+        pytest.param("Account not supplied.", " - ", False, id="no-identifier"),
         pytest.param("• EXT-8493001", "EXT-8493001", True, id="bullet"),
         pytest.param("* EXT-8493001", "EXT-8493001", True, id="markdown-list"),
         pytest.param("**EXT-8493001**", "EXT-8493001", True, id="markdown-bold"),
@@ -247,3 +248,29 @@ def test_account_search_rejects_one_group_from_a_longer_number(text, account):
     from aml_agent.guardrails.document_evidence import contains_account
 
     assert not contains_account(text, account)
+
+
+def test_missing_expiry_quote_cannot_erase_a_documented_denial(empty_reading: DocReading):
+    text = "The supplier denied authority to collect this invoice."
+    data = empty_reading.model_dump()
+    data["result"] = {"value": "denied", "quote": text}
+    data["valid_until"] = {"value": "2026-05-15", "quote": "No such sentence appears in the document."}
+    reading = DocReading.model_validate(data)
+
+    checked = check_reading(reading, text)
+
+    assert checked.result == reading.result
+
+
+def test_validity_scan_passes_an_unambiguous_date_to_find_the_next_ambiguous_one(empty_reading: DocReading):
+    text = "Valid from 17/03/2026. Valid until 04/05/2026."
+
+    checked = check_reading(empty_reading, text)
+
+    assert checked.unclear_validity.value == "04/05/2026"
+
+
+def test_account_search_rejects_an_empty_normalised_identifier():
+    from aml_agent.guardrails.document_evidence import contains_account
+
+    assert not contains_account("Invoice INV-214 was settled.", " - ")

@@ -128,3 +128,40 @@ def test_engine_imports_nothing_that_reads_a_service_a_model_a_file_or_a_clock(m
     }
 
     assert imported <= {"aml_agent", "collections", "dataclasses", "datetime", "fractions", "typing"}
+
+
+def test_unfinished_screening_keeps_the_reason_already_established():
+    facts = case(related=[related("X")], flow=flow("CUST", "X", flags=["screening_unfinished"]))
+
+    answer = decision(facts)
+
+    assert set(answer.reasons) == {"undisclosed_related_party", "screening_unavailable"}
+
+
+def test_rules_without_a_screening_verdict_cannot_justify_closure():
+    from dataclasses import replace
+
+    from aml_agent.policy import decide, parameters_in_force
+    from tests.unit.policy._config import RULINGS, TABLE
+
+    facts = case()
+    active = parameters_in_force(facts.editions, TABLE, RULINGS)
+    # Simulate a legacy saved ruleset. Normal date selection always chooses the 2026 procedure.
+    legacy = replace(active, screening_rules="POL-SCREEN-2024")
+
+    answer = decide(facts, legacy)
+
+    assert answer.reasons == (ReasonCode.SCREENING_UNAVAILABLE,)
+
+
+def test_engine_refuses_parameters_from_a_different_alert_edition():
+    from dataclasses import replace
+
+    from aml_agent.policy import decide, parameters_in_force
+    from tests.unit.policy._config import RULINGS, TABLE
+
+    facts = case()
+    active = parameters_in_force(facts.editions, TABLE, RULINGS)
+
+    with pytest.raises(TypeError, match="Alert2025Parameters"):
+        decide(facts, replace(active, alert_rules="POL-ALERT-2025"))

@@ -81,3 +81,29 @@ async def test_platform_probe_that_is_refused_still_closes_the_breaker(clock):
     result = await platform.complete(activity_call())
 
     assert result.parsed == ACTIVITY
+
+
+async def test_platform_waits_when_another_caller_opens_the_breaker_during_backoff(clock):
+    import asyncio
+
+    platform = ScriptedPlatform("foundry", clock, *failures(1))
+    # The first request fails. Other concurrent requests trip the breaker while this call yields.
+    for _ in range(4):
+        asyncio.get_running_loop().call_soon(platform.breaker.record_failure)
+
+    result = await platform.complete(activity_call())
+
+    assert result.parsed == ACTIVITY
+
+
+async def test_platform_bounds_repeated_recovery_when_only_the_health_probe_succeeds(clock):
+    from tests.unit.adapters.model._platform import GOOD
+
+    platform = ScriptedPlatform("foundry", clock, *failures(20))
+    # A failed immediate probe opens the circuit. The next scheduled one succeeds.
+    platform.probes = [*failures(1), GOOD] * 4
+
+    with pytest.raises(ModelUnavailable):
+        await platform.complete(activity_call())
+
+    assert platform.sent == 16

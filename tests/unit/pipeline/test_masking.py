@@ -529,6 +529,15 @@ def test_case_table_masks_the_entire_person_name_in_either_order(registered: str
     assert masked == "Signed by [[ENT-2#2]] today"
 
 
+def test_case_table_keeps_a_name_with_a_suffix_without_guessing_a_reversal():
+    registered = "Solano, Mira, Jr."
+    person = Person.model_validate({"entity_id": "ENT-2", "type": "person", "name": registered})
+
+    masked = _masked(f"Signed by {registered} today", [person])
+
+    assert masked == "Signed by [[ENT-2]] today"
+
+
 def test_case_table_restores_the_exact_surname_first_spelling():
     facts = case("2026-08-09")
     person = Person.model_validate({"entity_id": "ENT-2", "type": "person", "name": "Mira Solano"})
@@ -628,6 +637,7 @@ def test_case_table_hides_the_spelling_a_party_was_screened_under(kind, name):
         ("李小龙", True),
         pytest.param("Solano, Mira", True, id="family-name-first"),
         pytest.param("Supplier, Bank", False, id="roles-separated-by-comma"),
+        pytest.param("Officer 42", False, id="role-with-number"),
         ("the supplier", False),
         ("The Supplier", False),
         ("supplier's treasurer", False),

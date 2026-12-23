@@ -467,3 +467,33 @@ async def test_until_healthy_returns_when_one_model_platform_is_back():
 
     await models[1].aclose()
     assert models[0].is_closed
+
+
+async def test_poller_ignores_an_invalid_row_excluded_by_the_filter():
+    row = InvalidRecord(record_type="AlertSummary", record_id=B, fields=("review_date",))
+    found = AlertQueue(alerts=(alert_row(A),), invalid=(row,))
+
+    run = await Run(found, only=(A,)).to_the_end()
+
+    assert run.journal.exceptions == []
+
+
+async def test_until_healthy_rechecks_a_dependency_that_fails_while_another_recovers():
+    # The second dependency recovers just as the bank stops answering.
+    recovery = asyncio.Event()
+    bank = _breaker(recovery.wait)
+
+    async def restore_second():
+        bank.record_failure()
+
+    second = _breaker(restore_second)
+    second.record_failure()
+
+    ready = asyncio.create_task(until_healthy([bank, second], []))
+    await second.wait_until_closed()
+    await asyncio.sleep(0)
+    returned_early = ready.done()
+    recovery.set()
+    await ready
+
+    assert not returned_early

@@ -190,3 +190,28 @@ async def test_breaker_check_while_open_sends_no_second_probe():
 
     assert probe.calls == 0
     await breaker.aclose()
+
+
+async def test_breaker_late_failure_does_not_restart_recovery():
+    breaker = _breaker()
+    _fail(breaker, 5)
+
+    breaker.record_failure()
+    await breaker.wait_until_closed()
+
+    assert breaker.status().times_opened == 1
+
+
+async def test_breaker_ignores_a_failed_probe_after_another_call_opens_it():
+    # While the probe is in flight, another request trips the same circuit.
+    async def interrupted_probe():
+        _fail(breaker, 5)
+        raise RequestFailed("probe failed")
+
+    breaker = CircuitBreaker("bank", probe=interrupted_probe, clock=FakeClock(), failures=5, probe_seconds=30)
+    try:
+        await breaker.open_if_down()
+
+        assert breaker.status().times_opened == 1
+    finally:
+        await breaker.aclose()
