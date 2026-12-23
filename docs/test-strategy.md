@@ -88,7 +88,7 @@ ADR 0006 has the reasons.
 
 How the offline tier runs a full alert: the harness starts the unmodified `tools/runtime.py` on a world, runs the system against its URL with `ReplayModelClient`, and scores `submissions.json` with the unmodified `tools/evaluate.py`.
 
-Failures the service can't produce (timeouts, 5xx, bad JSON on any endpoint) are injected by a test wrapper around the HTTP client (plan §11).
+Failures the service can't produce (timeouts, 5xx, bad JSON on any endpoint) are injected by a test wrapper around the HTTP client (plan §11). It is `evals/fixtures/faults.py`. A case whose failure never happened fails, because it proves nothing.
 
 ---
 

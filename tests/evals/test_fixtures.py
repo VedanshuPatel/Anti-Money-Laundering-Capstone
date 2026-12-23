@@ -1,10 +1,13 @@
 """BP-14: the fixture alerts, their labels and the harness that scores them."""
 
 import json
+import sqlite3
 import tomllib
+from dataclasses import replace
 
 import pytest
 from evals.fixtures.__main__ import main
+from evals.fixtures.faults import Fault, Kind
 from evals.fixtures.harness import fixture_book, run_fixtures, score, write_world
 from repo_checks.dev_wording import dev_runs
 
@@ -32,6 +35,10 @@ def _texts(world):
     """Everything a writer could have copied: documents, articles and alert narratives."""
     articles = [article[field] for article in world["media"].values() for field in ("headline", "text")]
     return [*world["documents"].values(), *articles, *(alert["narrative"] for alert in world["alerts"])]
+
+
+def _fixture(fixture_id):
+    return next(item for item in BOOK.fixtures if item.fixture_id == fixture_id)
 
 
 def _names(world):
@@ -123,7 +130,7 @@ def test_score_passes_every_expected_answer(tmp_path):
     ids=["disposition", "reasons", "flow-path", "owners", "screening"],
 )
 def test_score_fails_an_alert_with_one_wrong_field(tmp_path, field, value):
-    fixture = next(item for item in BOOK.fixtures if item.fixture_id == "S-07b")
+    fixture = _fixture("S-07b")
     entry = {**_entry(fixture.alert_id, fixture.label), field: value}
 
     result = _scored(tmp_path, [entry])[fixture.alert_id]
@@ -165,3 +172,26 @@ async def test_real_run_passes_every_fixture(tmp_path):
     results = await run_fixtures(BOOK, BOOK.fixtures, model=SilentModel(), folder=tmp_path / "run")
 
     assert {result.fixture.fixture_id: result.wrong for result in results if not result.passed} == {}
+
+
+@pytest.mark.slow
+async def test_real_run_with_a_lost_receipt_queues_one_review(tmp_path):
+    fixture = _fixture("C-05a")
+
+    await run_fixtures(BOOK, [fixture], model=SilentModel(), folder=tmp_path / "run")
+
+    with sqlite3.connect(tmp_path / "run" / "service.sqlite") as service:
+        assert service.execute("SELECT alert_id FROM reviews").fetchall() == [(fixture.alert_id,)]
+
+
+@pytest.mark.slow
+async def test_real_run_fails_a_case_whose_failure_never_happened(tmp_path):
+    unused = Fault(Kind.TIMEOUT, "GET", "/v1/never-asked", alert_id="ALR-F007")
+    fixture = replace(_fixture("T-10b"), faults=(unused,))
+
+    (result,) = await run_fixtures(BOOK, [fixture], model=SilentModel(), folder=tmp_path / "run")
+
+    assert (result.passed, result.wrong) == (
+        False,
+        ("the failure never happened: timeout on GET /v1/never-asked",),
+    )

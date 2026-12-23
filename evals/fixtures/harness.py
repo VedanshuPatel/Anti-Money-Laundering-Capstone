@@ -2,7 +2,7 @@
 
 import json
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -11,6 +11,8 @@ from tests.evals._kit_service import free_port, kit_service
 from aml_agent.ports import ModelClient
 from evals import build_half
 from evals.fixtures.book import Book, Fixture
+from evals.fixtures.failures import add_failures
+from evals.fixtures.faults import Fault, FaultyTransport
 from evals.fixtures.parties import add_parties
 from evals.fixtures.tracing import add_tracing
 
@@ -20,6 +22,7 @@ def fixture_book() -> Book:
     book = Book()
     add_tracing(book)
     add_parties(book)
+    add_failures(book)
     book.hold("P-03", "The review is dated before 2025", "OP-49")
     book.hold("P-06", "A threshold in the policy text has changed", "OP-34")
     book.hold("U-03c", "A funnel account that also has ordinary business receipts", "OP-39")
@@ -47,8 +50,16 @@ async def run_fixtures(book: Book, fixtures: Sequence[Fixture], *, model: ModelC
     data = write_world(book, folder)
     with kit_service(data, folder / "service.sqlite", free_port()) as url:
         settings = build_half.settings_for(folder.name, url, [item.alert_id for item in fixtures], 4)
-        await build_half.work(settings, model=model, runs=folder.parent)
-    return score(data, fixtures, folder)
+        faults = FaultyTransport(fault for item in fixtures for fault in item.faults)
+        await build_half.work(settings, model=model, runs=folder.parent, transport=faults)
+    return [_with_missed(result, faults.missed(result.fixture.faults)) for result in score(data, fixtures, folder)]
+
+
+def _with_missed(result: Result, missed: Sequence[Fault]) -> Result:
+    if not missed:
+        return result
+    never = tuple(f"the failure never happened: {fault.kind} on {fault.method} {fault.path}" for fault in missed)
+    return replace(result, passed=False, wrong=(*result.wrong, *never))
 
 
 def score(data: Path, fixtures: Sequence[Fixture], folder: Path) -> list[Result]:

@@ -22,6 +22,7 @@ from collections.abc import Mapping, Sequence
 from functools import partial
 from pathlib import Path
 
+import httpx
 from tests.evals._kit_service import BUILD_HALF, DEV, dev_labels, free_port, kit_service
 
 from aml_agent.adapters.bank.http import open_bank_gateway
@@ -90,15 +91,24 @@ async def run(
 
 
 async def work(
-    settings: RunSettings, *, model: ModelClient, runs: Path, model_breakers: Sequence[CircuitBreaker] = ()
+    settings: RunSettings,
+    *,
+    model: ModelClient,
+    runs: Path,
+    model_breakers: Sequence[CircuitBreaker] = (),
+    transport: httpx.AsyncBaseTransport | None = None,
 ) -> None:
-    """The code of `aml-agent run` with this model. A missing entry is left for the checker to report."""
+    """The code of `aml-agent run` with this model. A missing entry is left for the checker to report.
+
+    `transport` stands between our HTTP client and the bank service, so an eval can break answers.
+    """
     clock, breaker = SystemClock(), settings.breaker
     async with open_bank_gateway(
         settings.service.base_url,
         clock=clock,
         breaker_failures=breaker.failures,
         probe_seconds=breaker.probe_seconds,
+        transport=transport,
         traced=lambda gateway: TracingBankGateway(gateway, trace_sink(settings, runs), clock),
     ) as bank:
         with contextlib.suppress(SubmissionsIncomplete):

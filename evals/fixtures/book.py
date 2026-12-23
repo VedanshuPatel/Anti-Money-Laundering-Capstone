@@ -6,11 +6,12 @@ misreading would pass its own test. Every alert has its own customer, so no aler
 
 import datetime as dt
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 from aml_agent.adapters.fakes import WorldBuilder
+from evals.fixtures.faults import Fault
 
 ROOT = Path(__file__).resolve().parents[2]
 ALERT_POLICY, SCREENING_POLICY = "POL-ALERT-2026", "POL-SCREEN-2026"
@@ -35,6 +36,8 @@ class Fixture:
     settings: tuple[str, ...]
     alert_id: str
     label: dict[str, Any]
+    faults: tuple[Fault, ...] = ()
+    """What goes wrong at the bank service while this alert is worked."""
 
 
 @dataclass(frozen=True)
@@ -131,6 +134,7 @@ class Book:
         screening: str = "clear",
         evidence: Iterable[Sequence[str]] = (),
         settings: tuple[str, ...] = (),
+        faults: Iterable[Fault] = (),
     ) -> None:
         """Add the alert on this debit with its expected answer. No reasons means that it closes."""
         alert_id = self.world.alert(
@@ -152,7 +156,8 @@ class Book:
             "adverse_media": "none",
             "evidence_groups": [[ALERT_POLICY], *map(list, evidence)],
         }
-        self.fixtures.append(Fixture(fixture_id, title, basis, settings, alert_id, label))
+        aimed = tuple(fault if fault.alert_id else replace(fault, alert_id=alert_id) for fault in faults)
+        self.fixtures.append(Fixture(fixture_id, title, basis, settings, alert_id, label, aimed))
 
     def hold(self, fixture_id: str, title: str, open_point: str) -> None:
         self.on_hold.append(OnHold(fixture_id, title, open_point))
