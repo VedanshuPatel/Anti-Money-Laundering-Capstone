@@ -138,6 +138,101 @@ async def test_invented_placeholder_is_invalid_output_without_case_text():
     assert "ENT-7" not in str(error.value)
 
 
+@pytest.mark.parametrize(
+    ("prompt", "label", "facts"),
+    [
+        pytest.param(
+            "policy_review",
+            "case_facts",
+            {"ownership": {"owners_by_entity": {"ENT-8": [{"owner_id": "ENT-1"}]}}},
+            id="policy-owner",
+        ),
+        pytest.param(
+            "case_writer",
+            "findings",
+            {"ownership": {"owners_by_entity": {"ENT-8": [{"chains": [["ENT-1"]]}]}}},
+            id="ownership-chain",
+        ),
+        pytest.param("case_writer", "findings", {"flow": {"path": ["ENT-1"]}}, id="flow-path"),
+        pytest.param(
+            "case_writer",
+            "findings",
+            {"screening": {"parties": [{"found_through": ["ENT-1"]}]}},
+            id="screening-link",
+        ),
+        pytest.param(
+            "case_writer",
+            "findings",
+            {"ownership": {"owners_by_entity": {"ENT-1": []}}},
+            id="entity-map-key",
+        ),
+        pytest.param(
+            "case_writer",
+            "findings",
+            {"ownership": {"as_of_dates": [{"system": "registry", "record_id": "ENT-1"}]}},
+            id="registry-reference",
+        ),
+    ],
+)
+async def test_masking_bracketed_entity_id_returns_only_the_id(prompt: str, label: str, facts: dict):
+    call = _call(json.dumps(facts), label=label, prompt_id=prompt)
+    reply = ActivityJudgment(judgment="consistent", quote="Check [[ENT-1]].")
+    client = MaskingModelClient(_model(reply, prompt_id=prompt))
+
+    with masking_with(TABLE):
+        result = await client.complete(call)
+
+    assert result.parsed.quote == "Check ENT-1."
+
+
+async def test_masking_sent_name_takes_precedence_over_its_bare_id():
+    facts = {"ownership": {"party_requests": [{"entity_id": "ENT-1", "name": {"text": TEXT}}]}}
+    reply = ActivityJudgment(judgment="consistent", quote="[[ENT-1]]")
+    client = MaskingModelClient(_model(reply))
+
+    with masking_with(TABLE):
+        result = await client.complete(_call(json.dumps(facts)))
+
+    assert result.parsed.quote == "Tarn Hollow Metals LLC"
+
+
+@pytest.mark.parametrize(
+    ("label", "data", "placeholder"),
+    [
+        pytest.param("findings", {"alert": {"narrative": "ENT-1"}}, "[[ENT-1]]", id="free-text"),
+        pytest.param("case_facts", {"document_texts": {"DOC-3": "ENT-1"}}, "[[ENT-1]]", id="document-in-facts"),
+        pytest.param("document_text", {"ownership": {"beneficial_owners": ["ENT-1"]}}, "[[ENT-1]]", id="json-document"),
+        pytest.param(
+            "findings",
+            {"ownership": {"as_of_dates": [{"system": "document", "record_id": "ENT-1"}]}},
+            "[[ENT-1]]",
+            id="unrelated-record",
+        ),
+        pytest.param("findings", {"flow": {"path": ["ENT-10"]}}, "[[ENT-1]]", id="partial-id"),
+        pytest.param("findings", {"flow": {"path": ["ENT-1"]}}, "[[ENT-1#2]]", id="invented-spelling"),
+        pytest.param("findings", {"flow": {"path": ["ACCOUNT-1"]}}, "[[ACCOUNT-1]]", id="wrong-kind"),
+    ],
+)
+async def test_masking_unissued_placeholder_is_rejected(label: str, data: dict, placeholder: str):
+    call = _call(json.dumps(data), label=label)
+    reply = ActivityJudgment(judgment="consistent", quote=placeholder)
+    client = MaskingModelClient(_model(reply))
+
+    with masking_with(TABLE), pytest.raises(ModelInvalidOutput):
+        await client.complete(call)
+
+
+async def test_masking_entity_id_from_an_earlier_call_is_rejected():
+    reply = ActivityJudgment(judgment="consistent", quote="[[ENT-1]]")
+    client = MaskingModelClient(FakeModelClient({"case_writer": [_quoting, reply]}))
+
+    with masking_with(TABLE):
+        await client.complete(_call(json.dumps({"flow": {"path": ["ENT-1"]}})))
+
+        with pytest.raises(ModelInvalidOutput):
+            await client.complete(_call("{}"))
+
+
 async def test_alerts_side_by_side_use_their_own_table():
     model = _model()
     client = MaskingModelClient(model)
