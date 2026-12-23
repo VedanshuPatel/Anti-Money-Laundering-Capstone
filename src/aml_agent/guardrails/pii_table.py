@@ -6,7 +6,7 @@ what the table knows. A person or an account that only free text mentions is not
 
 import json
 import re
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from typing import Any
 
 from aml_agent.contracts.documents import account_key
@@ -15,6 +15,38 @@ _PLACEHOLDER = r"\[\[[^\[\]]*\]\]"
 _EMAIL = r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)*"
 _LABEL = re.compile(r"[\w-]+")
 _SHORTEST_ACCOUNT = 4
+_ENTITY_ID = re.compile(r"ENT-[0-9]+")
+_ENTITY_FIELDS = frozenset(
+    {
+        "customer_id",
+        "entity_id",
+        "holder_id",
+        "owner_id",
+        "sender_id",
+        "subject_id",
+        "beneficial_owners",
+        "chains",
+        "declared_related_parties",
+        "found_through",
+        "path",
+    }
+)
+
+
+def _entity_references(value: object, field: str = "") -> Iterator[str]:
+    """Read whole ID fields in the case facts. Never search prose or parse JSON embedded in it."""
+    if isinstance(value, dict):
+        if field in {"owners_by_entity", "listed_ownership_by_entity"}:
+            yield from value.keys()
+        if value.get("system") == "registry" and isinstance(record_id := value.get("record_id"), str):
+            yield record_id
+        for key, child in value.items():
+            yield from _entity_references(child, key)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _entity_references(item, field)
+    elif isinstance(value, str) and field in _ENTITY_FIELDS:
+        yield value
 
 
 class UnknownPlaceholder(ValueError):  # noqa: N818
@@ -125,10 +157,11 @@ class Masker:
     def __init__(self, table: PiiTable, pattern: re.Pattern[str]) -> None:
         self._table, self._pattern = table, pattern
         self._originals: dict[str, str] = {}
+        self._entity_ids: set[str] = set()
         self._placeholders: dict[str, str] = {}
         self._used: dict[str, int] = {}
 
-    def mask(self, text: str) -> str:
+    def mask(self, text: str, *, case_facts: bool = False) -> str:
         """Our own JSON is masked value by value, because a name can be written differently inside it."""
         try:
             data = json.loads(text)
@@ -136,7 +169,12 @@ class Masker:
             data = None
         # A bank document that happens to be JSON must keep its own layout, or its quotes would no longer match.
         if isinstance(data, dict | list) and json.dumps(data, ensure_ascii=False) == text:
-            return json.dumps(on_strings(data, self._mask), ensure_ascii=False)
+            masked = on_strings(data, self._mask)
+            if case_facts and isinstance(masked, dict):
+                for section in ("alert", "flow", "ownership", "screening", "kyc"):
+                    refs = _entity_references(masked.get(section))
+                    self._entity_ids.update(ref for ref in refs if _ENTITY_ID.fullmatch(ref))
+            return json.dumps(masked, ensure_ascii=False)
         return self._mask(text)
 
     def restore(self, value: Any) -> Any:
@@ -173,9 +211,13 @@ class Masker:
         return f"[[{kind}-{self._used[kind]}]]"
 
     def _original(self, match: re.Match[str]) -> str:
-        if match[0] not in self._originals:
-            raise UnknownPlaceholder("The answer holds a placeholder that is not in its call")
-        return self._originals[match[0]]
+        if match[0] in self._originals:
+            return self._originals[match[0]]
+        # A model may bracket a bare ID like a masked name. It can only get the same ID back.
+        entity_id = match[0][2:-2]
+        if entity_id in self._entity_ids:
+            return entity_id
+        raise UnknownPlaceholder("The answer holds a placeholder that is not in its call")
 
 
 def on_strings(value: Any, change: Callable[[str], str]) -> Any:

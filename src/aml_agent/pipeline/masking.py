@@ -72,15 +72,13 @@ class MaskingModelClient:
         if table is None:
             raise GuardrailViolation(f"no lookup table for {call.prompt.prompt_id}: the call was not sent")
         masker = table.masker()
-        blocks = tuple(
-            block
-            if block.label in POLICY_LABELS
-            else block.model_copy(
-                update={"content": block.content.model_copy(update={"text": masker.mask(block.content.text)})}
-            )
-            for block in call.data
-        )
-        result = await self._model.complete(call.model_copy(update={"data": blocks}))
+        blocks = []
+        for block in call.data:
+            if block.label not in POLICY_LABELS:
+                text = masker.mask(block.content.text, case_facts=block.label in {"case_facts", "findings"})
+                block = block.model_copy(update={"content": block.content.model_copy(update={"text": text})})
+            blocks.append(block)
+        result = await self._model.complete(call.model_copy(update={"data": tuple(blocks)}))
         try:
             answer = call.output_model.model_validate(masker.restore(result.parsed.model_dump(mode="json")))
         except (UnknownPlaceholder, ValidationError):
