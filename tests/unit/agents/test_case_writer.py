@@ -314,7 +314,7 @@ def test_separate_authority_citations_name_what_each_record_establishes(empty_re
     assert ("confirmed" in claims["DOC-A"], "withdrawn" in claims["DOC-B"]) == (True, True)
 
 
-def _document_citations(empty_reading, text, **fields):
+def _document_draft(empty_reading, text, **fields):
     from aml_agent.contracts import DocFacts, DocReading
 
     data = {key: {"value": value, "quote": text} for key, value in fields.items()}
@@ -323,8 +323,42 @@ def _document_citations(empty_reading, text, **fields):
     facts = case(documents=(DocFacts(doc_id=doc.doc_id, reading=reading),))
     facts = facts.model_copy(update={"alert": facts.alert.model_copy(update={"documents": (doc.doc_id,)})})
 
-    draft = _draft(facts, sources=CaseSources(POLICIES, [doc]))
-    return [c for c in draft.citations if c.source_id == doc.doc_id]
+    return _draft(facts, sources=CaseSources(POLICIES, [doc]))
+
+
+def _document_citations(empty_reading, text, **fields):
+    draft = _document_draft(empty_reading, text, **fields)
+    return [c for c in draft.citations if c.source_id == "DOC-A"]
+
+
+@pytest.mark.parametrize(
+    ("text", "roles", "inferred"),
+    [
+        pytest.param("Reportedly written by Pine Lane Ltd.", {"made_by": "supplier"}, "supplier", id="attribution"),
+        pytest.param("Forwarded by the accounting team.", {"supplied_by": "payee"}, "payee", id="forwarder"),
+        pytest.param(
+            "The supplier supplied this letter.",
+            {"made_by": "bank", "supplied_by": "supplier"},
+            "bank",
+            id="only-one-role-named",
+        ),
+    ],
+)
+def test_document_note_does_not_assert_an_inferred_business_role(empty_reading, text, roles, inferred):
+    draft = _document_draft(empty_reading, text, **roles)
+
+    line = next(line for line in draft.narrative.splitlines() if "Document DOC-A" in line)
+
+    assert inferred not in line
+
+
+def test_document_note_does_not_quote_the_internal_purpose_category(empty_reading):
+    text = "This payment covered the exhibition booking."
+
+    draft = _document_draft(empty_reading, text, stated_purpose="other")
+    line = next(line for line in draft.narrative.splitlines() if "Document DOC-A" in line)
+
+    assert ("payment" in line, "other" in line) == (True, False)
 
 
 def test_header_does_not_turn_a_name_into_a_business_role(empty_reading):
