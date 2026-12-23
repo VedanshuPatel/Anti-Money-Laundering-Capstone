@@ -379,11 +379,11 @@ CASES = (
 def add_authority(book: Book) -> None:
     _paid_to_the_invoiced_account(book)
     for case in CASES:
-        _add_case(book, case)
+        add_case(book, case)
     _loan(book)
 
 
-def _add_case(book: Book, case: Case) -> None:
+def add_case(book: Book, case: Case) -> None:
     customer_name, owner_name, supplier_name, contact, agent_name, agent_owner = case.names
     customer, _ = book.customer(f"{customer_name} Inc", owner_name)
     seller, collector = book.person(contact), book.person(agent_owner)

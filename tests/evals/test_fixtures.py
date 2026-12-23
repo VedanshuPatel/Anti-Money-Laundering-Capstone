@@ -55,7 +55,9 @@ def _names(world):
 
 def _entry(alert_id, label):
     """An entry that gives the expected answer. Each citation quotes the start of its source."""
-    quotes = {source_id: text[:30] for source_id, text in (WORLD["policies"] | WORLD["documents"]).items()}
+    articles = {article_id: article["text"] for article_id, article in WORLD["media"].items()}
+    texts = WORLD["policies"] | WORLD["documents"] | articles
+    quotes = {source_id: text[:30] for source_id, text in texts.items()}
     return {
         **{field: label[field] for field in label if field != "evidence_groups"},
         "alert_id": alert_id,
@@ -127,16 +129,16 @@ def test_world_gives_every_alert_its_own_customer():
 
 def test_world_gives_every_group_its_own_ids():
     """A recording holds IDs, so a new alert in one group must not move those of another."""
-    ids = [_fixture(first).alert_id for first in ("T-02a", "S-01a", "G-01", "A-00", "O-03")]
+    ids = [_fixture(first).alert_id for first in ("T-02a", "S-01a", "G-01", "A-00", "O-03", "M-00a", "U-01a", "I-01")]
 
     assert len({alert_id[: len("ALR-F1")] for alert_id in ids}) == len(ids)
 
 
 @pytest.mark.parametrize("fixture", EACH)
-def test_fixture_needs_a_model_exactly_when_its_alert_has_documents(fixture):
+def test_fixture_with_a_document_needs_a_model(fixture):
     alert = next(alert for alert in WORLD["alerts"] if alert["alert_id"] == fixture.alert_id)
 
-    assert fixture.needs_model == any(doc_id in WORLD["documents"] for doc_id in alert["documents"])
+    assert fixture.needs_model or not any(doc_id in WORLD["documents"] for doc_id in alert["documents"])
 
 
 # ---------- the harness tells right from wrong ----------
@@ -176,9 +178,7 @@ def test_score_fails_an_alert_with_no_entry(tmp_path):
 def test_list_shows_a_case_on_hold_with_its_open_point(capsys):
     main(["--list"])
 
-    assert "HOLD  U-03c  A funnel account that also has ordinary business receipts: waits for OP-39" in (
-        capsys.readouterr().out
-    )
+    assert "HOLD  P-06   A threshold in the policy text has changed: waits for OP-34" in capsys.readouterr().out
 
 
 def test_list_shows_the_expected_answer(capsys):

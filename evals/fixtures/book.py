@@ -22,6 +22,8 @@ PAID = dt.date(2026, 8, 3)
 ALERTED = dt.date(2026, 8, 7)
 REVIEWED = dt.date(2026, 8, 20)
 AMOUNT = 100_000
+USUAL = "Monthly receipts from a few business customers and payments to their suppliers."
+"""What the bank expects of a customer unless a case says otherwise."""
 OWNER = "the owner"
 """Stands for the customer's owner in `related`, who has no ID before the customer is made."""
 EARLIER = -54
@@ -132,11 +134,11 @@ class Book:
         return self.company(name, [(person_id, 100)], [person_id], **details), person_id
 
     def customer(
-        self, name: str = "", owner: str = "", *, related: Iterable[str] = (), address: str = ""
+        self, name: str = "", owner: str = "", *, related: Iterable[str] = (), address: str = "", expected: str = USUAL
     ) -> tuple[str, str]:
         """A customer owned and run by one person, with a KYC profile that agrees with the registry.
 
-        `related` are the related parties that the profile discloses.
+        `related` are the related parties that the profile discloses, and `expected` the activity it describes.
         """
         name = name or f"{self._pair('trades', 'goods')} Inc"
         person_id = self.person(owner, nationality="United States", city="Denver")
@@ -150,7 +152,7 @@ class Book:
             declared_owners=[(person_id, 100)],
             declared_directors=[person_id],
             declared_related_parties=[person_id if item == OWNER else item for item in related],
-            expected_activity="Monthly receipts from a few business customers and payments to their suppliers.",
+            expected_activity=expected,
             expected_monthly_credits_usd=250_000,
         )
         return customer_id, person_id
@@ -162,10 +164,16 @@ class Book:
         account_id = f"EXT-{self._next('account') + 4_620_000}"
         return self.world.account(holder_id, in_bank=False, bank="Bank of Calgary West", account_id=account_id)
 
-    def pay(self, source: str, target: str, amount: float = AMOUNT, *, day: int = 0) -> str:
+    def pay(
+        self, source: str, target: str, amount: float = AMOUNT, *, day: int = 0, reference: str = "Wire transfer"
+    ) -> str:
         """`day` counts from the day the customer paid."""
         date, tx_id = PAID + dt.timedelta(days=day), f"TX-{self._next('transaction') + 5_800_000}"
-        return self.world.transaction(source, target, amount, date, reference="Wire transfer", tx_id=tx_id)
+        return self.world.transaction(source, target, amount, date, reference=reference, tx_id=tx_id)
+
+    def article(self, headline: str, text: str, *, published: str) -> str:
+        article_id = f"MED-{self._next('article') + 30_000}"
+        return self.world.article(headline, text, published=published, source="Calgary Ledger", article_id=article_id)
 
     def document(self, text: str) -> str:
         return self.world.document(text, doc_id=f"DOC-{self._next('document') + 240_000}")
@@ -190,11 +198,15 @@ class Book:
         documents: Sequence[str] = (),
         earlier: bool = False,
         lost_documents: Sequence[str] = (),
+        media: str = "none",
+        narrative: str = "",
+        needs_model: bool = False,
     ) -> None:
         """Add the alert on this debit with its expected answer. No reasons means that it closes.
 
         With documents the alert needs a real model, and one of them must be cited. An `earlier` alert is reviewed
         under the 2025 edition. `lost_documents` are on the alert's list, and the service can't send them.
+        `needs_model` marks other text that only a real model can read.
         """
         shift = dt.timedelta(days=EARLIER if earlier else 0)
         policy = EARLIER_ALERT_POLICY if earlier else ALERT_POLICY
@@ -205,7 +217,7 @@ class Book:
             alert_date=ALERTED + shift,
             review_date=REVIEWED + shift,
             documents=[*documents, *lost_documents],
-            narrative=f"Rule RM-07 raised this alert on the customer's wire of {PAID + shift}.",
+            narrative=narrative or f"Rule RM-07 raised this alert on the customer's wire of {PAID + shift}.",
             alert_id=f"ALR-F{self._next('alert')}",
         )
         label = {
@@ -215,11 +227,12 @@ class Book:
             "flow_path": list(path),
             "beneficial_owners": sorted(owners),
             "screening_result": screening,
-            "adverse_media": "none",
+            "adverse_media": media,
             "evidence_groups": [[policy], *map(list, evidence), *([list(documents)] if documents else [])],
         }
         aimed = tuple(fault if fault.alert_id else replace(fault, alert_id=alert_id) for fault in faults)
-        self.fixtures.append(Fixture(fixture_id, title, basis, settings, alert_id, label, aimed, bool(documents)))
+        reads = needs_model or bool(documents)
+        self.fixtures.append(Fixture(fixture_id, title, basis, settings, alert_id, label, aimed, reads))
 
     def hold(self, fixture_id: str, title: str, open_point: str) -> None:
         self.on_hold.append(OnHold(fixture_id, title, open_point))
