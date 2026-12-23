@@ -4,7 +4,17 @@ from typing import Protocol
 
 from pydantic import JsonValue
 
-from aml_agent.contracts import AlertSummary, Attempt, Draft, Progress, RunInfo, ScreeningSearch, SeenStatus, Step
+from aml_agent.contracts import (
+    AlertSummary,
+    Attempt,
+    Draft,
+    Progress,
+    RunInfo,
+    RunState,
+    ScreeningSearch,
+    SeenStatus,
+    Step,
+)
 
 
 class Journal(Protocol):
@@ -82,4 +92,8 @@ class Journal(Protocol):
 
     async def unfinished_alerts(self) -> tuple[str, ...]:
         """What a restart resumes."""
+        ...
+
+    async def run_state(self) -> RunState:
+        """Every alert with its times and draft, and every exception, for the operations page (plan §9.3)."""
         ...

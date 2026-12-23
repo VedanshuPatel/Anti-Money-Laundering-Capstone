@@ -37,7 +37,9 @@ from aml_agent.policy import load_rulings, load_settings_table
 from aml_agent.ports import BankGateway, Clock, ModelClient
 from aml_agent.prompts.assembly import assemble_call
 from aml_agent.prompts.registry import PromptRegistry
+from aml_agent.resilience.breaker import CircuitBreaker
 from aml_agent.runtime.config import RunSettings, load_run_settings
+from aml_agent.runtime.operations import OperationsPage
 from aml_agent.runtime.poller import Poller, until_healthy
 from aml_agent.runtime.preflight import Check, may_start, preflight
 from aml_agent.runtime.submissions import finish_submissions, write_submissions
@@ -68,6 +70,7 @@ async def connect(settings: RunSettings, environ: Mapping[str, str]) -> AsyncIte
     """The bank service and the two model platforms in the settings."""
     clock = SystemClock()
     breaker = settings.breaker
+    trace = trace_sink(settings)
     async with (
         open_model_client(
             (settings.llm.primary.platform, settings.llm.primary.model),
@@ -83,9 +86,15 @@ async def connect(settings: RunSettings, environ: Mapping[str, str]) -> AsyncIte
             clock=clock,
             breaker_failures=breaker.failures,
             probe_seconds=breaker.probe_seconds,
+            traced=lambda gateway: TracingBankGateway(gateway, trace, clock),
         ) as bank,
     ):
         yield Connections(bank, model, clock)
+
+
+def trace_sink(settings: RunSettings, runs: Path = RUNS) -> JsonlTraceSink:
+    """The traces of this run. Calls outside an alert are in `none.jsonl`."""
+    return JsonlTraceSink(runs / settings.run.name / "traces")
 
 
 def _probe() -> ModelCall[Any]:
@@ -93,9 +102,10 @@ def _probe() -> ModelCall[Any]:
     return assemble_call(PromptRegistry(PROMPTS).load("preflight"), {}, context)
 
 
-async def check(to: Connections) -> list[Check]:
+async def check(to: Connections, settings: RunSettings, runs: Path = RUNS) -> list[Check]:
     models = {platform.provider: partial(platform.attempt, _probe()) for platform in to.model.platforms}
-    return await preflight(to.bank, models, load_settings_table(SETTINGS_TABLE))
+    bank = TracingBankGateway(to.bank, trace_sink(settings, runs), to.clock)
+    return await preflight(bank, models, load_settings_table(SETTINGS_TABLE))
 
 
 async def work_queue(
@@ -105,26 +115,41 @@ async def work_queue(
     model: ModelClient,
     clock: Clock,
     ready: Callable[[], Awaitable[None]],
+    breakers: Sequence[CircuitBreaker],
     runs: Path = RUNS,
 ) -> Path:
-    """Work the queue until it ends, and return the finished `submissions.json`.
+    """Work the queue until it ends, and return the finished `submissions.json`. `breakers` are shown on the page.
 
     Raises `SubmissionsIncomplete` when an alert has no entry. The file then holds the entries there are.
     """
     folder = runs / settings.run.name
     output = folder / "submissions.json"
-    health = await bank.health(CallContext.outside_alert("run"))
+    trace = trace_sink(settings, runs)
+    traced_bank = TracingBankGateway(bank, trace, clock)
+    health = await traced_bank.health(CallContext.outside_alert("run"))
     async with open_journal(folder / "journal.sqlite", clock=clock) as journal:
         await journal.open_run(
             RunInfo(
                 run_name=settings.run.name, service_url=settings.service.base_url, dataset=health.dataset or "unnamed"
             )
         )
-        trace = JsonlTraceSink(folder / "traces")
-        traced_bank = TracingBankGateway(bank, trace, clock)
+        page = OperationsPage(
+            folder / "operations.html",
+            settings.run.name,
+            journal=journal,
+            trace=trace.entries,
+            breakers=breakers,
+            clock=clock,
+        )
         pipeline = AlertPipeline(
             bank=traced_bank,
-            model=TracingModelClient(model, trace, clock, primary=settings.llm.primary.platform.value),
+            model=TracingModelClient(
+                model,
+                trace,
+                clock,
+                primary=settings.llm.primary.platform.value,
+                prices=settings.price_by_platform(),
+            ),
             journal=journal,
             trace=trace,
             clock=clock,
@@ -137,6 +162,7 @@ async def work_queue(
             drafts = await journal.posted_drafts()
             write_submissions(output, drafts)
             _log.info("%d of %d alerts have a draft", len(drafts), len(await journal.seen_alerts()))
+            await page.refresh()
 
         poller = Poller(
             bank=traced_bank,
@@ -148,7 +174,14 @@ async def work_queue(
             after_alert=after_alert,
             ready=ready,
         )
-        await poller.run()
+        await page.refresh()
+        refreshing = asyncio.create_task(page.keep_fresh(), name="operations-page")
+        try:
+            await poller.run()
+        finally:
+            refreshing.cancel()
+            await asyncio.gather(refreshing, return_exceptions=True)
+            await page.refresh()
         finish_submissions(output, await journal.posted_drafts(), poller.seen)
     return output
 
@@ -156,13 +189,16 @@ async def work_queue(
 async def _run(command: str, settings: RunSettings, environ: Mapping[str, str]) -> int:
     async with connect(settings, environ) as to:
         if command == "preflight" or settings.run.preflight:
-            checks = await check(to)
+            checks = await check(to, settings)
             for item in checks:
                 print(f"{item.result.value.upper():8}{item.name}{': ' + item.detail if item.detail else ''}")
             if command == "preflight" or not may_start(checks):
                 return 0 if may_start(checks) else EXIT_FAILED
         ready = partial(until_healthy, to.bank.breakers, to.model.breakers)
-        output = await work_queue(settings, bank=to.bank, model=to.model, clock=to.clock, ready=ready)
+        breakers = (*to.bank.breakers, *to.model.breakers)
+        output = await work_queue(
+            settings, bank=to.bank, model=to.model, clock=to.clock, ready=ready, breakers=breakers
+        )
         print(f"Finished: {output}")
         return 0
 

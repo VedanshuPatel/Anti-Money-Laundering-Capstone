@@ -7,7 +7,7 @@ saved whole or not at all, and the call returns only when it is on disk. A job w
 import asyncio
 import json
 import sqlite3
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Mapping
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -15,13 +15,16 @@ from typing import Any
 from pydantic import JsonValue, ValidationError
 
 from aml_agent.contracts import (
+    AlertState,
     AlertSummary,
     Attempt,
     Draft,
     JournalCorrupt,
     Progress,
+    RecordedException,
     RunInfo,
     RunMismatch,
+    RunState,
     ScreeningSearch,
     SeenStatus,
     Step,
@@ -351,6 +354,61 @@ class SqliteJournal:
             return tuple(alert_id for (alert_id,) in rows)
 
         return await self._run(job)
+
+    async def run_state(self) -> RunState:
+        def job(database: sqlite3.Connection) -> RunState:
+            marks: dict[str, dict[str, tuple[str, str]]] = {}
+            for alert_id, mark, detail, at in database.execute("SELECT alert_id, mark, detail, at FROM marks"):
+                marks.setdefault(alert_id, {})[mark] = (at, detail)
+            # In order, so the last step of an alert is the one that stays.
+            steps = {
+                alert_id: (step, at)
+                for alert_id, step, at in database.execute("SELECT alert_id, step, at FROM steps ORDER BY position")
+            }
+            posts = {
+                alert_id: (at, draft)
+                for alert_id, at, draft in database.execute("SELECT alert_id, at, draft FROM posts")
+            }
+            seen = database.execute("SELECT alert_id, at FROM seen ORDER BY position").fetchall()
+            exceptions = database.execute("SELECT alert_id, kind, detail, at FROM exceptions ORDER BY position")
+            return RunState(
+                alerts=tuple(
+                    _alert_state(alert_id, at, marks.get(alert_id, {}), steps.get(alert_id), posts.get(alert_id))
+                    for alert_id, at in seen
+                ),
+                exceptions=tuple(
+                    RecordedException.model_validate({"alert_id": alert_id, "kind": kind, "detail": detail, "at": at})
+                    for alert_id, kind, detail, at in exceptions
+                ),
+            )
+
+        return await self._run(job)
+
+
+def _alert_state(
+    alert_id: str,
+    first_seen: str,
+    marks: Mapping[str, tuple[str, str]],
+    last_step: tuple[str, str] | None,
+    post: tuple[str, str] | None,
+) -> AlertState:
+    held_at, held_why = marks.get(_HELD, (None, None))
+    step, step_at = last_step or (None, None)
+    post_started, draft = post or (None, None)
+    return AlertState.model_validate(
+        {
+            "alert_id": alert_id,
+            "first_seen": first_seen,
+            "started": marks.get(_STARTED, (None,))[0],
+            "last_step": step,
+            "last_step_at": step_at,
+            "post_started": post_started,
+            "receipt_confirmed": marks.get(_CONFIRMED, (None,))[0],
+            "held_at": held_at,
+            "held_why": held_why,
+            "draft": None if draft is None else Draft.model_validate_json(draft),
+        }
+    )
 
 
 def _attempts_used(database: sqlite3.Connection, alert_id: str, name_key: str) -> int | None:

@@ -16,6 +16,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Contract**
 
+- Contract version 1.7.0 to 1.8.0: the `Journal` gains `run_state()`, with the shapes `RunState`, `AlertState` and `RecordedException`. The operations page is built from it. No other shape changed, and the output contract is untouched. The new snapshot is `tests/contract/snapshots/contracts-1.8.0.json` (BP-13).
 - BP-10 adds `QuoteSupport` and `QuoteCheck` in contract 1.7.0 for the reviewer's per-citation evidence checks.
 - BP-09 adds `CaseProse` in contract 1.6.0. The writer supplies prose and follow-up questions. The engine keeps control of the decision.
 - BP-16 adds quoted invoice and account links, the confirming party's role and unresolved validity wording in contract 1.4.0. Older readings load with empty links and unstated fields.
@@ -47,6 +48,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Settings and rulings**
 
+- `[prices]` added in `config/run.toml`, in US dollars per million tokens by model name. `claude-sonnet-5-6` is 2.00 in and 10.00 out, from Anthropic's price page. `us.openai.gpt-6.2-sol` is 2.20 in and 11.00 out, from a third party and not confirmed with AWS (BP-13).
 - BP-09 sets `writing.routing_2025` to `use_2026_routes` (OP-25) and `writing.review_scope` to `all_in_force` (OP-45).
 - BP-16 adds the `payee_authority` verdict to both alert editions. The seven authority rulings in `config/rulings.toml` link each decision to its fixture.
 
@@ -65,6 +67,8 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Open points answered**
 
+- OP-38: stopped alerts have their own table at the top of the operations page and are left out of its escalation and completion figures. Fixture in `tests/unit/observability/test_signals.py` (BP-13).
+- OP-40: the 10-minute target is judged from `started`. The time from `first_seen` is shown with no target. Fixture in the same file (BP-13).
 - OP-17: each alert has its own screening attempts, whatever another alert used for the same name. Fixture in `tests/unit/agents/test_screening_search.py` (BP-12).
 - OP-41: the graph is saved with every finished step. Fixture in `tests/unit/pipeline/test_alert.py` (BP-12).
 - OP-46: every run makes a fresh policy review call and never replays one. In CI, which holds no credentials, a changed verdict has no recording, so replay stops until the live tier makes a fresh call. Fixture in `tests/unit/adapters/model/test_replay.py` (BP-12).
@@ -104,6 +108,10 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Other**
 
+- `operations.html` is written in the run folder after every alert and every 30 seconds between alerts. A failure to write it is logged and never stops the run (BP-13).
+- `python -m evals.audit_match runs/<run name> --state <state file>` pairs every call the service saw with our trace, on dev and fixtures (BP-13).
+- Preflight, the first health check and the breaker probes are now traced too, in `traces/none.jsonl`. `aml-agent preflight` therefore creates the run folder (BP-13).
+- Each trace entry of a model call holds its cost, and each review of a draft has an entry that says who wrote the note and which checks refused it (BP-13).
 - BP-10 checks each draft against saved sources and the active policy settings before posting. The writer gets up to two repairs, limited to one for role violations, then the reviewer checks a code-built note. The quote evaluation measures recall on 60 independently labelled pairs.
 - BP-09 passes saved sources and review feedback through BP-12. Notes show decimal amounts and shares, name quoted policies, distinguish conflicting ages from missing information and preserve S.A.R.L. names. Documents too short to quote no longer block the draft.
 - `aml-agent run` runs preflight, works the queue and finishes `submissions.json`. The same run name resumes a stopped run. A run name can hold only letters, digits, dots, dashes and underscores (BP-12).

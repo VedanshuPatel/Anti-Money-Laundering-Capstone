@@ -7,7 +7,8 @@ import pytest
 from aml_agent.adapters.fakes import FakeBankGateway, FakeClock, FakeModelClient, MemoryTraceSink
 from aml_agent.agents.case_writer import CaseWriter, build_draft
 from aml_agent.agents.policy_review import PolicyReviewer
-from aml_agent.contracts import CaseProse, Decision, Step
+from aml_agent.contracts import CaseProse, Decision, ModelRefused, ModelUnavailable, Step
+from aml_agent.observability.summary import CODE_NOTE, REVIEWER, WRITER_NOTE
 from aml_agent.pipeline.alert import AlertPipeline
 from aml_agent.pipeline.parts import Parts
 from aml_agent.prompts.registry import PromptRegistry
@@ -38,7 +39,7 @@ def _block(call, label):
     return json.loads(next(block.content.text for block in call.data if block.label == label))
 
 
-def _model():
+def _model(**given):
     # Only the model's answers are scripted. The review uses the decision from this run.
     def respond(call):
         # Retrieval clocks are intentionally absent from model input. The fake only needs the rule IDs.
@@ -52,17 +53,18 @@ def _model():
             **answers(),
             "policy_review": [respond],
             "case_writer": [PROSE, PROSE.model_copy(update={"reasoning": "The corrected assessment."}), PROSE],
+            **given,
         }
     )
 
 
-def _pipeline(model, journal, *reviews, bank=None):
+def _pipeline(model, journal, *reviews, bank=None, trace=None):
     prompts = PromptRegistry(PROMPTS)
     return AlertPipeline(
         bank=bank or FakeBankGateway(world()),
         model=model,
         journal=journal,
-        trace=MemoryTraceSink(),
+        trace=trace or MemoryTraceSink(),
         clock=FakeClock(),
         prompts=prompts,
         settings_table=TABLE,
@@ -173,3 +175,20 @@ async def test_restart_keeps_original_sources_without_repeating_completed_fetche
         {"DOC-000001", "MED-00001", *draft.policy_ids},
         ["get_article", "get_document"] if step == Step.DECISION else [],
     )
+
+
+# ---------- who wrote the note (plan §9.3) ----------
+@pytest.mark.parametrize(
+    ("answers_given", "expected"),
+    [
+        pytest.param([PROSE], WRITER_NOTE, id="the-writer-answers"),
+        pytest.param([ModelUnavailable("down")], CODE_NOTE, id="the-writer-is-down"),
+        pytest.param([ModelRefused("no"), ModelRefused("no")], CODE_NOTE, id="the-writer-refuses-twice"),
+    ],
+)
+async def test_pipeline_traces_a_note_the_writer_left_to_code_as_code_built(answers_given, expected):
+    model, trace = _model(case_writer=answers_given), MemoryTraceSink()
+
+    await _pipeline(model, StoppingJournal(), trace=trace).run(ALERT)
+
+    assert [entry.input_source for entry in trace.entries(ALERT) if entry.agent == REVIEWER] == [expected]

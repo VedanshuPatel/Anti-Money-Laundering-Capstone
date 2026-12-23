@@ -4,7 +4,7 @@
 """
 
 import datetime as dt
-from collections.abc import Awaitable, Callable, Iterator
+from collections.abc import Awaitable, Callable, Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 
@@ -38,6 +38,7 @@ from aml_agent.contracts import (
     TraceEntry,
     Transaction,
 )
+from aml_agent.observability.cost import Price, cost_usd
 from aml_agent.ports import BankGateway, Clock, ModelClient, TraceSink
 from aml_agent.resilience.retry import requests_sent
 
@@ -179,10 +180,22 @@ class TracingBankGateway:
 
 
 class TracingModelClient:
-    """A `ModelClient` that traces each call. `primary` is the platform asked first. The cost is not worked out here."""
+    """A `ModelClient` that traces each call. `primary` is the platform asked first, `prices` is by platform.
 
-    def __init__(self, model: ModelClient, trace: TraceSink, clock: Clock, *, primary: str) -> None:
+    A replayed answer has the cost of the call that was recorded. A failed call has none, because its tokens are lost.
+    """
+
+    def __init__(
+        self,
+        model: ModelClient,
+        trace: TraceSink,
+        clock: Clock,
+        *,
+        primary: str,
+        prices: Mapping[str, Price] | None = None,
+    ) -> None:
         self._model, self._trace, self._clock, self._primary = model, trace, clock, primary
+        self._prices = prices or {}
 
     async def complete[OutputT: ModelOutput](self, call: ModelCall[OutputT]) -> ModelResult[OutputT]:
         timer = _Timer(self._clock)
@@ -195,6 +208,7 @@ class TracingModelClient:
             error = type(failure).__name__
             raise
         finally:
+            price = None if result is None else self._prices.get(result.provider)
             self._trace.write(
                 TraceEntry(
                     alert_id=call.context.alert_id,
@@ -207,6 +221,7 @@ class TracingModelClient:
                     retries=0 if result is None else result.tries - 1,
                     error=error,
                     usage=None if result is None else result.usage,
+                    cost_usd=None if result is None or price is None else cost_usd(result.usage, price),
                     provider=None if result is None else result.provider,
                     model=None if result is None else result.model,
                     prompt_id=call.prompt.prompt_id,

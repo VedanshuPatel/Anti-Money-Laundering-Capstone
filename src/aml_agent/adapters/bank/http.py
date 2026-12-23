@@ -60,7 +60,7 @@ from aml_agent.contracts import (
     load_record,
     load_records,
 )
-from aml_agent.ports import Clock
+from aml_agent.ports import BankGateway, Clock
 from aml_agent.resilience.breaker import CircuitBreaker
 from aml_agent.resilience.retry import BANK_POLICY, BreakerOpen, RequestFailed, call_with_retry
 
@@ -409,8 +409,12 @@ async def open_bank_gateway(
     breaker_failures: int,
     probe_seconds: float,
     transport: httpx.AsyncBaseTransport | None = None,
+    traced: Callable[[BankGateway], BankGateway] = lambda gateway: gateway,
 ) -> AsyncIterator[HttpBankGateway]:
-    """A gateway with its two breakers. Closes the connections and stops the probes at the end."""
+    """A gateway with its two breakers. Closes the connections and stops the probes at the end.
+
+    `traced` wraps the gateway the probes go through, so the trace has them too.
+    """
     # Both libraries log each URL, and a search holds a name.
     for library in ("httpx", "httpcore"):
         logging.getLogger(library).setLevel(logging.WARNING)
@@ -419,7 +423,7 @@ async def open_bank_gateway(
 
         async def probe() -> None:
             try:
-                await gateway.health(CallContext.outside_alert("breaker"))
+                await traced(gateway).health(CallContext.outside_alert("breaker"))
             except ServiceUnavailable as error:
                 raise RequestFailed(str(error)) from error
             except BankError:

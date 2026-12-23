@@ -31,3 +31,17 @@ model = "claude-sonnet-5-6"
 [llm.fallback]
 platform = "bedrock"
 model = "us.openai.gpt-6.2-sol"
+
+# US dollars per million tokens, by model name. The page works out the cost per alert from them. A model that is not
+# here has no known cost, and the page says so. Looked up on 2026-12-22.
+#
+# https://platform.claude.com/docs/en/about-claude/pricing, which says Foundry charges the same.
+# A "US Data Zone Standard" deployment costs 1.1 times this.
+[prices."claude-sonnet-5-6"]
+input_usd = 2.00
+output_usd = 10.00
+
+# NOT CONFIRMED with AWS. From https://models.litellm.ai/models/gpt-6.2-sol, for the US cross-region profile.
+[prices."us.openai.gpt-6.2-sol"]
+input_usd = 2.20
+output_usd = 11.00

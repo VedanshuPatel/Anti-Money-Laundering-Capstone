@@ -8,6 +8,7 @@ before anything runs. `llm` has no default in code: `config/run.toml` holds the 
 
 import tomllib
 from collections.abc import Mapping
+from decimal import Decimal
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated, Any, Self
@@ -16,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 
 from aml_agent.contracts import ConfigInvalid
 from aml_agent.contracts.base import NonEmpty
+from aml_agent.observability.cost import Price
 
 ENV_PREFIX = "AML_"
 ENV_SEPARATOR = "__"
@@ -79,12 +81,29 @@ class LlmSettings(Settings):
         return self
 
 
+class PriceSettings(Settings):
+    """US dollars per million tokens."""
+
+    input_usd: Annotated[Decimal, Field(ge=0)]
+    output_usd: Annotated[Decimal, Field(ge=0)]
+
+
 class RunSettings(Settings):
     service: ServiceSettings
     run: RunSection
     queue: QueueSettings = QueueSettings()
     breaker: BreakerSettings = BreakerSettings()
     llm: LlmSettings
+    prices: Mapping[str, PriceSettings] = {}
+    """By model name, so a model changed from the environment never keeps the price of another."""
+
+    def price_by_platform(self) -> dict[str, Price]:
+        """The price of each platform's model. A model with no price is left out, and its cost is not known."""
+        return {
+            choice.platform.value: Price(price.input_usd, price.output_usd)
+            for choice in (self.llm.primary, self.llm.fallback)
+            if (price := self.prices.get(choice.model)) is not None
+        }
 
 
 def _env_value(raw: str) -> object:

@@ -2,7 +2,7 @@
 
 import pytest
 
-from aml_agent.contracts import JournalCorrupt, RunInfo, RunMismatch, SeenStatus, Step
+from aml_agent.contracts import JournalCorrupt, RunInfo, RunMismatch, RunState, SeenStatus, Step
 from tests.contract.suites.samples import RUN, alert_row, answer, attempt, draft
 
 ALERT = "ALR-W001"
@@ -270,3 +270,65 @@ class JournalSuite:
         await journal.hold_for_operator("ALR-W001", "post_unconfirmed")
 
         assert await journal.unfinished_alerts() == ()
+
+    # ---------- the state of the run ----------
+    async def test_run_state_of_a_new_run_is_empty(self, journal):
+        await journal.open_run(RUN)
+
+        assert await journal.run_state() == RunState(alerts=(), exceptions=())
+
+    async def test_run_state_lists_alerts_in_the_order_first_seen(self, journal):
+        await journal.open_run(RUN)
+        await journal.record_seen(alert_row("ALR-W002"))
+        await journal.record_seen(alert_row("ALR-W001"))
+
+        assert [alert.alert_id for alert in (await journal.run_state()).alerts] == ["ALR-W002", "ALR-W001"]
+
+    async def test_run_state_of_an_alert_only_seen_has_no_other_time(self, journal):
+        await journal.open_run(RUN)
+        await journal.record_seen(alert_row())
+
+        [alert] = (await journal.run_state()).alerts
+
+        assert _reached(alert) == {"first_seen"}
+
+    async def test_run_state_of_a_finished_alert_has_each_time_and_its_draft(self, journal):
+        await journal.open_run(RUN)
+        await journal.record_seen(alert_row())
+        await journal.mark_started(ALERT)
+        await journal.save_step(ALERT, Step.EDITIONS, {}, {})
+        await journal.save_step(ALERT, Step.FLOW, {}, {})
+        await journal.mark_post_started(ALERT, draft(), "hash-1")
+        await journal.mark_receipt_confirmed(ALERT)
+
+        [alert] = (await journal.run_state()).alerts
+
+        assert (_reached(alert), alert.last_step, alert.draft) == (
+            {"first_seen", "started", "last_step_at", "post_started", "receipt_confirmed"},
+            Step.FLOW,
+            draft(),
+        )
+
+    async def test_run_state_of_a_held_alert_says_why(self, journal):
+        await journal.open_run(RUN)
+        await journal.record_seen(alert_row())
+        await journal.hold_for_operator(ALERT, "post_unconfirmed")
+
+        [alert] = (await journal.run_state()).alerts
+
+        assert (_reached(alert), alert.held_why) == ({"first_seen", "held_at"}, "post_unconfirmed")
+
+    async def test_run_state_keeps_every_exception_in_the_order_recorded(self, journal):
+        await journal.open_run(RUN)
+        await journal.record_exception("ALR-W002", "alert_failed", "BadRequest")
+        await journal.record_exception("none", "queue_row_unreadable", "alert_id")
+
+        found = [(item.alert_id, item.kind, item.detail) for item in (await journal.run_state()).exceptions]
+
+        assert found == [("ALR-W002", "alert_failed", "BadRequest"), ("none", "queue_row_unreadable", "alert_id")]
+
+
+def _reached(alert):
+    """The names of the times that are set."""
+    times = ("first_seen", "started", "last_step_at", "post_started", "receipt_confirmed", "held_at")
+    return {name for name in times if getattr(alert, name) is not None}

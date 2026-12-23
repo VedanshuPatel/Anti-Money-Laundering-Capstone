@@ -263,3 +263,21 @@ async def test_real_journal_of_a_killed_process_keeps_every_finished_write(path)
 
     async with _open(path) as journal:
         assert await journal.screening_attempts(ALERT, NAME) == 1
+
+
+# ---------- the times of a run (plan §9.3) ----------
+async def test_run_state_after_a_restart_has_the_time_of_each_first_mark(path):
+    clock = FakeClock()
+    async with _open(path, clock) as journal:
+        await journal.record_seen(alert_row())
+        clock.advance(60)
+        await journal.mark_started(ALERT)
+    async with _open(path, clock) as journal:
+        clock.advance(600)
+        await journal.mark_started(ALERT)
+        await journal.mark_receipt_confirmed(ALERT)
+
+        [alert] = (await journal.run_state()).alerts
+
+    waited, worked = alert.started - alert.first_seen, alert.receipt_confirmed - alert.started
+    assert (waited.total_seconds(), worked.total_seconds()) == (60, 600)

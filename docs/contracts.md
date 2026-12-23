@@ -1,6 +1,6 @@
 # Contracts: agents and adapter interfaces
 
-Contract version: **1.7.0**.
+Contract version: **1.8.0**.
 
 This document fixes what each agent takes and returns, what it may call, what it must never do, and what it does when it fails. It also fixes the five interfaces between our code and the outside world. The data shapes come from `docs/plans/plan.md` §3.1 and are not redesigned here.
 
@@ -482,6 +482,7 @@ The journal is the one durable store of the run. Resume and "post once" both dep
 | `posted_drafts()` | The drafts from which `submissions.json` is rebuilt |
 | `unfinished_alerts()` | What a restart resumes |
 | `seen_alerts()` | Every alert the run has seen, also in an earlier start. Each needs an entry in `submissions.json` |
+| `run_state()` | Every alert with its times and posted draft, and every exception. The operations page is built from it (plan §9.3) |
 
 Every method is a coroutine, because the SQLite journal's one writer task is fed by a queue.
 
@@ -491,6 +492,10 @@ SeenStatus        new | unchanged | changed
 Step              editions | flow | ownership | documents | screening | funnel_activity | decision | policy_review |
                   second_reads | draft
 Progress          last_step, findings, graph_snapshot
+AlertState        alert_id, first_seen, started, last_step, last_step_at, post_started, receipt_confirmed, held_at,
+                  held_why, draft
+RecordedException alert_id, kind, detail, at
+RunState          alerts, exceptions
 ```
 
 `record_seen` returns a `SeenStatus`, so the poller can flag a queue row that changed (plan §4). `save_step` takes the step's findings as JSON data, and `load_progress` returns them the same way. The pipeline validates them back into their contract.
