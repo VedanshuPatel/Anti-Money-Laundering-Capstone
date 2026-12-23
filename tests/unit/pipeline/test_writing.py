@@ -72,7 +72,7 @@ def _pipeline(model, journal, *reviews, bank=None, trace=None):
         parts=Parts(
             policy_review=PolicyReviewer(model, prompts).review,
             case_writer=CaseWriter(model, prompts).write,
-            reviewer=StandInReviewer(*reviews).review,
+            start_review=lambda: StandInReviewer(*reviews).review,
             code_note=build_draft,
         ),
     )

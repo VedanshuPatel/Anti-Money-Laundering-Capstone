@@ -67,6 +67,7 @@ from aml_agent.policy import (
     recount,
     with_unseen_parties,
 )
+from aml_agent.policy.company_suffixes import load_company_suffixes
 from aml_agent.policy.editions import policies_in_force
 from aml_agent.policy.settings_table import Alert2026Parameters
 from aml_agent.ports import BankGateway, Clock, Journal, ModelClient, TraceSink
@@ -114,6 +115,7 @@ class AlertPipeline:
     ) -> None:
         self._bank, self._model, self._journal, self._trace, self._clock = bank, model, journal, trace, clock
         self._prompts, self._table, self._rulings = prompts, settings_table, rulings
+        self._suffixes = load_company_suffixes()
         self._parts = parts or Parts.from_agents(model, prompts)
         # Shared, so that searches for one name run one at a time across alerts. Attempts are counted per alert (OP-17).
         self._screening = ScreeningSession(bank, journal, clock)
@@ -424,55 +426,74 @@ class AlertPipeline:
     ) -> Draft:
         """Step 8. Even a code-built note must pass the checks on the saved evidence."""
 
-        def fallback() -> Draft:
-            return prepare_draft(self._parts.code_note(facts, decision, review, sources), facts, sources)
+        fallback = prepare_draft(self._parts.code_note(facts, decision, review, sources), facts, sources)
+        reviewer = self._parts.start_review()
 
         async def review_of(draft: Draft, note: str) -> ReviewResult:
             started_at, start = self._clock.now(), self._clock.monotonic()
-            result = await self._parts.reviewer(draft, facts, sources, parameters)
+            result = await reviewer(draft, facts, sources, parameters, review)
             self._trace_review(facts, note, result, started_at, start)
             return result
 
+        def checked_fallback() -> Draft:
+            started_at, start = self._clock.now(), self._clock.monotonic()
+            result = code_review(fallback, facts, sources, parameters)
+            self._trace_review(facts, CODE_NOTE, result, started_at, start)
+            if not result.passed:
+                raise GuardrailViolation(f"code note for {facts.alert.alert_id} failed the review")
+            return fallback
+
         failures: tuple[ReviewFailure, ...] = ()
-        repairing_evidence = False
+        needs_verdict = False
+        citation_repair = None
         use_code = False
         try:
             for attempt in range(REPAIRS + 2):
                 if use_code:
-                    draft, note = fallback(), CODE_NOTE
+                    draft = fallback
                 else:
                     proposed = await self._parts.case_writer(facts, decision, review, sources, failures)
                     draft = prepare_draft(proposed, facts, sources)
-                    # A writer whose call fails returns the note code writes.
-                    built = self._parts.code_note(facts, decision, review, sources)
-                    note = CODE_NOTE if proposed.narrative == built.narrative else WRITER_NOTE
+                    if citation_repair and draft.citations == citation_repair[0]:
+                        draft = draft.model_copy(update={"citations": citation_repair[1]})
+                    # The writer itself can fall back during an outage.
+                    use_code = draft == fallback
+                note = CODE_NOTE if use_code else WRITER_NOTE
                 result = await review_of(draft, note)
+                if any(f.check == ReviewCheck.QUOTE_SUPPORT for f in result.failures):
+                    needs_verdict = True
+                    revised = repair_citations(draft.citations, result.failures)
+                    if citation_repair or revised == draft.citations:
+                        break
+                    citation_repair = (draft.citations, revised)
+                    draft = draft.model_copy(update={"citations": revised})
+                    result = await review_of(draft, note)
+                    if any(f.check == ReviewCheck.QUOTE_SUPPORT for f in result.failures):
+                        break
+                    # The narrative judge runs only after citation support passes. Keep that
+                    # correction even if the writer still has to remove a prohibited claim.
+                    if fallback.citations == citation_repair[0] and all(
+                        f.check in (ReviewCheck.NARRATIVE_SUPPORT, ReviewCheck.CONDUCT) for f in result.failures
+                    ):
+                        fallback = fallback.model_copy(update={"citations": revised})
+                        needs_verdict = False
                 if result.passed:
                     return draft
                 failures = result.failures
-                if failures[0].check == ReviewCheck.QUOTE_SUPPORT:
-                    # Only code chooses citations. Recheck the revised draft once, including source coverage.
-                    repairing_evidence = True
-                    revised = repair_citations(draft.citations, failures)
-                    if revised != draft.citations:
-                        candidate = draft.model_copy(update={"citations": revised})
-                        if (await review_of(candidate, note)).passed:
-                            return candidate
-                    break
                 if use_code:
+                    # Only wording objections are advisory on the independently checked code note.
+                    if all(f.check == ReviewCheck.NARRATIVE_SUPPORT for f in failures):
+                        return checked_fallback()
                     break
-                use_code = attempt >= REPAIRS or (
-                    attempt > 0
-                    and failures[0].check == ReviewCheck.FACTS
-                    and any(conduct_failures(draft, facts, sources.passages(facts)))
-                )
+                prohibited = any(f.check == ReviewCheck.CONDUCT for f in failures)
+                if prohibited:
+                    needs_verdict = True
+                if failures[0].check == ReviewCheck.FACTS:
+                    prohibited = any(conduct_failures(draft, facts, sources.passages(facts)))
+                use_code = attempt >= REPAIRS or (attempt > 0 and prohibited)
         except (ModelUnavailable, ModelInvalidOutput, ModelRefused, ModelTruncated):
-            # The writer and fallback share code-selected citations. An outage cannot undo a rejection.
-            final = fallback()
-            started_at, start = self._clock.now(), self._clock.monotonic()
-            if not repairing_evidence and (result := code_review(final, facts, sources, parameters)).passed:
-                self._trace_review(facts, CODE_NOTE, result, started_at, start)
-                return final
+            if not needs_verdict:
+                return checked_fallback()
         raise GuardrailViolation(f"no draft for {facts.alert.alert_id} passed the review")
 
     def _trace_review(
@@ -498,7 +519,7 @@ class AlertPipeline:
         policy = _text(editions, PolicyFamily.SCREENING)
         news = [part for part in policy.text.split("\n## ")[1:] if part.startswith("7.")]
         excerpt = UntrustedText(text=f"## {news[0].strip()}", source_id=policy.source_id) if news else policy
-        return ArticleReader(self._model, self._prompts, excerpt, on_article=on_article)
+        return ArticleReader(self._model, self._prompts, excerpt, on_article=on_article, suffixes=self._suffixes)
 
 
 async def _done[T](value: T) -> T:

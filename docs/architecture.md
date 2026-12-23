@@ -187,6 +187,7 @@ Rules:
 | `article_facts`, `article_second_read` | Screening and media | BP-08 |
 | `policy_review`, `case_writer` | Policy review, Case writer | BP-09 |
 | `quote_support` | Reviewer | BP-10 |
+| `narrative_support` | Reviewer, for the final note and follow-up questions | BP-10 |
 | `preflight` | Preflight and the model breaker's probe | BP-11 |
 
 ---

@@ -7,7 +7,7 @@ from aml_agent.contracts import RecordInvalid
 from aml_agent.pipeline.alert import AlertPipeline
 from aml_agent.prompts.registry import PromptRegistry
 from tests.unit.pipeline._cases import ALERT, PROMPTS, answers, reading, world
-from tests.unit.pipeline.test_review_pipeline import _opinion, _verdict
+from tests.unit.pipeline.test_review_pipeline import _grounded, _opinion, _verdict
 from tests.unit.policy._config import RULINGS, TABLE
 
 UNREADABLE = RecordInvalid("Record", "X", ("text",))
@@ -19,7 +19,13 @@ async def _posted(method=None, **second):
     if method:
         bank.fail_next(method, UNREADABLE, times=99)
     model = FakeModelClient(
-        {**answers(**second), "policy_review": [_opinion], "case_writer": [], "quote_support": [_verdict("supported")]}
+        {
+            **answers(**second),
+            "policy_review": [_opinion],
+            "case_writer": [],
+            "quote_support": [_verdict("supported")],
+            "narrative_support": [_grounded],
+        }
     )
     journal = MemoryJournal()
     await AlertPipeline(

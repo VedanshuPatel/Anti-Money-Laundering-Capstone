@@ -127,7 +127,7 @@ class StandInReviewer:
     def __init__(self, *results):
         self._results = list(results)
 
-    async def review(self, draft, facts, sources, parameters):
+    async def review(self, draft, facts, sources, parameters, opinion):
         return self._results.pop(0) if self._results else PASSED
 
 
@@ -178,7 +178,7 @@ class Run:
             parts=Parts(
                 policy_review=_no_dispute,
                 case_writer=self.writer.write,
-                reviewer=(reviewer or StandInReviewer()).review,
+                start_review=lambda: (reviewer or StandInReviewer()).review,
                 code_note=lambda facts, decision, review, sources: note(facts, decision),
             ),
         )

@@ -49,6 +49,46 @@ def test_match_article_person_requires_two_identifiers_on_publication_date(age, 
 
 
 @pytest.mark.parametrize(
+    ("published", "reported", "comparison"),
+    [
+        pytest.param("2026-05-15", 43, (43, True), id="before-birthday"),
+        pytest.param("2026-05-16", 43, (44, False), id="one-year-off-on-birthday"),
+        pytest.param("2026-05-17", 44, (44, True), id="after-birthday"),
+        pytest.param("1982-05-16", 0, (0, True), id="newborn"),
+    ],
+)
+def test_article_records_age_at_publication(published, reported, comparison):
+    from aml_agent.agents.media import match_article
+
+    subject = person("P", "Mira Holt", birth="1982-05-16")
+    article, reading = story(age=reported, published=published)
+
+    facts = match_article(subject, article, reading, set())
+
+    assert (facts.expected_age, facts.age_match) == comparison
+
+
+@pytest.mark.parametrize(
+    ("subject", "details"),
+    [
+        pytest.param(person("P", "Mira Holt", birth=None), {}, id="missing-birth-date"),
+        pytest.param(person("P", "Mira Holt", birth="2027-03-10"), {}, id="born-after-publication"),
+        pytest.param(person("P", "Mira Holt"), {"age": None}, id="no-reported-age"),
+        pytest.param(person("P", "Leah Ross"), {}, id="unrelated-person"),
+        pytest.param(company("C", "Sky Ferry"), {"name": "Sky Ferry", "kind": "company"}, id="company"),
+    ],
+)
+def test_article_omits_age_comparison_when_unavailable(subject, details):
+    from aml_agent.agents.media import match_article
+
+    article, reading = story(**details)
+
+    facts = match_article(subject, article, reading, set())
+
+    assert (facts.expected_age, facts.age_match) == (None, None)
+
+
+@pytest.mark.parametrize(
     ("details", "wanted"),
     [
         pytest.param({"region": "Ireland"}, "relevant", id="jurisdiction"),

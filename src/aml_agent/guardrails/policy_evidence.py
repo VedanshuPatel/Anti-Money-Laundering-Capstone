@@ -49,6 +49,11 @@ NOT_REVIEWED = PolicyReview(checks=(), gaps=())
 """Stands for a policy review that failed after its retries. The engine's verdicts stand without it (OP-42)."""
 
 
+def review_for_note(review: PolicyReview, decision: Decision, policies: Mapping[str, str]) -> PolicyReview:
+    """The review a draft is written and judged with: a checked one, or `NOT_REVIEWED` as it is."""
+    return review if review == NOT_REVIEWED else check_review(review, decision, policies)
+
+
 def check_review(review: PolicyReview, decision: Decision, policies: Mapping[str, str]) -> PolicyReview:
     codes = [v.code for v in decision.verdicts]
     if sorted(c.code for c in review.checks) != sorted(codes):

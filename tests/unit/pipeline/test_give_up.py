@@ -9,7 +9,7 @@ from aml_agent.pipeline.posting import Outcome
 from aml_agent.prompts.registry import PromptRegistry
 from tests.contract.suites.samples import alert_row
 from tests.unit.pipeline._cases import ALERT, PROMPTS, Stopped, StoppingJournal, answers, world
-from tests.unit.pipeline.test_review_pipeline import GOOD, _opinion, _prose, _verdict
+from tests.unit.pipeline.test_review_pipeline import GOOD, _grounded, _opinion, _prose, _verdict
 from tests.unit.policy._config import RULINGS, TABLE
 
 ROW = alert_row(ALERT).model_copy(update={"customer_id": "CUST"})
@@ -24,6 +24,7 @@ def _pipeline(journal, *, bank=None, opinion=_opinion):
             "policy_review": [opinion] * 2,
             "case_writer": [_prose(GOOD)],
             "quote_support": [_verdict("supported")],
+            "narrative_support": [_grounded],
         }
     )
     return AlertPipeline(
@@ -166,6 +167,11 @@ async def _with_failed_review(error):
 @pytest.mark.parametrize("error", FAILURES)
 async def test_run_with_a_failed_policy_review_keeps_the_decision(error):
     assert (await _with_failed_review(error)).disposition == "close"
+
+
+@pytest.mark.parametrize("error", FAILURES)
+async def test_run_with_a_failed_policy_review_still_uses_the_writer(error):
+    assert GOOD in (await _with_failed_review(error)).narrative
 
 
 @pytest.mark.parametrize("error", FAILURES)

@@ -21,10 +21,12 @@ from aml_agent.contracts import (
     ReasonCode,
     SecondRead,
     SourceSystem,
+    StatedPurpose,
     Verdict,
     VerdictStatus,
     View,
 )
+from aml_agent.guardrails.document_evidence import named_role
 from aml_agent.guardrails.policy_evidence import NOT_REVIEWED
 from aml_agent.policy import is_fail_safe
 from aml_agent.policy.authority import bank_initiated_callback, readable_documents
@@ -146,6 +148,11 @@ def _number(value: object, *, usd: bool = False) -> str:
     return amount if usd else amount.rstrip("0").rstrip(".")
 
 
+def related_alert_line(facts: CaseFacts, related_alerts: tuple[str, ...]) -> str:
+    """The queue cross-reference is for the analyst only (B-09)."""
+    return f"Other queued alerts for {facts.alert.customer_id} include {', '.join(related_alerts)}."
+
+
 def _timeline(facts: CaseFacts, decision: Decision, related_alerts: tuple[str, ...]) -> Iterator[str]:
     alert, flow = facts.alert, facts.flow
     yield (
@@ -153,7 +160,7 @@ def _timeline(facts: CaseFacts, decision: Decision, related_alerts: tuple[str, .
         f"The review on {alert.review_date} applies {', '.join(decision.policy_ids)}."
     )
     if related_alerts:
-        yield f"Other queued alerts for {alert.customer_id} include {', '.join(related_alerts)}."
+        yield related_alert_line(facts, related_alerts)
     path = " → ".join(flow.path) or "unknown holders"
     yield f"Funds followed the path {path}. The recorded stop reason was {flow.stop_reason.value.replace('_', ' ')}."
     for hop in flow.hops:
@@ -250,7 +257,7 @@ def _searches(facts: CaseFacts, names: dict[str, str]) -> Iterator[str]:
         )
         if unmatched_age(article) and article.subject_id in missing_birth_dates:
             yield "The registry has no birth date to check the reported age."
-        elif unmatched_age(article):
+        elif article.age_match is False and article.expected_age is not None:
             yield "The reported age differs from the age expected on the publication date."
         elif unresolved_lead(article):
             yield "This is an unresolved lead. The article gives too few details to establish identity."
@@ -288,7 +295,8 @@ def _reason(verdict: Verdict) -> str:
                 f"Listed directors include {data['listed_directors'] or 'none identified'}."
             )
         case ReasonCode.ADVERSE_MEDIA:
-            return f"The news review found relevant coverage among {data['articles_reviewed']} articles."
+            count = data["articles_reviewed"]
+            return f"The news review found relevant coverage among {count} {'article' if count == 1 else 'articles'}."
 
 
 def _coverage(record: DocReading, paid: date | None) -> Iterator[str]:
@@ -311,7 +319,7 @@ def _coverage(record: DocReading, paid: date | None) -> Iterator[str]:
 
 
 def _document(record: DocReading, paid: date | None, *, edition_2026: bool) -> Iterator[str]:
-    maker, provider = record.made_by.value, record.supplied_by.value
+    maker, provider = named_role(record.made_by), named_role(record.supplied_by)
     if maker and provider:
         yield f"The record was made by the {maker} and supplied by the {provider}."
     elif maker:
@@ -322,18 +330,22 @@ def _document(record: DocReading, paid: date | None, *, edition_2026: bool) -> I
         yield f"It lists {', '.join(i.value for i in record.invoice_numbers)}."
     if record.account_numbers:
         yield f"It names {', '.join(a.value for a in record.account_numbers)} as payment account details."
-    if purpose := record.stated_purpose.value:
-        yield f"The stated payment purpose was “{purpose.replace('_', ' ')}”."
+    if record.stated_purpose.value == StatedPurpose.SUPPLIER_INVOICE:
+        yield "The stated purpose is payment of a supplier invoice."
+    elif record.stated_purpose.value == StatedPurpose.OTHER:
+        yield "The document gives a reason for the payment."
     if result := record.result.value:
-        yield f"The recorded outcome was “{result.replace('_', ' ')}”."
+        yield f"The recorded outcome was classified as {result.replace('_', ' ')}."
     if record.kind.value == DocKind.CALLBACK_RECORD:
         contact = record.contact_source.value
         yield f"The callback used {contact.replace('_', ' ')}." if contact else "The contact source is unstated."
         if not bank_initiated_callback(record, edition_2026=edition_2026):
             yield "This record does not establish an independent bank callback."
         if record.result.value == AuthorityResult.CONFIRMED:
-            if record.confirmed_by.value and record.confirmed_by_role.value:
-                yield f"The record attributes confirmation to the {record.confirmed_by_role.value}."
+            if record.confirmed_by.value and (role := named_role(record.confirmed_by_role)):
+                yield f"The record attributes confirmation to the {role}."
+            elif record.confirmed_by.value:
+                yield "Verify the confirming party's role."
             else:
                 yield "The record does not identify both the person confirming and their role."
     if record.kind.value == DocKind.SUPPLIER_LETTER and edition_2026:

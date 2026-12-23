@@ -51,6 +51,19 @@ def test_real_run_replayed_on_a_new_service_gives_the_same_entries(runs):
     assert runs.replayed == runs.recorded
 
 
+def test_real_run_replays_a_narrative_review_for_every_alert(runs):
+    traces = (runs.folder / "replayed" / "traces").glob("*.jsonl")
+
+    reviewed = {
+        entry["alert_id"]
+        for path in traces
+        for entry in map(json.loads, path.read_text(encoding="utf-8").splitlines())
+        if entry["prompt_id"] == "narrative_support" and entry["replayed"] is True
+    }
+
+    assert reviewed == set(TEN)
+
+
 def test_real_run_keeps_one_trace_file_per_alert(runs):
     traces = {path.stem for path in (runs.folder / "recorded" / "traces").iterdir()}
 
