@@ -58,6 +58,9 @@ WORLD = "world"
 WORKERS = 4
 
 
+NEVER_HAPPENED = "the failure never happened"
+
+
 @dataclass(frozen=True)
 class Result:
     """What the kit's checker says of one alert. `wrong` has the expected and the given value of each failed check."""
@@ -65,8 +68,23 @@ class Result:
     fixture: Fixture
     passed: bool
     wrong: tuple[str, ...]
+    disposition: str | None = None
+    """What the agent recommended. None when there is no entry."""
+    reasons: tuple[str, ...] = ()
     recorded: bool = True
     """False when a saved answer of the real model is missing, so the alert was not really tried."""
+
+    @property
+    def decided_right(self) -> bool:
+        """The disposition and the reasons are right, whatever the note looks like."""
+        label = self.fixture.label
+        same = self.disposition == label["disposition"] and sorted(self.reasons) == sorted(label["reasons"])
+        return same and self.failure_happened
+
+    @property
+    def failure_happened(self) -> bool:
+        """False when the case asked for a failure of the bank service that never came, so it proves nothing."""
+        return not any(line.startswith(NEVER_HAPPENED) for line in self.wrong)
 
 
 class ByAlert:
@@ -110,8 +128,10 @@ async def run_fixtures(book: Book, fixtures: Sequence[Fixture], *, folder: Path,
         return await _worked(fixtures, _settings(folder, url, fixtures), folder, reader)
 
 
-async def record_fixtures(book: Book, fixtures: Sequence[Fixture], *, folder: Path, recordings: Path) -> list[Result]:
-    """The same with the real models, and save each answer that `recordings` lacks.
+async def record_fixtures(
+    book: Book, fixtures: Sequence[Fixture], *, folder: Path, recordings: Path | None
+) -> list[Result]:
+    """The same with the real models, and save each answer that `recordings` lacks. None asks for every answer again.
 
     No alert is started, and the list is empty, when neither model platform answers.
     """
@@ -122,7 +142,7 @@ async def record_fixtures(book: Book, fixtures: Sequence[Fixture], *, folder: Pa
             print_checks(checks)
             if not may_start(checks):
                 return []
-            reader = build_half.RecordMissing(recordings, to.model)
+            reader = to.model if recordings is None else build_half.RecordMissing(recordings, to.model)
             return await _worked(fixtures, settings, folder, reader, to.model.breakers)
 
 
@@ -147,7 +167,7 @@ async def _worked(
 def _with_missed(result: Result, missed: Sequence[Fault]) -> Result:
     if not missed:
         return result
-    never = tuple(f"the failure never happened: {fault.kind} on {fault.method} {fault.path}" for fault in missed)
+    never = tuple(f"{NEVER_HAPPENED}: {fault.kind} on {fault.method} {fault.path}" for fault in missed)
     return replace(result, passed=False, wrong=(*result.wrong, *never))
 
 
@@ -169,4 +189,4 @@ def _result(fixture: Fixture, alert: dict[str, Any], entry: dict[str, Any] | Non
         f"{name}: expected {fixture.label[name]}, got {entry[name]}" if name in fixture.label else name
         for name in failed
     ]
-    return Result(fixture, alert["passed"], tuple(wrong))
+    return Result(fixture, alert["passed"], tuple(wrong), entry["disposition"], tuple(entry["reasons"]))

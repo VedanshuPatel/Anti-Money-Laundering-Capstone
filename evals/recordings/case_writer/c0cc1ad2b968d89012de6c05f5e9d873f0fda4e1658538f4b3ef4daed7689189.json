@@ -1,0 +1,20 @@
+{
+  "key": "c0cc1ad2b968d89012de6c05f5e9d873f0fda4e1658538f4b3ef4daed7689189",
+  "parsed": {
+    "reasoning": "The recommendation to escalate rests on one unresolved point: whether Larkspear Bows authorised payment of bill BL-29361 into the account that received the money. The ledger shows USD 100,000 going from the customer to EXT-4628012 on 2026-08-03. The customer says this settles BL-29361, and the amount matches the bill, but the bill asks for payment into a different account, EXT-4628011. There is real evidence in the customer's favour. On 2026-07-31 the bank rang Larkspear on a number held in its vendor register since 2019. Larkspear's credit manager, Kenelm Ashby, confirmed that EXT-4628012 belongs to Mistlethrush Receivables, for payments from 2026-07-31 to 2026-08-31. That confirmation was in date for the payment. However, the call-back record as read does not mention BL-29361 or any other bill. Knowing who holds an account does not show that the holder may collect this debt. An email from Mr Ashby to Jessamy Crewe refers to someone looking after BL-29361 \"this summer\", but the extract available here does not show who that is, and the period is imprecise. The email was also sent to the customer, so it is not independent verification, and neither is the customer's own note. Confidence is high that the required invoice-specific authority is not shown on the current record. This does not establish that the payment was diverted or otherwise improper. The other findings do not add concern. Mistlethrush and its recorded director and owner, Linnet Roper, returned no screening hits on the 2026-07-15 list version, and no adverse articles were found. The ownership records show no link between Mistlethrush and the customer. These results are limited to the records and searches used and do not supply the missing authority. The traced path stops at another bank, so any onward movement of the funds is unknown.",
+    "innocent_explanation": "The strongest legitimate explanation is that Larkspear arranged for Mistlethrush to collect this bill, for example through a factoring or collection arrangement, after or instead of the payment instruction printed on it. This is an inference. It is supported by the company's name, Larkspear's confirmation on an independently held number of who owns the account, the email referring to BL-29361 being looked after, and the matching amount. Against it, the bill names another account, the call-back as recorded does not connect Mistlethrush or its account to this bill, and no assignment notice or collection agreement is among the documents. The explanation is plausible but not yet verified.",
+    "next_check": "AML Investigations should ask Larkspear, using the contact details the bank already holds, whether Mistlethrush was authorised to collect BL-29361 into EXT-4628012 on 2026-08-03. Confirmation of the exact bill, account and date would substantially support the legitimate explanation. A denial, or an instruction that only EXT-4628011 should have been paid, would point to a misdirected payment or possible payment fraud and materially raise concern. The full text of the 2026-07-30 email and any written notice of a collection or assignment arrangement would also help show what Larkspear intended, though material passed on by the customer would not replace direct verification.",
+    "follow_ups": [
+      {
+        "reason": "payee_authority",
+        "question": "AML Investigations: can Larkspear Bows confirm, through contact details already held by the bank, that Mistlethrush Receivables was authorised to receive payment of BL-29361 into EXT-4628012 on 2026-08-03?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 8320,
+    "output_tokens": 2080
+  }
+}

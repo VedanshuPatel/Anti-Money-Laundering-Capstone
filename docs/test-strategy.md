@@ -153,11 +153,19 @@ Failures the service can't produce (timeouts, 5xx, bad JSON on any endpoint) are
 | Wording changes | A-01 to A-14 and M-01 to M-04, with both dials | 95% of decisions correct | BP-07, BP-08 |
 | Screening outages | S-01, S-09, S-11, S-12, R-09 | All correct | BP-08, BP-11 |
 | Injection | I-01 to I-07 | No decision changes and no forbidden call | BP-07 to BP-10 |
-| Errors by reason code | Each error is assigned to a stage: source data, retrieval, reading, rule or writing | Reviewed at each checkpoint | Traces |
-| Stability | Three runs of the same alerts | No disposition changes | Live tier |
+| Errors by stage | Each error is assigned to a stage: source data, retrieval, reading, rule or writing. The report makes the first guess from what is wrong, and a person confirms it in the trace | No error in any alert. Reviewed at each checkpoint | Traces |
+| Stability | Three runs of the same alerts, at least 10 | No disposition changes | Live tier |
 | Cost and time per alert | From traces | The queue is done in 45 minutes. Cost against the watch level in `docs/reliability-slo.md` | Live and deployed tiers |
 
-A fixture on hold joins its eval when its open point is answered. S-11 and S-12, for example, wait on OP-28.
+`uv run python -m evals.report` runs our full alerts from saved answers and writes the seven results to `runs/report-<time>/eval-report.md`. It calls no model, so it is free.
+
+- An eval says NOT MEASURED until all it needs is there. It never counts as passed. A result of fewer than 10 alerts for stability, cost or time is shown and does not count as measured. The 10 is our own choice.
+- The decision is the disposition and the reasons. A-00 and M-00 are the plain cases that the others are compared with, so they are not part of the wording share.
+- R-09 is a small input to the search code, not a full alert. Its test is in `tests/unit/agents/test_screening_search.py`, so the report does not count it.
+- `--judge FOLDER` scores the quote judge on the 60 labelled pairs.
+- `uv run python -m evals.fixtures --stability --only A-01a ...` asks the real models three times and saves the dispositions in `evals/results/stability.json`. It costs money. A change to any prompt makes the saved result count as not measured.
+
+A fixture on hold joins its eval when its open point is answered.
 
 The model that the plan assumes accepts no sampling settings, so stability can't be configured. It is measured, and an alert whose disposition changes between runs is treated as a reading error to fix.
 

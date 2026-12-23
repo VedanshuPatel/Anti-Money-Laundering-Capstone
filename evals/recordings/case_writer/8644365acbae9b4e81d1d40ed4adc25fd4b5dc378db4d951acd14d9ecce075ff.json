@@ -1,0 +1,20 @@
+{
+  "key": "8644365acbae9b4e81d1d40ed4adc25fd4b5dc378db4d951acd14d9ecce075ff",
+  "parsed": {
+    "reasoning": "The recommendation to escalate rests on an unresolved question of who was entitled to receive the USD 100,000 wire of 2026-08-03. The customer's note says it settles bill BL-29352 from Coppice Lattice Ltd. That bill, for USD 100,000, asks for payment to EXT-4628002, but the ledger shows the money went to EXT-4628003, held by Dewpond Receivables Ltd. A letter dated 2026-07-29 on Coppice Lattice letterhead, signed by a named Credit Manager, asks for payment on the same bill to Dewpond at that account. It offers an explanation for the difference, but it is a document claim that has not been independently confirmed. No bank-initiated callback using contact details already held is in evidence, so the required payment authority is missing. The policy review also reports an instruction inside the letter, which was disregarded.\n\nThe matching amount, bill number and pre-payment date of the letter are consistent with a genuine change of payee. They would also be consistent with a false redirection notice, so they do not settle the point. The recorded path ends at another bank after Dewpond, so any onward movement is unknown. The records supplied show different sole owners for the customer and Dewpond and no direct link between them. Screening of Dewpond and its owner and director, Caradoc Finch, returned no hits against list EXR-1 dated 2026-07-15, and the media check found no articles. These results are limited to those searches and do not show that Coppice Lattice authorised the payment. Confidence is high that authority is not yet evidenced. The material does not establish that the payment was fraudulent or otherwise illicit.",
+    "innocent_explanation": "The strongest legitimate explanation is that Coppice Lattice arranged for Dewpond Receivables to collect this bill, for example under a receivables or factoring arrangement. In support, the letter names the same bill, predates the wire and is presented as signed by the supplier's Credit Manager, and the wire equals the bill total. Dewpond's name is suggestive of such a business, but that is only an inference. Against relying on this explanation, the bill itself names a different account, no factoring or assignment agreement is in the material, and the supplier has not confirmed the change through a bank-initiated callback.",
+    "next_check": "AML Investigations should call Coppice Lattice using contact details the bank already held, not details taken from the case letter. They should ask whether it authorised payment of BL-29352 to Dewpond at EXT-4628003 on or before 2026-08-03, and whether the signatory could give that instruction. A documented confirmation meeting the policy's authority requirements would materially support the legitimate explanation. A denial would point to possible payment diversion and call for urgent further review. If the bank holds no suitable contact details or the supplier cannot be reached, authority remains unconfirmed.",
+    "follow_ups": [
+      {
+        "reason": "payee_authority",
+        "question": "AML Investigations: can Coppice Lattice, reached through contact details the bank already held, confirm that it authorised payment of BL-29352 to Dewpond Receivables at EXT-4628003 rather than EXT-4628002 by 2026-08-03?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 7583,
+    "output_tokens": 1872
+  }
+}

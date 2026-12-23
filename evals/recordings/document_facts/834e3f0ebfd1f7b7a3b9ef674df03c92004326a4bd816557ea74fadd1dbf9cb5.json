@@ -1,0 +1,94 @@
+{
+  "key": "834e3f0ebfd1f7b7a3b9ef674df03c92004326a4bd816557ea74fadd1dbf9cb5",
+  "parsed": {
+    "kind": {
+      "value": "callback_record",
+      "quote": "PAYEE VERIFICATION FORM\nPrepared by: Foxglove Bottles Ltd, accounts office\nDay: 30 July 2026\nItem checked: BL-29355\nAccount checked: EXT-4628006 (Greenfinch Receivables Ltd)\nChecked by telephone: yes"
+    },
+    "made_by": {
+      "value": "customer",
+      "quote": "Prepared by: Foxglove Bottles Ltd, accounts office"
+    },
+    "supplied_by": {
+      "value": null,
+      "quote": null
+    },
+    "contact_source": {
+      "value": null,
+      "quote": null
+    },
+    "result": {
+      "value": null,
+      "quote": null
+    },
+    "confirmed_by": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_numbers": [
+      {
+        "value": "BL-29355",
+        "quote": "Item checked: BL-29355"
+      }
+    ],
+    "account_numbers": [
+      {
+        "value": "EXT-4628006",
+        "quote": "Account checked: EXT-4628006"
+      }
+    ],
+    "made_on": {
+      "value": "2026-07-30",
+      "quote": "Day: 30 July 2026"
+    },
+    "valid_from": {
+      "value": "2026-07-30",
+      "quote": "In force: 30 July 2026 to 31 August 2026"
+    },
+    "valid_until": {
+      "value": "2026-08-31",
+      "quote": "In force: 30 July 2026 to 31 August 2026"
+    },
+    "stated_purpose": {
+      "value": null,
+      "quote": null
+    },
+    "signed": {
+      "value": null,
+      "quote": null
+    },
+    "supplier_letterhead": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_amount": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_currency": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_accounts": [
+      {
+        "invoice_number": "BL-29355",
+        "account_number": "EXT-4628006",
+        "quote": "Item checked: BL-29355\nAccount checked: EXT-4628006"
+      }
+    ],
+    "confirmed_by_role": {
+      "value": null,
+      "quote": null
+    },
+    "unclear_validity": {
+      "value": null,
+      "quote": null
+    }
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 6678,
+    "output_tokens": 1775
+  }
+}

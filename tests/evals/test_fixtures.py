@@ -194,9 +194,10 @@ def test_only_with_an_unknown_id_exits_with_code_2():
     assert stopped.value.code == 2
 
 
-def test_record_with_no_case_that_needs_a_model_exits_with_code_2():
+@pytest.mark.parametrize("option", ["--record", "--stability"])
+def test_live_option_with_no_case_that_needs_a_model_exits_with_code_2(option):
     with pytest.raises(SystemExit) as stopped:
-        main(["--record", "--only", "T-02"])
+        main([option, "--only", "T-02"])
 
     assert stopped.value.code == 2
 

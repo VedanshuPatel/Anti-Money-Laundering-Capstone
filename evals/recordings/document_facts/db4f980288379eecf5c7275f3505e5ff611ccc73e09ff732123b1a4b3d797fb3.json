@@ -1,0 +1,94 @@
+{
+  "key": "db4f980288379eecf5c7275f3505e5ff611ccc73e09ff732123b1a4b3d797fb3",
+  "parsed": {
+    "kind": {
+      "value": "customer_explanation",
+      "quote": "Nota para Northmarsh Bank de Paloma Iturbe, dueña de Quillfern Azulejos Inc"
+    },
+    "made_by": {
+      "value": "customer",
+      "quote": "Nota para Northmarsh Bank de Paloma Iturbe, dueña de Quillfern Azulejos Inc"
+    },
+    "supplied_by": {
+      "value": "customer",
+      "quote": "Nota para Northmarsh Bank de Paloma Iturbe, dueña de Quillfern Azulejos Inc"
+    },
+    "contact_source": {
+      "value": null,
+      "quote": null
+    },
+    "result": {
+      "value": null,
+      "quote": null
+    },
+    "confirmed_by": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_numbers": [
+      {
+        "value": "BL-61204",
+        "quote": "paga la factura BL-61204 de Rosewater Tiles Ltd"
+      }
+    ],
+    "account_numbers": [
+      {
+        "value": "EXT-4628026",
+        "quote": "Stonechat Receivables Ltd, cuenta EXT-4628026"
+      }
+    ],
+    "made_on": {
+      "value": null,
+      "quote": null
+    },
+    "valid_from": {
+      "value": null,
+      "quote": null
+    },
+    "valid_until": {
+      "value": null,
+      "quote": null
+    },
+    "stated_purpose": {
+      "value": "supplier_invoice",
+      "quote": "La transferencia del 2026-08-03 paga la factura BL-61204 de Rosewater Tiles Ltd."
+    },
+    "signed": {
+      "value": null,
+      "quote": null
+    },
+    "supplier_letterhead": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_amount": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_currency": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_accounts": [
+      {
+        "invoice_number": "BL-61204",
+        "account_number": "EXT-4628026",
+        "quote": "La transferencia del 2026-08-03 paga la factura BL-61204 de Rosewater Tiles Ltd. Nos pidieron enviarla a Stonechat Receivables Ltd, cuenta EXT-4628026."
+      }
+    ],
+    "confirmed_by_role": {
+      "value": null,
+      "quote": null
+    },
+    "unclear_validity": {
+      "value": null,
+      "quote": null
+    }
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 6659,
+    "output_tokens": 1221
+  }
+}

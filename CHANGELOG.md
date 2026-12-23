@@ -123,6 +123,8 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 - `aml-agent run` runs preflight, works the queue and finishes `submissions.json`. The same run name resumes a stopped run. A run name can hold only letters, digits, dots, dashes and underscores (BP-12).
 - `aml-agent run` no longer needs `--allow-unsafe-closures`: every alert with a failed check escalates (BP-17).
 - OP-39 answered: fixture U-03c has ordinary business receipts, and they are not part of the funnel's total (BP-14).
+- `python -m evals.report` writes the eval report: the seven evals of `docs/test-strategy.md` section 8, each with its target and result, and a stage for each error. It runs from saved answers and is free. An eval that was not measured says so (BP-14).
+- `python -m evals.fixtures --stability` asks the real models for the same alerts three times and compares the dispositions (BP-14).
 - `python -m evals.fixtures` runs the whole agent on our own full alerts and scores each one with the kit's checker. 61 alerts for tracing, ownership, related parties, screening, funnels and failures of the bank service need no real model. 42 alerts on documents, news, funnels and text that gives orders need its answers once: `--record` saves them. `evals/fixtures/faults.py` breaks chosen answers with a timeout, a 500 or half an answer. Cases on hold are listed with their open point (BP-14).
 - An alert that fails is tried once more from its last saved step. If it fails again it ends with a draft that code writes from the saved steps, so it has its entry. Before, it had none (OP-36, BP-17).
 - That draft holds nothing a judge refused. Its citations claim only that the source holds the quote, and a refused citation is left out (OP-36, BP-17).
