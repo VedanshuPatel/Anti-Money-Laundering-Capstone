@@ -47,12 +47,14 @@ def _supported(draft):
 
 
 async def _review(draft, facts, sources=SOURCES, *, model=None):
+    from aml_agent.agents.narrative_support import NarrativeJudge
     from aml_agent.agents.reviewer import Reviewer
 
     # With no scripted answer an accidental model call fails immediately.
-    judge = QuoteJudge(model or FakeModelClient({}), PROMPTS)
+    client = model or FakeModelClient({})
+    reviewer = Reviewer(QuoteJudge(client, PROMPTS), NarrativeJudge(client, PROMPTS))
     params = parameters_in_force(facts.editions, TABLE, RULINGS)
-    return await Reviewer(judge).review(draft, facts, sources, params)
+    return await reviewer.review(draft, facts, sources, params, review_for(decision(facts)))
 
 
 @pytest.mark.parametrize(
@@ -426,6 +428,21 @@ async def test_successful_review_preserves_the_candidate():
     result = await _review(draft, facts, model=model)
 
     assert (result.passed, draft.model_dump_json()) == (True, before)
+
+
+async def test_narrative_judge_keeps_the_queue_cross_reference_local():
+    from aml_agent.contracts import AlertQueue, AlertSummary
+
+    facts = case()
+    row = AlertSummary.model_validate(facts.alert.model_dump()).model_copy(update={"alert_id": "ALR-B09"})
+    sources = CaseSources(POLICIES, queue=AlertQueue(alerts=(row,)))
+    draft = _draft(facts, sources)
+    model = _supported(draft)
+
+    await _review(draft, facts, sources, model=model)
+    sent = " ".join(block.content.text for block in model.calls[-1].data)
+
+    assert (row.alert_id in draft.narrative, row.alert_id in sent) == (True, False)
 
 
 def _objection(excerpt, detail="No such action was recorded."):

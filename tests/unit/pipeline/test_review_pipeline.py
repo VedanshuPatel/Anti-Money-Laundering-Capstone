@@ -104,6 +104,7 @@ async def test_narrative_support_sees_the_final_note_against_the_writers_evidenc
 
     assert _blocks(model, "narrative_support") == {
         **writer,
+        "screening_dates": {"PAYEEHOUSE": ["2026-01-01"]},
         "narrative": posted.narrative,
         "follow_ups": [],
     }

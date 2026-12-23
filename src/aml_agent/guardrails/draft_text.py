@@ -190,7 +190,13 @@ class TextEvidence:
         self.numbers = {_number(value) for value in _NUMBER.findall(_ID.sub("#", undated))}
         self.amounts = set(_amounts(facts, decision)) | {_number(value) for value in _USD.findall(record)}
         self.percentages = set(_percentages(facts, decision))
+        alert_text = facts.alert.narrative.text if facts.alert.narrative else ""
+        self.thresholds = {_number(value) for value in _PCT.findall(alert_text)}
         self.words = {s.casefold() for s in _WORD.findall(record + " " + _TERMS)}
+
+    def _known_word(self, word: str) -> bool:
+        folded = word.casefold()
+        return folded in self.words or (folded.endswith(("'s", "\u2019s")) and folded[:-2] in self.words)
 
     def _unsupported(self, text: str) -> str | None:
         for value in _DATE.findall(text):
@@ -200,10 +206,15 @@ class TextEvidence:
         for identifier in _ID.findall(undated):
             if identifier not in self.ids:
                 return f"Identifier absent from this case: {identifier}."
-        rest = _ID.sub("#", undated)
-        for match in _PCT.finditer(rest):
-            if _number(match[1]) not in self.percentages:
+        for match in _PCT.finditer(undated):
+            value = _number(match[1])
+            if value in self.percentages:
+                continue
+            # An alert threshold can explain the trigger without becoming an ownership or outflow finding.
+            prefix = re.split(r"[.!?;\n]", undated[: match.start()])[-1]
+            if value not in self.thresholds or self.facts.alert.rule_id not in _ID.findall(prefix):
                 return f"Percentage absent from the case findings: {match[0]}."
+        rest = _ID.sub("#", undated)
         for match in _USD.finditer(rest):
             if _number(match[1]) not in self.amounts:
                 return f"Amount absent from this case: {match[0]}."
@@ -214,7 +225,7 @@ class TextEvidence:
         rest = _INTRO.sub("", rest)
         for pattern in (_NAME, _PARTY, _ACRONYM):
             for name in pattern.findall(rest):
-                if any(word.casefold() not in self.words for word in _WORD.findall(name)):
+                if any(not self._known_word(word) for word in _WORD.findall(name)):
                     return f"Name absent from this case: {name}."
         return None
 

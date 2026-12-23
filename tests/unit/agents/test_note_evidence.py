@@ -16,6 +16,18 @@ from tests.unit.policy._facts import POLICIES, case, decision, owner
 SOURCES = CaseSources(POLICIES)
 
 
+def test_note_counts_one_article_reviewed_for_two_subjects_once():
+    source, reading = story()
+    relevant = match_article(person("X", "Mira Holt"), source, reading, set())
+    other = match_article(person("Y", "Leah Ross"), source, reading, set())
+    facts = case(articles=(relevant, other), media_outcome="relevant")
+    answer = decision(facts)
+
+    note = build_draft(facts, answer, review_for(answer), CaseSources(POLICIES, articles=[source])).narrative
+
+    assert "among 1 article." in note
+
+
 def test_ownership_shares_are_decimal_percentages():
     facts = case(owners_by_entity={"X": [owner("OWNER", Fraction(75, 2))]})
     answer = decision(facts)

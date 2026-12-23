@@ -103,6 +103,11 @@ def _number(value: object, *, usd: bool = False) -> str:
     return amount if usd else amount.rstrip("0").rstrip(".")
 
 
+def related_alert_line(facts: CaseFacts, related_alerts: tuple[str, ...]) -> str:
+    """The queue cross-reference is for the analyst only (B-09)."""
+    return f"Other queued alerts for {facts.alert.customer_id} include {', '.join(related_alerts)}."
+
+
 def _timeline(facts: CaseFacts, decision: Decision, related_alerts: tuple[str, ...]) -> Iterator[str]:
     alert, flow = facts.alert, facts.flow
     yield (
@@ -110,7 +115,7 @@ def _timeline(facts: CaseFacts, decision: Decision, related_alerts: tuple[str, .
         f"The review on {alert.review_date} applies {', '.join(decision.policy_ids)}."
     )
     if related_alerts:
-        yield f"Other queued alerts for {alert.customer_id} include {', '.join(related_alerts)}."
+        yield related_alert_line(facts, related_alerts)
     path = " → ".join(flow.path) or "unknown holders"
     yield f"Funds followed the path {path}. The recorded stop reason was {flow.stop_reason.value.replace('_', ' ')}."
     for hop in flow.hops:
@@ -244,7 +249,8 @@ def _reason(verdict: Verdict) -> str:
                 f"Listed directors include {data['listed_directors'] or 'none identified'}."
             )
         case ReasonCode.ADVERSE_MEDIA:
-            return f"The news review found relevant coverage among {data['articles_reviewed']} articles."
+            count = data["articles_reviewed"]
+            return f"The news review found relevant coverage among {count} {'article' if count == 1 else 'articles'}."
 
 
 def _coverage(record: DocReading, paid: date | None) -> Iterator[str]:

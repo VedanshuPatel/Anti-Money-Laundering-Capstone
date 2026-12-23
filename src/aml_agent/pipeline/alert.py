@@ -390,12 +390,13 @@ class AlertPipeline:
 
         async def review_of(draft: Draft, note: str) -> ReviewResult:
             started_at, start = self._clock.now(), self._clock.monotonic()
-            result = await self._parts.reviewer(draft, facts, sources, parameters)
+            result = await self._parts.reviewer(draft, facts, sources, parameters, review)
             self._trace_review(facts, note, result, started_at, start)
             return result
 
         failures: tuple[ReviewFailure, ...] = ()
-        repairing_evidence = False
+        judge_rejected = False
+        citation_repair = None
         use_code = False
         try:
             for attempt in range(REPAIRS + 2):
@@ -407,31 +408,36 @@ class AlertPipeline:
                     # A writer whose call fails returns the note code writes.
                     built = self._parts.code_note(facts, decision, review, sources)
                     note = CODE_NOTE if proposed.narrative == built.narrative else WRITER_NOTE
+                # Prose repairs cannot fix a citation. Keep a previous correction for the same code-selected set.
+                if citation_repair and draft.citations == citation_repair[0]:
+                    draft = draft.model_copy(update={"citations": citation_repair[1]})
                 result = await review_of(draft, note)
+                if any(f.check == ReviewCheck.QUOTE_SUPPORT for f in result.failures):
+                    judge_rejected = True
+                    revised = repair_citations(draft.citations, result.failures)
+                    if citation_repair or revised == draft.citations:
+                        break
+                    citation_repair = (draft.citations, revised)
+                    draft = draft.model_copy(update={"citations": revised})
+                    result = await review_of(draft, note)
+                    if any(f.check == ReviewCheck.QUOTE_SUPPORT for f in result.failures):
+                        break
                 if result.passed:
                     return draft
                 failures = result.failures
-                if failures[0].check == ReviewCheck.QUOTE_SUPPORT:
-                    # Only code chooses citations. Recheck the revised draft once, including source coverage.
-                    repairing_evidence = True
-                    revised = repair_citations(draft.citations, failures)
-                    if revised != draft.citations:
-                        candidate = draft.model_copy(update={"citations": revised})
-                        if (await review_of(candidate, note)).passed:
-                            return candidate
-                    break
+                prohibited = any(f.check == ReviewCheck.CONDUCT for f in failures)
+                if prohibited or any(f.check == ReviewCheck.NARRATIVE_SUPPORT for f in failures):
+                    judge_rejected = True
                 if use_code:
                     break
-                use_code = attempt >= REPAIRS or (
-                    attempt > 0
-                    and failures[0].check == ReviewCheck.FACTS
-                    and any(conduct_failures(draft, facts, sources.passages(facts)))
-                )
+                if failures[0].check == ReviewCheck.FACTS:
+                    prohibited = any(conduct_failures(draft, facts, sources.passages(facts)))
+                use_code = attempt >= REPAIRS or (attempt > 0 and prohibited)
         except (ModelUnavailable, ModelInvalidOutput, ModelRefused, ModelTruncated):
-            # The writer and fallback share code-selected citations. An outage cannot undo a rejection.
+            # A fallback can repeat rejected passages or citations. After a rejection it needs a fresh verdict.
             final = fallback()
             started_at, start = self._clock.now(), self._clock.monotonic()
-            if not repairing_evidence and (result := code_review(final, facts, sources, parameters)).passed:
+            if not judge_rejected and (result := code_review(final, facts, sources, parameters)).passed:
                 self._trace_review(facts, CODE_NOTE, result, started_at, start)
                 return final
         raise GuardrailViolation(f"no draft for {facts.alert.alert_id} passed the review")

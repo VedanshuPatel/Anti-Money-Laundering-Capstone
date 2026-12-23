@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pydantic import ValidationError
 
 from aml_agent.agents.case_note import team
+from aml_agent.agents.narrative_support import NarrativeJudge
 from aml_agent.agents.policy_review import CaseSources
 from aml_agent.agents.quote_support import QuoteJudge
 from aml_agent.contracts import (
@@ -13,13 +14,14 @@ from aml_agent.contracts import (
     Decision,
     Disposition,
     Draft,
+    PolicyReview,
     ReviewCheck,
     ReviewFailure,
     ReviewResult,
 )
 from aml_agent.guardrails.document_evidence import has_quote
 from aml_agent.guardrails.draft_text import TextEvidence, conduct_failures
-from aml_agent.guardrails.policy_evidence import restore_quote
+from aml_agent.guardrails.policy_evidence import check_review, restore_quote
 from aml_agent.policy import Parameters, decide
 from aml_agent.policy.authority import readable_documents
 
@@ -149,8 +151,8 @@ def _facts(
     yield from TextEvidence(facts, expected, library, sources.related_alert_ids(facts)).failures(draft)
 
 
-def code_review(draft: Draft, facts: CaseFacts, sources: CaseSources, parameters: Parameters) -> ReviewResult:
-    """Return the first failed stage with its field-level repair requests. No model calls."""
+def _verify(draft: Draft, facts: CaseFacts, sources: CaseSources, parameters: Parameters) -> Decision | ReviewResult:
+    """Stop at the first failed stage or return the independently recomputed decision."""
     if error := _contract(draft):
         return ReviewResult(passed=False, failures=(error,))
     library = sources.passages(facts)
@@ -162,19 +164,28 @@ def code_review(draft: Draft, facts: CaseFacts, sources: CaseSources, parameters
             or tuple(_questions(draft))
             or tuple(_facts(draft, facts, expected, sources, library))
         )
-    return ReviewResult(passed=not failures, failures=failures)
+        if not failures:
+            return expected
+    return ReviewResult(passed=False, failures=failures)
+
+
+def code_review(draft: Draft, facts: CaseFacts, sources: CaseSources, parameters: Parameters) -> ReviewResult:
+    """The deterministic checks also apply during a model outage."""
+    result = _verify(draft, facts, sources, parameters)
+    return result if isinstance(result, ReviewResult) else ReviewResult(passed=True, failures=())
 
 
 @dataclass(frozen=True)
 class Reviewer:
     judge: QuoteJudge
+    narrative: NarrativeJudge
 
     async def review(
-        self, draft: Draft, facts: CaseFacts, sources: CaseSources, parameters: Parameters
+        self, draft: Draft, facts: CaseFacts, sources: CaseSources, parameters: Parameters, opinion: PolicyReview
     ) -> ReviewResult:
-        result = code_review(draft, facts, sources, parameters)
-        if not result.passed:
-            return result
+        expected = _verify(draft, facts, sources, parameters)
+        if isinstance(expected, ReviewResult):
+            return expected
         answer = await self.judge.check(facts.alert.alert_id, draft.citations)
         failures = tuple(
             _failure(
@@ -185,4 +196,9 @@ class Reviewer:
             for check in answer.checks
             if check.verdict != "supported"
         )
+        if not failures:
+            checked = check_review(opinion, expected, sources.policy_texts(facts, expected))
+            failures = await self.narrative.check(
+                draft, facts, expected, checked, related_alerts=sources.related_alert_ids(facts)
+            )
         return ReviewResult(passed=not failures, failures=failures)

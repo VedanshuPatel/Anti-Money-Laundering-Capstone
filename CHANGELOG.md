@@ -16,6 +16,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Contract**
 
+- BP-10 adds `NarrativeSupport` and `NarrativeIssue` in contract 1.9.0. The reviewer reports the exact passage and reason for a narrative or conduct objection.
 - Contract version 1.7.0 to 1.8.0: the `Journal` gains `run_state()`, with the shapes `RunState`, `AlertState` and `RecordedException`. The operations page is built from it. No other shape changed, and the output contract is untouched. The new snapshot is `tests/contract/snapshots/contracts-1.8.0.json` (BP-13).
 - BP-10 adds `QuoteSupport` and `QuoteCheck` in contract 1.7.0 for the reviewer's per-citation evidence checks.
 - BP-09 adds `CaseProse` in contract 1.6.0. The writer supplies prose and follow-up questions. The engine keeps control of the decision.
@@ -35,6 +36,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Prompts**
 
+- BP-10 adds `narrative_support` at 0.1.0 to check the completed note and follow-ups against the writer's evidence after citation review.
 - BP-07 updates `document_second_read` to 0.4.0. It reuses the extraction rules in `document_facts` 0.6.0 and adds an independent check of the evidence.
 - BP-10 adds `quote_support` at 0.1.0.
 - BP-09 adds `policy_review` and `case_writer` at 0.1.0.

@@ -94,6 +94,38 @@ def test_a_recorded_ownership_percentage_is_allowed():
     assert result.passed, result.failures
 
 
+@pytest.mark.parametrize("mark", ["'", "\u2019"], ids=["straight", "curly"])
+def test_known_company_possessive_reaches_the_narrative_judge(mark):
+    company = request("X", "path_entity")
+    company["name"]["text"] = "Harbor Timber Company"
+    facts = case(party_requests=(company,))
+
+    result = _review(facts, f"The payment went to Harbor{mark}s account.")
+
+    assert result.passed
+
+
+@pytest.mark.parametrize(
+    ("line", "allowed"),
+    [
+        pytest.param("Rule RM-07 uses a threshold of 63 percent.", True, id="recorded-rule-threshold"),
+        pytest.param("The owner holds 63 percent.", False, id="unrelated-ownership"),
+        pytest.param("Rule RM-07 applies. The owner holds 63 percent.", False, id="separate-sentence"),
+        pytest.param("Rule RM-07 uses a threshold of 64 percent.", False, id="invented-threshold"),
+    ],
+)
+def test_alert_threshold_is_scoped_to_the_triggering_rule(line, allowed):
+    from aml_agent.contracts import UntrustedText
+
+    facts = case()
+    text = UntrustedText(text="Payment rule threshold of 63%.", source_id=facts.alert.alert_id)
+    facts = facts.model_copy(update={"alert": facts.alert.model_copy(update={"narrative": text})})
+
+    result = _review(facts, line)
+
+    assert result.passed is allowed
+
+
 def test_an_exact_policy_quote_is_distinct_from_an_approval_claim():
     facts = case()
     answer = decision(facts)
