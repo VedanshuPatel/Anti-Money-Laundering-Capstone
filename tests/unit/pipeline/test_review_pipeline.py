@@ -95,6 +95,16 @@ def _blocks(model, prompt_id, index=0):
     return {block.label: json.loads(block.content.text) for block in call.data}
 
 
+@pytest.mark.parametrize("prompt_id", ["case_writer", "narrative_support"])
+async def test_ledger_amounts_keep_their_currency_in_narrative_evidence(prompt_id):
+    pipeline, _, model = _run([GOOD], [_verdict("supported")])
+
+    await pipeline.run(ALERT)
+    (hop,) = _blocks(model, prompt_id)["findings"]["flow"]["hops"]
+
+    assert {key: value for key, value in hop.items() if key.startswith("amount")} == {"amount_usd": "800"}
+
+
 async def test_narrative_support_sees_the_final_note_against_the_writers_evidence():
     pipeline, journal, model = _run([GOOD], [_verdict("supported")])
 
