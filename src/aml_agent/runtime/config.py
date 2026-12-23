@@ -33,8 +33,12 @@ class ServiceSettings(Settings):
     base_url: NonEmpty
 
 
+RunName = Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")]
+"""It names the run's folder, so it can't hold a path."""
+
+
 class RunSection(Settings):
-    name: NonEmpty
+    name: RunName
     workers: Annotated[int, Field(ge=1, le=4)] = 1
     deadline_minutes: Positive | None = None
     preflight: bool = True

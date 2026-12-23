@@ -1,0 +1,20 @@
+{
+  "key": "a9b48de75f76a425953a99a426871d14d277d2088c1d2b694cb04de715ffba05",
+  "parsed": {
+    "reasoning": "The decision to escalate rests on payee authority. The ledger shows USD 340,900 paid on 2026-07-29 (TX-3982203) to EXT-8553820, held by Quarrybank Collections LLC (ENT-31121). The customer says this settled INV-5574-40 because Quarrybank collects for Vellmore Display Works LLC. The invoice amount matches the payment, but the invoice names Vellmore as seller and EXT-4772873 at First Lussan Bank as the settlement account. The redirection to EXT-8553820 rests on a letter dated 2026-07-20, attributed to Vellmore and forwarded by the customer. Neither that letter nor the customer's explanation is independent verification, and the findings contain no independent confirmation from Vellmore. Its authorship and Quarrybank's authority to collect therefore remain unverified. This does not establish that the letter is false or the payment improper. The path ends at another bank, so any onward movement of the funds is not visible. The findings also give no amount, date or source for TX-9849212, the other triggered transaction. Quarrybank and its recorded owner and director, Elsa Brannock, screened clear against EXR-1 2026-05-15, and no media articles were found. Those results do not show that Quarrybank was entitled to receive this payment.",
+    "innocent_explanation": "The strongest legitimate explanation is that Vellmore appointed Quarrybank to collect its receivables and the customer followed a genuine change of remittance instructions. In support, the letter cites the same invoice and names the account actually paid, it is dated after the invoice and before the payment, and the payment equals the invoice total. Against relying on it, the invoice gives a different account, the change is documented only through material supplied by the customer, and no independently sourced confirmation or assignment agreement is in the findings. The explanation is plausible but not yet supported independently.",
+    "next_check": "AML Investigations should confirm with Vellmore, using contact details obtained independently of the forwarded letter and the customer, whether it issued the 2026-07-20 instruction, appointed Quarrybank and authorized EXT-8553820 for INV-5574-40. Independently verified confirmation would support the legitimate explanation and address the authority gap. A denial, or a statement that EXT-4772873 remains the only authorized account, would point to possible payment diversion or a false supporting document and increase concern. AML Investigations should also review TX-9849212 to establish the source and timing of the incoming funds and whether they are consistent with the customer's expected receipts from commercial clients.",
+    "follow_ups": [
+      {
+        "reason": "payee_authority",
+        "question": "AML Investigations: can Vellmore, reached through independently sourced contact details, confirm that Quarrybank was authorized to collect INV-5574-40 into EXT-8553820 on 2026-07-29?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 7816,
+    "output_tokens": 1640
+  }
+}

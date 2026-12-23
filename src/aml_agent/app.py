@@ -1,50 +1,79 @@
 """Composition root and command-line entry point.
 
 `aml-agent run` and `aml-agent preflight` load the run settings first. A missing or invalid setting stops the
-command with exit code 2 before anything runs. `run` still needs the batch runner connected.
+command with exit code 2 before anything runs. `run` works the queue and writes `runs/<run name>/`.
 """
 
 import argparse
 import asyncio
+import logging
 import os
 import sys
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
+from contextlib import asynccontextmanager
+from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
+from typing import Any
 
-from aml_agent.adapters.bank.http import open_bank_gateway
+from aml_agent.adapters.bank.http import HttpBankGateway, open_bank_gateway
 from aml_agent.adapters.clock import SystemClock
+from aml_agent.adapters.model.failover import FailoverModelClient
 from aml_agent.adapters.model.open import open_model_client
-from aml_agent.contracts import NO_ALERT, ConfigInvalid, ModelCallContext
-from aml_agent.policy import load_settings_table
+from aml_agent.adapters.store.jsonl_trace import JsonlTraceSink
+from aml_agent.adapters.store.sqlite_journal import open_journal
+from aml_agent.contracts import (
+    NO_ALERT,
+    AmlAgentError,
+    CallContext,
+    ConfigInvalid,
+    ModelCall,
+    ModelCallContext,
+    RunInfo,
+)
+from aml_agent.pipeline.alert import AlertPipeline
+from aml_agent.pipeline.tracing import TracingBankGateway, TracingModelClient
+from aml_agent.policy import load_rulings, load_settings_table
+from aml_agent.ports import BankGateway, Clock, ModelClient
 from aml_agent.prompts.assembly import assemble_call
 from aml_agent.prompts.registry import PromptRegistry
 from aml_agent.runtime.config import RunSettings, load_run_settings
+from aml_agent.runtime.poller import Poller, until_healthy
 from aml_agent.runtime.preflight import Check, may_start, preflight
+from aml_agent.runtime.submissions import finish_submissions, write_submissions
 
 type Runner = Callable[[str, RunSettings], int]
 """Runs a command with the loaded settings and returns the exit code."""
 
 DEFAULT_CONFIG = "config/run.toml"
 EXIT_CONFIG_INVALID = 2
-EXIT_NOT_READY = 1
+EXIT_FAILED = 1
 PROMPTS = Path("config/prompts")
 SETTINGS_TABLE = Path("config/settings_table.toml")
+RULINGS = Path("config/rulings.toml")
+RUNS = Path("runs")
+
+_log = logging.getLogger("aml_agent.app")
 
 
-async def check(settings: RunSettings, environ: Mapping[str, str]) -> list[Check]:
-    """Preflight against the service and the two model platforms in the settings."""
+@dataclass(frozen=True)
+class Connections:
+    bank: HttpBankGateway
+    model: FailoverModelClient
+    clock: Clock
+
+
+@asynccontextmanager
+async def connect(settings: RunSettings, environ: Mapping[str, str]) -> AsyncIterator[Connections]:
+    """The bank service and the two model platforms in the settings."""
     clock = SystemClock()
-    table = load_settings_table(SETTINGS_TABLE)
-    context = ModelCallContext(alert_id=NO_ALERT, step="preflight", agent="preflight")
-    probe = assemble_call(PromptRegistry(PROMPTS).load("preflight"), {}, context)
     breaker = settings.breaker
     async with (
         open_model_client(
             (settings.llm.primary.platform, settings.llm.primary.model),
             (settings.llm.fallback.platform, settings.llm.fallback.model),
             environ=environ,
-            probe_call=probe,
+            probe_call=_probe(),
             clock=clock,
             breaker_failures=breaker.failures,
             probe_seconds=breaker.probe_seconds,
@@ -56,19 +85,97 @@ async def check(settings: RunSettings, environ: Mapping[str, str]) -> list[Check
             probe_seconds=breaker.probe_seconds,
         ) as bank,
     ):
-        models = {platform.provider: partial(platform.attempt, probe) for platform in model.platforms}
-        return await preflight(bank, models, table)
+        yield Connections(bank, model, clock)
+
+
+def _probe() -> ModelCall[Any]:
+    context = ModelCallContext(alert_id=NO_ALERT, step="preflight", agent="preflight")
+    return assemble_call(PromptRegistry(PROMPTS).load("preflight"), {}, context)
+
+
+async def check(to: Connections) -> list[Check]:
+    models = {platform.provider: partial(platform.attempt, _probe()) for platform in to.model.platforms}
+    return await preflight(to.bank, models, load_settings_table(SETTINGS_TABLE))
+
+
+async def work_queue(
+    settings: RunSettings,
+    *,
+    bank: BankGateway,
+    model: ModelClient,
+    clock: Clock,
+    ready: Callable[[], Awaitable[None]],
+    runs: Path = RUNS,
+) -> Path:
+    """Work the queue until it ends, and return the finished `submissions.json`.
+
+    Raises `SubmissionsIncomplete` when an alert has no entry. The file then holds the entries there are.
+    """
+    folder = runs / settings.run.name
+    output = folder / "submissions.json"
+    health = await bank.health(CallContext.outside_alert("run"))
+    async with open_journal(folder / "journal.sqlite", clock=clock) as journal:
+        await journal.open_run(
+            RunInfo(
+                run_name=settings.run.name, service_url=settings.service.base_url, dataset=health.dataset or "unnamed"
+            )
+        )
+        trace = JsonlTraceSink(folder / "traces")
+        traced_bank = TracingBankGateway(bank, trace, clock)
+        pipeline = AlertPipeline(
+            bank=traced_bank,
+            model=TracingModelClient(model, trace, clock, primary=settings.llm.primary.platform.value),
+            journal=journal,
+            trace=trace,
+            clock=clock,
+            prompts=PromptRegistry(PROMPTS),
+            settings_table=load_settings_table(SETTINGS_TABLE),
+            rulings=load_rulings(RULINGS),
+        )
+
+        async def after_alert() -> None:
+            drafts = await journal.posted_drafts()
+            write_submissions(output, drafts)
+            _log.info("%d of %d alerts have a draft", len(drafts), len(await journal.seen_alerts()))
+
+        poller = Poller(
+            bank=traced_bank,
+            journal=journal,
+            clock=clock,
+            queue=settings.queue,
+            workers=settings.run.workers,
+            work=pipeline.run,
+            after_alert=after_alert,
+            ready=ready,
+        )
+        await poller.run()
+        finish_submissions(output, await journal.posted_drafts(), poller.seen)
+    return output
+
+
+async def _run(command: str, settings: RunSettings, environ: Mapping[str, str]) -> int:
+    async with connect(settings, environ) as to:
+        if command == "preflight" or settings.run.preflight:
+            checks = await check(to)
+            for item in checks:
+                print(f"{item.result.value.upper():8}{item.name}{': ' + item.detail if item.detail else ''}")
+            if command == "preflight" or not may_start(checks):
+                return 0 if may_start(checks) else EXIT_FAILED
+        ready = partial(until_healthy, to.bank.breakers, to.model.breakers)
+        output = await work_queue(settings, bank=to.bank, model=to.model, clock=to.clock, ready=ready)
+        print(f"Finished: {output}")
+        return 0
 
 
 def run_command(command: str, settings: RunSettings, environ: Mapping[str, str]) -> int:
-    if command == "run":
-        missing = "The batch runner is not connected to this command yet."
-        print(f"aml-agent run: {missing}", file=sys.stderr)
-        return EXIT_NOT_READY
-    checks = asyncio.run(check(settings, environ))
-    for item in checks:
-        print(f"{item.result.value.upper():8}{item.name}{': ' + item.detail if item.detail else ''}")
-    return 0 if may_start(checks) else EXIT_NOT_READY
+    # Only our own messages: an HTTP library would log each address it calls, with the names searched.
+    logging.basicConfig(format="%(asctime)s %(levelname)s %(message)s")
+    logging.getLogger("aml_agent").setLevel(logging.INFO)
+    try:
+        return asyncio.run(_run(command, settings, environ))
+    except KeyboardInterrupt:
+        print(f"Stopped. The same run name resumes it: {settings.run.name}", file=sys.stderr)
+        return EXIT_FAILED
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -92,3 +199,6 @@ def main(
     except ConfigInvalid as error:
         print(f"aml-agent {command}: {error}", file=sys.stderr)
         return EXIT_CONFIG_INVALID
+    except AmlAgentError as error:
+        print(f"aml-agent {command}: {type(error).__name__}: {error}", file=sys.stderr)
+        return EXIT_FAILED

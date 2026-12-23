@@ -1,0 +1,146 @@
+"""Run the whole agent on the dev build half and score it with the kit's checker (docs/test-strategy.md section 6).
+
+    uv run python -m evals.build_half                                      replay, as CI does
+    uv run --env-file .env python -m evals.build_half --record --alerts 10 real models, on the first 10 alerts
+
+It serves the dev alerts with the kit's own service and works them with the code of `aml-agent run`. With `--record`,
+a model call that has no recording goes to the real model and its answer is saved. The checkpoint half is not here.
+The exit code is the checker's: 0 when every gate passes.
+"""
+
+import argparse
+import asyncio
+import contextlib
+import json
+import os
+import subprocess
+import sys
+import time
+from collections import Counter
+from functools import partial
+from pathlib import Path
+
+from tests.evals._kit_service import BUILD_HALF, DEV, dev_labels, free_port, kit_service
+
+from aml_agent.adapters.bank.http import open_bank_gateway
+from aml_agent.adapters.clock import SystemClock
+from aml_agent.adapters.model.replay import ReplayModelClient
+from aml_agent.app import connect, work_queue
+from aml_agent.contracts import ModelCall, ModelOutput, ModelResult, RecordingMissing
+from aml_agent.ports import ModelClient
+from aml_agent.runtime.config import RunSettings, load_run_settings
+from aml_agent.runtime.poller import until_healthy
+from aml_agent.runtime.submissions import SubmissionsIncomplete
+
+ROOT = Path(__file__).resolve().parents[1]
+RECORDINGS = ROOT / "evals" / "recordings"
+RUNS = ROOT / "runs"
+
+
+class RecordMissing:
+    """Answers from a recording when there is one. Otherwise it asks the real model and saves the answer."""
+
+    def __init__(self, folder: Path, live: ModelClient) -> None:
+        self._replay, self._record = ReplayModelClient(folder), ReplayModelClient(folder, record_from=live)
+
+    async def complete[OutputT: ModelOutput](self, call: ModelCall[OutputT]) -> ModelResult[OutputT]:
+        try:
+            return await self._replay.complete(call)
+        except RecordingMissing:
+            return await self._record.complete(call)
+
+
+def settings_for(name: str, url: str, alert_ids: list[str], workers: int) -> RunSettings:
+    environ = {
+        "AML_RUN__NAME": name,
+        "AML_SERVICE__BASE_URL": url,
+        "AML_RUN__WORKERS": str(workers),
+        "AML_QUEUE__STOP_WHEN_EMPTY": "true",
+        "AML_QUEUE__POLL_SECONDS": "0.5",
+        "AML_QUEUE__ONLY": json.dumps(alert_ids),
+    }
+    return load_run_settings(ROOT / "config" / "run.toml", environ)
+
+
+async def run(settings: RunSettings, *, live: ModelClient | None, recordings: Path, runs: Path) -> None:
+    """Work the alerts named in the settings. A missing entry is left for the checker to report."""
+    clock, breaker = SystemClock(), settings.breaker
+    model = ReplayModelClient(recordings) if live is None else RecordMissing(recordings, live)
+    async with open_bank_gateway(
+        settings.service.base_url,
+        clock=clock,
+        breaker_failures=breaker.failures,
+        probe_seconds=breaker.probe_seconds,
+    ) as bank:
+        with contextlib.suppress(SubmissionsIncomplete):
+            await work_queue(
+                settings,
+                bank=bank,
+                model=model,
+                clock=clock,
+                ready=partial(until_healthy, bank.breakers, ()),
+                runs=runs,
+            )
+
+
+def score(folder: Path, alert_ids: list[str]) -> int:
+    """The unmodified checker on these alerts. It prints its report and leaves the full one in the run folder."""
+    labels = {alert_id: label for alert_id, label in dev_labels().items() if alert_id in alert_ids}
+    (folder / "labels.json").write_text(json.dumps(labels), encoding="utf-8")
+    command = [sys.executable, "tools/evaluate.py", "--data", str(DEV), "--labels", str(folder / "labels.json")]
+    command += ["--submission", str(folder / "submissions.json"), "--report", str(folder / "report.json")]
+    return subprocess.run(command, cwd=ROOT, check=False).returncode
+
+
+def explain(folder: Path) -> None:
+    """What a person needs next: the wrong alerts, the alerts that failed and the model calls made."""
+    report = json.loads((folder / "report.json").read_text(encoding="utf-8"))
+    for alert in report.get("per_alert", []):
+        if not alert["passed"]:
+            failed = [name for name, passed in alert["checks"].items() if not passed]
+            wrong = "no entry" if "submitted" in failed else ", ".join(failed)
+            print(f"WRONG {alert['alert_id']}: {wrong}")
+    entries = [
+        json.loads(line)
+        for path in sorted((folder / "traces").glob("*.jsonl"))
+        for line in path.read_text(encoding="utf-8").splitlines()
+    ]
+    calls = [entry for entry in entries if entry["prompt_id"]]
+    for entry in calls:
+        if entry["error"]:
+            print(f"ERROR {entry['alert_id']}: {entry['prompt_id']} {entry['error']}")
+    sent = [entry for entry in calls if entry["replayed"] is False]
+    print(f"Model calls: {len(calls)}, of which {len(sent)} went to a real model")
+    for prompt_id, count in sorted(Counter(entry["prompt_id"] for entry in calls).items()):
+        print(f"  {prompt_id}: {count}")
+    used = [entry["usage"] for entry in sent if entry["usage"]]
+    if used:
+        print(f"Tokens: {sum(u['input_tokens'] for u in used)} in, {sum(u['output_tokens'] for u in used)} out")
+
+
+async def _record(settings: RunSettings) -> None:
+    async with connect(settings, os.environ) as to:
+        await run(settings, live=to.model, recordings=RECORDINGS, runs=RUNS)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Run the agent on the dev build half and score it.")
+    parser.add_argument("--record", action="store_true", help="call the real models where no recording exists")
+    parser.add_argument("--alerts", type=int, default=len(BUILD_HALF), help="how many alerts, from the first")
+    parser.add_argument("--workers", type=int, default=2, choices=range(1, 5))
+    args = parser.parse_args()
+    alert_ids = BUILD_HALF[: args.alerts]
+    name = f"build-half-{time.strftime('%Y%m%d-%H%M%S')}"
+    folder = RUNS / name
+    folder.mkdir(parents=True)
+    with kit_service(DEV, folder / "service.sqlite", free_port()) as url:
+        settings = settings_for(name, url, alert_ids, args.workers)
+        asyncio.run(_record(settings) if args.record else run(settings, live=None, recordings=RECORDINGS, runs=RUNS))
+    code = score(folder, alert_ids)
+    explain(folder)
+    print(f"Run folder: {folder.relative_to(ROOT)}")
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())
