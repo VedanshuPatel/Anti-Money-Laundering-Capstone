@@ -290,7 +290,6 @@ async def test_follow_ups_belong_to_the_right_team_and_reason(question):
         "Mara Finch owns the company.",
         "The counterparty was OAKMERE.",
         "The funds moved on 13 December 2031.",
-        "The ownership share was 98.7%.",
         "The debit was USD 503.",
         "The bank sent the funds to Zephyria.",
         "Invoice INV-OTHER was included.",
@@ -303,7 +302,6 @@ async def test_follow_ups_belong_to_the_right_team_and_reason(question):
         "person",
         "upper-name",
         "word-date",
-        "percent",
         "http-code-as-amount",
         "single-name",
         "alpha-id",
@@ -316,6 +314,49 @@ async def test_note_rejects_facts_absent_from_the_file(claim):
     result = await _review(draft, facts)
 
     assert (result.failures[0].check, result.failures[0].field) == ("facts", "narrative")
+
+
+async def test_policy_threshold_in_a_follow_up_reaches_narrative_review():
+    facts = outage()
+    draft = _draft(facts)
+    question = "Can Sanctions Compliance check whether listed owners together hold at least 50 percent of X?"
+    follow_up = draft.follow_ups[0].model_copy(update={"question": question})
+    draft = draft.model_copy(update={"follow_ups": (follow_up,)})
+    model = _supported(draft)
+
+    await _review(draft, facts, model=model)
+    questions = [b.content.text for call in model.calls for b in call.data if b.label == "follow_ups"]
+
+    assert any(question in block for block in questions)
+
+
+async def test_rounded_transfer_ratio_reaches_narrative_review():
+    from tests.unit.policy._facts import flow
+
+    transfers = flow("CUST", "X", "Y")
+    transfers["hops"][1].update(amount="916.40", ratio="2291/2500")
+    facts = case(flow=transfers)
+    draft = _draft(facts)
+    line = "About 91.6% of the payment moved on to Y."
+    draft = draft.model_copy(update={"narrative": draft.narrative + "\n" + line})
+    model = _supported(draft)
+
+    await _review(draft, facts, model=model)
+    notes = [b.content.text for call in model.calls for b in call.data if b.label == "narrative"]
+
+    assert any(line in note for note in notes)
+
+
+async def test_narrative_judge_can_reject_an_invented_ownership_percentage():
+    facts = outage()
+    draft = _draft(facts).model_copy(update={"narrative": "The ownership share was 98.7%."})
+    # Script the judge's objection to verify that the reviewer sends it back to the writer.
+    objection = _objection("98.7%", "No ownership share is recorded.")
+    model = FakeModelClient({"quote_support": [_answer(draft)], "narrative_support": [objection]})
+
+    result = await _review(draft, facts, model=model)
+
+    assert (result.failures[0].check, result.failures[0].field) == ("narrative_support", "narrative")
 
 
 @pytest.mark.parametrize(
