@@ -65,6 +65,7 @@ from aml_agent.policy import (
     parameters_in_force,
     recount,
 )
+from aml_agent.policy.company_suffixes import load_company_suffixes
 from aml_agent.policy.editions import policies_in_force
 from aml_agent.policy.settings_table import Alert2026Parameters
 from aml_agent.ports import BankGateway, Clock, Journal, ModelClient, TraceSink
@@ -139,6 +140,7 @@ class AlertPipeline:
     ) -> None:
         self._bank, self._model, self._journal, self._trace, self._clock = bank, model, journal, trace, clock
         self._prompts, self._table, self._rulings = prompts, settings_table, rulings
+        self._suffixes = load_company_suffixes()
         self._parts = parts or Parts.from_agents(model, prompts)
         # Shared, so that searches for one name run one at a time across alerts. Attempts are counted per alert (OP-17).
         self._screening = ScreeningSession(bank, journal, clock)
@@ -465,7 +467,7 @@ class AlertPipeline:
         policy = _text(editions, PolicyFamily.SCREENING)
         news = [part for part in policy.text.split("\n## ")[1:] if part.startswith("7.")]
         excerpt = UntrustedText(text=f"## {news[0].strip()}", source_id=policy.source_id) if news else policy
-        return ArticleReader(self._model, self._prompts, excerpt, on_article=on_article)
+        return ArticleReader(self._model, self._prompts, excerpt, on_article=on_article, suffixes=self._suffixes)
 
 
 async def _done[T](value: T) -> T:
