@@ -78,6 +78,9 @@ class CaseSources:
 
     def review_facts(self, facts: CaseFacts) -> dict[str, Any]:
         data = findings(facts)
+        for article in data["screening"]["articles"]:
+            # Worked out from the registry's birth date. `age_match` says what the rule needs.
+            article.pop("expected_age", None)
         data["document_texts"] = self.document_texts(facts)
         data["article_texts"] = {
             key: {"headline": headline, "text": text} for key, (headline, text) in self.article_texts(facts).items()

@@ -7,6 +7,7 @@ back and never run again. Nothing is kept here between alerts.
 import asyncio
 import datetime as dt
 from collections.abc import Awaitable, Callable, Coroutine, Mapping, Sequence
+from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from typing import Any
 
@@ -51,6 +52,7 @@ from aml_agent.graph import CaseGraph
 from aml_agent.guardrails.draft_text import conduct_failures
 from aml_agent.guardrails.policy_evidence import NOT_REVIEWED
 from aml_agent.observability.summary import CODE_NOTE, REVIEWER, STEP_SAVED, WRITER_NOTE
+from aml_agent.pipeline.masking import case_table, masking_with
 from aml_agent.pipeline.parts import Parts
 from aml_agent.pipeline.posting import Outcome, post_once
 from aml_agent.pipeline.saved import SavedDocuments, SavedEditions, SavedScreening, SecondReads
@@ -234,15 +236,14 @@ class AlertPipeline:
     async def _investigate(self, case: _Case, editions: SavedEditions, parameters: Parameters) -> Draft:
         """Steps 3 to 8, in the order of plan §3.2."""
         found = await self._step(case, Step.FLOW, FlowFindings, lambda: self._flow(case, parameters))
-        owners, documents_step = await _both(
-            self._step(
-                case,
-                Step.OWNERSHIP,
-                OwnershipFindings,
-                lambda: self._ownership(case, parameters, found),
-            ),
-            self._step(case, Step.DOCUMENTS, SavedDocuments, lambda: self._documents(case, editions, found)),
+        # Ownership comes first: the names it finds are hidden from every model call after it.
+        owners = await self._step(
+            case, Step.OWNERSHIP, OwnershipFindings, lambda: self._ownership(case, parameters, found)
         )
+        with self._masked(case, found):
+            documents_step = await self._step(
+                case, Step.DOCUMENTS, SavedDocuments, lambda: self._documents(case, editions, found)
+            )
         screening_step, read = await _both(
             self._step(
                 case,
@@ -270,16 +271,31 @@ class AlertPipeline:
             )
         )
         decision = await self._step(case, Step.DECISION, Decision, lambda: _done(decide(facts, parameters)))
-        review = await self._step(
-            case, Step.POLICY_REVIEW, PolicyReview, lambda: self._policy_review(facts, decision, sources)
+        with self._masked(case, found, read):
+            review = await self._step(
+                case, Step.POLICY_REVIEW, PolicyReview, lambda: self._policy_review(facts, decision, sources)
+            )
+            if decision.disposition is Disposition.CLOSE:
+                facts = await self._read_again(case, editions, facts, decision, self._article_reader(editions))
+                # Reads that disagree are a failed check, and the alert can't close (OP-29).
+                decision = decide(facts, parameters)
+            return await self._step(
+                case, Step.DRAFT, Draft, lambda: self._draft(facts, decision, review, sources, parameters)
+            )
+
+    def _masked(
+        self, case: _Case, found: FlowFindings, read: DocumentFindings | None = None
+    ) -> AbstractContextManager[None]:
+        """Hide the bank's names and accounts from every model call made inside. Needs Ownership to have finished."""
+        table = case_table(
+            case.alert,
+            found,
+            case.graph.entity_records(),
+            self._suffixes,
+            kyc=case.graph.kyc(case.alert.customer_id),
+            documents=read,
         )
-        if decision.disposition is Disposition.CLOSE:
-            facts = await self._read_again(case, editions, facts, decision, self._article_reader(editions))
-            # Reads that disagree are a failed check, and the alert can't close (OP-29).
-            decision = decide(facts, parameters)
-        return await self._step(
-            case, Step.DRAFT, Draft, lambda: self._draft(facts, decision, review, sources, parameters)
-        )
+        return masking_with(table)
 
     async def _policy_review(self, facts: CaseFacts, decision: Decision, sources: CaseSources) -> PolicyReview:
         """The review changes no verdict, so the decision stands without it (OP-42)."""
@@ -381,12 +397,13 @@ class AlertPipeline:
             outflow_met=result.span.outflow_met,
             expected_activity=owners.expected_activity,
         )
-        return await self._step(
-            case,
-            Step.FUNNEL_ACTIVITY,
-            DocumentFindings,
-            lambda: self._read_documents(case, editions, found, previous=read, comparison=comparison),
-        )
+        with self._masked(case, found, read):
+            return await self._step(
+                case,
+                Step.FUNNEL_ACTIVITY,
+                DocumentFindings,
+                lambda: self._read_documents(case, editions, found, previous=read, comparison=comparison),
+            )
 
     async def _read_again(
         self, case: _Case, editions: SavedEditions, facts: CaseFacts, decision: Decision, reader: ArticleReader

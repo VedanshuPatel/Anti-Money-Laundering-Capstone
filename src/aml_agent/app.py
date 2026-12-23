@@ -32,6 +32,7 @@ from aml_agent.contracts import (
     RunInfo,
 )
 from aml_agent.pipeline.alert import AlertPipeline
+from aml_agent.pipeline.masking import MaskingModelClient
 from aml_agent.pipeline.tracing import TracingBankGateway, TracingModelClient
 from aml_agent.policy import load_rulings, load_settings_table
 from aml_agent.ports import BankGateway, Clock, ModelClient
@@ -149,7 +150,7 @@ async def work_queue(
         pipeline = AlertPipeline(
             bank=traced_bank,
             model=TracingModelClient(
-                model,
+                MaskingModelClient(model),
                 trace,
                 clock,
                 primary=settings.llm.primary.platform.value,
