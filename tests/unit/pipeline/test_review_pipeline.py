@@ -37,13 +37,27 @@ def _verdict(verdict):
     return answer
 
 
-def _run(prose, judges):
+def _grounded(call):
+    return call.output_model.model_validate({"issues": []})
+
+
+def _finding(excerpt, kind="unsupported"):
+    # Only the model verdict is scripted. The real reviewer must locate the passage and route the repair.
+    def answer(call):
+        issue = {"kind": kind, "excerpt": excerpt, "detail": "The evidence does not establish intent."}
+        return call.output_model.model_validate({"issues": [issue]})
+
+    return answer
+
+
+def _run(prose, judges, *, narratives=None):
     model = FakeModelClient(
         {
             **answers(),
             "policy_review": [_opinion],
             "case_writer": [_prose(text) for text in prose],
             "quote_support": judges,
+            "narrative_support": narratives if narratives is not None else [_grounded] * 2,
         }
     )
     journal = MemoryJournal()
@@ -62,6 +76,103 @@ def _run(prose, judges):
 
 BAD = "We already contacted the customer."
 GOOD = "The document describes a loan repayment."
+UNSUPPORTED = "The customer deliberately concealed the payment."
+
+
+async def test_reviewer_unsupported_intent_only_posts_repaired_reasoning():
+    pipeline, journal, _ = _run(
+        [UNSUPPORTED, GOOD], [_verdict("supported")] * 2, narratives=[_finding(UNSUPPORTED), _grounded]
+    )
+
+    await pipeline.run(ALERT)
+    (posted,) = await journal.posted_drafts()
+
+    assert (GOOD in posted.narrative, UNSUPPORTED in posted.narrative) == (True, False)
+
+
+def _blocks(model, prompt_id, index=0):
+    call = [call for call in model.calls if call.prompt.prompt_id == prompt_id][index]
+    return {block.label: json.loads(block.content.text) for block in call.data}
+
+
+async def test_narrative_support_sees_the_final_note_against_the_writers_evidence():
+    pipeline, journal, model = _run([GOOD], [_verdict("supported")])
+
+    await pipeline.run(ALERT)
+    (posted,) = await journal.posted_drafts()
+    writer = _blocks(model, "case_writer")
+
+    assert _blocks(model, "narrative_support") == {
+        **writer,
+        "narrative": posted.narrative,
+        "follow_ups": [],
+    }
+
+
+async def test_unsupported_narrative_returns_the_disputed_passage_to_the_writer():
+    pipeline, _, model = _run(
+        [UNSUPPORTED, GOOD], [_verdict("supported")] * 2, narratives=[_finding(UNSUPPORTED), _grounded]
+    )
+
+    await pipeline.run(ALERT)
+    (failure,) = _blocks(model, "case_writer", 1)["findings"]["review_failures"]
+
+    assert failure == {
+        "check": "narrative_support",
+        "field": "narrative",
+        "detail": f'unsupported: "{UNSUPPORTED}" The evidence does not establish intent.',
+    }
+
+
+async def test_citation_repair_still_allows_a_narrative_rewrite():
+    pipeline, journal, _ = _run(
+        [UNSUPPORTED, GOOD],
+        [_verdict("insufficient"), _verdict("supported"), _verdict("supported")],
+        narratives=[_finding(UNSUPPORTED), _grounded],
+    )
+
+    await pipeline.run(ALERT)
+    (posted,) = await journal.posted_drafts()
+
+    assert GOOD in posted.narrative
+
+
+async def test_prohibited_paraphrase_gets_one_repair_before_a_reviewed_code_note():
+    claim = "We phoned the customer."
+    pipeline, _, model = _run(
+        [claim] * 3, [_verdict("supported")] * 3, narratives=[_finding(claim, "prohibited")] * 2 + [_grounded]
+    )
+
+    await pipeline.run(ALERT)
+    notes = [call for call in model.calls if call.prompt.prompt_id == "narrative_support"]
+
+    assert [claim in _blocks(model, "narrative_support", i)["narrative"] for i in range(len(notes))] == [
+        True,
+        True,
+        False,
+    ]
+
+
+async def test_rejected_code_note_cannot_be_submitted():
+    pipeline, journal, _ = _run(
+        [BAD] * 2, [_verdict("supported")], narratives=[_finding("The recorded findings", "contradicted")]
+    )
+
+    with pytest.raises(GuardrailViolation):
+        await pipeline.run(ALERT)
+
+    assert await journal.posted_drafts() == ()
+
+
+async def test_narrative_outage_cannot_override_an_explicit_rejection():
+    pipeline, _, _ = _run(
+        [GOOD] * 2,
+        [_verdict("supported")] * 2,
+        narratives=[_finding("Funds followed the path"), ModelUnavailable("offline")],
+    )
+
+    with pytest.raises(GuardrailViolation):
+        await pipeline.run(ALERT)
 
 
 async def test_reviewer_returns_the_exact_failed_field_and_only_the_repaired_draft_is_posted():

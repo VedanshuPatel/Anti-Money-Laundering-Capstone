@@ -38,6 +38,14 @@ def _answer(draft, verdict="supported"):
     )
 
 
+def _grounded(call):
+    return call.output_model.model_validate({"issues": []})
+
+
+def _supported(draft):
+    return FakeModelClient({"quote_support": [_answer(draft)], "narrative_support": [_grounded]})
+
+
 async def _review(draft, facts, sources=SOURCES, *, model=None):
     from aml_agent.agents.reviewer import Reviewer
 
@@ -223,7 +231,7 @@ def _closure_case(empty_reading, read_ids):
 async def test_reviewer_closure_requires_a_second_read_per_source(empty_reading, read_ids, allowed):
     facts, sources = _closure_case(empty_reading, read_ids)
     draft = _draft(facts, sources)
-    model = FakeModelClient({"quote_support": [_answer(draft)]})
+    model = _supported(draft)
 
     result = await _review(draft, facts, sources, model=model)
 
@@ -356,7 +364,7 @@ async def test_i07_unavailable_search_does_not_suppress_a_different_partys_clear
         party_requests=(request("X", "path_entity"), request("CUST", "path_entity")),
     )
     draft = _draft(facts)
-    model = FakeModelClient({"quote_support": [_answer(draft)]})
+    model = _supported(draft)
 
     result = await _review(draft, facts, model=model)
 
@@ -399,15 +407,70 @@ async def test_judge_failure_supplies_a_specific_repair_request(verdict):
     assert (failure.check, failure.field, verdict in failure.detail) == ("quote_support", "citations[0].claim", True)
 
 
-async def test_successful_review_checks_all_quotes_in_one_call_and_leaves_the_draft_unchanged():
+async def test_successful_review_keeps_the_quote_judge_separate_from_the_note():
+    facts = outage()
+    draft = _draft(facts)
+    model = _supported(draft)
+
+    await _review(draft, facts, model=model)
+
+    assert [call.prompt.prompt_id for call in model.calls] == ["quote_support", "narrative_support"]
+
+
+async def test_successful_review_preserves_the_candidate():
     facts = outage()
     draft = _draft(facts)
     before = draft.model_dump_json()
-    model = FakeModelClient({"quote_support": [_answer(draft)]})
+    model = _supported(draft)
 
     result = await _review(draft, facts, model=model)
 
-    assert (result.passed, draft.model_dump_json(), len(model.calls)) == (True, before, 1)
+    assert (result.passed, draft.model_dump_json()) == (True, before)
+
+
+def _objection(excerpt, detail="No such action was recorded."):
+    def answer(call):
+        issue = {"kind": "contradicted", "excerpt": excerpt, "detail": detail}
+        return call.output_model.model_validate({"issues": [issue]})
+
+    return answer
+
+
+async def test_reviewer_flags_an_unsupported_premise_in_a_follow_up():
+    facts = outage()
+    draft = _draft(facts)
+    question = "Can Sanctions Compliance explain why the bank froze the funds?"
+    item = draft.follow_ups[0].model_copy(update={"question": question})
+    draft = draft.model_copy(update={"follow_ups": (item,)})
+    model = FakeModelClient({"quote_support": [_answer(draft)], "narrative_support": [_objection("froze the funds")]})
+
+    result = await _review(draft, facts, model=model)
+
+    assert result.failures[0].field == "follow_ups[0].question"
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [_objection("absent passage"), _objection(" "), _objection("The result", " ")],
+    ids=["invented-excerpt", "blank-excerpt", "blank-explanation"],
+)
+async def test_reviewer_retries_an_unusable_narrative_verdict_once(bad):
+    facts = outage()
+    draft = _draft(facts)
+    model = FakeModelClient({"quote_support": [_answer(draft)], "narrative_support": [bad, _grounded]})
+
+    result = await _review(draft, facts, model=model)
+
+    assert (result.passed, len(model.calls)) == (True, 3)
+
+
+def test_narrative_support_cannot_change_the_engine_decision():
+    from pydantic import ValidationError
+
+    output = PROMPTS.load("narrative_support").output_model
+
+    with pytest.raises(ValidationError, match="extra_forbidden"):
+        output.model_validate({"issues": [], "disposition": "close"})
 
 
 async def test_committed_writer_output_survives_review_of_an_unavailable_party():
@@ -419,7 +482,7 @@ async def test_committed_writer_output_survives_review_of_an_unavailable_party()
     replay = ReplayModelClient(Path(__file__).resolve().parents[3] / "evals/recordings")
     opinion = await PolicyReviewer(replay, PROMPTS).review(facts, engine, SOURCES)
     draft = await CaseWriter(replay, PROMPTS).write(facts, engine, opinion, SOURCES)
-    model = FakeModelClient({"quote_support": [_answer(draft)]})
+    model = _supported(draft)
 
     result = await _review(draft, facts, model=model)
 
