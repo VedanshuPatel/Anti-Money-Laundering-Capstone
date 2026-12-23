@@ -314,6 +314,48 @@ def test_separate_authority_citations_name_what_each_record_establishes(empty_re
     assert ("confirmed" in claims["DOC-A"], "withdrawn" in claims["DOC-B"]) == (True, True)
 
 
+def _document_citations(empty_reading, text, **fields):
+    from aml_agent.contracts import DocFacts, DocReading
+
+    data = {key: {"value": value, "quote": text} for key, value in fields.items()}
+    reading = DocReading.model_validate({**empty_reading.model_dump(), **data})
+    doc = Document.model_validate({"doc_id": "DOC-A", "text": text})
+    facts = case(documents=(DocFacts(doc_id=doc.doc_id, reading=reading),))
+    facts = facts.model_copy(update={"alert": facts.alert.model_copy(update={"documents": (doc.doc_id,)})})
+
+    draft = _draft(facts, sources=CaseSources(POLICIES, [doc]))
+    return [c for c in draft.citations if c.source_id == doc.doc_id]
+
+
+def test_header_does_not_turn_a_name_into_a_business_role(empty_reading):
+    text = "Riverview Paperworks Inc. issued the document on 2026-01-16."
+
+    (item,) = _document_citations(empty_reading, text, made_by="supplier", supplied_by="customer", made_on="2026-01-16")
+
+    assert (item.quote, "2026-01-16" in item.claim, "supplier" in item.claim, "customer" in item.claim) == (
+        text,
+        True,
+        False,
+        False,
+    )
+
+
+def test_explicit_author_is_still_credited_in_the_citation(empty_reading):
+    text = "The supplier prepared this letter."
+
+    (item,) = _document_citations(empty_reading, text, made_by="supplier")
+
+    assert "supplier" in item.claim
+
+
+def test_a_quoted_event_date_does_not_establish_an_authorisation_period(empty_reading):
+    text = "The board appointed its representative on 2026-02-11."
+
+    (item,) = _document_citations(empty_reading, text, valid_from="2026-02-11")
+
+    assert ("2026-02-11" in item.claim, "validity" in item.claim) == (True, False)
+
+
 def test_related_party_follow_up_includes_kyc_refresh_without_losing_valid_prose():
     facts = case(related=(related("X"),))
     question = FollowUp(reason=ReasonCode.UNDISCLOSED_RELATED_PARTY, question="Can AML Investigations verify X?")

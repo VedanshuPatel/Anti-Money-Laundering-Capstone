@@ -1,5 +1,6 @@
 """BP-10 reviews saved evidence before the quote judge gets any data."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -21,8 +22,8 @@ from aml_agent.contracts import (
 from aml_agent.policy import parameters_in_force
 from tests.unit.agents._articles import story
 from tests.unit.agents._writing import PROMPTS, outage, review_for
-from tests.unit.policy._config import RULINGS, TABLE
-from tests.unit.policy._facts import POLICIES, case, decision, party, request
+from tests.unit.policy._config import RULINGS, TABLE, policy
+from tests.unit.policy._facts import POLICIES, case, decision, party, related, request
 
 SOURCES = CaseSources(POLICIES)
 
@@ -443,6 +444,55 @@ async def test_narrative_judge_keeps_the_queue_cross_reference_local():
     sent = " ".join(block.content.text for block in model.calls[-1].data)
 
     assert (row.alert_id in draft.narrative, row.alert_id in sent) == (True, False)
+
+
+async def test_narrative_review_gets_the_effective_policy_behind_a_refresh():
+    facts = case(related=(related("X"),))
+    draft = _draft(facts)
+    model = _supported(draft)
+
+    await _review(draft, facts, model=model)
+    texts = json.loads(next(b.content.text for b in model.calls[-1].data if b.label == "policies"))
+
+    assert texts["POL-KYC-REFRESH-2026"] == next(p.text.text for p in POLICIES if p.policy_id == "POL-KYC-REFRESH-2026")
+
+
+async def test_narrative_review_filters_all_policy_families_by_review_date():
+    facts = outage("2026-08-09")
+    extra = [
+        policy("POL-A", "Effective 2026-07-01 through 2026-08-08.\nExpired rule."),
+        policy("POL-B", "Effective 2026-08-09 through 2026-08-09.\nCurrent rule."),
+        policy("POL-C", "Effective 2026-08-10.\nFuture rule."),
+    ]
+    sources = CaseSources([*POLICIES, *extra])
+    draft = _draft(facts, sources)
+    model = _supported(draft)
+
+    await _review(draft, facts, sources, model=model)
+    texts = json.loads(next(b.content.text for b in model.calls[-1].data if b.label == "policies"))
+
+    assert {p.policy_id for p in extra if p.policy_id in texts} == {"POL-B"}
+
+
+@pytest.mark.parametrize("field", ["claim", "quote"])
+async def test_review_of_a_changed_pair_reports_the_index_in_the_full_draft(field):
+    from aml_agent.agents.narrative_support import NarrativeJudge
+    from aml_agent.agents.reviewer import Reviewer
+
+    facts = outage()
+    draft = _draft(facts)
+    changed = draft.citations[1]
+    value = "This passage defines who is screened." if field == "claim" else changed.quote[:-1]
+    amended = draft.model_copy(update={"citations": (draft.citations[0], changed.model_copy(update={field: value}))})
+    rejection = QuoteSupport.model_validate({"checks": [{"index": 0, "verdict": "contradicted"}]})
+    model = FakeModelClient({"quote_support": [_answer(draft), rejection], "narrative_support": [_grounded]})
+    review = Reviewer(QuoteJudge(model, PROMPTS), NarrativeJudge(model, PROMPTS)).review
+    args = (facts, SOURCES, parameters_in_force(facts.editions, TABLE, RULINGS), review_for(decision(facts)))
+
+    await review(draft, *args)
+    result = await review(amended, *args)
+
+    assert [failure.field for failure in result.failures] == ["citations[1].claim"]
 
 
 def _objection(excerpt, detail="No such action was recorded."):

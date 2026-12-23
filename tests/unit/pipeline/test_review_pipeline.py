@@ -9,8 +9,8 @@ from aml_agent.contracts import CaseProse, Decision, GuardrailViolation, ModelUn
 from aml_agent.pipeline.alert import AlertPipeline
 from aml_agent.prompts.registry import PromptRegistry
 from tests.unit.agents._writing import review_for
-from tests.unit.pipeline._cases import ALERT, PROMPTS, answers, world
-from tests.unit.policy._config import RULINGS, TABLE
+from tests.unit.pipeline._cases import ALERT, EXPLANATION, PROMPTS, answers, world
+from tests.unit.policy._config import RULINGS, TABLE, live_policies
 
 
 def _opinion(call):
@@ -104,10 +104,30 @@ async def test_narrative_support_sees_the_final_note_against_the_writers_evidenc
 
     assert _blocks(model, "narrative_support") == {
         **writer,
+        "policies": _current_policies(),
         "screening_dates": {"PAYEEHOUSE": ["2026-01-01"]},
         "narrative": posted.narrative,
         "follow_ups": [],
     }
+
+
+def _current_policies():
+    from datetime import date
+
+    from aml_agent.policy.editions import policies_in_force
+
+    return policies_in_force(live_policies(), date(2026, 8, 9))
+
+
+async def test_narrative_rewrite_reuses_unchanged_supported_citations():
+    pipeline, journal, model = _run(
+        [UNSUPPORTED, GOOD], [_verdict("supported")], narratives=[_finding(UNSUPPORTED), _grounded]
+    )
+
+    await pipeline.run(ALERT)
+    (posted,) = await journal.posted_drafts()
+
+    assert (GOOD in posted.narrative, [c.prompt.prompt_id for c in model.calls].count("quote_support")) == (True, 1)
 
 
 async def test_unsupported_narrative_returns_the_disputed_passage_to_the_writer():
@@ -235,7 +255,7 @@ async def test_one_insufficient_claim_is_replaced_without_rewriting_or_losing_it
         return QuoteSupport.model_validate(
             {
                 "checks": [
-                    {"index": p["index"], "verdict": "insufficient" if "customer" in p["claim"] else "supported"}
+                    {"index": p["index"], "verdict": "insufficient" if p["quote"] == EXPLANATION else "supported"}
                     for p in pairs
                 ]
             }
@@ -246,16 +266,15 @@ async def test_one_insufficient_claim_is_replaced_without_rewriting_or_losing_it
     await pipeline.run(ALERT)
     (posted,) = await journal.posted_drafts()
     first, second = [json.loads(c.data[0].content.text) for c in model.calls if c.prompt.prompt_id == "quote_support"]
-    (changed,) = [i for i, item in enumerate(first) if item != second[i]]
-    citation = posted.citations[changed]
+    (original,) = [item for item in first if item["quote"] == EXPLANATION]
+    (citation,) = [item for item in posted.citations if item.source_id == "DOC-000001"]
 
     assert (
         sum(c.prompt.prompt_id == "case_writer" for c in model.calls),
-        citation.source_id,
-        citation.quote,
-        citation.claim,
+        second,
+        citation.claim != original["claim"],
         GOOD in posted.narrative,
-    ) == (1, "DOC-000001", first[changed]["quote"], second[changed]["claim"], True)
+    ) == (1, [{"index": 0, "quote": original["quote"], "claim": citation.claim}], True, True)
 
 
 async def test_judge_outage_uses_a_code_note_after_the_deterministic_checks():
