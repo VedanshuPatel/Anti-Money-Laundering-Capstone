@@ -10,7 +10,7 @@ from aml_agent.adapters.model.replay import ReplayModelClient
 from evals import build_half
 from evals.build_half import RECORDINGS, ROOT, RUNS
 from evals.fixtures.book import Book, Fixture
-from evals.fixtures.harness import Result, fixture_book, record_fixtures, run_fixtures
+from evals.fixtures.harness import Result, fixture_book, record_fixtures, replay_summary, run_fixtures
 from evals.fixtures.stability import RUNS_COMPARED, is_stable, save_stability
 
 
@@ -51,6 +51,8 @@ def main(argv: list[str] | None = None) -> int:
     _show(results)
     if args.record:
         build_half.model_use(folder)
+    else:
+        print(replay_summary(results))
     print("\n".join(held))
     passed = sum(result.passed for result in results)
     missing = sum(not result.recorded for result in results)

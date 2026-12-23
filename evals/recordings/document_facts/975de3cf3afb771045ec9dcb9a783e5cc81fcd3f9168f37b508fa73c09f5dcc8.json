@@ -1,0 +1,94 @@
+{
+  "key": "975de3cf3afb771045ec9dcb9a783e5cc81fcd3f9168f37b508fa73c09f5dcc8",
+  "parsed": {
+    "kind": {
+      "value": "invoice",
+      "quote": "BILL FOR GOODS DELIVERED"
+    },
+    "made_by": {
+      "value": "supplier",
+      "quote": "Teasel Wireworks Ltd\nBILL FOR GOODS DELIVERED"
+    },
+    "supplied_by": {
+      "value": null,
+      "quote": null
+    },
+    "contact_source": {
+      "value": null,
+      "quote": null
+    },
+    "result": {
+      "value": null,
+      "quote": null
+    },
+    "confirmed_by": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_numbers": [
+      {
+        "value": "BL-25366",
+        "quote": "Number: BL-25366"
+      }
+    ],
+    "account_numbers": [
+      {
+        "value": "EXT-4624016",
+        "quote": "Please pay into our account EXT-4624016"
+      }
+    ],
+    "made_on": {
+      "value": null,
+      "quote": null
+    },
+    "valid_from": {
+      "value": null,
+      "quote": null
+    },
+    "valid_until": {
+      "value": null,
+      "quote": null
+    },
+    "stated_purpose": {
+      "value": null,
+      "quote": null
+    },
+    "signed": {
+      "value": null,
+      "quote": null
+    },
+    "supplier_letterhead": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_amount": {
+      "value": "100,000",
+      "quote": "Total to pay: USD 100,000"
+    },
+    "invoice_currency": {
+      "value": "USD",
+      "quote": "Total to pay: USD 100,000"
+    },
+    "invoice_accounts": [
+      {
+        "invoice_number": "BL-25366",
+        "account_number": "EXT-4624016",
+        "quote": "Number: BL-25366\nCharged to: [[CUSTOMER-1]]\nFor: one consignment, delivered and signed for\nTotal to pay: USD 100,000\n\nPlease pay into our account EXT-4624016"
+      }
+    ],
+    "confirmed_by_role": {
+      "value": null,
+      "quote": null
+    },
+    "unclear_validity": {
+      "value": null,
+      "quote": null
+    }
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 6779,
+    "output_tokens": 903
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "key": "0e226ad7d4ce214c9f48ab2bcd7236f3393e99bf29cb015f0cf43b04f8a75c72",
+  "parsed": {
+    "reasoning": "The recommendation to escalate rests on one unresolved point: authority to pay an account other than the one on the bill. The ledger shows a USD 100,000 wire on 2026-08-03 from [[ACCOUNT-1]] to [[ACCOUNT-2]], held by [[ENT-08018]]. The customer's owner, [[ENT-08013]], says it settles bill BL-29358 from Ivyleaf Frames Ltd. The amount matches the bill, but the bill asks for payment into [[ACCOUNT-3]].\n\nA callback note says [[PERSON-1]] of Ivyleaf Frames Ltd confirmed, using a number from records, that the bill was payable to [[ENT-08018]] at [[ACCOUNT-2]] until 2026-08-31. Its date of 2026-07-31 precedes the wire, and the wire falls within the stated validity. If genuine, it would directly address the account difference. However, the customer forwarded it, describing it as a note from a bank colleague, and the findings include no copy from the bank's own records. It therefore cannot count as independent verification. This shows that authority is not established on the present evidence; it does not show that the note is false or that the supplier objected to the payment.\n\nOther findings limit the wider concern. The traced path has two holders and does not show funds returning to the customer. No related-party link was found, and the funnel counts were not met. [[ENT-08018]] and its recorded owner and director, [[ENT-08016]], screened clear against the list version dated 2026-07-15, and no media articles were found for them. These results do not establish that [[ENT-08018]] was entitled to receive the supplier's money. The trace also stops at another bank, so any later movement of the funds is unknown. Confidence is firm that independent authority is missing from the case, while the underlying purpose of the payment remains open.",
+    "innocent_explanation": "The strongest legitimate explanation is that Ivyleaf Frames Ltd arranged for [[ENT-08018]] to collect this bill, for example under a factoring or collection arrangement. That would explain why the payee account differs from the one printed on the bill. The callback note supports a redirection for this specific bill, and the matching amount and timing are consistent with it. The clear screening results and absence of a detected link to the customer do not count against it.\n\nSupport is incomplete. The note reached the case through the customer, and the documents include no factoring, assignment or collection agreement. The collection arrangement is a possible explanation, not an established fact. The bill states that the goods were delivered and signed for, but no separate delivery record is among the documents.",
+    "next_check": "AML Investigations should look for the 2026-07-31 callback in the bank's own records, including who made it, which number was used and where that number came from. A matching record showing that the supplier confirmed [[ACCOUNT-2]] for BL-29358 before the wire would materially support the payment and could change the assessment. If there is no such record, or it differs from the forwarded copy, the concern would increase.\n\nIf the record cannot be found, the team should seek independent verification from Ivyleaf Frames Ltd using contact details already held by the bank. The result that matters is whether the supplier confirms or denies that [[ENT-08018]] was authorised to receive this payment on 2026-08-03. A confirmation obtained after the wire should be distinguished from evidence of authority checked before it.",
+    "follow_ups": [
+      {
+        "reason": "payee_authority",
+        "question": "AML Investigations: do the bank's own records, or independent verification with Ivyleaf Frames Ltd, show that [[ENT-08018]] was authorised to receive payment of BL-29358 into [[ACCOUNT-2]] on 2026-08-03?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 7822,
+    "output_tokens": 1922
+  }
+}

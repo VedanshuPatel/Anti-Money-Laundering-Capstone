@@ -1,0 +1,68 @@
+{
+  "key": "b27932d8c8ce290edd124fb675f9fbbf438998966f6b6c3ec9de733e27883cc7",
+  "parsed": {
+    "checks": [
+      {
+        "code": "payee_authority",
+        "view": "agree",
+        "reason": "The rule requires the customer to describe the payment as settling a supplier invoice. No customer description or invoice is in the case, and the engine flags the payment purpose as unclear, so that condition is not established. This does not show that the payment was authorised or verified.",
+        "quote": "the customer describes the payment as settling a supplier invoice, the credited account is not named on that invoice"
+      },
+      {
+        "code": "round_tripping",
+        "view": "agree",
+        "reason": "The flow path has only two holders, ENT-07108 and ENT-07115, and stops at an account at another bank. The three-holder minimum is not met, and the funds are not recorded as returning to the customer.",
+        "quote": "round_tripping: the flow path has three or more holders and the funds end with the customer or with a party related to the customer."
+      },
+      {
+        "code": "undisclosed_related_party",
+        "view": "agree",
+        "reason": "ENT-07115 is the only non-customer entity on the path. The case records no related party or direct link, so no shared director, 25 percent common ownership or shared registered address is shown. This is limited to the registry evidence recorded.",
+        "quote": "Two entities are related when they share a director, when the same person holds 25 percent or more effective ownership of both, or when they share a registered address."
+      },
+      {
+        "code": "funnel_activity",
+        "view": "agree",
+        "reason": "There were 8 credits from 6 unrelated individuals between 2026-07-21 and 2026-07-31, which is within ten days on an elapsed-day count. The activity is judged inconsistent with expected business receipts. The recorded outflow is 80 percent, meeting the threshold, and the 2026-08-03 wire was three days after the last credit. The day-counting convention is noted as a gap.",
+        "quote": "the account received eight or more credits from six or more unrelated individuals within ten days, the activity is inconsistent with the expected activity in the KYC profile, and at least 80 percent of the total left the account within three days of the last credit."
+      },
+      {
+        "code": "sanctions_exposure",
+        "view": "agree",
+        "reason": "ENT-07115 is on the flow path and has a confirmed screening match to entry EXR-00015, with name, date of birth and nationality all agreeing. A flow-path entity that is itself a confirmed match meets the rule regardless of the 0 percent combined listed ownership.",
+        "quote": "sanctions_exposure: a flow-path entity is itself a confirmed match, or listed persons with confirmed matches together hold 50 percent or more effective ownership of a flow-path entity."
+      },
+      {
+        "code": "listed_party_interest",
+        "view": "agree",
+        "reason": "The code is excluded when sanctions_exposure applies, as it does here through ENT-07115's own confirmed match. No listed owner or director is recorded either.",
+        "quote": "listed_party_interest: a confirmed listed person holds 10 percent or more effective ownership of, or is a director of, a flow-path entity, and sanctions_exposure does not apply."
+      },
+      {
+        "code": "adverse_media",
+        "view": "agree",
+        "reason": "The recorded media outcome is none, with no articles reviewed, so there is no relevant article to support the code. This reflects only the search result recorded.",
+        "quote": "Outcomes: relevant (reason code adverse_media), discounted (articles reviewed, none relevant), none (no articles found)."
+      },
+      {
+        "code": "screening_unavailable",
+        "view": "agree",
+        "reason": "Screening of ENT-07115 returned a result on the first attempt with HTTP status 200 and a confirmed match. No service failure is recorded.",
+        "quote": "If the service still fails, record screening as unavailable, describe the attempts, apply reason code screening_unavailable"
+      }
+    ],
+    "gaps": [
+      {
+        "code": "funnel_activity",
+        "point": "How are the ten days counted? The credits run from 2026-07-21 to 2026-07-31, which is ten elapsed days but eleven calendar dates counted inclusively. The policy does not say which count applies, and with exactly eight credits the choice can decide whether the threshold is met.",
+        "quote": "eight or more credits from six or more unrelated individuals within ten days"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 8113,
+    "output_tokens": 2577
+  }
+}

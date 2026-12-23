@@ -1,0 +1,20 @@
+{
+  "key": "0b16f417ace131be041f8958352e21fd75b1d6695e111b8852e8d845f99ad712",
+  "parsed": {
+    "reasoning": "The recommendation to escalate rests on whether there was authority to pay an account other than the one on the invoice. The ledger shows a USD 100,000 wire on 2026-08-03 from [[ACCOUNT-1]] to [[ACCOUNT-2]], held by [[ENT-04082]]. Invoice BL-25390 from Speedwell Chains Ltd is for the same USD amount but asks for payment into [[ACCOUNT-3]]. The note from the customer's owner says the wire settles that invoice. That is the customer's claim and does not independently show that the collector was entitled to the money.\n\nThe strongest evidence the other way is the bank's call-back note of 2026-07-31. It records a call to Speedwell on a number held in the vendor register since 2019. [[PERSON-1]], the supplier's credit manager, confirmed that [[ENT-04082]] collects BL-25390 for Speedwell at an account ending in 4041. The stated validity period includes the payment date. The gap is that the note gives only the account ending, and no recorded comparison ties it to [[ACCOUNT-2]]. Policy requires authority covering the exact credited account, so this is not yet established. It is also an open point whether a matching ending would be enough without a further match to the full number. The concern is therefore narrow and could be resolved by account verification. It is not a finding that the payment was diverted.\n\nThe other findings do not add to the concern. The traced path has only two holders and stops at another bank, so any later movement of the funds is not visible here. No related-party link is recorded between the customer and the collector, and the counts for funnel activity are not met. Screening of [[ENT-04082]] and its director and owner [[ENT-04080]] returned no hits on list EXR-1 dated 2026-07-15, and the media search found no articles. These results are limited to that list and search, and they do not show authority to receive the payment.",
+    "innocent_explanation": "The most plausible legitimate explanation is that [[ENT-04082]] collects this invoice for Speedwell, so the customer paid the collector's account instead of the account printed on the bill. The bank's call-back supports this: it used previously held contact details, names the invoice and the collector, and covers the payment date. The matching USD 100,000 amount and the customer's note are consistent with it, as is the customer's expected activity of paying suppliers. The note's account ending has not been shown to belong to [[ACCOUNT-2]], and the customer's note is not independent support. If the credited account is different from the one Speedwell confirmed, the call-back would not authorise this payment.",
+    "next_check": "AML Investigations should compare the full number of [[ACCOUNT-2]] with any full number held in the call-back records, and check that it ends in 4041. They should also determine whether policy accepts an ending-digits match as covering the exact account. If it does not, the supplier's authority for the full account number on 2026-08-03 needs to be verified through a bank-initiated call-back using contact details already held. A verified match would support the legitimate explanation. A different account, or no verifiable full-account authority, would leave the payment authority concern in place.",
+    "follow_ups": [
+      {
+        "reason": "payee_authority",
+        "question": "AML Investigations: can the account ending in 4041 in the call-back note be verified as exactly [[ACCOUNT-2]], with Speedwell Chains Ltd's authority for invoice BL-25390 valid on 2026-08-03?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 7876,
+    "output_tokens": 1829
+  }
+}

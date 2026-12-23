@@ -1,0 +1,18 @@
+{
+  "key": "0d6b8cc6aa824d5d934650906a91463a1e0a43a6683bcf6ccb0c2679f91cd7df",
+  "parsed": {
+    "issues": [
+      {
+        "kind": "unsupported",
+        "excerpt": "the telephone check is not independent",
+        "detail": "DOC-248006 has no identified maker or contact source, so independence is not established, but the record does not prove the check was non-independent; that reading relies on the policy reviewer's opinion and is stated here without attribution or uncertainty."
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 12719,
+    "output_tokens": 1478
+  }
+}

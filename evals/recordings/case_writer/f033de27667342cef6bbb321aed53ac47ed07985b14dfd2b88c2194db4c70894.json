@@ -1,0 +1,20 @@
+{
+  "key": "f033de27667342cef6bbb321aed53ac47ed07985b14dfd2b88c2194db4c70894",
+  "parsed": {
+    "reasoning": "The recommendation to escalate rests on the pattern of money through [[ACCOUNT-1]]. The ledger shows 8 credits from 6 individuals, unrelated on the recorded checks, between 2026-07-21 and 2026-07-31, totalling USD 80000. On 2026-08-03 a wire of USD 64000 went to [[ACCOUNT-2]], held by [[ENT-07010]]. The customer's profile expects monthly receipts from a few business customers and payments to suppliers, so receipts from several individuals in a short period do not fit it.\n\nThe pattern meets the policy thresholds, but with little or no margin. The outflow is exactly 80 percent, three days after the last credit. The credit window is ten elapsed days. If the policy instead counts calendar days including both end dates, the window would be longer than ten days and the reason might not apply. The engine's decision uses the elapsed-day reading, and this policy point affects how much confidence to place in the result.\n\nThe purpose of the wire is unclear. The case holds no documents or customer explanation, and the alert text only identifies the wire. This does not show that the payment was authorised or that it was improper. The trace stops at [[ACCOUNT-2]] because it is at another bank, so the later movement of the money is unknown. The absence of a return to the customer in this trace says nothing about what happened beyond that point.\n\nSome evidence weighs against wider concern. No relationship was found between the customer and [[ENT-07010]]. Screening of [[ENT-07010]] and its owner and director [[ENT-07009]] was clear against list EXR-1 2026-07-15, and the media searches on both found no articles. These results do not explain why the individuals paid the customer or why the money was sent on. The ledger reviewed starts on 2026-07-08, so it gives limited history for judging whether such receipts are usual. The expected-activity profile is dated 2026-02-10 and may not reflect a later change in the business.",
+    "innocent_explanation": "The strongest legitimate explanation is that the customer began taking payments from individual buyers, perhaps for a new product line or a one-off sale, and then paid [[ENT-07010]] as a supplier. This would fit the general practice of paying suppliers in the profile, and the clear screening, empty media results and lack of any recorded relationship do not contradict it. However, nothing in the case supports it directly: there is no invoice, contract, customer statement or record of the individuals' purchases, and nothing establishes that [[ENT-07010]] is a supplier. The profile describes business customers, not individuals.",
+    "next_check": "AML Investigations should confirm what each of the 8 credits paid for and what the wire of 2026-08-03 settled, using sales records, invoices or contracts obtained through the appropriate internal channel. Records that tie the receipts to genuine sales and the wire to goods or services from [[ENT-07010]] would support the legitimate explanation. Missing or inconsistent records would strengthen the concern. The team should also check whether the customer's business has changed since the 2026-02-10 profile. The policy owner should confirm how the ten-day and three-day windows are counted, because an inclusive calendar-day count could change whether the pattern qualifies.",
+    "follow_ups": [
+      {
+        "reason": "funnel_activity",
+        "question": "AML Investigations: what records show why the 6 individuals sent the 8 credits, and what goods or services the USD 64000 wire to [[ENT-07010]] paid for?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 6268,
+    "output_tokens": 1863
+  }
+}

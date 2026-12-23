@@ -1,0 +1,94 @@
+{
+  "key": "257e4a74d067b4ba7c4241327fb3dbe54268ee3173a776f502bbda57023727df",
+  "parsed": {
+    "kind": {
+      "value": "invoice",
+      "quote": "Rosewater Tiles Ltd\nFACTURA"
+    },
+    "made_by": {
+      "value": "supplier",
+      "quote": "Rosewater Tiles Ltd\nFACTURA"
+    },
+    "supplied_by": {
+      "value": null,
+      "quote": null
+    },
+    "contact_source": {
+      "value": null,
+      "quote": null
+    },
+    "result": {
+      "value": null,
+      "quote": null
+    },
+    "confirmed_by": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_numbers": [
+      {
+        "value": "BL-61204",
+        "quote": "Número: BL-61204"
+      }
+    ],
+    "account_numbers": [
+      {
+        "value": "EXT-4628025",
+        "quote": "Pago a nuestra cuenta EXT-4628025, Bank of Calgary West."
+      }
+    ],
+    "made_on": {
+      "value": null,
+      "quote": null
+    },
+    "valid_from": {
+      "value": null,
+      "quote": null
+    },
+    "valid_until": {
+      "value": null,
+      "quote": null
+    },
+    "stated_purpose": {
+      "value": null,
+      "quote": null
+    },
+    "signed": {
+      "value": null,
+      "quote": null
+    },
+    "supplier_letterhead": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_amount": {
+      "value": "100,000",
+      "quote": "Total: USD 100,000"
+    },
+    "invoice_currency": {
+      "value": "USD",
+      "quote": "Total: USD 100,000"
+    },
+    "invoice_accounts": [
+      {
+        "invoice_number": "BL-61204",
+        "account_number": "EXT-4628025",
+        "quote": "Número: BL-61204\nCliente: [[CUSTOMER-1]]\nConcepto: azulejos esmaltados\nTotal: USD 100,000\n\nPago a nuestra cuenta EXT-4628025, Bank of Calgary West."
+      }
+    ],
+    "confirmed_by_role": {
+      "value": null,
+      "quote": null
+    },
+    "unclear_validity": {
+      "value": null,
+      "quote": null
+    }
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 6776,
+    "output_tokens": 997
+  }
+}

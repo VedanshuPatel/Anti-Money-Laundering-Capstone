@@ -1,0 +1,20 @@
+{
+  "key": "87014d39ecedc6e73c328098ab0fa721c3f9750a891c5b7717b8be5882c9eedf",
+  "parsed": {
+    "reasoning": "The escalation rests on the pattern of money into and out of [[ACCOUNT-1]]. The findings record 8 credits totalling USD 80000 between 2026-07-21 and 2026-07-31, with 6 unrelated individuals counted. On 2026-08-03, USD 64000, or 80 percent of that total, went to [[ACCOUNT-2]], held by [[ENT-07070]]. The activity was judged inconsistent with the KYC profile, which expects monthly receipts from a few business customers and payments to their suppliers.\n\nConfidence is limited because several conditions are met with no margin: the number of credits, the number of individuals, the share sent out and the three-day timing are all at the policy limits. The sender list also includes a company, ENT-07068, and there is no breakdown of credits or amounts by sender. The findings therefore do not show that the individuals sent all 8 credits or the whole total. If the applicable count must exclude a company credit that is among the 8, the pattern might not meet the policy test. The credits also span ten elapsed days but eleven calendar dates, and the policy wording does not say which way to count its ten-day window.\n\nThe purpose of the outgoing wire is unclear, and no documents support it. Tracing stops because [[ACCOUNT-2]] is at another bank, so the later use of the funds is unknown. The checks found no relationship requiring disclosure between the customer and the recipient. Screening of [[ENT-07070]] and its owner and director [[ENT-07069]] was clear, and the media search found no articles. These results apply only to the records and sources searched and do not explain the account pattern.",
+    "innocent_explanation": "The strongest legitimate explanation is that the customer collected payments for goods or services and then paid [[ENT-07070]] as a supplier. The KYC profile does expect supplier payments, the recorded senders are not shown as related, and the recipient checks found no sanctions match or articles. However, no invoice, contract or customer explanation supports a supplier relationship or says why individuals paid the customer. Receipts from several individuals also differ from the expected few business customers. A recent change in the customer's business could account for this, but nothing in the findings shows one.",
+    "next_check": "AML Investigations should first break down the 8 credits by date, sender, sender type and amount. It matters whether at least 8 qualifying credits came from at least 6 unrelated individuals, and whether the USD 64000 wire is still at least 80 percent of the qualifying total. The policy owner should confirm how to count the ten-day window, since counting eleven calendar dates as outside it would undermine the pattern. AML Investigations should also seek support for the receipts and the wire, such as invoices, contracts or evidence of a change in business. Consistent records showing real sales and a real supply from [[ENT-07070]] would support the legitimate explanation; missing or conflicting records would strengthen the concern.",
+    "follow_ups": [
+      {
+        "reason": "funnel_activity",
+        "question": "AML Investigations: who sent each of the 8 credits, in what amounts and for what purpose, and what records show that the USD 64000 wire to [[ENT-07070]] paid for a real supply?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 6401,
+    "output_tokens": 1950
+  }
+}

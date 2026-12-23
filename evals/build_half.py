@@ -31,7 +31,7 @@ from aml_agent.adapters.model.replay import ReplayModelClient, recording_key
 from aml_agent.app import Connections, check, connect, print_checks, trace_sink, work_queue
 from aml_agent.contracts import ModelCall, ModelOutput, ModelResult, RecordingMissing
 from aml_agent.pipeline.tracing import TracingBankGateway
-from aml_agent.ports import ModelClient
+from aml_agent.ports import Clock, ModelClient
 from aml_agent.resilience.breaker import CircuitBreaker
 from aml_agent.runtime.config import RunSettings, load_run_settings
 from aml_agent.runtime.poller import until_healthy
@@ -65,16 +65,25 @@ class RecordMissing:
             return await self._record.complete(call)
 
 
-def settings_for(name: str, url: str, alert_ids: list[str], workers: int) -> RunSettings:
+def eval_settings(overrides: Mapping[str, str]) -> RunSettings:
+    """Share the run's worker setting without inheriting a service URL or queue from the shell."""
+    environ = dict(overrides)
+    if "AML_RUN__WORKERS" in os.environ:
+        environ.setdefault("AML_RUN__WORKERS", os.environ["AML_RUN__WORKERS"])
+    return load_run_settings(ROOT / "config" / "run.toml", environ)
+
+
+def settings_for(name: str, url: str, alert_ids: list[str], workers: int | None = None) -> RunSettings:
     environ = {
         "AML_RUN__NAME": name,
         "AML_SERVICE__BASE_URL": url,
-        "AML_RUN__WORKERS": str(workers),
         "AML_QUEUE__STOP_WHEN_EMPTY": "true",
         "AML_QUEUE__POLL_SECONDS": "0.5",
         "AML_QUEUE__ONLY": json.dumps(alert_ids),
     }
-    return load_run_settings(ROOT / "config" / "run.toml", environ)
+    if workers is not None:
+        environ["AML_RUN__WORKERS"] = str(workers)
+    return eval_settings(environ)
 
 
 async def run(
@@ -97,12 +106,13 @@ async def work(
     runs: Path,
     model_breakers: Sequence[CircuitBreaker] = (),
     transport: httpx.AsyncBaseTransport | None = None,
+    clock: Clock | None = None,
 ) -> None:
     """The code of `aml-agent run` with this model. A missing entry is left for the checker to report.
 
     `transport` stands between our HTTP client and the bank service, so an eval can break answers.
     """
-    clock, breaker = SystemClock(), settings.breaker
+    clock, breaker = clock or SystemClock(), settings.breaker
     async with open_bank_gateway(
         settings.service.base_url,
         clock=clock,
@@ -188,7 +198,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Run the agent on the dev build half and score it.")
     parser.add_argument("--record", action="store_true", help="call the real models where no recording exists")
     parser.add_argument("--alerts", type=int, default=len(BUILD_HALF), help="how many alerts, from the first")
-    parser.add_argument("--workers", type=int, default=2, choices=range(1, 5))
+    parser.add_argument("--workers", type=int, choices=range(1, 5))
     args = parser.parse_args()
     alert_ids = BUILD_HALF[: args.alerts]
     name = f"build-half-{time.strftime('%Y%m%d-%H%M%S')}"

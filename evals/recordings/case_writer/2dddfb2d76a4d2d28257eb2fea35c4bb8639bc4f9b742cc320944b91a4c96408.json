@@ -1,0 +1,20 @@
+{
+  "key": "2dddfb2d76a4d2d28257eb2fea35c4bb8639bc4f9b742cc320944b91a4c96408",
+  "parsed": {
+    "reasoning": "The recommendation to escalate rests on whether the account that received the money was authorised to receive it. The ledger shows USD 100,000 going to [[ACCOUNT-2]], held by [[ENT-08012]]. The customer's note says this settles bill BL-29355 from Foxglove Bottles Ltd. That bill matches the amount and currency, but asks for payment into a different account, [[ACCOUNT-3]]. The findings do not show how Foxglove Bottles Ltd is connected to [[ENT-08012]].\n\nThe strongest conflicting evidence is DOC-248006. It records a telephone check of [[ACCOUNT-2]] against BL-29355, dated before the payment and in force on the payment date. It says the check was made \"by our own accounts office\". The document readings do not identify who made the record or where the telephone contact details came from. The policy review takes the office to be Foxglove's own, but that is the reviewer's reading and is not established by the identified maker of the record. The record therefore does not show independent verification. This does not prove that the check was false or that the account is unauthorised. The customer's note is its own explanation and cannot independently confirm authority.\n\nConfidence that authority remains unconfirmed is reasonably firm on the documents held. They do not support a conclusion that the payment was diverted or otherwise improper. Screening of [[ENT-08012]] and its owner and director [[ENT-08010]] returned no hits, and the media checks found no articles. No related-party link was found, and the funnel and round-tripping conditions were not met. These results do not answer the account authority question. Tracing stops at another bank, so any onward movement of the funds is not known.",
+    "innocent_explanation": "The most plausible legitimate explanation is that this was a genuine supplier payment, and that [[ACCOUNT-2]] was a valid replacement or alternative collection account for BL-29355, possibly held by [[ENT-08012]] on the supplier's behalf. In support, the amount and bill number match, DOC-248006 names [[ACCOUNT-2]] and predates the payment, and supplier payments fit the customer's expected activity. Against it, the bill names [[ACCOUNT-3]], the source and independence of the telephone check are not established, and nothing held explains a change of account or a collection arrangement. The bill says the goods were delivered and signed for, but the findings include no separate delivery record.",
+    "next_check": "AML Investigations should establish who prepared DOC-248006, who was telephoned, and where the contact details came from. It should also verify with Foxglove Bottles Ltd, using independently held contact details, whether [[ACCOUNT-2]] was authorised to receive payment for BL-29355 on 2026-08-03, why the bill names [[ACCOUNT-3]], and what connection the supplier has with [[ENT-08012]]. Independent confirmation of that authority could resolve the payee concern. A denial, an unexplained account change or no verifiable connection would strengthen it. If doubt remains about the supply itself, the signed delivery record would help test the stated purpose.",
+    "follow_ups": [
+      {
+        "reason": "payee_authority",
+        "question": "AML Investigations: can independent evidence show that Foxglove Bottles Ltd authorised [[ACCOUNT-2]], held by [[ENT-08012]], to receive payment of BL-29355 in place of [[ACCOUNT-3]]?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 7548,
+    "output_tokens": 1926
+  }
+}

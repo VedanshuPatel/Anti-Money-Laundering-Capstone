@@ -1,0 +1,94 @@
+{
+  "key": "cb1773ab15344198d93aa69f3f3b762a5d0680adc54bfa7dfc63a9a1c6c9e71b",
+  "parsed": {
+    "kind": {
+      "value": "invoice",
+      "quote": "BILL FOR GOODS DELIVERED"
+    },
+    "made_by": {
+      "value": "supplier",
+      "quote": "[[ENT-04004]]\nBILL FOR GOODS DELIVERED"
+    },
+    "supplied_by": {
+      "value": null,
+      "quote": null
+    },
+    "contact_source": {
+      "value": null,
+      "quote": null
+    },
+    "result": {
+      "value": null,
+      "quote": null
+    },
+    "confirmed_by": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_numbers": [
+      {
+        "value": "BL-20118",
+        "quote": "Number: BL-20118"
+      }
+    ],
+    "account_numbers": [
+      {
+        "value": "[[ACCOUNT-2]]",
+        "quote": "Please pay into our account [[ACCOUNT-2]], Bank of Calgary West."
+      }
+    ],
+    "made_on": {
+      "value": null,
+      "quote": null
+    },
+    "valid_from": {
+      "value": null,
+      "quote": null
+    },
+    "valid_until": {
+      "value": null,
+      "quote": null
+    },
+    "stated_purpose": {
+      "value": null,
+      "quote": null
+    },
+    "signed": {
+      "value": null,
+      "quote": null
+    },
+    "supplier_letterhead": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_amount": {
+      "value": "100,000",
+      "quote": "Total to pay: USD 100,000"
+    },
+    "invoice_currency": {
+      "value": "USD",
+      "quote": "Total to pay: USD 100,000"
+    },
+    "invoice_accounts": [
+      {
+        "invoice_number": "BL-20118",
+        "account_number": "[[ACCOUNT-2]]",
+        "quote": "Number: BL-20118\nCharged to: [[CUSTOMER-1]]\nFor: aluminium poles, two pallets\nTotal to pay: USD 100,000\n\nPlease pay into our account [[ACCOUNT-2]], Bank of Calgary West."
+      }
+    ],
+    "confirmed_by_role": {
+      "value": null,
+      "quote": null
+    },
+    "unclear_validity": {
+      "value": null,
+      "quote": null
+    }
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 6776,
+    "output_tokens": 1010
+  }
+}

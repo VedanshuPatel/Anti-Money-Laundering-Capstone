@@ -1,0 +1,94 @@
+{
+  "key": "7db7af53d63c4997d61a58f4a0d8342cf1fc02cc00cb85db54e16052e1d51b33",
+  "parsed": {
+    "kind": {
+      "value": "callback_record",
+      "quote": "Payee check, log entry of 2026-07-31"
+    },
+    "made_by": {
+      "value": null,
+      "quote": null
+    },
+    "supplied_by": {
+      "value": "customer",
+      "quote": "Handed to Northmarsh Bank by [[ENT-04071]] of [[CUSTOMER-1]]"
+    },
+    "contact_source": {
+      "value": "details_on_file",
+      "quote": "Called Pimpernel Silvering Ltd using the contact details already on file."
+    },
+    "result": {
+      "value": "confirmed",
+      "quote": "Ignace Dubrovnik, who runs their receivables, confirmed that BL-25387 may be settled with [[ENT-04076]] at [[ACCOUNT-2]]."
+    },
+    "confirmed_by": {
+      "value": "Ignace Dubrovnik",
+      "quote": "Ignace Dubrovnik, who runs their receivables, confirmed that BL-25387 may be settled with [[ENT-04076]] at [[ACCOUNT-2]]."
+    },
+    "invoice_numbers": [
+      {
+        "value": "BL-25387",
+        "quote": "confirmed that BL-25387 may be settled with [[ENT-04076]]"
+      }
+    ],
+    "account_numbers": [
+      {
+        "value": "[[ACCOUNT-2]]",
+        "quote": "may be settled with [[ENT-04076]] at [[ACCOUNT-2]]"
+      }
+    ],
+    "made_on": {
+      "value": "2026-07-31",
+      "quote": "Payee check, log entry of 2026-07-31"
+    },
+    "valid_from": {
+      "value": "2026-07-31",
+      "quote": "Applies to payments dated 2026-07-31 to 2026-08-31."
+    },
+    "valid_until": {
+      "value": "2026-08-31",
+      "quote": "Applies to payments dated 2026-07-31 to 2026-08-31."
+    },
+    "stated_purpose": {
+      "value": null,
+      "quote": null
+    },
+    "signed": {
+      "value": null,
+      "quote": null
+    },
+    "supplier_letterhead": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_amount": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_currency": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_accounts": [
+      {
+        "invoice_number": "BL-25387",
+        "account_number": "[[ACCOUNT-2]]",
+        "quote": "BL-25387 may be settled with [[ENT-04076]] at [[ACCOUNT-2]]"
+      }
+    ],
+    "confirmed_by_role": {
+      "value": "supplier",
+      "quote": "Ignace Dubrovnik, who runs their receivables, confirmed"
+    },
+    "unclear_validity": {
+      "value": null,
+      "quote": null
+    }
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 6838,
+    "output_tokens": 1312
+  }
+}

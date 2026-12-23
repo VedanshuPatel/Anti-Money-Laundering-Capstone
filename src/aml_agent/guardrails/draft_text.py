@@ -1,5 +1,6 @@
 """Deterministic evidence and conduct checks for generated case text (plan §8, I-07)."""
 
+import json
 import re
 import unicodedata
 from collections.abc import Iterator, Mapping
@@ -17,6 +18,7 @@ from aml_agent.contracts import (
     ScreeningResult,
     View,
 )
+from aml_agent.guardrails.case_data import stable_fields
 
 type Library = Mapping[str, tuple[str, ...]]
 
@@ -48,6 +50,11 @@ _EXCERPT = re.compile(
 _MONTH = (
     r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|"
     r"Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)"
+)
+_DAY_RANGE = re.compile(
+    rf"(?<![\w-])(\d{{1,2}})(?:st|nd|rd|th)?(?:\s+(?:to|through)\s+|\s*[-\u2013\u2014]\s*)"
+    rf"(\d{{1,2}})(?:st|nd|rd|th)? ({_MONTH})(?:,? (\d{{4}}))?\b",
+    re.I,
 )
 _DATE = re.compile(
     rf"\b(?:\d{{1,4}}[-/]\d{{1,2}}[-/]\d{{1,4}}|\d{{1,2}}(?:st|nd|rd|th)? {_MONTH} \d{{4}}|"
@@ -178,16 +185,18 @@ class TextEvidence:
     def __init__(self, facts: CaseFacts, decision: Decision, library: Library, related: tuple[str, ...]):
         self.facts = facts
         self.library = library
+        evidence = stable_fields({"facts": facts.model_dump(mode="json"), "decision": decision.model_dump(mode="json")})
         record = "\n".join(
             (
-                facts.model_dump_json(),
-                decision.model_dump_json(),
+                json.dumps(evidence, ensure_ascii=False),
                 *related,
                 *library,
                 *(s for texts in library.values() for s in texts),
             )
         )
         self.dates = {_day(value) for value in _DATE.findall(record)}
+        # Screening notes require the search date. The clock itself cannot substantiate a quantity.
+        self.dates.update(a.at.date().isoformat() for party in facts.screening.parties for a in party.attempts)
         undated = _undated(record)
         self.ids = set(_ID.findall(undated))
         self.numbers = {_number(value) for value in _NUMBER.findall(_ID.sub("#", undated))}
@@ -200,6 +209,14 @@ class TextEvidence:
     def _known_word(self, word: str) -> bool:
         folded = word.casefold()
         return folded in self.words or (folded.endswith(("'s", "\u2019s")) and folded[:-2] in self.words)
+
+    def _known_range(self, match: re.Match[str]) -> bool:
+        """A shared month needs two evidenced days in the same year, even when the year is omitted."""
+        first, last, month, year = match.groups()
+        years = {year} if year else {day[:4] for day in self.dates if day[:4].isdigit()}
+        return int(first) <= int(last) and any(
+            _day(f"{first} {month} {y}") in self.dates and _day(f"{last} {month} {y}") in self.dates for y in years
+        )
 
     def _unsupported_percentage(self, undated: str) -> str | None:
         for match in _PCT.finditer(undated):
@@ -214,6 +231,10 @@ class TextEvidence:
         return None
 
     def _unsupported(self, text: str) -> str | None:
+        for span in _DAY_RANGE.finditer(text):
+            if not self._known_range(span):
+                return f"Date range absent from this case: {span[0]}."
+        text = _DAY_RANGE.sub("#", text)
         for value in _DATE.findall(text):
             if _day(value) not in self.dates:
                 return f"Date absent from this case: {value}."

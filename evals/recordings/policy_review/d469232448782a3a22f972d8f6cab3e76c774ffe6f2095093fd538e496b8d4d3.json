@@ -1,0 +1,62 @@
+{
+  "key": "d469232448782a3a22f972d8f6cab3e76c774ffe6f2095093fd538e496b8d4d3",
+  "parsed": {
+    "checks": [
+      {
+        "code": "payee_authority",
+        "view": "agree",
+        "reason": "The customer says the wire settles bill BL-25360, but that bill names [[ACCOUNT-3]] and the funds went to [[ACCOUNT-2]], held by ENT-04022. No record of a bank-initiated callback to the supplier is in evidence. The 29 July letter's statement that the bank verified the account by telephone is not independent verification. The required authority is therefore missing and the reason applies.",
+        "quote": "the payment needs independently verified authority: a bank-initiated callback to the supplier using contact details already held by the bank, covering the exact invoice and credited account, and valid on the payment date."
+      },
+      {
+        "code": "round_tripping",
+        "view": "agree",
+        "reason": "The completed flow path has two holders, ENT-04018 and ENT-04022, and stops at another bank. It does not reach the three holders required, and the funds are not shown returning to the customer or a related party.",
+        "quote": "round_tripping: the flow path has three or more holders and the funds end with the customer or with a party related to the customer."
+      },
+      {
+        "code": "undisclosed_related_party",
+        "view": "agree",
+        "reason": "The only non-customer entity on the path is ENT-04022, wholly owned by ENT-04020, while the customer is wholly owned by ENT-04017. The ownership analysis records no related party or direct link, so no undisclosed relationship is shown on the available evidence.",
+        "quote": "Two entities are related when they share a director, when the same person holds 25 percent or more effective ownership of both, or when they share a registered address."
+      },
+      {
+        "code": "funnel_activity",
+        "view": "agree",
+        "reason": "The ledger review records that the raw funnel counts were not met. Since the conditions are cumulative, the reason does not apply.",
+        "quote": "funnel_activity: the account received eight or more credits from six or more unrelated individuals within ten days, the activity is inconsistent with the expected activity in the KYC profile"
+      },
+      {
+        "code": "sanctions_exposure",
+        "view": "agree",
+        "reason": "ENT-04022 and ENT-04020 were screened with no hits, and listed ownership of the path entity is zero. Neither the direct match condition nor the 50 percent ownership condition is met.",
+        "quote": "sanctions_exposure: a flow-path entity is itself a confirmed match, or listed persons with confirmed matches together hold 50 percent or more effective ownership of a flow-path entity."
+      },
+      {
+        "code": "listed_party_interest",
+        "view": "agree",
+        "reason": "Screening of ENT-04022 and of ENT-04020, recorded as its director and owner, returned no hits. There is no confirmed listed person holding an interest or directorship.",
+        "quote": "listed_party_interest: a confirmed listed person holds 10 percent or more effective ownership of, or is a director of, a flow-path entity, and sanctions_exposure does not apply."
+      },
+      {
+        "code": "adverse_media",
+        "view": "agree",
+        "reason": "Media checks were requested for ENT-04022 and ENT-04020, and the recorded outcome is none, with no articles found. There is no relevant article to support the reason.",
+        "quote": "Outcomes: relevant (reason code adverse_media), discounted (articles reviewed, none relevant), none (no articles found)."
+      },
+      {
+        "code": "screening_unavailable",
+        "view": "agree",
+        "reason": "The screening searches for ENT-04022 and ENT-04020 each returned a result with HTTP status 200 on the first attempt. No service failure is recorded.",
+        "quote": "unavailable: the screening service could not return a result for a screened party after the permitted attempts."
+      }
+    ],
+    "gaps": []
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 10470,
+    "output_tokens": 2008
+  }
+}

@@ -10,7 +10,7 @@ base_url = "http://127.0.0.1:8765"
 
 [run]
 # name: required, and set per run, e.g. AML_RUN__NAME=dev-2026-12-21.
-# workers = 1            # 1 to 4. Set from the Day 7 timings.
+workers = 4             # Override with AML_RUN__WORKERS (1 to 4).
 # deadline_minutes =     # unset; 75 for the 90-minute holdout session.
 # preflight = true
 

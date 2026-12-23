@@ -1,0 +1,20 @@
+{
+  "key": "5b64a35958b9816846b8e1363395a53f8fc4e3a15720462dc504ff124e86d166",
+  "parsed": {
+    "reasoning": "The recommendation to escalate rests on one gap: the documents do not show that Larkspear Bows Ltd authorised [[ENT-08024]] to receive payment of bill BL-29361 into [[ACCOUNT-2]]. The bill asks for USD 100,000 into [[ACCOUNT-3]], but the wire of that amount went to [[ACCOUNT-2]]. The matching amount and the customer's note support a link between the wire and the bill, but do not resolve the account difference.\n\nThe bank's call-back is the strongest supporting evidence. It used a telephone number already on the vendor register, and its validity period includes the payment date. It records Larkspear's credit manager, [[PERSON-1]], confirming that [[ACCOUNT-2]] belongs to [[ENT-08024]]. It does not record confirmation of bill BL-29361, or that money owed to Larkspear should be paid into that account. Confirming who holds an account is narrower than confirming authority to collect this debt.\n\nAn email attributed to the same person says [[ENT-08024]] is looking after BL-29361 for Larkspear \"this summer\". This points towards a genuine collection arrangement. However, it is a supplier document rather than a bank-initiated verification, it names no account in the material read, and its period is loosely defined. The customer's note is the customer's own claim and is not independent support.\n\nConfidence is high that the required verification is missing from the documents reviewed. This does not establish that the payment was diverted or that the goods were not supplied. Screening of [[ENT-08024]] and its recorded owner and director, [[ENT-08022]], returned no hits, and the media checks found no articles. The registry comparison showed no related-party link between the customer and [[ENT-08024]]. These results lower concern about the recipient but do not show that it was entitled to the money. The traced path stops at another bank, so any onward movement of the funds is unknown.",
+    "innocent_explanation": "The most plausible legitimate explanation is that Larkspear arranged for [[ENT-08024]] to collect on this bill for a period, so the customer paid the collector's account instead of the account printed on the bill. The supplier email referring to BL-29361, the customer's note, the matching USD 100,000 amount and the call-back confirming who holds [[ACCOUNT-2]] are consistent with this. Against relying on it, the call-back does not mention the bill or a collection arrangement, the bill directs payment to [[ACCOUNT-3]], and the email is not independent verification. The bill states that the goods were delivered and signed for, but the documents reviewed include no separate delivery record.",
+    "next_check": "AML Investigations should arrange a bank-initiated call-back to Larkspear Bows Ltd using contact details the bank already holds. It should verify that bill BL-29361 for USD 100,000 was to be paid into [[ACCOUNT-2]], held by [[ENT-08024]], and that this authority was in effect on 2026-08-03. Clear confirmation of all these points would address the payment authority concern. A denial, a different account or an arrangement that did not cover that date would materially increase concern that the funds went to a party not entitled to them.",
+    "follow_ups": [
+      {
+        "reason": "payee_authority",
+        "question": "AML Investigations: can a bank-initiated call-back to Larkspear Bows Ltd, using details already on file, confirm that BL-29361 for USD 100,000 was payable into [[ACCOUNT-2]] held by [[ENT-08024]] on 2026-08-03, despite the bill naming [[ACCOUNT-3]]?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 8226,
+    "output_tokens": 1997
+  }
+}

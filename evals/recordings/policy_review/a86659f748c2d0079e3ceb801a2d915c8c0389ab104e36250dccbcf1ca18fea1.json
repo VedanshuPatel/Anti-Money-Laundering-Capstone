@@ -1,0 +1,68 @@
+{
+  "key": "a86659f748c2d0079e3ceb801a2d915c8c0389ab104e36250dccbcf1ca18fea1",
+  "parsed": {
+    "checks": [
+      {
+        "code": "payee_authority",
+        "view": "agree",
+        "reason": "The rule requires that the customer describe the payment as settling a supplier invoice. The case has no documents or customer explanation saying so, and the alert narrative only identifies the wire, so that condition is not shown. This does not establish that the payee was authorized: the purpose of the 64000 wire remains unclear, as the decision's flag records.",
+        "quote": "the customer describes the payment as settling a supplier invoice, the credited account is not named on that invoice"
+      },
+      {
+        "code": "round_tripping",
+        "view": "agree",
+        "reason": "The flow path has two holders, ENT-07060 and ENT-07070, and stops at another bank. It is short of the three holders required, and the traced funds do not end with the customer.",
+        "quote": "round_tripping: the flow path has three or more holders and the funds end with the customer or with a party related to the customer."
+      },
+      {
+        "code": "undisclosed_related_party",
+        "view": "agree",
+        "reason": "The only non-customer on the path is ENT-07070, wholly owned by ENT-07069, while the customer is wholly owned by ENT-07059. The ownership results record no related party or direct link, so no relationship needing disclosure is shown. This is limited to the traced path and the records searched.",
+        "quote": "Two entities are related when they share a director, when the same person holds 25 percent or more effective ownership of both, or when they share a registered address."
+      },
+      {
+        "code": "funnel_activity",
+        "view": "agree",
+        "reason": "The record shows 8 credits and 6 unrelated individuals between 2026-07-21 and 2026-07-31, ten elapsed days. The activity is judged inconsistent with expected receipts from a few business customers. The 64000 wire on 2026-08-03 is 80 percent of the 80000 total and falls on the third day after the last credit, meeting both limits. A company also appears among the senders, and the facts give no per-sender breakdown, so this relies on the recorded count of 8 being credits that satisfy the individual-sender condition.",
+        "quote": "the account received eight or more credits from six or more unrelated individuals within ten days, the activity is inconsistent with the expected activity in the KYC profile, and at least 80 percent of the total left the account within three days of the last credit."
+      },
+      {
+        "code": "sanctions_exposure",
+        "view": "agree",
+        "reason": "ENT-07070 and its owner and director ENT-07069 were both screened with no hits, and listed ownership of ENT-07070 is zero. Neither the entity-match condition nor the 50 percent listed-ownership condition is met.",
+        "quote": "sanctions_exposure: a flow-path entity is itself a confirmed match, or listed persons with confirmed matches together hold 50 percent or more effective ownership of a flow-path entity."
+      },
+      {
+        "code": "listed_party_interest",
+        "view": "agree",
+        "reason": "ENT-07069, the director and 100 percent owner of ENT-07070, returned no hits. There is therefore no confirmed listed owner or director.",
+        "quote": "listed_party_interest: a confirmed listed person holds 10 percent or more effective ownership of, or is a director of, a flow-path entity"
+      },
+      {
+        "code": "adverse_media",
+        "view": "agree",
+        "reason": "Media checks were requested for ENT-07070 and ENT-07069, and the recorded outcome is none, with no articles found. No article meets the relevance conditions.",
+        "quote": "Outcomes: relevant (reason code adverse_media), discounted (articles reviewed, none relevant), none (no articles found)."
+      },
+      {
+        "code": "screening_unavailable",
+        "view": "agree",
+        "reason": "Both screened parties returned a result on the first attempt with status 200 against list version EXR-1 2026-07-15. No service failure occurred.",
+        "quote": "If the service still fails, record screening as unavailable, describe the attempts, apply reason code screening_unavailable"
+      }
+    ],
+    "gaps": [
+      {
+        "code": "funnel_activity",
+        "point": "Does 'within ten days' mean no more than ten elapsed days between the first and last credit, or a window of ten calendar days counting both ends? Credits from 2026-07-21 to 2026-07-31 span ten elapsed days but eleven calendar dates.",
+        "quote": "eight or more credits from six or more unrelated individuals within ten days"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 8370,
+    "output_tokens": 2678
+  }
+}

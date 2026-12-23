@@ -1,0 +1,62 @@
+{
+  "key": "8fa56ef51c9ab2b8304fcc65b42b57449cef7f253cfc794fa82e0cf77e13a461",
+  "parsed": {
+    "checks": [
+      {
+        "code": "payee_authority",
+        "view": "agree",
+        "reason": "The customer's note says the wire settles bill BL-25366. That invoice names [[ACCOUNT-3]], but the funds went to [[ACCOUNT-2]], held by [[ENT-04034]]. The bank's call-back used contact details already on file and was valid on the 2026-08-03 payment date, but it covers invoice BL-90417, not BL-25366. The customer's own explanation is not independent verification, so the rule applies.",
+        "quote": "payee_authority: the customer describes the payment as settling a supplier invoice, the credited account is not named on that invoice, and section 4 authority is missing, expired, or covers a different invoice or account."
+      },
+      {
+        "code": "round_tripping",
+        "view": "agree",
+        "reason": "The flow path has two holders, [[ENT-04030]] and [[ENT-04034]], and stops at an account at another bank. It does not reach the three holders the rule requires.",
+        "quote": "round_tripping: the flow path has three or more holders and the funds end with the customer or with a party related to the customer."
+      },
+      {
+        "code": "undisclosed_related_party",
+        "view": "agree",
+        "reason": "The only other entity on the path is [[ENT-04034]]. Registry ownership shows it is wholly owned by [[ENT-04032]], while the customer is wholly owned by [[ENT-04029]]. The ownership comparison records no direct link or related party, so the evidence supplied shows no relationship that would need disclosure.",
+        "quote": "Two entities are related when they share a director, when the same person holds 25 percent or more effective ownership of both, or when they share a registered address."
+      },
+      {
+        "code": "funnel_activity",
+        "view": "agree",
+        "reason": "The ledger check over 2026-07-08 to 2026-08-07 records that the raw funnel counts were not met. All conditions of the rule must hold, so it does not apply.",
+        "quote": "funnel_activity: the account received eight or more credits from six or more unrelated individuals within ten days"
+      },
+      {
+        "code": "sanctions_exposure",
+        "view": "agree",
+        "reason": "[[ENT-04034]] and its director and owner [[ENT-04032]] were screened against list EXR-1 2026-07-15 with no hits. There is no confirmed match on the path and no listed ownership.",
+        "quote": "sanctions_exposure: a flow-path entity is itself a confirmed match, or listed persons with confirmed matches together hold 50 percent or more effective ownership of a flow-path entity."
+      },
+      {
+        "code": "listed_party_interest",
+        "view": "agree",
+        "reason": "Screening of [[ENT-04032]], the director and owner of [[ENT-04034]], returned no hits. No confirmed listed person holds an interest or directorship.",
+        "quote": "listed_party_interest: a confirmed listed person holds 10 percent or more effective ownership of, or is a director of, a flow-path entity, and sanctions_exposure does not apply."
+      },
+      {
+        "code": "adverse_media",
+        "view": "agree",
+        "reason": "Media checks were requested for [[ENT-04034]] and [[ENT-04032]], and the recorded outcome is none, with no articles found. No relevant article supports this reason.",
+        "quote": "Outcomes: relevant (reason code adverse_media), discounted (articles reviewed, none relevant), none (no articles found)."
+      },
+      {
+        "code": "screening_unavailable",
+        "view": "agree",
+        "reason": "Screening of both [[ENT-04034]] and [[ENT-04032]] returned a clear result on the first attempt, so no service failure occurred.",
+        "quote": "If the service still fails, record screening as unavailable, describe the attempts, apply reason code screening_unavailable"
+      }
+    ],
+    "gaps": []
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 10617,
+    "output_tokens": 2015
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "key": "c741518e0ebd22dd613428e07efd4d82653976d5ae3374041bebc98b5a2275c3",
+  "parsed": {
+    "reasoning": "The recommendation to escalate rests on how money moved through [[ACCOUNT-1]]. The ledger findings show 8 credits totalling USD 80,000 between 2026-07-21 and 2026-07-31, with 6 unrelated individuals among the senders. On 2026-08-03, USD 64,000 went to [[ACCOUNT-2]], held by [[ENT-07070]]. The KYC profile expects monthly receipts from a few business customers and payments to their suppliers. Many receipts from individuals over a short period, followed by a large onward payment, do not fit that description.\n\nConfidence in the pattern is limited because several policy tests are met with little or no margin. The credit count is exactly eight, and the outgoing payment is exactly 80 percent of the receipts, on the third day after the last credit. A company is also among the senders, and the findings do not show how many credits each sender made. If any of the eight came from that company, the policy reviewer's reading that the count meets the individual-sender condition may not hold. The credits also span ten elapsed days but eleven calendar dates, so the way the policy's ten-day window is counted matters.\n\nThe purpose of the USD 64,000 payment is unclear. The case holds no documents or customer explanation, which is a gap in the evidence and does not show the payment was improper. The traced path stops at another bank, so later movement of the money is unknown.\n\nOn the other side, the records searched show no relationship between the customer and [[ENT-07070]] or the other senders. Screening of [[ENT-07070]] and its owner and director [[ENT-07069]] returned no hits against list version EXR-1 2026-07-15, and the media searches found no articles. These results reduce specific concerns about those two parties but do not explain the incoming money or the payment. The KYC information is dated 2026-02-10, so it may not reflect a later change in the business.",
+    "innocent_explanation": "The strongest legitimate explanation is that the business began taking payments from individual buyers, for example through a new sales line or a one-off sale, and then paid [[ENT-07070]] as a supplier. Supplier payments are part of the expected activity, and no relationship, screening hit or adverse article was found for the recipient. However, there is no invoice, contract, sales record or customer account to show that [[ENT-07070]] supplied anything or that the individuals were buying from the customer. Receipts from individuals also differ from the recorded profile of a few business customers. The explanation is possible but currently unsupported.",
+    "next_check": "AML Investigations should first check the ledger to see which sender made each of the eight credits, including whether the company sent any of them. It should also confirm how the policy's ten-day window is counted, with the policy owner if needed. If fewer than eight qualifying credits fall within the window, the basis for escalation would weaken materially. The team should then establish why the individuals paid the customer and what the USD 64,000 payment was for. Dated sales records matching the receipts, an invoice and proof of supply from [[ENT-07070]], and a credible change in business since the KYC date would support a legitimate explanation. Missing or inconsistent support would strengthen the concern.",
+    "follow_ups": [
+      {
+        "reason": "funnel_activity",
+        "question": "AML Investigations: what do sender-level ledger records and customer evidence show about who made each of the eight credits, why they paid, and what supply or obligation the USD 64,000 payment to [[ENT-07070]] settled?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 6272,
+    "output_tokens": 1980
+  }
+}

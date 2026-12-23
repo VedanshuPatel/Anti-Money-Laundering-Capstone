@@ -1,0 +1,18 @@
+{
+  "key": "3c0d5c44d0544a9b1a09f3c758841d2401acb38d19385496ab45ab29cff36ba5",
+  "parsed": {
+    "issues": [
+      {
+        "kind": "unsupported",
+        "excerpt": "6 people sent 8 credits totalling USD 80000.00.",
+        "detail": "The findings give 8 credits and 6 individuals but also list a company sender (ENT-07068) with no per-sender breakdown, so they do not show that the individuals sent all eight credits or the whole total."
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 11622,
+    "output_tokens": 1170
+  }
+}

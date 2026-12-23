@@ -37,6 +37,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Prompts**
 
+- `funnel_activity` 0.2.0 to 0.3.0 clarifies that the counts cover individuals unrelated to the customer over at most ten days and compares payer type and frequency with the KYC profile.
 - `case_writer` 0.3.0 to 0.4.0, `narrative_support` 0.2.0 to 0.3.0, `quote_support`, `policy_review` and `funnel_activity` 0.1.0 to 0.2.0, `document_facts` 0.6.0 to 0.7.0 and `document_second_read` 0.4.0 to 0.5.0. Each explains the placeholders that now stand for the bank's names, accounts and email addresses. Their recordings must be made again.
 - BP-09 updates `case_writer` to 0.3.0. The writer and narrative reviewer receive ledger transfers as `amount_usd`. The writer uses the requested checks to keep screening and news follow-ups in scope.
 - BP-09 updates `case_writer` to 0.2.0. The assessment explains which findings drive the recommendation, weighs conflicting evidence and describes how gaps limit the conclusion.

@@ -1,0 +1,18 @@
+{
+  "key": "06e337553516d814ffefa8da0f84bde28d3a1abae4668dcf31fcf9d1998e7cc4",
+  "parsed": {
+    "issues": [
+      {
+        "kind": "unsupported",
+        "excerpt": "6 people sent 8 credits totalling USD 80000.00",
+        "detail": "The funnel senders include a company (ENT-07068) besides the six people, so the findings do not establish that the people alone sent all 8 credits and the full USD 80000."
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 10685,
+    "output_tokens": 867
+  }
+}

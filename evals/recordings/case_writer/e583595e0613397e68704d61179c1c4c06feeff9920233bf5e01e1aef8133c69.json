@@ -1,0 +1,20 @@
+{
+  "key": "e583595e0613397e68704d61179c1c4c06feeff9920233bf5e01e1aef8133c69",
+  "parsed": {
+    "reasoning": "The recommendation to escalate rests on one unresolved point: there is no independently verified authority for paying [[ACCOUNT-2]]. The ledger shows USD 100,000 going on 3 August 2026 to that account, held by [[ENT-08006]]. The customer says this settles bill BL-29352 from Coppice Lattice Ltd. The bill is for the same amount but asks for payment into a different account, [[ACCOUNT-3]].\n\nA letter in the supplier's name, on its letterhead, signed by a Credit Manager and dated 29 July 2026, asks for the sum owed on BL-29352 to go to [[ENT-08006]] at [[ACCOUNT-2]]. This supports the customer's account, but it is a claim of authority that has not been verified. The customer's note explains which bill was paid and does not verify the change of payee. Policy requires a bank-initiated callback to the supplier, using contact details the bank already holds, covering the exact invoice and account and valid on the payment date. No such callback is recorded.\n\nOther findings are less concerning. Screening of [[ENT-08006]] and its owner and director [[ENT-08004]] returned no hits, and no articles were found on them. The recorded comparisons show no link between [[ENT-08006]] and the customer, and the tests for circular movement and funnel activity are not met. Paying a supplier is also broadly in line with the customer's expected activity. None of these findings shows that the supplier authorised this account.\n\nWe can be confident that the required verification is missing from the record. That does not establish that the payment was diverted or that the letter is false. The traced path stops at another bank, so any onward movement of the money is unknown.",
+    "innocent_explanation": "The strongest legitimate explanation is that Coppice Lattice Ltd arranged for [[ENT-08006]] to collect this debt, for example as a collection or finance agent, or otherwise redirected payment to it. The signed letter predates the wire and names both the bill and the credited account. The wire also equals the bill total, and the searches on [[ENT-08006]] and [[ENT-08004]] raised nothing.\n\nAgainst this, the bill names a different account and the letter has not been independently confirmed. The findings do not record who supplied the letter or how it arrived, and they contain nothing else showing an arrangement between the supplier and [[ENT-08006]]. A clear screening result does not show that [[ENT-08006]] was entitled to receive the money.",
+    "next_check": "AML Investigations should arrange a bank-initiated callback to Coppice Lattice Ltd using contact details the bank already holds, not details taken from the supplied documents. It should establish whether the supplier authorised payment of BL-29352 to [[ENT-08006]] at [[ACCOUNT-2]], and whether that authority was valid on 3 August 2026. Confirmation covering all of these points would support the legitimate explanation and could change the assessment. A denial would point to possible payment diversion. If the bank holds no suitable contact details or gets no answer, the authority remains unverified. It would also help to establish how the letter was received and what relationship the supplier has with [[ENT-08006]].",
+    "follow_ups": [
+      {
+        "reason": "payee_authority",
+        "question": "AML Investigations: can a bank-initiated callback, using supplier contact details already held by the bank, verify that Coppice Lattice Ltd authorised payment of BL-29352 into [[ACCOUNT-2]], held by [[ENT-08006]], with that authority valid on 3 August 2026?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 7840,
+    "output_tokens": 2281
+  }
+}

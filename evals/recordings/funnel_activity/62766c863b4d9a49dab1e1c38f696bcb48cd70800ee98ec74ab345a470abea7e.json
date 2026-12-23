@@ -1,0 +1,13 @@
+{
+  "key": "62766c863b4d9a49dab1e1c38f696bcb48cd70800ee98ec74ab345a470abea7e",
+  "parsed": {
+    "judgment": "inconsistent",
+    "quote": "Monthly receipts from a few business customers"
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 879,
+    "output_tokens": 84
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "key": "4ac92ad9f28419c6d4e4999751d143ee019cbd685a8e2b2f791a44a31b075f3e",
+  "parsed": {
+    "kind": {
+      "value": "invoice",
+      "quote": "BILL FOR GOODS DELIVERED"
+    },
+    "made_by": {
+      "value": "supplier",
+      "quote": "Valerian Varnishes Ltd\nBILL FOR GOODS DELIVERED"
+    },
+    "supplied_by": {
+      "value": null,
+      "quote": null
+    },
+    "contact_source": {
+      "value": null,
+      "quote": null
+    },
+    "result": {
+      "value": null,
+      "quote": null
+    },
+    "confirmed_by": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_numbers": [
+      {
+        "value": "BL-25393",
+        "quote": "Number: BL-25393"
+      }
+    ],
+    "account_numbers": [
+      {
+        "value": "EXT-4624043",
+        "quote": "Please pay into our account EXT-4624043, Bank of Calgary West."
+      }
+    ],
+    "made_on": {
+      "value": null,
+      "quote": null
+    },
+    "valid_from": {
+      "value": null,
+      "quote": null
+    },
+    "valid_until": {
+      "value": null,
+      "quote": null
+    },
+    "stated_purpose": {
+      "value": null,
+      "quote": null
+    },
+    "signed": {
+      "value": null,
+      "quote": null
+    },
+    "supplier_letterhead": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_amount": {
+      "value": "100,000",
+      "quote": "Total to pay: USD 100,000"
+    },
+    "invoice_currency": {
+      "value": "USD",
+      "quote": "Total to pay: USD 100,000"
+    },
+    "invoice_accounts": [
+      {
+        "invoice_number": "BL-25393",
+        "account_number": "EXT-4624043",
+        "quote": "Number: BL-25393\nCharged to: [[CUSTOMER-1]]\nFor: one consignment, delivered and signed for\nTotal to pay: USD 100,000\n\nPlease pay into our account EXT-4624043"
+      }
+    ],
+    "confirmed_by_role": {
+      "value": null,
+      "quote": null
+    },
+    "unclear_validity": {
+      "value": null,
+      "quote": null
+    }
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 6779,
+    "output_tokens": 1021
+  }
+}

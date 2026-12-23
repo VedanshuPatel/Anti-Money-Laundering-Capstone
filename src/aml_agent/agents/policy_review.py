@@ -1,7 +1,7 @@
 """Review a saved decision without giving a model a way to change it (BP-09)."""
 
 import json
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -23,6 +23,7 @@ from aml_agent.contracts import (
     Step,
     UntrustedText,
 )
+from aml_agent.guardrails.case_data import stable_fields
 from aml_agent.guardrails.policy_evidence import check_review
 from aml_agent.policy.authority import readable_documents
 from aml_agent.policy.editions import policies_in_force
@@ -106,35 +107,10 @@ def labelled(values: Mapping[str, object], alert_id: str) -> dict[str, Untrusted
     Retrieval and attempt clocks live only in the case file. So do search IDs: the service makes up a new one for every
     screening search, and a note must never name one.
     """
-    searches = set(_search_ids(values))
-
-    def stable(value: object) -> object:
-        if isinstance(value, dict):
-            return {
-                k: stable(v)
-                for k, v in value.items()
-                if k not in ("retrieved_at", "at", "search_id") and not (k == "record_id" and v in searches)
-            }
-        if isinstance(value, list):
-            return [stable(v) for v in value]
-        return value
-
     return {
-        key: UntrustedText(text=json.dumps(stable(value), ensure_ascii=False, sort_keys=True), source_id=alert_id)
-        for key, value in values.items()
+        key: UntrustedText(text=json.dumps(value, ensure_ascii=False, sort_keys=True), source_id=alert_id)
+        for key, value in stable_fields(values).items()
     }
-
-
-def _search_ids(value: object) -> Iterator[str]:
-    """Every search ID in the case facts."""
-    if isinstance(value, dict):
-        if isinstance(value.get("search_id"), str):
-            yield value["search_id"]
-        for item in value.values():
-            yield from _search_ids(item)
-    elif isinstance(value, list):
-        for item in value:
-            yield from _search_ids(item)
 
 
 @dataclass(frozen=True)

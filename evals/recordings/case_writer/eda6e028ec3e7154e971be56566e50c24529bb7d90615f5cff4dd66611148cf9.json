@@ -1,0 +1,20 @@
+{
+  "key": "eda6e028ec3e7154e971be56566e50c24529bb7d90615f5cff4dd66611148cf9",
+  "parsed": {
+    "reasoning": "The recommendation to escalate rests on payment authority. The ledger shows USD 100,000 going from [[ACCOUNT-1]] to [[ACCOUNT-2]], held by [[ENT-04094]], on 2026-08-03. The customer says the wire settled bill BL-25396 from Zinfandel Dials Ltd, but that bill asks for payment into [[ACCOUNT-3]].\n\nThe two bank call-back records conflict. The record of 2026-07-27 says the supplier's credit manager, [[PERSON-1]], confirmed that [[ENT-04094]] collects this bill at [[ACCOUNT-2]], for payments through 2026-08-31. The record of 2026-08-01 says the same person withdrew that consent from that date and said the bill must not be paid to [[ACCOUNT-2]]. Both calls used a number the bank's vendor register has carried since 2019. The later withdrawal took effect before the payment date, so it carries the most weight, and the earlier confirmation does not authorise this wire. The customer's note explains the purpose of the payment but does not independently verify authority to pay this account. This gives solid support for the recommendation on the records held.\n\nOther findings do not add concerns. The traced path has two holders, and no link between [[ENT-04090]] and [[ENT-04094]] is recorded. Screening of [[ENT-04094]] and its owner and director [[ENT-04092]] against list EXR-1 2026-07-15 returned no hits, and the media search found no articles. These results do not show that the payment was authorised.\n\nThe trace stops at another bank, so where the money went next is unknown. The findings also do not show when the customer instructed the wire, whether it knew of the withdrawal, or whether the supplier received or credited the money. The records therefore show a lack of valid authority but do not establish intent or loss.",
+    "innocent_explanation": "The strongest legitimate explanation is that [[ENT-04090]] paid a genuine supplier bill through a collection arrangement it believed was still in place. The 2026-07-27 confirmation named this bill and account, the customer's note cites the same bill, and paying suppliers fits the expected account activity. The bill also describes goods as delivered and signed for, though that is the bill's own statement.\n\nAgainst this, consent had been withdrawn before the payment date, and the bill itself names [[ACCOUNT-3]]. Nothing shows that the customer was unaware of the withdrawal, that the wire was instructed before it, or that the supplier accepted the money as settling BL-25396.",
+    "next_check": "AML Investigations should establish through a bank-initiated call to Zinfandel Dials Ltd, on contact details already held, whether it received or credited the USD 100,000 against BL-25396 and whether the withdrawal still stood on 2026-08-03. Receipt or later acceptance would reduce concern about diverted funds, though it would not by itself show authority on the payment date. A report that the money was not received would increase that concern.\n\nThe same team should check when the wire was instructed and whether and when [[ENT-04090]] was told of the withdrawal. Knowledge before instruction would weigh against the legitimate explanation. An instruction given before 2026-08-01, or no notice of the withdrawal, would make an honest mistake more plausible.",
+    "follow_ups": [
+      {
+        "reason": "payee_authority",
+        "question": "AML Investigations: is there any bank-verified authority from Zinfandel Dials Ltd, valid on 2026-08-03, for BL-25396 to be paid to [[ACCOUNT-2]] despite the withdrawal of 2026-08-01?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 8698,
+    "output_tokens": 1824
+  }
+}
