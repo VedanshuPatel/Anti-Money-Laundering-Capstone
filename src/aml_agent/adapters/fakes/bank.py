@@ -137,9 +137,7 @@ class FakeBankGateway:
         if doc_id not in self._manifests.get(alert_id, frozenset()):
             raise GuardrailViolation(f"{doc_id} is not in the manifest read for {alert_id}")
         self._send("get_document", ctx, alert_id, doc_id)
-        if alert_id not in self._alerts:
-            raise NotFound(alert_id)
-        return load_record(Document, {"doc_id": doc_id, "text": self._documents[doc_id]})
+        return load_record(Document, {"doc_id": doc_id, "text": self._found(self._documents, doc_id)})
 
     # ---------- ledger ----------
     async def get_transaction(self, ctx: CallContext, tx_id: str) -> Transaction:
