@@ -25,6 +25,7 @@ from aml_agent.contracts import (
     VerdictStatus,
     View,
 )
+from aml_agent.policy import is_fail_safe
 from aml_agent.policy.authority import bank_initiated_callback, readable_documents
 
 KYC_REFRESH = "POL-KYC-REFRESH-2026"
@@ -48,17 +49,54 @@ def _inline(text: str) -> str:
     return " ".join(text.split()) if permitted(text) else "[detail withheld]"
 
 
+_GAPS = {
+    "document_unreadable": "document {0} could not be read",
+    "kyc_unreadable": "the KYC profile of {0} could not be read",
+    "disclosure_not_checked": "whether the KYC profile discloses {0} could not be checked",
+    "flow_incomplete": "the payment could not be followed past {0}",
+    "party_not_screened": "{0} could not be screened",
+    "entity_unreadable": "the registry record of {0} could not be read",
+    "relationships_unreadable": "the registry links of {0} could not be read",
+    "owner_share_missing": "an ownership share in {0} is missing",
+    "funnel_ledger_unreadable": "the receipts of {0} could not be read",
+    "funnel_sender_unknown": "whether every sender to {0} counts could not be checked",
+    "funnel_comparison_missing": "the receipts of {0} could not be compared with the customer's expected activity",
+    "media_search_incomplete": "the news search did not finish for {0}",
+    "article_unreadable": "article {0} could not be read",
+}
+
+
+def _gaps(facts: CaseFacts, decision: Decision) -> Iterator[str]:
+    """What could not be checked, one phrase for each failed check."""
+    fields = {item.source_id: item.fields for item in (*facts.documents.disagreements, *facts.screening.disagreements)}
+    fields |= {read.source_id: read.fields for read in facts.second_reads if not read.agrees}
+    for flag in decision.failed_checks:
+        subject = flag.subject_id or facts.alert.alert_id
+        if flag.code.endswith("_reads_disagree"):
+            on = ", ".join(field.replace("_", " ") for field in fields.get(subject, ()))
+            yield f"two readings of {subject} did not agree" + (f" on {on}" if on else "")
+        else:
+            yield _GAPS.get(flag.code, "a required check of {0} was not finished").format(subject)
+
+
 def _opening(facts: CaseFacts, decision: Decision, refresh_active: bool) -> str:
+    gaps = "; ".join(dict.fromkeys(_gaps(facts, decision)))
+    return (f"Not fully checked: {gaps}. " if gaps else "") + _recommendation(decision, refresh_active)
+
+
+def _recommendation(decision: Decision, refresh_active: bool) -> str:
     if not decision.reasons:
-        line = "Recommend that the analyst close the alert because no escalation reason applies."
-    else:
-        routes = " and ".join(dict.fromkeys(map(team, decision.reasons)))
-        refresh = refresh_active and ReasonCode.UNDISCLOSED_RELATED_PARTY in decision.reasons
-        extra = " and request a KYC refresh" if refresh else ""
-        line = f"Recommend that the analyst escalate the alert for {decision.reasons[0]}. Refer to {routes}{extra}."
-    if any(f.code == "media_search_incomplete" for f in (*facts.screening.flags, *decision.failed_checks)):
-        line += " The news search did not finish."
-    return line
+        return "Recommend that the analyst close the alert because no escalation reason applies."
+    routes = " and ".join(dict.fromkeys(map(team, decision.reasons)))
+    refresh = refresh_active and ReasonCode.UNDISCLOSED_RELATED_PARTY in decision.reasons
+    route = f"Refer to {routes}{' and request a KYC refresh' if refresh else ''}."
+    if is_fail_safe(decision):
+        codes = ", ".join(decision.reasons)
+        return (
+            "Recommend that the analyst escalate the alert because a required check was not finished. "
+            f"The reason given ({codes}) names the check to finish. It is not a finding. {route}"
+        )
+    return f"Recommend that the analyst escalate the alert for {decision.reasons[0]}. {route}"
 
 
 def _policy_excerpt(quote: str, policies: Mapping[str, str]) -> str:
@@ -157,7 +195,8 @@ def _kyc(facts: CaseFacts, decision: Decision, refresh_active: bool) -> Iterator
             yield f"The registry lists {subject} but KYC omits it."
         else:
             yield f"KYC lists {subject} but the registry omits it."
-    if refresh_active and (ownership.kyc_differences or ReasonCode.UNDISCLOSED_RELATED_PARTY in decision.reasons):
+    undisclosed = ReasonCode.UNDISCLOSED_RELATED_PARTY in decision.reasons and not is_fail_safe(decision)
+    if refresh_active and (ownership.kyc_differences or undisclosed):
         registry.extend(
             edge.record_id
             for party in ownership.related

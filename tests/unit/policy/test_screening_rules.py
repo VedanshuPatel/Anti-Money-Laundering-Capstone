@@ -4,7 +4,7 @@ from fractions import Fraction
 
 import pytest
 
-from tests.unit.policy._facts import case, codes, decision, owner, party, reasons, request, rulings
+from tests.unit.policy._facts import case, codes, decision, owner, party, reasons, request, rulings, shown
 
 
 def _held(*holdings, entity="X", **options):
@@ -76,12 +76,12 @@ def test_screening_that_failed_after_its_attempts_gives_screening_unavailable():
     assert reasons(case(parties=[party("X", "unavailable", (503, 503, 503))])) == {"screening_unavailable"}
 
 
-def test_party_that_was_never_searched_adds_no_code():
-    assert reasons(case(parties=[party("X", "unavailable", ())])) == set()
+def test_party_that_was_never_searched_is_not_a_service_failure():
+    assert shown(case(parties=[party("X", "unavailable", ())])) == set()
 
 
-def test_party_whose_name_was_refused_adds_no_code():
-    assert reasons(case(parties=[party("X", "unavailable", (400,))])) == set()
+def test_party_whose_name_was_refused_is_not_a_service_failure():
+    assert shown(case(parties=[party("X", "unavailable", (400,))])) == set()
 
 
 def test_party_that_was_never_searched_is_a_failed_check():

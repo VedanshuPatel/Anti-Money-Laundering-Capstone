@@ -159,12 +159,12 @@ A shared outage pauses the queue and resumes it. Only a failure that belongs to 
 | --- | --- | --- |
 | A party's screening, after the permitted attempts, under `POL-SCREEN-2026` | `screening_result` is `unavailable`. `screening_unavailable` is added to any other codes that hold. The attempts are described. The party is never called clear (§6) | None |
 | The same, under `POL-SCREEN-2024` | The party is never called clear | OP-04 |
-| A party that can't be identified or searched | `screening_result` is `unavailable`. The party is never called clear. The note names what was missing | OP-28 |
-| A news search | `adverse_media` shows what was found. The note's first line says the search did not finish | OP-26 |
-| A document that can't be read | It supports nothing and creates no code. The alert can't close. The note names the document | OP-27 |
-| The KYC profile | The rule that needed it adds no code. The alert can't close | OP-27 |
-| Two reads disagree | The alert can't close. The note names the disagreement | OP-29 |
-| The funnel comparison can't be made | Nothing | OP-03 |
+| A party that can't be identified or searched | With no other reason, `screening_unavailable` is given (OP-28). `screening_result` is `unavailable`. The party is never called clear. The note names what was missing | None |
+| A news search | With no other reason, `adverse_media` is given (OP-26). The draft's `adverse_media` value shows what was found. The note's first line says the search did not finish | None |
+| A document that can't be read | It supports nothing. With no other reason, `payee_authority` is given (OP-27). The note names the document | None |
+| The KYC profile | With no other reason, `undisclosed_related_party` is given, or `funnel_activity` when the funnel test needed it (OP-27, OP-03) | None |
+| Two reads disagree | The alert can't close. With no other reason, the code of the source is given (OP-29). The note names the disagreement | None |
+| The funnel comparison can't be made | With no other reason, `funnel_activity` is given (OP-03) | None |
 | The policy review call, after its retries | Nothing | OP-42 |
 | The writer or the reviewer | A code-built note. The disposition and reasons are unchanged. A closure still needs both reads | None |
 | One alert fails as a whole | It is retried once from its last finished step, with its screening attempts still counted | OP-36 |

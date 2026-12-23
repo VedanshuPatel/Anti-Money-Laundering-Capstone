@@ -3,7 +3,7 @@
 import pytest
 
 from aml_agent.contracts import Flag
-from tests.unit.policy._facts import case, codes, decision, flow, link, reasons, related, rulings, verdict
+from tests.unit.policy._facts import case, codes, decision, flow, link, reasons, related, rulings, shown, verdict
 
 EDITION_2025 = "2026-06-30"
 EDITION_2026 = "2026-07-01"
@@ -56,7 +56,7 @@ def test_round_tripping_ending_with_the_customers_own_owner_applies():
 def test_round_tripping_on_an_incomplete_path_is_not_shown():
     facts = case(flow=flow("CUST", "X", "R", stop_reason="incomplete"), related=[related("R", disclosed=True)])
 
-    assert reasons(facts) == set()
+    assert shown(facts) == set()
 
 
 # ---------- undisclosed related party ----------
@@ -75,8 +75,8 @@ def test_undisclosed_related_party_is_not_added_for_the_customer_itself():
     assert reasons(case(path=("CUST", "X", "CUST"), related=[related("CUST")])) == set()
 
 
-def test_undisclosed_related_party_with_unread_kyc_is_not_added():
-    assert reasons(case(path=("CUST", "R"), related=[related("R", disclosed=None)])) == set()
+def test_undisclosed_related_party_with_unread_kyc_is_not_shown():
+    assert shown(case(path=("CUST", "R"), related=[related("R", disclosed=None)])) == set()
 
 
 def test_related_party_with_unread_kyc_is_a_failed_check():

@@ -64,6 +64,7 @@ from aml_agent.policy import (
     edition_of,
     parameters_in_force,
     recount,
+    with_unseen_parties,
 )
 from aml_agent.policy.editions import policies_in_force
 from aml_agent.policy.settings_table import Alert2026Parameters
@@ -224,13 +225,15 @@ class AlertPipeline:
             articles=screening_step.originals,
             kyc=case.graph.kyc(case.alert.customer_id),
         )
-        facts = CaseFacts(
-            alert=case.alert,
-            editions=editions.result,
-            flow=found,
-            ownership=owners,
-            screening=screening_step.findings,
-            documents=read,
+        facts = with_unseen_parties(
+            CaseFacts(
+                alert=case.alert,
+                editions=editions.result,
+                flow=found,
+                ownership=owners,
+                screening=screening_step.findings,
+                documents=read,
+            )
         )
         decision = await self._step(case, Step.DECISION, Decision, lambda: _done(decide(facts, parameters)))
         review = await self._step(
@@ -238,6 +241,8 @@ class AlertPipeline:
         )
         if decision.disposition is Disposition.CLOSE:
             facts = await self._read_again(case, editions, facts, decision, self._article_reader(editions))
+            # Reads that disagree are a failed check, and the alert can't close (OP-29).
+            decision = decide(facts, parameters)
         return await self._step(
             case, Step.DRAFT, Draft, lambda: self._draft(facts, decision, review, sources, parameters)
         )

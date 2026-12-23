@@ -27,6 +27,12 @@ from tests.unit.policy._facts import POLICIES, case, decision, party, request
 SOURCES = CaseSources(POLICIES)
 
 
+def _closed(facts, sources=SOURCES):
+    """A draft that closes although a check failed."""
+    clean = decision(case())
+    return build_draft(facts, clean, review_for(clean), sources)
+
+
 def _draft(facts, sources=SOURCES):
     result = decision(facts)
     return build_draft(facts, result, review_for(result), sources)
@@ -234,24 +240,23 @@ async def test_an_unresolved_second_read_cannot_close():
     second = SecondRead(source_id="DOC-A", agrees=False, fields=("result",))
     facts = case().model_copy(update={"second_reads": (second,)})
 
-    result = await _review(_draft(facts), facts)
+    result = await _review(_closed(facts), facts)
 
-    assert result.failures[0].field == "disposition"
+    assert "disposition" in [failure.field for failure in result.failures]
 
 
 @pytest.mark.parametrize(
     ("step", "code"),
     [("screening", "media_search_incomplete"), ("screening", "article_unreadable"), ("ownership", "kyc_unreadable")],
 )
-async def test_an_incomplete_check_cannot_close_or_create_a_reason(step, code):
+async def test_an_incomplete_check_cannot_close(step, code):
     facts = case()
     incomplete = getattr(facts, step).model_copy(update={"flags": (Flag(code=code),)})
     facts = facts.model_copy(update={step: incomplete})
-    draft = _draft(facts)
 
-    result = await _review(draft, facts)
+    result = await _review(_closed(facts), facts)
 
-    assert (draft.reasons, result.failures[0].field) == ((), "disposition")
+    assert "disposition" in [failure.field for failure in result.failures]
 
 
 @pytest.mark.parametrize(

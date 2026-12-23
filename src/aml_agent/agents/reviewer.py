@@ -106,14 +106,7 @@ def _reasons(draft: Draft, facts: CaseFacts, expected: Decision) -> Iterator[Rev
     missing = required.difference(read.source_id for read in facts.second_reads)
     if missing:
         yield _failure(ReviewCheck.REASONS, "disposition", f"Missing second read for {', '.join(sorted(missing))}.")
-    if (
-        expected.failed_checks
-        or any(f.code in {"media_search_incomplete", "article_unreadable"} for f in facts.screening.flags)
-        or any(f.code == "kyc_unreadable" for f in facts.ownership.flags)
-        or facts.documents.disagreements
-        or facts.screening.disagreements
-        or any(not r.agrees for r in facts.second_reads)
-    ):
+    if expected.failed_checks:
         yield _failure(ReviewCheck.REASONS, "disposition", "Closure requires completed checks and agreeing reads.")
 
 

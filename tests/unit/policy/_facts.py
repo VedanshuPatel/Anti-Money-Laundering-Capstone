@@ -2,7 +2,7 @@
 
 from datetime import UTC, date, datetime, timedelta
 
-from aml_agent.contracts import CaseFacts, Flag, ReasonCode
+from aml_agent.contracts import CaseFacts, Flag, ReasonCode, VerdictStatus
 from aml_agent.policy import check_editions, decide, parameters_in_force
 from tests.unit.policy._config import RULINGS, TABLE, live_policies
 
@@ -163,6 +163,11 @@ def rulings(section, name, value):
 
 def decision(facts, *, with_rulings=RULINGS):
     return decide(facts, parameters_in_force(facts.editions, TABLE, with_rulings))
+
+
+def shown(facts, **options):
+    """The codes a rule found to apply, without those a failed check gives."""
+    return {item.code.value for item in decision(facts, **options).verdicts if item.status is VerdictStatus.APPLIES}
 
 
 def reasons(facts, **options):
