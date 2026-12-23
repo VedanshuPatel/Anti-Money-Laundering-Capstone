@@ -94,6 +94,23 @@ def test_a_recorded_ownership_percentage_is_allowed():
     assert result.passed, result.failures
 
 
+@pytest.mark.parametrize(
+    ("reported", "allowed"),
+    [
+        pytest.param("37.5", True, id="round-from-original"),
+        pytest.param("37.4", False, id="avoid-double-rounding"),
+        pytest.param("37.45", True, id="note-precision"),
+        pytest.param("37.46", False, id="wrong-hundredth"),
+    ],
+)
+def test_code_review_rounds_ownership_once_at_the_written_precision(reported, allowed):
+    facts = case(owners_by_entity={"X": (owner("Y", "37.451"),)})
+
+    result = _review(facts, f"The owner holds {reported}%.")
+
+    assert result.passed is allowed
+
+
 @pytest.mark.parametrize("mark", ["'", "\u2019"], ids=["straight", "curly"])
 def test_known_company_possessive_reaches_the_narrative_judge(mark):
     company = request("X", "path_entity")

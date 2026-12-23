@@ -25,7 +25,7 @@ from tests.unit.agents._articles import story
 from tests.unit.agents._screening import person
 from tests.unit.agents._writing import PROMPTS, outage, review_for
 from tests.unit.policy._config import RULINGS, TABLE, policy
-from tests.unit.policy._facts import POLICIES, case, decision, party, related, request
+from tests.unit.policy._facts import POLICIES, case, decision, flow, owner, party, related, request
 
 SOURCES = CaseSources(POLICIES)
 
@@ -316,7 +316,7 @@ async def test_note_rejects_facts_absent_from_the_file(claim):
     assert (result.failures[0].check, result.failures[0].field) == ("facts", "narrative")
 
 
-async def test_policy_threshold_in_a_follow_up_reaches_narrative_review():
+async def test_policy_percentage_alone_cannot_support_a_follow_up():
     facts = outage()
     draft = _draft(facts)
     question = "Can Sanctions Compliance check whether listed owners together hold at least 50 percent of X?"
@@ -324,34 +324,50 @@ async def test_policy_threshold_in_a_follow_up_reaches_narrative_review():
     draft = draft.model_copy(update={"follow_ups": (follow_up,)})
     model = _supported(draft)
 
-    await _review(draft, facts, model=model)
-    questions = [b.content.text for call in model.calls for b in call.data if b.label == "follow_ups"]
+    result = await _review(draft, facts, model=model)
 
-    assert any(question in block for block in questions)
+    assert [(f.check, f.field) for f in result.failures] == [("facts", "follow_ups[0].question")]
 
 
-async def test_rounded_transfer_ratio_reaches_narrative_review():
-    from tests.unit.policy._facts import flow
-
+@pytest.mark.parametrize(
+    ("percentage", "allowed"),
+    [
+        pytest.param("91.64%", True, id="exact"),
+        pytest.param("91.6%", True, id="one-decimal"),
+        pytest.param("92 percent", True, id="whole"),
+        pytest.param("91%", False, id="truncated"),
+        pytest.param("91.7%", False, id="wrong-tenth"),
+        pytest.param("91.60%", False, id="false-precision"),
+    ],
+)
+async def test_transfer_percentage_matches_the_reported_precision(percentage, allowed):
     transfers = flow("CUST", "X", "Y")
     transfers["hops"][1].update(amount="916.40", ratio="2291/2500")
     facts = case(flow=transfers)
     draft = _draft(facts)
-    line = "About 91.6% of the payment moved on to Y."
+    line = f"About {percentage} of the payment moved on to Y."
     draft = draft.model_copy(update={"narrative": draft.narrative + "\n" + line})
     model = _supported(draft)
 
-    await _review(draft, facts, model=model)
-    notes = [b.content.text for call in model.calls for b in call.data if b.label == "narrative"]
+    result = await _review(draft, facts, model=model)
 
-    assert any(line in note for note in notes)
+    assert result.passed is allowed
 
 
-async def test_narrative_judge_can_reject_an_invented_ownership_percentage():
+async def test_invented_ownership_percentage_fails_even_with_a_permissive_judge():
     facts = outage()
-    draft = _draft(facts).model_copy(update={"narrative": "The ownership share was 98.7%."})
-    # Script the judge's objection to verify that the reviewer sends it back to the writer.
-    objection = _objection("98.7%", "No ownership share is recorded.")
+    draft = _draft(facts).model_copy(update={"narrative": "An owner holds 73% of the payee."})
+
+    result = await _review(draft, facts, model=_supported(draft))
+
+    assert [(f.check, f.field) for f in result.failures] == [("facts", "narrative")]
+
+
+async def test_narrative_judge_can_reject_a_recorded_percentage_attributed_to_the_wrong_party():
+    facts = case(owners_by_entity={"X": (owner("Y", "75/2"),)})
+    draft = _draft(facts).model_copy(update={"narrative": "The customer holds 37.5% of the payee."})
+    # The percentage exists. Its attribution still needs the narrative judge.
+    objection = _objection("37.5%", "The holder is Y, not the customer.")
     model = FakeModelClient({"quote_support": [_answer(draft)], "narrative_support": [objection]})
 
     result = await _review(draft, facts, model=model)

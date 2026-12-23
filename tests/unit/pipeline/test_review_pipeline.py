@@ -184,22 +184,61 @@ async def test_prohibited_paraphrase_gets_one_repair_before_a_reviewed_code_note
     ]
 
 
-async def test_rejected_code_note_cannot_be_submitted():
-    pipeline, journal, _ = _run(
-        [BAD] * 2, [_verdict("supported")], narratives=[_finding("The recorded findings", "contradicted")]
+async def test_code_note_prohibited_claim_stops_submission():
+    pipeline, _, _ = _run(
+        [BAD] * 2, [_verdict("supported")], narratives=[_finding("The recorded findings", "prohibited")]
     )
 
     with pytest.raises(GuardrailViolation):
         await pipeline.run(ALERT)
 
-    assert await journal.posted_drafts() == ()
+
+@pytest.mark.parametrize("kind", ["unsupported", "contradicted"])
+async def test_repeated_objection_to_fixed_wording_posts_one_code_note(kind):
+    # All three writer drafts and the code note share the same verified timeline.
+    pipeline, journal, _ = _run(
+        [GOOD] * 3, [_verdict("supported")], narratives=[_finding("Funds followed the path", kind)] * 4
+    )
+
+    await pipeline.run(ALERT)
+    (posted,) = await journal.posted_drafts()
+
+    assert "Assessment. The recorded findings" in posted.narrative
 
 
-async def test_narrative_outage_cannot_override_an_explicit_rejection():
+async def test_narrative_outage_after_accepted_citation_repair_keeps_the_repair():
+    pipeline, journal, model = _run(
+        [UNSUPPORTED, GOOD],
+        [_verdict("insufficient"), _verdict("supported")],
+        narratives=[_finding(UNSUPPORTED), ModelUnavailable("offline")],
+    )
+
+    await pipeline.run(ALERT)
+    (posted,) = await journal.posted_drafts()
+    repairs = [call for call in model.calls if call.prompt.prompt_id == "quote_support"]
+    accepted = json.loads(repairs[-1].data[0].content.text)
+
+    assert [item.claim for item in posted.citations] == [pair["claim"] for pair in accepted]
+
+
+@pytest.mark.parametrize("excerpt", [UNSUPPORTED, "Funds followed the path"], ids=["writer", "timeline"])
+async def test_narrative_objection_then_outage_posts_only_the_code_note(excerpt):
+    pipeline, journal, _ = _run(
+        [UNSUPPORTED, GOOD],
+        [_verdict("supported")],
+        narratives=[_finding(excerpt), ModelUnavailable("offline")],
+    )
+
+    await pipeline.run(ALERT)
+    (posted,) = await journal.posted_drafts()
+
+    assert "Assessment. The recorded findings" in posted.narrative
+
+
+async def test_prohibited_claim_then_outage_still_stops_submission():
+    claim = "We phoned the customer."
     pipeline, _, _ = _run(
-        [GOOD] * 2,
-        [_verdict("supported")] * 2,
-        narratives=[_finding("Funds followed the path"), ModelUnavailable("offline")],
+        [claim, GOOD], [_verdict("supported")], narratives=[_finding(claim, "prohibited"), ModelUnavailable("offline")]
     )
 
     with pytest.raises(GuardrailViolation):

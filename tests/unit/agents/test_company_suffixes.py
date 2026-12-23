@@ -44,6 +44,8 @@ async def _queries(*entities):
         pytest.param("Elm Tools\u00a0PTY   LTD.", "Elm Tools", id="spacing"),
         pytest.param("Elm Tools Limited Ltd", "Elm Tools Limited", id="one-suffix-only"),
         pytest.param("Smith & Sons #1+ Ltd.", "Smith & Sons #1+", id="preserve-stem"),
+        pytest.param("Acme Inc.", "Acme", id="distinctive-single-word"),
+        pytest.param("First Harbor Trust Company", "First Harbor", id="distinctive-compound"),
     ],
 )
 async def test_media_search_queries_registered_name_then_one_stem(name, stem):
@@ -73,6 +75,23 @@ async def test_media_search_queries_registered_name_then_one_stem(name, stem):
     ],
 )
 async def test_media_search_preserves_ordinary_words_and_unusable_stems(name):
+    target = company("C", name)
+
+    queries = await _queries(target)
+
+    assert queries == [name]
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        pytest.param("The Trust Company", id="article"),
+        pytest.param("First National Association", id="ordinal"),
+        pytest.param("GLOBAL, Ltd.", id="generic-descriptor"),
+        pytest.param("aNd Inc.", id="conjunction"),
+    ],
+)
+async def test_media_search_common_word_stem_queries_only_the_registered_name(name):
     target = company("C", name)
 
     queries = await _queries(target)
