@@ -1,15 +1,24 @@
 """Serve the fixtures with the kit's service, run the whole agent on them and score it with the kit's checker."""
 
 import json
-from collections.abc import Sequence
+import os
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 from tests.evals._kit_service import free_port, kit_service
+from tests.evals._silent_model import SilentModel
 
+from aml_agent.app import check, connect, print_checks
+from aml_agent.contracts import ModelCall, ModelOutput, ModelResult, RecordingMissing
 from aml_agent.ports import ModelClient
+from aml_agent.resilience.breaker import CircuitBreaker
+from aml_agent.runtime.config import RunSettings
+from aml_agent.runtime.preflight import may_start
 from evals import build_half
+from evals.fixtures.authority import add_authority
 from evals.fixtures.book import Book, Fixture
 from evals.fixtures.failures import add_failures
 from evals.fixtures.faults import Fault, FaultyTransport
@@ -20,13 +29,18 @@ from evals.fixtures.tracing import add_tracing
 def fixture_book() -> Book:
     """Every fixture, and the cases that wait for a decision."""
     book = Book()
-    add_tracing(book)
-    add_parties(book)
-    add_failures(book)
+    for number, add in enumerate((add_tracing, add_parties, add_failures, add_authority), start=1):
+        book.start_group(number)
+        add(book)
     book.hold("P-03", "The review is dated before 2025", "OP-49")
     book.hold("P-06", "A threshold in the policy text has changed", "OP-34")
     book.hold("U-03c", "A funnel account that also has ordinary business receipts", "OP-39")
     return book
+
+
+WORLD = "world"
+"""The folder in a run folder that holds the world it served."""
+WORKERS = 4
 
 
 @dataclass(frozen=True)
@@ -36,23 +50,83 @@ class Result:
     fixture: Fixture
     passed: bool
     wrong: tuple[str, ...]
+    recorded: bool = True
+    """False when a saved answer of the real model is missing, so the alert was not really tried."""
+
+
+class ByAlert:
+    """Sends the calls of an alert that needs a real model to `reader`, and every other call to `stand_in`."""
+
+    def __init__(self, fixtures: Sequence[Fixture], *, reader: ModelClient, stand_in: ModelClient) -> None:
+        self._needs_reader = {item.alert_id for item in fixtures if item.needs_model}
+        self._reader, self._stand_in = reader, stand_in
+        self.unrecorded: set[str] = set()
+
+    async def complete[OutputT: ModelOutput](self, call: ModelCall[OutputT]) -> ModelResult[OutputT]:
+        if call.context.alert_id not in self._needs_reader:
+            return await self._stand_in.complete(call)
+        try:
+            return await self._reader.complete(call)
+        except RecordingMissing:
+            self.unrecorded.add(call.context.alert_id)
+            raise
 
 
 def write_world(book: Book, folder: Path) -> Path:
-    data = folder / "world"
+    data = folder / WORLD
     data.mkdir(parents=True)
     (data / "dataset.json").write_text(json.dumps(book.world.build(), ensure_ascii=False), encoding="utf-8")
     return data
 
 
-async def run_fixtures(book: Book, fixtures: Sequence[Fixture], *, model: ModelClient, folder: Path) -> list[Result]:
-    """Work these alerts and score them. The world and every output stay in `folder`."""
-    data = write_world(book, folder)
-    with kit_service(data, folder / "service.sqlite", free_port()) as url:
-        settings = build_half.settings_for(folder.name, url, [item.alert_id for item in fixtures], 4)
-        faults = FaultyTransport(fault for item in fixtures for fault in item.faults)
-        await build_half.work(settings, model=model, runs=folder.parent, transport=faults)
-    return [_with_missed(result, faults.missed(result.fixture.faults)) for result in score(data, fixtures, folder)]
+@contextmanager
+def _serving(book: Book, folder: Path) -> Iterator[str]:
+    """The kit's own service with this world. Yields its address."""
+    with kit_service(write_world(book, folder), folder / "service.sqlite", free_port()) as url:
+        yield url
+
+
+async def run_fixtures(book: Book, fixtures: Sequence[Fixture], *, folder: Path, reader: ModelClient) -> list[Result]:
+    """Work these alerts and score them. The world and every output stay in `folder`.
+
+    `reader` answers for the alerts that need a real model. The others get a stand-in that states nothing.
+    """
+    with _serving(book, folder) as url:
+        return await _worked(fixtures, _settings(folder, url, fixtures), folder, reader)
+
+
+async def record_fixtures(book: Book, fixtures: Sequence[Fixture], *, folder: Path, recordings: Path) -> list[Result]:
+    """The same with the real models, and save each answer that `recordings` lacks.
+
+    No alert is started, and the list is empty, when neither model platform answers.
+    """
+    with _serving(book, folder) as url:
+        settings = _settings(folder, url, fixtures)
+        async with connect(settings, os.environ) as to:
+            checks = await check(to, settings, folder.parent)
+            print_checks(checks)
+            if not may_start(checks):
+                return []
+            reader = build_half.RecordMissing(recordings, to.model)
+            return await _worked(fixtures, settings, folder, reader, to.model.breakers)
+
+
+def _settings(folder: Path, url: str, fixtures: Sequence[Fixture]) -> RunSettings:
+    return build_half.settings_for(folder.name, url, [item.alert_id for item in fixtures], WORKERS)
+
+
+async def _worked(
+    fixtures: Sequence[Fixture],
+    settings: RunSettings,
+    folder: Path,
+    reader: ModelClient,
+    model_breakers: Sequence[CircuitBreaker] = (),
+) -> list[Result]:
+    model = ByAlert(fixtures, reader=reader, stand_in=SilentModel())
+    faults = FaultyTransport(fault for item in fixtures for fault in item.faults)
+    await build_half.work(settings, model=model, runs=folder.parent, model_breakers=model_breakers, transport=faults)
+    results = [_with_missed(item, faults.missed(item.fixture.faults)) for item in score(folder, fixtures)]
+    return [replace(item, recorded=item.fixture.alert_id not in model.unrecorded) for item in results]
 
 
 def _with_missed(result: Result, missed: Sequence[Fault]) -> Result:
@@ -62,9 +136,9 @@ def _with_missed(result: Result, missed: Sequence[Fault]) -> Result:
     return replace(result, passed=False, wrong=(*result.wrong, *never))
 
 
-def score(data: Path, fixtures: Sequence[Fixture], folder: Path) -> list[Result]:
+def score(folder: Path, fixtures: Sequence[Fixture]) -> list[Result]:
     """The unmodified checker's result for each alert in `folder`'s submissions."""
-    build_half.check_submissions(folder, data, {item.alert_id: item.label for item in fixtures}, quiet=True)
+    build_half.check_submissions(folder, folder / WORLD, {item.alert_id: item.label for item in fixtures}, quiet=True)
     report = json.loads((folder / "report.json").read_text(encoding="utf-8"))
     entries = json.loads((folder / "submissions.json").read_text(encoding="utf-8"))
     given = {entry["alert_id"]: entry for entry in entries}

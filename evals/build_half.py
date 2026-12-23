@@ -146,6 +146,11 @@ def explain(folder: Path) -> None:
             failed = [name for name, passed in alert["checks"].items() if not passed]
             wrong = "no entry" if "submitted" in failed else ", ".join(failed)
             print(f"WRONG {alert['alert_id']}: {wrong}")
+    model_use(folder)
+
+
+def model_use(folder: Path) -> None:
+    """The model calls of a run: how many, which failed, and the tokens the real models used."""
     entries = [
         json.loads(line)
         for path in sorted((folder / "traces").glob("*.jsonl"))

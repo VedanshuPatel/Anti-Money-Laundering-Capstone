@@ -1,0 +1,83 @@
+{
+  "key": "5b6f2fbdaa91c77e9609ead2cc73c127b19ac9e1424e954732ac5b57e82c201b",
+  "parsed": {
+    "kind": {
+      "value": "customer_explanation",
+      "quote": "Note to Northmarsh Bank from Tabitha Greenhalgh, owner of Bellwether Awnings Inc"
+    },
+    "made_by": {
+      "value": "customer",
+      "quote": "from Tabitha Greenhalgh, owner of Bellwether Awnings Inc"
+    },
+    "supplied_by": {
+      "value": "customer",
+      "quote": "Note to Northmarsh Bank from Tabitha Greenhalgh, owner of Bellwether Awnings Inc"
+    },
+    "contact_source": {
+      "value": null,
+      "quote": null
+    },
+    "result": {
+      "value": null,
+      "quote": null
+    },
+    "confirmed_by": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_numbers": [
+      {
+        "value": "BL-20118",
+        "quote": "It settles bill BL-20118 from Chaffinch Poles Ltd."
+      }
+    ],
+    "account_numbers": [],
+    "made_on": {
+      "value": null,
+      "quote": null
+    },
+    "valid_from": {
+      "value": null,
+      "quote": null
+    },
+    "valid_until": {
+      "value": null,
+      "quote": null
+    },
+    "stated_purpose": {
+      "value": "supplier_invoice",
+      "quote": "It settles bill BL-20118 from Chaffinch Poles Ltd."
+    },
+    "signed": {
+      "value": null,
+      "quote": null
+    },
+    "supplier_letterhead": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_amount": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_currency": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_accounts": [],
+    "confirmed_by_role": {
+      "value": null,
+      "quote": null
+    },
+    "unclear_validity": {
+      "value": null,
+      "quote": null
+    }
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 6689,
+    "output_tokens": 768
+  }
+}

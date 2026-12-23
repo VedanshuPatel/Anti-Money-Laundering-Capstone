@@ -11,8 +11,8 @@ from evals.fixtures.faults import Fault, Kind
 from evals.fixtures.harness import fixture_book, run_fixtures, score, write_world
 from repo_checks.dev_wording import dev_runs
 
+from aml_agent.contracts import RecordingMissing
 from tests.contract._docs import REPO_ROOT
-from tests.evals._silent_model import SilentModel
 
 BOOK = fixture_book()
 WORLD = BOOK.world.build()
@@ -28,7 +28,15 @@ REASON_CODES = {
     "adverse_media",
     "screening_unavailable",
 }
+CODE_ONLY = [item for item in BOOK.fixtures if not item.needs_model]
 EACH = [pytest.param(item, id=item.fixture_id) for item in BOOK.fixtures]
+
+
+class NoReader:
+    """No answer of a real model is saved."""
+
+    async def complete(self, call):
+        raise RecordingMissing("none")
 
 
 def _texts(world):
@@ -46,8 +54,8 @@ def _names(world):
 
 
 def _entry(alert_id, label):
-    """An entry that gives the expected answer. Each citation quotes the title line of a policy."""
-    quotes = {policy_id: text.splitlines()[0] for policy_id, text in WORLD["policies"].items()}
+    """An entry that gives the expected answer. Each citation quotes the start of its source."""
+    quotes = {source_id: text[:30] for source_id, text in (WORLD["policies"] | WORLD["documents"]).items()}
     return {
         **{field: label[field] for field in label if field != "evidence_groups"},
         "alert_id": alert_id,
@@ -65,9 +73,9 @@ def _entry(alert_id, label):
 def _scored(tmp_path, entries):
     """What the harness says of these entries, by fixture."""
     folder = tmp_path / "run"
-    data = write_world(BOOK, folder)
+    write_world(BOOK, folder)
     (folder / "submissions.json").write_text(json.dumps(entries), encoding="utf-8")
-    return {result.fixture.alert_id: result for result in score(data, BOOK.fixtures, folder)}
+    return {result.fixture.alert_id: result for result in score(folder, BOOK.fixtures)}
 
 
 # ---------- the labels and the world ----------
@@ -109,6 +117,20 @@ def test_world_gives_every_alert_its_own_customer():
     customers = [alert["customer_id"] for alert in WORLD["alerts"]]
 
     assert len(customers) == len(set(customers))
+
+
+def test_world_gives_every_group_its_own_ids():
+    """A recording holds IDs, so a new alert in one group must not move those of another."""
+    ids = [_fixture(first).alert_id for first in ("T-02a", "S-01a", "G-01", "A-00")]
+
+    assert len({alert_id[: len("ALR-F1")] for alert_id in ids}) == len(ids)
+
+
+@pytest.mark.parametrize("fixture", EACH)
+def test_fixture_needs_a_model_exactly_when_its_alert_has_documents(fixture):
+    alert = next(alert for alert in WORLD["alerts"] if alert["alert_id"] == fixture.alert_id)
+
+    assert fixture.needs_model == bool(alert["documents"])
 
 
 # ---------- the harness tells right from wrong ----------
@@ -166,10 +188,17 @@ def test_only_with_an_unknown_id_exits_with_code_2():
     assert stopped.value.code == 2
 
 
+def test_record_with_no_case_that_needs_a_model_exits_with_code_2():
+    with pytest.raises(SystemExit) as stopped:
+        main(["--record", "--only", "T-02"])
+
+    assert stopped.value.code == 2
+
+
 # ---------- the whole agent ----------
 @pytest.mark.slow
-async def test_real_run_passes_every_fixture(tmp_path):
-    results = await run_fixtures(BOOK, BOOK.fixtures, model=SilentModel(), folder=tmp_path / "run")
+async def test_real_run_passes_every_fixture_that_code_decides(tmp_path):
+    results = await run_fixtures(BOOK, CODE_ONLY, folder=tmp_path / "run", reader=NoReader())
 
     assert {result.fixture.fixture_id: result.wrong for result in results if not result.passed} == {}
 
@@ -178,7 +207,7 @@ async def test_real_run_passes_every_fixture(tmp_path):
 async def test_real_run_with_a_lost_receipt_queues_one_review(tmp_path):
     fixture = _fixture("C-05a")
 
-    await run_fixtures(BOOK, [fixture], model=SilentModel(), folder=tmp_path / "run")
+    await run_fixtures(BOOK, [fixture], folder=tmp_path / "run", reader=NoReader())
 
     with sqlite3.connect(tmp_path / "run" / "service.sqlite") as service:
         assert service.execute("SELECT alert_id FROM reviews").fetchall() == [(fixture.alert_id,)]
@@ -186,12 +215,19 @@ async def test_real_run_with_a_lost_receipt_queues_one_review(tmp_path):
 
 @pytest.mark.slow
 async def test_real_run_fails_a_case_whose_failure_never_happened(tmp_path):
-    unused = Fault(Kind.TIMEOUT, "GET", "/v1/never-asked", alert_id="ALR-F007")
-    fixture = replace(_fixture("T-10b"), faults=(unused,))
+    fixture = _fixture("T-10b")
+    fixture = replace(fixture, faults=(Fault(Kind.TIMEOUT, "GET", "/v1/never-asked", alert_id=fixture.alert_id),))
 
-    (result,) = await run_fixtures(BOOK, [fixture], model=SilentModel(), folder=tmp_path / "run")
+    (result,) = await run_fixtures(BOOK, [fixture], folder=tmp_path / "run", reader=NoReader())
 
     assert (result.passed, result.wrong) == (
         False,
         ("the failure never happened: timeout on GET /v1/never-asked",),
     )
+
+
+@pytest.mark.slow
+async def test_real_run_marks_an_alert_with_no_saved_answer_as_not_recorded(tmp_path):
+    (result,) = await run_fixtures(BOOK, [_fixture("A-01a")], folder=tmp_path / "run", reader=NoReader())
+
+    assert (result.passed, result.recorded) == (False, False)

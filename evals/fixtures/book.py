@@ -15,10 +15,13 @@ from evals.fixtures.faults import Fault
 
 ROOT = Path(__file__).resolve().parents[2]
 ALERT_POLICY, SCREENING_POLICY = "POL-ALERT-2026", "POL-SCREEN-2026"
+EARLIER_ALERT_POLICY = "POL-ALERT-2025"
 PAID = dt.date(2026, 8, 3)
 ALERTED = dt.date(2026, 8, 7)
 REVIEWED = dt.date(2026, 8, 20)
 AMOUNT = 100_000
+EARLIER = -54
+"""The day of a payment that is reviewed under the 2025 edition: 2026-06-10."""
 
 type Share = tuple[str, float]
 
@@ -38,6 +41,8 @@ class Fixture:
     label: dict[str, Any]
     faults: tuple[Fault, ...] = ()
     """What goes wrong at the bank service while this alert is worked."""
+    needs_model: bool = False
+    """The answer rests on text that only a real model can read."""
 
 
 @dataclass(frozen=True)
@@ -56,19 +61,25 @@ class Book:
         self.world = WorldBuilder(name="northmarsh-aml-fixtures", screening_list_version="EXR-1 2026-07-15")
         self.fixtures: list[Fixture] = []
         self.on_hold: list[OnHold] = []
+        self._group = 0
         self._numbers: dict[str, int] = {}
         for path in sorted((ROOT / "data" / "policies").glob("*.md")):
             self.world.policy(path.stem, path.read_text(encoding="utf-8"))
 
+    def start_group(self, number: int) -> None:
+        """Give this group its own IDs. A recording holds IDs, so a new alert in one group must not move another's."""
+        self._group, self._numbers = number, {}
+
     def _next(self, what: str) -> int:
         self._numbers[what] = self._numbers.get(what, 0) + 1
-        return self._numbers[what]
+        return self._group * 1000 + self._numbers[what]
 
     # ---------- people, companies and accounts ----------
     def person(self, name: str, *, born: str | None = None, nationality: str = "Canada", city: str = "Calgary") -> str:
-        number = self._next("person")
+        number = self._next("entity")
         born = born or f"{1950 + number % 45}-{number % 12 + 1:02d}-{number % 28 + 1:02d}"
-        return self.world.person(name, date_of_birth=born, nationality=nationality, city=city)
+        entity_id = f"ENT-{number:05d}"
+        return self.world.person(name, date_of_birth=born, nationality=nationality, city=city, entity_id=entity_id)
 
     def company(
         self,
@@ -80,7 +91,7 @@ class Book:
         activity: str = "General trading",
     ) -> str:
         """Each company has its own address, because a shared one makes two companies related."""
-        number = self._next("company")
+        number = self._next("entity")
         return self.world.company(
             name,
             jurisdiction=jurisdiction,
@@ -91,6 +102,7 @@ class Book:
             registry_as_of="2026-07-31",
             owners=owners,
             directors=directors,
+            entity_id=f"ENT-{number:05d}",
         )
 
     def customer(self, name: str, owner: str) -> tuple[str, str]:
@@ -109,14 +121,19 @@ class Book:
         return customer_id, person_id
 
     def inside(self, holder_id: str) -> str:
-        return self.world.account(holder_id, in_bank=True)
+        return self.world.account(holder_id, in_bank=True, account_id=f"NMB-{self._next('account') + 7_310_000}")
 
     def outside(self, holder_id: str) -> str:
-        return self.world.account(holder_id, in_bank=False, bank="Bank of Calgary West")
+        account_id = f"EXT-{self._next('account') + 4_620_000}"
+        return self.world.account(holder_id, in_bank=False, bank="Bank of Calgary West", account_id=account_id)
 
     def pay(self, source: str, target: str, amount: float = AMOUNT, *, day: int = 0) -> str:
         """`day` counts from the day the customer paid."""
-        return self.world.transaction(source, target, amount, PAID + dt.timedelta(days=day), reference="Wire transfer")
+        date, tx_id = PAID + dt.timedelta(days=day), f"TX-{self._next('transaction') + 5_800_000}"
+        return self.world.transaction(source, target, amount, date, reference="Wire transfer", tx_id=tx_id)
+
+    def document(self, text: str) -> str:
+        return self.world.document(text, doc_id=f"DOC-{self._next('document') + 240_000}")
 
     # ---------- the fixtures ----------
     def add(
@@ -135,29 +152,38 @@ class Book:
         evidence: Iterable[Sequence[str]] = (),
         settings: tuple[str, ...] = (),
         faults: Iterable[Fault] = (),
+        documents: Sequence[str] = (),
+        earlier: bool = False,
     ) -> None:
-        """Add the alert on this debit with its expected answer. No reasons means that it closes."""
+        """Add the alert on this debit with its expected answer. No reasons means that it closes.
+
+        With documents the alert needs a real model, and one of them must be cited. An `earlier` alert is reviewed
+        under the 2025 edition.
+        """
+        shift = dt.timedelta(days=EARLIER if earlier else 0)
+        policy = EARLIER_ALERT_POLICY if earlier else ALERT_POLICY
         alert_id = self.world.alert(
             customer_id=customer,
             account_id=account,
             triggered=[debit],
-            alert_date=ALERTED,
-            review_date=REVIEWED,
-            narrative=f"Rule RM-07 raised this alert on the customer's wire of {PAID}.",
-            alert_id=f"ALR-F{self._next('alert'):03d}",
+            alert_date=ALERTED + shift,
+            review_date=REVIEWED + shift,
+            documents=documents,
+            narrative=f"Rule RM-07 raised this alert on the customer's wire of {PAID + shift}.",
+            alert_id=f"ALR-F{self._next('alert')}",
         )
         label = {
             "disposition": "escalate" if reasons else "close",
             "reasons": sorted(reasons),
-            "policy_ids": [ALERT_POLICY, SCREENING_POLICY],
+            "policy_ids": [policy, SCREENING_POLICY],
             "flow_path": list(path),
             "beneficial_owners": sorted(owners),
             "screening_result": screening,
             "adverse_media": "none",
-            "evidence_groups": [[ALERT_POLICY], *map(list, evidence)],
+            "evidence_groups": [[policy], *map(list, evidence), *([list(documents)] if documents else [])],
         }
         aimed = tuple(fault if fault.alert_id else replace(fault, alert_id=alert_id) for fault in faults)
-        self.fixtures.append(Fixture(fixture_id, title, basis, settings, alert_id, label, aimed))
+        self.fixtures.append(Fixture(fixture_id, title, basis, settings, alert_id, label, aimed, bool(documents)))
 
     def hold(self, fixture_id: str, title: str, open_point: str) -> None:
         self.on_hold.append(OnHold(fixture_id, title, open_point))

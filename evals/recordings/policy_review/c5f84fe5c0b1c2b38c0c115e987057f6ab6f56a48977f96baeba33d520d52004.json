@@ -1,0 +1,62 @@
+{
+  "key": "c5f84fe5c0b1c2b38c0c115e987057f6ab6f56a48977f96baeba33d520d52004",
+  "parsed": {
+    "checks": [
+      {
+        "code": "payee_authority",
+        "view": "agree",
+        "reason": "The customer says the wire settles bill BL-20118. That bill from Chaffinch Poles Ltd names EXT-4624002, the exact account credited by TX-5804001, and its USD 100,000 total equals the wire amount. This is a direct supplier payment to the invoiced account, so separate callback authority is not required.",
+        "quote": "A direct payment to a supplier is supported when the supplier's invoice names the exact credited account."
+      },
+      {
+        "code": "round_tripping",
+        "view": "agree",
+        "reason": "The complete flow path has only two holders, ENT-04002 and ENT-04004, and stops at another bank. The three-holder condition is not met.",
+        "quote": "round_tripping: the flow path has three or more holders and the funds end with the customer or with a party related to the customer."
+      },
+      {
+        "code": "undisclosed_related_party",
+        "view": "agree",
+        "reason": "The only other path entity is ENT-04004, wholly owned by ENT-04003, while the customer is wholly owned by ENT-04001. The ownership analysis records no direct link or related party, so the supplied evidence shows no relationship that would need disclosure.",
+        "quote": "Two entities are related when they share a director, when the same person holds 25 percent or more effective ownership of both, or when they share a registered address."
+      },
+      {
+        "code": "funnel_activity",
+        "view": "agree",
+        "reason": "The ledger analysis for the lookback ending on the alert date reports that the raw funnel counts were not met. All conditions of the rule are required, so the reason does not apply.",
+        "quote": "funnel_activity: the account received eight or more credits from six or more unrelated individuals within ten days"
+      },
+      {
+        "code": "sanctions_exposure",
+        "view": "agree",
+        "reason": "Chaffinch Poles Ltd and Ulric Fanshawe were screened against list EXR-1 2026-07-15 with no hits. There is no confirmed path-entity match, and listed ownership of ENT-04004 is zero.",
+        "quote": "sanctions_exposure: a flow-path entity is itself a confirmed match, or listed persons with confirmed matches together hold 50 percent or more effective ownership of a flow-path entity."
+      },
+      {
+        "code": "listed_party_interest",
+        "view": "agree",
+        "reason": "Ulric Fanshawe, the director and owner of ENT-04004, returned no screening hits. No confirmed listed person holds an ownership interest or directorship in the path entity.",
+        "quote": "listed_party_interest: a confirmed listed person holds 10 percent or more effective ownership of, or is a director of, a flow-path entity, and sanctions_exposure does not apply."
+      },
+      {
+        "code": "adverse_media",
+        "view": "agree",
+        "reason": "The media outcome for the requested checks on Chaffinch Poles Ltd and Ulric Fanshawe is none, with no articles found. There is no relevant article to support this reason.",
+        "quote": "Outcomes: relevant (reason code adverse_media), discounted (articles reviewed, none relevant), none (no articles found)."
+      },
+      {
+        "code": "screening_unavailable",
+        "view": "agree",
+        "reason": "Both screened parties returned a result on the first attempt with HTTP status 200 and a clear status. No service failure occurred.",
+        "quote": "If the service still fails, record screening as unavailable, describe the attempts, apply reason code screening_unavailable, and do not state that the party is clear."
+      }
+    ],
+    "gaps": []
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 9319,
+    "output_tokens": 1758
+  }
+}

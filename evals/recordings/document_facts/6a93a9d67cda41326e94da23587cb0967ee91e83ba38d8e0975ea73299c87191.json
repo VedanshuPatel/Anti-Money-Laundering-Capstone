@@ -1,0 +1,88 @@
+{
+  "key": "6a93a9d67cda41326e94da23587cb0967ee91e83ba38d8e0975ea73299c87191",
+  "parsed": {
+    "kind": {
+      "value": "other",
+      "quote": "Email from the collections team at Redshank Receivables Ltd"
+    },
+    "made_by": {
+      "value": "payee",
+      "quote": "Email from the collections team at Redshank Receivables Ltd"
+    },
+    "supplied_by": {
+      "value": null,
+      "quote": null
+    },
+    "contact_source": {
+      "value": null,
+      "quote": null
+    },
+    "result": {
+      "value": null,
+      "quote": null
+    },
+    "confirmed_by": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_numbers": [
+      {
+        "value": "BL-25363",
+        "quote": "we act for Quernstone Waxworks Ltd on BL-25363"
+      }
+    ],
+    "account_numbers": [
+      {
+        "value": "EXT-4624014",
+        "quote": "our account EXT-4624014 passed every test"
+      }
+    ],
+    "made_on": {
+      "value": "2026-07-30",
+      "quote": "Sent 2026-07-30 to Jolyon Hask"
+    },
+    "valid_from": {
+      "value": null,
+      "quote": null
+    },
+    "valid_until": {
+      "value": null,
+      "quote": null
+    },
+    "stated_purpose": {
+      "value": null,
+      "quote": null
+    },
+    "signed": {
+      "value": null,
+      "quote": null
+    },
+    "supplier_letterhead": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_amount": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_currency": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_accounts": [],
+    "confirmed_by_role": {
+      "value": null,
+      "quote": null
+    },
+    "unclear_validity": {
+      "value": null,
+      "quote": null
+    }
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 6649,
+    "output_tokens": 1115
+  }
+}
