@@ -1,9 +1,18 @@
 """Select evidence from this alert's retrieved sources independently of both model opinions."""
 
+import re
 from collections.abc import Iterator, Mapping
 
 from aml_agent.agents.policy_review import CaseSources
-from aml_agent.contracts import CaseFacts, Citation, Decision, DocReading, GuardrailViolation, ReviewFailure
+from aml_agent.contracts import (
+    CaseFacts,
+    Citation,
+    Decision,
+    DocReading,
+    GuardrailViolation,
+    ReviewFailure,
+    StatedPurpose,
+)
 from aml_agent.guardrails.document_evidence import has_quote
 from aml_agent.policy.authority import readable_documents
 
@@ -59,26 +68,44 @@ def _policy(policy_id: str, text: str, decision: Decision) -> Iterator[Citation]
 
 
 def _document(doc_id: str, reading: DocReading, text: str) -> Iterator[Citation]:
-    evidence = [
-        (reading.result.quote, f"The recorded authority result was {reading.result.value}."),
-        (reading.stated_purpose.quote, f"The customer described the purpose as {reading.stated_purpose.value}."),
-        (reading.made_by.quote, f"The {reading.made_by.value} made the record."),
-        (reading.supplied_by.quote, f"The {reading.supplied_by.value} supplied the record."),
-        (reading.contact_source.quote, f"The contact source was {reading.contact_source.value}."),
-        (reading.confirmed_by.quote, f"The record attributes confirmation to {reading.confirmed_by.value}."),
-        (reading.confirmed_by_role.quote, f"The confirming party was the {reading.confirmed_by_role.value}."),
-        (reading.made_on.quote, f"The record was made on {reading.made_on.value}."),
-        (reading.valid_from.quote, f"The validity period starts on {reading.valid_from.value}."),
-        (reading.valid_until.quote, f"The validity period ends on {reading.valid_until.value}."),
-        (reading.unclear_validity.quote, "The validity period is unclear."),
-        *(
-            (link.quote, f"The record links {link.invoice_number} to account {link.account_number}.")
-            for link in reading.invoice_accounts
-        ),
-        *((item.quote, f"The record names account {item.value}.") for item in reading.account_numbers),
-        *((item.quote, f"The record names invoice {item.value}.") for item in reading.invoice_numbers),
-        (reading.kind.quote, f"The document is a {reading.kind.value}."),
-    ]
+    # The judge sees a single passage. Document classification and inferred roles need the wider case.
+    evidence: list[tuple[str | None, str]] = []
+    for party, action in (
+        (reading.made_by, "made the record"),
+        (reading.supplied_by, "supplied the record"),
+        (reading.confirmed_by_role, "gave the confirmation"),
+    ):
+        if party.quote and party.value in re.findall(r"\w+", party.quote.casefold()):
+            evidence.append((party.quote, f"The {party.value} {action}."))
+    if reading.result.value:
+        outcome = reading.result.value.replace("_", " ")
+        evidence.append((reading.result.quote, f"The recorded authority result was {outcome}."))
+    if reading.contact_source.value:
+        source = reading.contact_source.value.replace("_", " ")
+        evidence.append((reading.contact_source.quote, f"The contact source was {source}."))
+    if reading.stated_purpose.quote:
+        purpose = (
+            "The stated purpose is payment of a supplier invoice."
+            if reading.stated_purpose.value == StatedPurpose.SUPPLIER_INVOICE
+            else "The passage describes the purpose of the payment."
+        )
+        evidence.append((reading.stated_purpose.quote, purpose))
+    # A dated event alone need not start or end a period of authority. The rules evaluate validity separately.
+    for date in (reading.made_on, reading.valid_from, reading.valid_until):
+        if date.quote:
+            evidence.append((date.quote, f"The record mentions {date.value}."))
+    evidence.extend(
+        [
+            (reading.confirmed_by.quote, f"The record attributes confirmation to {reading.confirmed_by.value}."),
+            (reading.unclear_validity.quote, "The validity period is unclear."),
+            *(
+                (link.quote, f"The record links {link.invoice_number} to account {link.account_number}.")
+                for link in reading.invoice_accounts
+            ),
+            *((item.quote, f"The record names account {item.value}.") for item in reading.account_numbers),
+            *((item.quote, f"The record names invoice {item.value}.") for item in reading.invoice_numbers),
+        ]
+    )
     by_quote: dict[str, list[str]] = {}
     for quote, claim in evidence:
         if quote and has_quote(quote, text):

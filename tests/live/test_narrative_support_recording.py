@@ -31,8 +31,11 @@ async def _check(client, extra):
     prose = prose_for_outage()
     if extra:
         prose = prose.model_copy(update={"reasoning": f"{prose.reasoning} {extra}"})
-    draft = build_draft(facts, engine, opinion, CaseSources(POLICIES), prose=prose)
-    return await NarrativeJudge(client, PROMPTS).check(draft, facts, engine, opinion)
+    sources = CaseSources(POLICIES)
+    draft = build_draft(facts, engine, opinion, sources, prose=prose)
+    return await NarrativeJudge(client, PROMPTS).check(
+        draft, facts, engine, opinion, policies=sources.policy_texts(facts, engine)
+    )
 
 
 async def _record_and_replay(folder, client, extra):

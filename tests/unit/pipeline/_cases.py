@@ -178,7 +178,7 @@ class Run:
             parts=Parts(
                 policy_review=_no_dispute,
                 case_writer=self.writer.write,
-                reviewer=(reviewer or StandInReviewer()).review,
+                start_review=lambda: (reviewer or StandInReviewer()).review,
                 code_note=lambda facts, decision, review, sources: note(facts, decision),
             ),
         )

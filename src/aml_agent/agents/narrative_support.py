@@ -1,5 +1,6 @@
 """Ground the final analyst note and follow-up questions in the evidence supplied to the writer."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from aml_agent.agents.case_note import related_alert_line
@@ -54,12 +55,14 @@ class NarrativeJudge:
         decision: Decision,
         opinion: PolicyReview,
         *,
+        policies: Mapping[str, str],
         related_alerts: tuple[str, ...] = (),
     ) -> tuple[ReviewFailure, ...]:
         definition = self.prompts.load("narrative_support")
         if definition.output_model is not NarrativeSupport:
             raise ConfigInvalid("Expected NarrativeSupport")
         data = writing_evidence(facts, decision, opinion)
+        data["policies"] = dict(policies)
         # The note includes the date of each attempt. The writer's replayable findings omit the clocks.
         data["screening_dates"] = {
             party.entity_id: [a.at.date().isoformat() for a in party.attempts] for party in facts.screening.parties

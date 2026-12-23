@@ -390,9 +390,11 @@ class AlertPipeline:
         def fallback() -> Draft:
             return prepare_draft(self._parts.code_note(facts, decision, review, sources), facts, sources)
 
+        reviewer = self._parts.start_review()
+
         async def review_of(draft: Draft, note: str) -> ReviewResult:
             started_at, start = self._clock.now(), self._clock.monotonic()
-            result = await self._parts.reviewer(draft, facts, sources, parameters, review)
+            result = await reviewer(draft, facts, sources, parameters, review)
             self._trace_review(facts, note, result, started_at, start)
             return result
 

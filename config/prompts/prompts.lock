@@ -34,5 +34,5 @@ version = "0.1.0"
 sha256 = "91e84c541983038a688d19a4dc33c2413c33a37144fa78ea774bdfd4650c4c99"
 
 [prompts.narrative_support]
-version = "0.1.0"
-sha256 = "750c71a2e45d40b3f402959d1262aa6a35534438c191cfd8afb454729fd0e7c6"
+version = "0.2.0"
+sha256 = "0e926a57faa816eb94c93fbd5474fd6429e6af0fd69d6532f90dc97f4cc24ee0"

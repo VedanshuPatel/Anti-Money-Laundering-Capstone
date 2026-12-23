@@ -36,7 +36,7 @@ type CodeNote = Callable[[CaseFacts, Decision, PolicyReview, CaseSources], Draft
 class Parts:
     policy_review: PolicyReviewer
     case_writer: CaseWriter
-    reviewer: DraftReviewer
+    start_review: Callable[[], DraftReviewer]
     code_note: CodeNote
 
     @classmethod
@@ -44,6 +44,6 @@ class Parts:
         return cls(
             policy_review=policy_review.PolicyReviewer(model, prompts).review,
             case_writer=case_writer.CaseWriter(model, prompts).write,
-            reviewer=Reviewer(QuoteJudge(model, prompts), NarrativeJudge(model, prompts)).review,
+            start_review=lambda: Reviewer(QuoteJudge(model, prompts), NarrativeJudge(model, prompts)).review,
             code_note=case_writer.build_draft,
         )

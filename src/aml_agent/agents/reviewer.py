@@ -1,7 +1,7 @@
 """BP-10. Prepare a separate candidate, then review it without changing it (plan §8)."""
 
+import dataclasses
 from collections.abc import Iterator, Mapping
-from dataclasses import dataclass
 
 from pydantic import ValidationError
 
@@ -11,6 +11,7 @@ from aml_agent.agents.policy_review import CaseSources
 from aml_agent.agents.quote_support import QuoteJudge
 from aml_agent.contracts import (
     CaseFacts,
+    Citation,
     Decision,
     Disposition,
     Draft,
@@ -175,10 +176,38 @@ def code_review(draft: Draft, facts: CaseFacts, sources: CaseSources, parameters
     return result if isinstance(result, ReviewResult) else ReviewResult(passed=True, failures=())
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class Reviewer:
+    """One alert's draft and repairs. Never share verdicts between review sessions."""
+
     judge: QuoteJudge
     narrative: NarrativeJudge
+    _supported: set[tuple[str, Citation]] = dataclasses.field(
+        default_factory=set, init=False, repr=False, compare=False
+    )
+
+    async def _check_citations(self, draft: Draft) -> tuple[ReviewFailure, ...]:
+        # Citation equality includes the source, claim and exact passage. A deletion can change every later index.
+        pending = tuple(dict.fromkeys(c for c in draft.citations if (draft.alert_id, c) not in self._supported))
+        if not pending and draft.citations:
+            return ()
+        answer = await self.judge.check(draft.alert_id, pending)
+        rejected = {}
+        for check in answer.checks:
+            citation = pending[check.index]
+            if check.verdict == "supported":
+                self._supported.add((draft.alert_id, citation))
+            else:
+                rejected[citation] = check.verdict
+        return tuple(
+            _failure(
+                ReviewCheck.QUOTE_SUPPORT,
+                f"citations[{index}].claim",
+                f"The quote judge returned {rejected[item]}. Limit the claim to what the passage states.",
+            )
+            for index, item in enumerate(draft.citations)
+            if item in rejected
+        )
 
     async def review(
         self, draft: Draft, facts: CaseFacts, sources: CaseSources, parameters: Parameters, opinion: PolicyReview
@@ -186,19 +215,11 @@ class Reviewer:
         expected = _verify(draft, facts, sources, parameters)
         if isinstance(expected, ReviewResult):
             return expected
-        answer = await self.judge.check(facts.alert.alert_id, draft.citations)
-        failures = tuple(
-            _failure(
-                ReviewCheck.QUOTE_SUPPORT,
-                f"citations[{check.index}].claim",
-                f"The quote judge returned {check.verdict}. Limit the claim to what the passage states.",
-            )
-            for check in answer.checks
-            if check.verdict != "supported"
-        )
+        failures = await self._check_citations(draft)
         if not failures:
-            checked = check_review(opinion, expected, sources.policy_texts(facts, expected))
+            policies = sources.policy_texts(facts, expected)
+            checked = check_review(opinion, expected, policies)
             failures = await self.narrative.check(
-                draft, facts, expected, checked, related_alerts=sources.related_alert_ids(facts)
+                draft, facts, expected, checked, policies=policies, related_alerts=sources.related_alert_ids(facts)
             )
         return ReviewResult(passed=not failures, failures=failures)

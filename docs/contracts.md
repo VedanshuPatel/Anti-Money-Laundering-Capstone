@@ -274,9 +274,11 @@ Under B-05, a retrieved document with fewer than 15 usable characters remains in
 | Model calls | `quote_support`, then `narrative_support` |
 | Open points | OP-26, OP-27, OP-36. It decides none. It enforces the limit that an escalation has a reason code |
 
-For check 6, one `quote_support` call receives only the zero-based index, claim and quote of each citation. Each claim must stand on its own quote. `QuoteSupport` must contain exactly one check per index in input order. A contradiction or insufficient evidence fails the pair. Only the reviewer can produce `ReviewResult`.
+For check 6, `quote_support` receives the zero-based batch index, claim and quote of each distinct citation still awaiting review. Each claim must stand on its own quote. `QuoteSupport` must contain exactly one check per index in input order. A contradiction or insufficient evidence fails the pair. Only the reviewer can produce `ReviewResult`.
 
-After the citations pass, `narrative_support` receives the final narrative and follow-up questions with the writer's findings, screening dates, recomputed decision, checked policy review and routing teams. The queue cross-reference stays local. The input excludes repair feedback, raw ledger rows and full KYC profiles. Findings and text may contain names and account details.
+Within one alert's draft and repair attempts, the reviewer retains a supported verdict only for the identical source ID, claim and exact passage. It checks every replacement and maps failures back to the current draft's indices. Every candidate still goes through all code checks and, after its citations pass, a full narrative review. A new alert or restart begins with no retained verdicts.
+
+After the citations pass, `narrative_support` receives the final narrative and follow-up questions with the writer's findings, screening dates, recomputed decision, checked policy review and routing teams. The separate `policies` block holds the retrieved text of all policy families in force on the review date. It supports rules and required follow-ups only. The queue cross-reference stays local. The input excludes repair feedback, raw ledger rows and full KYC profiles. Findings and text may contain names and account details.
 
 The judge checks factual claims and distinguishes attributed statements and hypotheses from established facts. It returns an empty list for supported text. Each objection needs an exact excerpt and an explanation. Code maps the excerpt to its field and returns `narrative_support` for unsupported or contradictory claims, or `conduct` for a prohibited assertion.
 
