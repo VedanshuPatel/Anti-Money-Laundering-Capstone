@@ -179,6 +179,12 @@ def test_environment_variables_without_the_section_separator_are_ignored(tmp_pat
 
 
 # ---------- the committed file ----------
+def test_committed_run_file_sets_four_workers():
+    settings = load_run_settings(REPO_ROOT / "config" / "run.toml", environ={"AML_RUN__NAME": "test"})
+
+    assert settings.run.workers == 4
+
+
 def test_committed_run_file_needs_only_a_run_name_and_the_models(tmp_path):
     from tests.contract._docs import REPO_ROOT
 

@@ -9,7 +9,7 @@ from aml_agent.contracts import Citation, PolicyGap, ReviewCheck, ReviewFailure,
 from aml_agent.policy import parameters_in_force
 from tests.unit.agents._writing import outage, review_for
 from tests.unit.policy._config import RULINGS, TABLE
-from tests.unit.policy._facts import POLICIES, case, decision, owner, request
+from tests.unit.policy._facts import AT, POLICIES, case, decision, owner, party, request, source
 
 SOURCES = CaseSources(POLICIES)
 
@@ -32,6 +32,56 @@ def _review(facts, line):
     candidate = draft.model_copy(update={"narrative": draft.narrative + "\n" + line})
 
     return code_review(candidate, facts, SOURCES, parameters_in_force(facts.editions, TABLE, RULINGS))
+
+
+def _case_with_clocks():
+    registry = {**source("REG-X"), "retrieved_at": AT.replace(minute=47)}
+    search = party("X", "clear")
+    search["attempts"][0].update(at=AT.replace(minute=46), search_id="SEARCH-9317")
+    return case(as_of_dates=[registry], parties=[search], party_requests=[request("X", "path_entity")])
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        pytest.param("There were 47 transfers.", id="retrieval-minute"),
+        pytest.param("There were 46 transfers.", id="search-minute"),
+        pytest.param("The record is SEARCH-9317.", id="search-id"),
+    ],
+)
+def test_code_review_rejects_values_supported_only_by_operational_metadata(line: str):
+    facts = _case_with_clocks()
+
+    result = _review(facts, line)
+
+    assert not result.passed, result.failures
+
+
+def test_code_review_keeps_the_screening_date_in_the_note():
+    facts = _case_with_clocks()
+
+    result = _review(facts, "The search ran on 21 December 2026.")
+
+    assert result.passed, result.failures
+
+
+@pytest.mark.parametrize(
+    ("span", "supported"),
+    [
+        pytest.param("19 to 29 July", True, id="shared-month"),
+        pytest.param("19\u201329 July 2026", True, id="shared-year"),
+        pytest.param("19 to 30 July", False, id="missing-end"),
+        pytest.param("18 to 29 July", False, id="missing-start"),
+        pytest.param("19 to 29 July 2025", False, id="wrong-year"),
+        pytest.param("29 to 19 July", False, id="backwards"),
+    ],
+)
+def test_code_review_checks_both_dates_in_an_abbreviated_range(span: str, supported: bool):
+    facts = case(alert_date="2026-07-19", review_date="2026-07-29")
+
+    result = _review(facts, f"The review period ran from {span}.")
+
+    assert result.passed is supported, result.failures
 
 
 @pytest.mark.parametrize("opening", ["Although", "Since", "Despite", "While", "Given"])
