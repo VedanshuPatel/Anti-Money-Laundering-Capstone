@@ -1,0 +1,52 @@
+{
+  "key": "37b6fa09a43606f18091ab932aacaf5c489f932fcd83a44e4ca7f54320947744",
+  "parsed": {
+    "subject_name": {
+      "value": "Thistle & Wren Ltd",
+      "quote": "Thistle & Wren Ltd, a firm registered in Canada"
+    },
+    "subject_kind": {
+      "value": "company",
+      "quote": "Thistle & Wren Ltd, a firm registered in Canada"
+    },
+    "age": {
+      "value": null,
+      "quote": null
+    },
+    "nationality": {
+      "value": null,
+      "quote": null
+    },
+    "city": {
+      "value": null,
+      "quote": null
+    },
+    "jurisdiction": {
+      "value": "Canada",
+      "quote": "a firm registered in Canada"
+    },
+    "registration_id": {
+      "value": "RG-88081",
+      "quote": "registered in Canada with the number RG-88081"
+    },
+    "named_associates": [],
+    "allegation": {
+      "value": "bribery",
+      "quote": "was charged with bribery on Monday"
+    },
+    "subject_role": {
+      "value": "accused",
+      "quote": "was charged with bribery on Monday"
+    },
+    "status": {
+      "value": "charged",
+      "quote": "was charged with bribery on Monday"
+    }
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 2961,
+    "output_tokens": 406
+  }
+}

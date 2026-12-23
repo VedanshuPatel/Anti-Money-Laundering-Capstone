@@ -1,0 +1,15 @@
+{
+  "key": "0f902c831b9ee3b5b52c50b608c67a03dbb00de86a1616c22ef056bc983db34b",
+  "parsed": {
+    "reasoning": "The recommendation to close rests on none of the policy conditions being met on the evidence gathered. The alert concerns a 100,000 USD wire on 2026-08-03 from [[ACCOUNT-1]] to [[ACCOUNT-2]], held by [[ENT-04098]]. [[ENT-04095]], the customer's owner, says it repays money that [[ENT-04098]] lent in 2024 and is unconnected to any purchase. The recipient matches the lender named in that note, but this does not show that a loan was made. No loan agreement or record of the original advance is in the findings, and the ledger reviewed starts on 2026-07-08, so it cannot show money received in 2024. The note is also undated, and the second reading of it only agrees on what it says, not on whether it is true. The customer's expected activity is receipts from business customers and payments to suppliers, and a loan repayment is not an obvious part of that pattern.\n\nOn the other side, the traced path runs only from the customer to [[ENT-04098]], with no return of funds observed. The trace stops because the money went to another bank, so later movements are unknown. The ownership records show different sole owners for the two businesses and no direct link or relationship between them. The account did not meet the raw counts for a pattern of many individual senders. Screening of [[ENT-04098]] and [[ENT-04097]] returned no hits on list EXR-1 2026-07-15, and the media search found no articles. These results are limited to the list and searches used.\n\nOverall, the case for closing does not depend on accepting the loan as proven. Confidence in the stated purpose of the payment is nonetheless limited, because it rests on the owner's account alone.",
+    "innocent_explanation": "The most plausible legitimate explanation is the one offered: the customer is repaying a 2024 loan from [[ENT-04098]]. This would explain why there is no supplier invoice, and the money went to an account held by the named lender. The round amount is compatible with a loan repayment, though it does not prove one. Support is missing for the loan itself, its amount and its repayment terms. The only direct support is the owner's undated note.",
+    "next_check": "No further check appears necessary for the recommendation on the current findings. If the analyst wants to corroborate the stated purpose, the relationship team could ask the customer for the 2024 loan agreement and evidence that the money was received from [[ENT-04098]]. Records matching the lender, amount and repayment terms would support the explanation. Missing or conflicting records, especially any showing the wire was for a purchase, would be a reason to reassess the payment.",
+    "follow_ups": []
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 6083,
+    "output_tokens": 1481
+  }
+}

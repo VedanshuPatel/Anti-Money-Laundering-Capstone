@@ -1,0 +1,20 @@
+{
+  "key": "a543f11259b11a33edccb12312efca0e0f50dc3c7d8c029832b0ee1c585ffdca",
+  "parsed": {
+    "reasoning": "The recommendation to escalate rests on the screening result for [[ENT-08041]], who holds [[ACCOUNT-2]]. The ledger shows a wire of USD 100000 from the customer's account [[ACCOUNT-1]] to that account on 2026-08-03. Screening confirmed a match to entry EXR-00018 on list version EXR-1 2026-07-15, with name, date of birth and nationality all agreeing and a score of 1.0. That list version is dated before the payment. The agreement of three identifiers gives strong support to the match, and nothing in the findings conflicts with it. Because the recipient is itself the matched party, the concern does not depend on any ownership percentage.\n\nThe purpose of the payment is unclear. The case holds no documents, invoice or customer explanation, and the alert narrative only identifies the wire. The customer's expected activity is receipts from a few business customers and payments to their suppliers. The matching identifiers suggest the recipient is an individual, which is an inference, and nothing shows that this person is a supplier. This adds to the concern, but it is a gap in the evidence and does not show what the payment was for.\n\nThe other patterns reviewed are not supported on the available records. The traced path has only the customer and the recipient and stops at another bank, so any onward movement of the funds is unknown. No relationship between the recipient and the customer was found, which does not prove that none exists. The news search on the recipient found no articles, which does not offset the confirmed screening match. These limits affect how much can be said about the wider activity, but they do not materially weaken confidence in the recommendation.",
+    "innocent_explanation": "The strongest legitimate explanation is that this was an ordinary payment for goods or services, made to a supplier without awareness of the listing. The customer's expected activity does include supplier payments, and the findings show no related-party link, no return of funds along the traced path and no funnel pattern. However, no invoice, contract or customer statement supports a supplier relationship or any other purpose. The path also cannot be followed beyond the other bank. Even a genuine commercial purpose would not remove the concern that the recipient is a confirmed screening match, unless an applicable authorisation or exemption exists, and none is recorded in the findings.",
+    "next_check": "Sanctions Compliance should verify the match on EXR-00018 against the identity records for the holder of [[ACCOUNT-2]], including when the entry was listed and what restrictions applied on 2026-08-03. A distinguishing identifier showing a different person would change the assessment, while corroboration would support it. The reviewing analyst should also obtain the purpose of the wire and any supporting invoice or contract. Records showing a genuine supplier obligation would help explain the payment but would not by itself resolve the screening match. Evidence that the recipient is connected to the customer, or that no real obligation existed, would increase the concern.",
+    "follow_ups": [
+      {
+        "reason": "sanctions_exposure",
+        "question": "Sanctions Compliance: do the identity records for [[ENT-08041]] corroborate the match to EXR-00018, and what restrictions or authorisations applied to the USD 100000 wire on 2026-08-03?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 5324,
+    "output_tokens": 1526
+  }
+}

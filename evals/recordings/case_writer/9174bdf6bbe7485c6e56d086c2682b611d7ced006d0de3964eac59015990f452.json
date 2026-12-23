@@ -1,0 +1,20 @@
+{
+  "key": "9174bdf6bbe7485c6e56d086c2682b611d7ced006d0de3964eac59015990f452",
+  "parsed": {
+    "reasoning": "The recommendation to escalate rests on the pattern of money through [[ACCOUNT-1]]. The ledger figures show 8 credits from 6 individuals, totalling USD 80000, between 2026-07-21 and 2026-07-31. On 2026-08-03 a wire of USD 64000, or 80 percent of that total, went to [[ACCOUNT-2]], held by [[ENT-07090]]. The records searched do not show the individual senders as related to the customer.\n\nConfidence in this recommendation is limited. The pattern also has to be inconsistent with the customer's expected activity, and the KYC profile (as of 2026-02-10) says only \"Ordinary business activity.\" That is too general to show whether these receipts and the onward wire are expected, and the activity judgment is recorded as unclear. The decision treats the rule as met, but the policy review disputes this because inconsistency has not been established. The counts alone do not show that the activity is unusual for this customer, nor that it is consistent. The policy review also asks how the ten-day window should be counted: the credits span ten elapsed days, but one more calendar date if both ends are counted. That reading could affect whether all the credits qualify.\n\nThe purpose of the wire is also unclear. The alert says only that a rule was raised on it, and no document or customer explanation is on file. The traced path ends at [[ENT-07090]] because the account is at another bank, so later movement of the money is not known from this trace. It shows no return to the customer, and the records show no related-party link with [[ENT-07090]], which is recorded as wholly owned by [[ENT-07089]]. Screening of both against list EXR-1 2026-07-15 returned no hits, and the media search found no articles for them. These results apply only to the searches made and do not explain the payment.",
+    "innocent_explanation": "The strongest legitimate explanation is that the individuals were paying the customer for goods or services in the normal course of business, and the customer then paid [[ENT-07090]] as a supplier or other business counterparty. The broad wording of the KYC profile does not rule this out. No recorded relationship links the senders or [[ENT-07090]] to the customer, and screening and media results for [[ENT-07090]] and [[ENT-07089]] raised nothing. However, there is no invoice, contract, sales record or customer account of the receipts or the wire to support this explanation. The quick onward movement of most of the money remains unexplained.",
+    "next_check": "The analyst or AML Investigations should establish the customer's line of business and whether receipts from individuals of this number and value are expected, using KYC records more specific than the current profile. They should also verify what each credit paid for and why the USD 64000 went to [[ENT-07090]], using sales records, invoices or contracts. Records that match the receipts and the wire to real trade consistent with the business would weaken the concern. Missing or conflicting support, or a business that would not normally take such receipts, would strengthen it. The policy owner should confirm how the ten-day window is counted and how an overly general KYC profile should be treated when testing for inconsistency.",
+    "follow_ups": [
+      {
+        "reason": "funnel_activity",
+        "question": "AML Investigations: what did the 8 credits from 6 individuals into [[ACCOUNT-1]] pay for, why was USD 64000 then wired to [[ENT-07090]], and do supporting records show this fits the customer's expected business?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 6377,
+    "output_tokens": 1837
+  }
+}

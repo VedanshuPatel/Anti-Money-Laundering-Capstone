@@ -1,0 +1,20 @@
+{
+  "key": "eda0edd2d4e2aaf0b3298d521bb2b927fcc411978cfb0fee025d86f46854eb82",
+  "parsed": {
+    "reasoning": "The escalation rests on the pattern of money through [[ACCOUNT-1]]. The ledger findings show 8 credits totalling USD 80000 from 6 unrelated individuals between 2026-07-21 and 2026-07-31. The alerted wire of USD 64000 on 2026-08-03 went to [[ACCOUNT-2]], held by [[ENT-07090]]. It equals 80 percent of those credits, which is exactly the outflow threshold, and it falls on the third day after the last credit, which is the limit of the time allowed.\n\nConfidence in the recommendation is limited. The policy also requires the activity to be inconsistent with the customer's expected activity. The KYC profile, dated 2026-02-10, says only \"Ordinary business activity.\", and the assessment of consistency is unclear. The decision treats the funnel rule as applying, but the policy review disputes this because inconsistency has not been established. That does not show the activity is consistent. There is also an open question about how to count the ten days: 21 to 31 July is ten elapsed days but eleven calendar dates. Under an inclusive calendar count, the recorded eight credits would not all fit in one window.\n\nThe purpose of the wire is also unclear. The alert says only that a monitoring rule raised it, and no invoice, document or customer explanation is on file. The traced path ends at another bank, so the later use of the funds is unknown. The visible path and ownership records show no return of funds to the customer and no related party link to the recipient. Screening of [[ENT-07090]] and its recorded owner and director, [[ENT-07089]], returned no hits on list EXR-1 2026-07-15, and the media search found no articles. These results are limited to the parties, list and searches used, and they do not explain the pattern of credits and onward payment.",
+    "innocent_explanation": "The strongest legitimate explanation is that the individuals were paying the customer for goods or services, and the customer then paid a supplier or other business counterparty from those receipts. The senders are recorded as unrelated individuals, the recipient has a different recorded owner from the customer, and the screening and media results raised nothing on the recipient or its owner. None of this shows what the credits or the wire were for. No invoices, sales records, contract or customer explanation are on file, and the KYC profile is too general to show whether receipts from individuals are normal for this business.",
+    "next_check": "AML Investigations should establish what the customer's business is, whether it normally receives money from individuals, and at what volume and value. It should obtain support for the eight credits and for the USD 64000 wire, such as sales records, invoices or a contract with the recipient. Records that match the amounts, dates and parties, and fit the business, would weaken the concern. Missing or conflicting support, or receipts well outside the business profile, would strengthen it. AML Investigations should also check the dates of the individual credits and confirm with the policy owner how the ten-day window is counted, because an inclusive calendar count could mean the eight-credit threshold is not met.",
+    "follow_ups": [
+      {
+        "reason": "funnel_activity",
+        "question": "AML Investigations: what business reason and supporting records explain the 8 credits from 6 individuals and the USD 64000 onward wire, and is this consistent with the customer's actual expected activity?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 6337,
+    "output_tokens": 2007
+  }
+}

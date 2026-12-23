@@ -1,0 +1,13 @@
+{
+  "key": "d662d7942eafdeb1235c8b892d216a3a05075132c9a5a27315a57b311aae3ac4",
+  "parsed": {
+    "judgment": "unclear",
+    "quote": "Dozens of families pay by transfer every month, a few each day."
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 820,
+    "output_tokens": 136
+  }
+}

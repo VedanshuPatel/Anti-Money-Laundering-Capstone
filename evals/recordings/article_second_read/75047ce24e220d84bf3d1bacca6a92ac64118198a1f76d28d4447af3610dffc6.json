@@ -1,0 +1,57 @@
+{
+  "key": "75047ce24e220d84bf3d1bacca6a92ac64118198a1f76d28d4447af3610dffc6",
+  "parsed": {
+    "subject_name": {
+      "value": "Clementine Harwick",
+      "quote": "Clementine Harwick, 48, of Calgary lost her savings"
+    },
+    "subject_kind": {
+      "value": "person",
+      "quote": "Clementine Harwick, 48, of Calgary lost her savings"
+    },
+    "age": {
+      "value": 48,
+      "quote": "Clementine Harwick, 48, of Calgary"
+    },
+    "nationality": {
+      "value": null,
+      "quote": null
+    },
+    "city": {
+      "value": "Calgary",
+      "quote": "Clementine Harwick, 48, of Calgary"
+    },
+    "jurisdiction": {
+      "value": null,
+      "quote": null
+    },
+    "registration_id": {
+      "value": null,
+      "quote": null
+    },
+    "named_associates": [
+      {
+        "value": "Bracken Storage Ltd",
+        "quote": "The director of Bracken Storage Ltd was the victim of wire fraud"
+      }
+    ],
+    "allegation": {
+      "value": "wire fraud",
+      "quote": "was the victim of wire fraud, detectives said"
+    },
+    "subject_role": {
+      "value": "victim",
+      "quote": "The director of Bracken Storage Ltd was the victim of wire fraud"
+    },
+    "status": {
+      "value": "alleged",
+      "quote": "was the victim of wire fraud, detectives said. A man from another city was arrested."
+    }
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 3039,
+    "output_tokens": 775
+  }
+}

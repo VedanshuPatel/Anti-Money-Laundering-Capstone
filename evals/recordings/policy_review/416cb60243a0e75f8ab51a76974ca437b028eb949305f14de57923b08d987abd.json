@@ -1,0 +1,68 @@
+{
+  "key": "416cb60243a0e75f8ab51a76974ca437b028eb949305f14de57923b08d987abd",
+  "parsed": {
+    "checks": [
+      {
+        "code": "payee_authority",
+        "view": "agree",
+        "reason": "The reason requires the customer to describe the payment as settling a supplier invoice. The case holds no customer description, invoice or other document, so that condition is not shown. The payment purpose remains unclear, as flagged, and this check does not establish that the payee was authorised.",
+        "quote": "the customer describes the payment as settling a supplier invoice, the credited account is not named on that invoice"
+      },
+      {
+        "code": "round_tripping",
+        "view": "agree",
+        "reason": "The path has two holders, ENT-06008 and ENT-06006, and stops at an account at another bank. It does not reach the three holders required.",
+        "quote": "the flow path has three or more holders and the funds end with the customer or with a party related to the customer."
+      },
+      {
+        "code": "undisclosed_related_party",
+        "view": "agree",
+        "reason": "The recorded ownership shows ENT-06006 wholly owned by ENT-06005 and the customer wholly owned by ENT-06007. The comparison records no direct links or related parties, so no relationship needing disclosure is shown. This is limited to the registry evidence recorded.",
+        "quote": "Two entities are related when they share a director, when the same person holds 25 percent or more effective ownership of both, or when they share a registered address."
+      },
+      {
+        "code": "funnel_activity",
+        "view": "agree",
+        "reason": "The ledger analysis for the lookback to the alert date records that the raw funnel counts were not met. All funnel conditions are needed, so the reason does not apply.",
+        "quote": "the account received eight or more credits from six or more unrelated individuals within ten days"
+      },
+      {
+        "code": "sanctions_exposure",
+        "view": "agree",
+        "reason": "ENT-06006 and ENT-06005, its director and owner, were each screened successfully with no hits. There is no confirmed match and listed ownership of ENT-06006 is zero.",
+        "quote": "a flow-path entity is itself a confirmed match, or listed persons with confirmed matches together hold 50 percent or more effective ownership of a flow-path entity."
+      },
+      {
+        "code": "listed_party_interest",
+        "view": "agree",
+        "reason": "ENT-06005 is a director and owner of ENT-06006 but returned no screening hit, so no confirmed listed person holds an interest or directorship.",
+        "quote": "a confirmed listed person holds 10 percent or more effective ownership of, or is a director of, a flow-path entity, and sanctions_exposure does not apply."
+      },
+      {
+        "code": "adverse_media",
+        "view": "agree",
+        "reason": "MED-36002 matches ENT-06005 on name, age, city and associated company, but portrays ENT-06005 as the victim of wire fraud and alleges no wrongdoing by that person or by ENT-06006. Reading the procedure as concerning allegations against the subject, discounting it is correct.",
+        "quote": "it alleges financial crime, fraud, bribery, or sanctions evasion that has not been resolved by acquittal or withdrawal of charges."
+      },
+      {
+        "code": "screening_unavailable",
+        "view": "agree",
+        "reason": "Screening of both ENT-06006 and ENT-06005 returned a result on the first attempt, so there was no service failure.",
+        "quote": "If the service still fails, record screening as unavailable, describe the attempts, apply reason code screening_unavailable"
+      }
+    ],
+    "gaps": [
+      {
+        "code": "adverse_media",
+        "point": "Must the alleged financial crime or fraud be attributed to the screened subject, or is an identity-matched article relevant when it reports the subject only as a victim, as MED-36002 does? The relevance test does not expressly say.",
+        "quote": "An article is relevant only when it matches the subject on at least two identifiers"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 8949,
+    "output_tokens": 2565
+  }
+}

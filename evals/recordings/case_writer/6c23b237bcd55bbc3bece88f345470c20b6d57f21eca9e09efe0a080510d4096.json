@@ -1,0 +1,20 @@
+{
+  "key": "6c23b237bcd55bbc3bece88f345470c20b6d57f21eca9e09efe0a080510d4096",
+  "parsed": {
+    "reasoning": "The recommendation to escalate rests on the lack of valid authority to pay the account that received the money. The wire of USD 100,000 on 2026-08-03 went to [[ACCOUNT-2]], held by [[ENT-04094]]. The customer's note says it settles invoice BL-25396 from Zinfandel Dials Ltd. The amount matches the invoice, but the invoice asks for payment to [[ACCOUNT-3]].\n\nA bank call-back note of 2026-07-27 records the supplier's credit manager, [[PERSON-1]], confirming that [[ENT-04094]] was collecting this invoice at [[ACCOUNT-2]], with cover up to 2026-08-31. A later note of 2026-08-01 records the same manager withdrawing that consent from that date and saying the invoice must not be paid to [[ACCOUNT-2]]. The later withdrawal governs on the payment date, despite the earlier end date. Both notes record calls to a number held on the vendor register since 2019, which supports their reliability. This gives good confidence that the payee was not authorised when the wire was paid. It does not show that the customer knew of the withdrawal or intended to misdirect funds.\n\nThe customer's note is its own claim about the purpose and does not explain why a different account was used. The invoice states that the goods were delivered and signed for, but no separate delivery record is among the documents. The receiving account is at another bank, where the traced path stops, so it is not known whether the money reached the supplier or moved elsewhere. The other patterns assessed do not add to the concern on the available records. Screening of [[ENT-04094]] and [[ENT-04092]] returned no hits, and the news search found no articles. These results do not resolve the payee authority issue.",
+    "innocent_explanation": "The strongest legitimate explanation is that the customer paid a genuine supplier bill using the collection arrangement confirmed on 2026-07-27, without learning that it had been withdrawn two days before the wire. The matching amount, the customer's reference to the invoice and the earlier supplier confirmation support this. Against it, the arrangement had been withdrawn by the payment date, and the invoice itself names another account. The documents do not show when the customer prepared or submitted the wire, whether anyone told it of the withdrawal, or whether the supplier has since accepted the payment. The explanation is therefore plausible but unproven, and it would not by itself make the payee authorised on 2026-08-03.",
+    "next_check": "AML Investigations should establish when the wire instruction was submitted and whether the customer or the bank's payment staff had notice of the 2026-08-01 withdrawal beforehand. Submission or release after notice would increase concern, while submission before the withdrawal would support a timing error. The team should also verify with the supplier, using the details already on file, whether it received the USD 100,000 and applied it to BL-25396, or later authorised the collection. Receipt would reduce concern about diversion, though it would not show that authority existed on the payment date. Non-receipt would increase concern about loss or diversion.",
+    "follow_ups": [
+      {
+        "reason": "payee_authority",
+        "question": "AML Investigations: why was BL-25396 paid to [[ACCOUNT-2]] on 2026-08-03 after consent was withdrawn, when was the wire instructed, and did the supplier receive the funds?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 8711,
+    "output_tokens": 1939
+  }
+}

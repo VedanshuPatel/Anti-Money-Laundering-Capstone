@@ -1,0 +1,52 @@
+{
+  "key": "ce17f092f5661448da294f31c008a9e567b4a7f161e221583b415350065bce9f",
+  "parsed": {
+    "subject_name": {
+      "value": "Rosamond Whitcroft",
+      "quote": "Police charged Rosamond Whitcroft"
+    },
+    "subject_kind": {
+      "value": "person",
+      "quote": "Rosamond Whitcroft lives in Calgary"
+    },
+    "age": {
+      "value": 47,
+      "quote": "Rosamond Whitcroft, 47,"
+    },
+    "nationality": {
+      "value": null,
+      "quote": null
+    },
+    "city": {
+      "value": "Calgary",
+      "quote": "Rosamond Whitcroft lives in Calgary"
+    },
+    "jurisdiction": {
+      "value": null,
+      "quote": null
+    },
+    "registration_id": {
+      "value": null,
+      "quote": null
+    },
+    "named_associates": [],
+    "allegation": {
+      "value": "wire fraud",
+      "quote": "Police charged Rosamond Whitcroft, 47, with wire fraud"
+    },
+    "subject_role": {
+      "value": "accused",
+      "quote": "Police charged Rosamond Whitcroft"
+    },
+    "status": {
+      "value": "charged",
+      "quote": "Police charged Rosamond Whitcroft, 47, with wire fraud"
+    }
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 2980,
+    "output_tokens": 462
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "key": "1eb43e017d63cd3b703c682822270dc2de1b36cce2bbda8f977f76c3a23b377a",
+  "parsed": {
+    "issues": [
+      {
+        "kind": "unsupported",
+        "excerpt": "The later reporting indicates that the bribery charge was withdrawn",
+        "detail": "The findings for MED-36006 mention a bribery charge and a pending wire fraud trial but record no withdrawal; only the policy reviewer's commentary asserts it."
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 12725,
+    "output_tokens": 1092
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "key": "2ba22098bd0c38b4509cd5a48880dbadd465449b38c478b84d73b93aae45f1f8",
+  "parsed": {
+    "reasoning": "The escalation recommendation rests on one news item, MED-38001, published 2026-06-09. It reports that [[ENT-08031]] was charged with tax evasion. It matches that person on name, consistent age, city and the directorship of [[ENT-08032]]. Registry information shows [[ENT-08031]] as director and sole owner of [[ENT-08032]], which received the alerted USD 100,000 wire from the customer on 2026-08-03 into [[ACCOUNT-2]]. The identity match is well supported, and the findings show no acquittal or withdrawal. The article reports a charge, however, and does not establish guilt. The findings also do not show that the alleged tax evasion involves this wire, the customer or the company's funds.\n\nThe purpose of the payment is unclear, and the case holds no invoice, contract or other document explaining it. This leaves the commercial basis untested, but is not itself evidence of wrongdoing. Screening of [[ENT-08032]] and [[ENT-08031]] against EXR-1 2026-07-15 returned no hits. The ownership records searched show no direct link or related party, and the funnel pattern counts were not met. These results narrow the concern but do not answer the reported charge.\n\nThe traced path stops when the money reaches another bank, so its later use or any return to the customer cannot be assessed from this trace. Confidence is reasonably good that the article concerns the recipient's owner, but limited on whether the payment itself is connected to any financial crime.",
+    "innocent_explanation": "The strongest legitimate explanation is that the wire was an ordinary business payment to a supplier. The customer's expected activity includes payments to suppliers, and the screening and ownership results do not point to a sanctions match or a recorded relationship with the recipient. The tax charge could concern the owner's personal affairs and be unrelated to this payment. Support is incomplete: nothing in the findings shows that [[ENT-08032]] is a supplier, identifies goods or services received, or explains the amount. The findings also do not say whether the charge concerns personal or company taxes.",
+    "next_check": "AML Investigations should confirm the current status of the charge from a court record or other reliable source, and whether it involves [[ENT-08032]] or its funds. A dismissal, withdrawal or acquittal would weaken the basis for escalation, while a pending case or conviction involving the company would strengthen the concern. The analyst reviewing the alert should also seek the purpose of the 2026-08-03 wire and supporting records, such as a contract, invoice and proof of delivery. Consistent records would support a normal business payment; missing or conflicting records would increase concern.",
+    "follow_ups": [
+      {
+        "reason": "adverse_media",
+        "question": "AML Investigations: what is the current status of the tax evasion charge against [[ENT-08031]] reported in MED-38001, and does it involve [[ENT-08032]], its funds or the 2026-08-03 wire?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 6658,
+    "output_tokens": 1781
+  }
+}

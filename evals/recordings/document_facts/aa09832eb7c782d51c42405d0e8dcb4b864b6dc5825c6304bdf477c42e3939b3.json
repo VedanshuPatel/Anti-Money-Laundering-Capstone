@@ -1,0 +1,94 @@
+{
+  "key": "aa09832eb7c782d51c42405d0e8dcb4b864b6dc5825c6304bdf477c42e3939b3",
+  "parsed": {
+    "kind": {
+      "value": "callback_record",
+      "quote": "Called Mallowfield Clays Ltd using the contact details already on file."
+    },
+    "made_by": {
+      "value": null,
+      "quote": null
+    },
+    "supplied_by": {
+      "value": null,
+      "quote": null
+    },
+    "contact_source": {
+      "value": "details_on_file",
+      "quote": "using the contact details already on file"
+    },
+    "result": {
+      "value": "confirmed",
+      "quote": "Francesca Udell, who runs their receivables, confirmed that BL-25384 may be settled with [[ENT-04070]] at [[ACCOUNT-2]]."
+    },
+    "confirmed_by": {
+      "value": "Francesca Udell",
+      "quote": "Francesca Udell, who runs their receivables, confirmed that BL-25384 may be settled with [[ENT-04070]] at [[ACCOUNT-2]]."
+    },
+    "invoice_numbers": [
+      {
+        "value": "BL-25384",
+        "quote": "confirmed that BL-25384 may be settled"
+      }
+    ],
+    "account_numbers": [
+      {
+        "value": "[[ACCOUNT-2]]",
+        "quote": "settled with [[ENT-04070]] at [[ACCOUNT-2]]"
+      }
+    ],
+    "made_on": {
+      "value": "2026-07-31",
+      "quote": "Payee check, log entry of 2026-07-31"
+    },
+    "valid_from": {
+      "value": "2026-07-31",
+      "quote": "Applies to payments dated 2026-07-31 to 2026-08-31."
+    },
+    "valid_until": {
+      "value": "2026-08-31",
+      "quote": "Applies to payments dated 2026-07-31 to 2026-08-31."
+    },
+    "stated_purpose": {
+      "value": null,
+      "quote": null
+    },
+    "signed": {
+      "value": null,
+      "quote": null
+    },
+    "supplier_letterhead": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_amount": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_currency": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_accounts": [
+      {
+        "invoice_number": "BL-25384",
+        "account_number": "[[ACCOUNT-2]]",
+        "quote": "BL-25384 may be settled with [[ENT-04070]] at [[ACCOUNT-2]]"
+      }
+    ],
+    "confirmed_by_role": {
+      "value": "supplier",
+      "quote": "Francesca Udell, who runs their receivables, confirmed"
+    },
+    "unclear_validity": {
+      "value": null,
+      "quote": null
+    }
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 6794,
+    "output_tokens": 1234
+  }
+}

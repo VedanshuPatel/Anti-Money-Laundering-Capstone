@@ -1,0 +1,57 @@
+{
+  "key": "a3cfac53273450ce270396f2ad52ad0748fc4bb01d3071d5cee32404c89053eb",
+  "parsed": {
+    "subject_name": {
+      "value": "Philomena Strickland",
+      "quote": "Philomena Strickland, 48, of Calgary"
+    },
+    "subject_kind": {
+      "value": "person",
+      "quote": "She is a director of Saffron Bay Imports Ltd."
+    },
+    "age": {
+      "value": 48,
+      "quote": "Philomena Strickland, 48, of Calgary"
+    },
+    "nationality": {
+      "value": null,
+      "quote": null
+    },
+    "city": {
+      "value": "Calgary",
+      "quote": "Philomena Strickland, 48, of Calgary"
+    },
+    "jurisdiction": {
+      "value": null,
+      "quote": null
+    },
+    "registration_id": {
+      "value": null,
+      "quote": null
+    },
+    "named_associates": [
+      {
+        "value": "Saffron Bay Imports Ltd",
+        "quote": "She is a director of Saffron Bay Imports Ltd."
+      }
+    ],
+    "allegation": {
+      "value": "wire fraud and with bribery",
+      "quote": "was charged with wire fraud and with bribery"
+    },
+    "subject_role": {
+      "value": "accused",
+      "quote": "was charged with wire fraud and with bribery"
+    },
+    "status": {
+      "value": "charged",
+      "quote": "was charged with wire fraud and with bribery"
+    }
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 2972,
+    "output_tokens": 543
+  }
+}

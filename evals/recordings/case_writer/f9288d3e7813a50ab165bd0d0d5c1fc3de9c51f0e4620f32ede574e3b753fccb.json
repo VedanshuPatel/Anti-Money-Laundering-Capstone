@@ -1,0 +1,20 @@
+{
+  "key": "f9288d3e7813a50ab165bd0d0d5c1fc3de9c51f0e4620f32ede574e3b753fccb",
+  "parsed": {
+    "reasoning": "The recommendation to escalate rests on who was authorised to receive the money. The ledger shows USD 100,000 leaving [[ACCOUNT-1]] on 2026-08-03 for [[ACCOUNT-2]], held by [[ENT-08049]]. The customer-side note (DOC-248018), from the customer's owner [[ENT-08044]], says this pays Rosewater Tiles Ltd invoice BL-61204. That invoice (DOC-248017) shows the same number and a total of USD 100,000, but asks for payment to [[ACCOUNT-3]]. The note says the payer was asked to use [[ENT-08049]] and [[ACCOUNT-2]] instead. It does not establish who made that request or how, and nothing in evidence shows the supplier authorised the change.\n\nThe matching number and amount support a link between the wire and a real supplier bill, and supplier payments fit the customer's expected activity. They do not show that the supplier was entitled to have, or agreed to have, the money sent to a different holder. The note is the customer side's own claim rather than independent confirmation. This gives good confidence that the required authority is missing from the evidence, but it does not show that the payment was fraudulent or diverted. A false redirection request is one possibility to test, not an observed fact.\n\nOther findings do not add concern on the present evidence. The traced path has two holders and stops at another bank, so any later movement of the funds is not visible here. The ownership results show no link between the customer and [[ENT-08049]]. Screening of [[ENT-08049]] and its owner and director [[ENT-08047]] returned no hits on list EXR-1 2026-07-15, and the media search found no articles. These results are limited to that list and those searches, and do not resolve whether [[ENT-08049]] may collect for the supplier. The account activity did not meet the counts for a funnel pattern.",
+    "innocent_explanation": "The strongest legitimate explanation is that Rosewater Tiles Ltd arranged for [[ENT-08049]] to collect this invoice on its behalf, for example as a factor or collection agent, or under a change to its payment arrangements made after the invoice was issued. In support, the note identifies the same invoice, the wire matches its total, supplier payments are expected for this customer, and no screening or relationship concern was found for the recipient. Against it, the invoice directs payment to [[ACCOUNT-3]], and there is no supplier instruction, assignment or agency record, or independent confirmation supporting [[ACCOUNT-2]]. The explanation is therefore plausible but unsupported.",
+    "next_check": "AML Investigations should verify with Rosewater Tiles Ltd, through a bank-initiated callback using contact details obtained independently of the redirection request, whether it authorised [[ENT-08049]] and [[ACCOUNT-2]] to receive payment of invoice BL-61204, and when. Any supporting record should be assessed against the authority requirements in section 4 of the alert policy, including that it is current and covers this invoice and account. Valid authority in place for the 2026-08-03 payment could remove the payee concern. A denial, or authority covering another invoice or account, would strengthen it and raise the question of a diverted payment. AML Investigations should also obtain from the customer the original redirection request, showing its sender, date and channel.",
+    "follow_ups": [
+      {
+        "reason": "payee_authority",
+        "question": "AML Investigations: does independently verified, current authority show that Rosewater Tiles Ltd directed payment of invoice BL-61204 to [[ENT-08049]] at [[ACCOUNT-2]] rather than [[ACCOUNT-3]]?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 7149,
+    "output_tokens": 1921
+  }
+}

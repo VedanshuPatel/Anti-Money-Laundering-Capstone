@@ -1,0 +1,20 @@
+{
+  "key": "533400fb00b4df7e08e2e0cbd11762ccfa5973b72129141d679c6cc8b66a07b6",
+  "parsed": {
+    "reasoning": "The recommendation to escalate rests on a gap in authority for the payee. TX-5804006, a USD 100,000 wire on 2026-08-03, went to [[ACCOUNT-2]], held by [[ENT-04034]]. The customer's note says it settles bill BL-25366 from Teasel Wireworks Ltd. The bill matches that amount but asks for payment to a different account, [[ACCOUNT-3]].\n\nThe bank's call-back note records that Teasel's credit manager confirmed [[ENT-04034]] collects on Teasel's behalf at [[ACCOUNT-2]]. The call used a number held on the vendor register since 2019, and the confirmation period covers the payment date. This is meaningful evidence of a real collection arrangement. However, the confirmation names invoice BL-90417, not BL-25366, so it does not show authority for this payment. The customer's note is the customer's own claim and does not independently fill that gap.\n\nConfidence that the authority requirement is unmet on the current documents is high. This does not establish that the funds were diverted or that the payment was improper. The other findings do not point to further concerns: screening of [[ENT-04034]] and its owner and director [[ENT-04032]] returned no hits, the news search found no articles, no relationship with the customer was recorded, and the funnel counts were not met. These results do not answer whether Teasel authorised this collection. The traced path stops at another bank, so any onward movement of the funds is unknown.",
+    "innocent_explanation": "The strongest legitimate explanation is that [[ENT-04034]] collects for Teasel on BL-25366 as well as on BL-90417, and the customer paid the collector instead of the account printed on the bill. The independently sourced call-back supports the collection relationship and the use of [[ACCOUNT-2]], and the wire amount matches the BL-25366 total. Against this, the bill directs payment to [[ACCOUNT-3]], and the confirmation is limited to BL-90417. A wrong invoice reference in the customer's note is also possible, but the documents provided do not show the amount or other details of BL-90417 to support that.",
+    "next_check": "AML Investigations should contact Teasel Wireworks Ltd through independently held contact details and verify whether [[ENT-04034]] had authority on 2026-08-03 to collect BL-25366 at [[ACCOUNT-2]], and whether Teasel has credited the USD 100,000 against that bill. They should also check whether the wire was in fact meant for BL-90417, using that invoice and Teasel's records. Evidence of authority meeting the policy's section 4 requirements for this invoice or payment could change the assessment. A later statement should be tested against those requirements and not assumed to satisfy them. A denial of authority, or no record of the money reaching Teasel, would strengthen the concern.",
+    "follow_ups": [
+      {
+        "reason": "payee_authority",
+        "question": "AML Investigations: can Teasel Wireworks Ltd show that [[ENT-04034]] was authorised on 2026-08-03 to collect bill BL-25366 at [[ACCOUNT-2]] rather than payment going to [[ACCOUNT-3]], and has Teasel credited the USD 100,000 to that bill?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 7864,
+    "output_tokens": 1733
+  }
+}

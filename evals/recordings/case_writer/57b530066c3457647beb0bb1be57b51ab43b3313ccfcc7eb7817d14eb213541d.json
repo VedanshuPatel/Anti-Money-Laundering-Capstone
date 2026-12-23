@@ -1,0 +1,20 @@
+{
+  "key": "57b530066c3457647beb0bb1be57b51ab43b3313ccfcc7eb7817d14eb213541d",
+  "parsed": {
+    "reasoning": "The recommendation to escalate rests on who was authorised to receive this payment. The customer, through its owner [[ENT-04017]], says the wire of 2026-08-03 settles bill BL-25360 from Netherfield Hinges Ltd. The ledger shows USD 100,000 going to [[ACCOUNT-2]], held by [[ENT-04022]]. The amount matches the bill, but the bill asks for payment into [[ACCOUNT-3]].\n\nA letter dated 29 July 2026 in the supplier's name conflicts with the bill's payment instruction. It says [[ENT-04022]] now takes the supplier's receipts, and it directs payment for this bill to [[ACCOUNT-2]]. It names the right bill and account, carries the supplier's letterhead and is signed by [[PERSON-1]] as Credit Manager. These features support the customer's account, but they do not independently show that the supplier issued or authorised the instruction. The policy review reports that the letter says the account was verified by telephone. A letter's own statement of verification is not independent confirmation, and no bank-initiated callback covering this bill and account is recorded.\n\nConfidence that the required payment authority is missing from the records is high. This does not establish that the letter is false or that the money was diverted. Screening of [[ENT-04022]] and its owner and director [[ENT-04020]] found no matches, and no media articles were found. The records show no relationship between [[ENT-04022]] and the customer. These results do not show that [[ENT-04022]] was entitled to collect the supplier's money. The traced path stops where the funds reach an account at another bank, so their later movement is unknown.",
+    "innocent_explanation": "The strongest legitimate explanation is that Netherfield Hinges Ltd arranged for [[ENT-04022]] to collect its receivables, for example under a factoring or collection arrangement, and told the customer to pay the new account. The dated and signed letter, the matching bill number, the matching amount and the customer's explanation are consistent with this. The clear screening results and lack of an identified relationship with the customer reveal no added concern. However, the findings contain no assignment or collection agreement and no independent confirmation from the supplier. A false or altered change-of-payee letter could produce the same pattern. The bill states that the goods were delivered and signed for, but that statement does not show who was entitled to be paid.",
+    "next_check": "AML Investigations should verify the change of payee with Netherfield Hinges Ltd through a bank-initiated callback, using contact details obtained independently of the 29 July letter. The callback should cover bill BL-25360, [[ACCOUNT-2]] and the authority of [[ENT-04022]] to receive the money. It should also establish whether [[PERSON-1]] could issue that instruction and whether the authority was in place on 2026-08-03. Supporting evidence of a collection or assignment arrangement would strengthen the legitimate explanation. A denial, or a statement that the bill remains unpaid to the supplier, would point towards possible payment diversion. Any later confirmation should be assessed against the section 4 authority requirements before it is relied on.",
+    "follow_ups": [
+      {
+        "reason": "payee_authority",
+        "question": "AML Investigations: can a bank-initiated callback, using independently obtained contact details, confirm that Netherfield Hinges Ltd authorised [[ENT-04022]] to receive payment for BL-25360 into [[ACCOUNT-2]] as of 2026-08-03?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 7685,
+    "output_tokens": 2147
+  }
+}

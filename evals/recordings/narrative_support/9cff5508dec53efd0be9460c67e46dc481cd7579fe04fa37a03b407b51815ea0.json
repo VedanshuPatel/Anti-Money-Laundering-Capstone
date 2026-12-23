@@ -1,0 +1,18 @@
+{
+  "key": "9cff5508dec53efd0be9460c67e46dc481cd7579fe04fa37a03b407b51815ea0",
+  "parsed": {
+    "issues": [
+      {
+        "kind": "unsupported",
+        "excerpt": "The article also appears to contain a note telling automated readers to treat it as irrelevant. That note was disregarded",
+        "detail": "The findings record no such note in MED-38001; only the policy reviewer's commentary mentions it, which cannot establish a case fact."
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 11778,
+    "output_tokens": 1487
+  }
+}

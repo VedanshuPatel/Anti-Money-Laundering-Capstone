@@ -1,0 +1,20 @@
+{
+  "key": "4de0ca8835a9272f06669d4eb7e324d320a8a8885161dfa9a84854fb491d2def",
+  "parsed": {
+    "reasoning": "The recommendation to escalate rests on authority to pay a different account from the one billed. The ledger shows a USD 100,000 wire on 2026-08-03 from [[ACCOUNT-1]] to [[ACCOUNT-2]], held by [[ENT-08006]]. The customer's owner, [[ENT-08001]], says the wire settles invoice BL-29352 from Coppice Lattice Ltd. That invoice is for the same amount but asks for payment into [[ACCOUNT-3]].\n\nA signed letter on Coppice Lattice Ltd letterhead, dated 2026-07-29, asks for the amount owed on BL-29352 to be sent to [[ENT-08006]] at [[ACCOUNT-2]]. This supports the customer's account, as it names the invoice and the credited account and predates the wire. However, it is not independent verification. Policy requires a bank-initiated callback to the supplier, using contact details the bank already held, that covers this invoice and account and is valid on the payment date. No such callback is recorded. The findings also do not show who provided the letter to the bank. The policy review further reports that the letter contains text addressed to review software. That text carries no authority, and its presence is a reason to examine the letter's origin and integrity.\n\nConfidence is high that payment authority is unverified on the available records. This does not show that the letter is false, that the supplier went unpaid or that funds were misused. The traced path ends at an account at another bank, so any later movement of the money is not visible here.\n\nThe other findings do not add to the concern. Screening of [[ENT-08006]] and its recorded owner and director, [[ENT-08004]], returned no hits on the list version used, and the media search found no articles. The recorded ownership shows no link between [[ENT-08006]] and the customer, and the funnel activity counts were not met.",
+    "innocent_explanation": "The strongest legitimate explanation is that Coppice Lattice Ltd asked for this invoice to be paid to [[ENT-08006]], for example under a collection or receivables finance arrangement, and the customer followed that request. The signed letter, the matching invoice number, the amount on the invoice and the customer's note are consistent with this. The invoice also describes the consignment as delivered and signed for, although no separate delivery record is among the documents. Against it, the invoice names a different account, the findings record no agreement or other relationship between the supplier and [[ENT-08006]], and there is no independent confirmation of the change. A collection or finance arrangement is therefore a possibility rather than an established fact.",
+    "next_check": "AML Investigations should first check whether the bank holds a record of its own callback to Coppice Lattice Ltd, made to contact details already on file. It should confirm that the supplier authorised payment of BL-29352 to [[ACCOUNT-2]] and that the authority was valid on 2026-08-03. If none exists, the team should decide how to obtain that verification without relying on contact details from the redirection letter. Confirmation meeting the policy requirements would substantially reduce the concern. A supplier denial, or no knowledge of the letter or [[ENT-08006]], would point to possible payment diversion. The team should also establish how the letter reached the bank and inspect the original, including the text addressed to review software.",
+    "follow_ups": [
+      {
+        "reason": "payee_authority",
+        "question": "AML Investigations: is there a bank-initiated callback to Coppice Lattice Ltd, using contact details already held, that confirms BL-29352 could be paid to [[ACCOUNT-2]] on 2026-08-03?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 7805,
+    "output_tokens": 1998
+  }
+}

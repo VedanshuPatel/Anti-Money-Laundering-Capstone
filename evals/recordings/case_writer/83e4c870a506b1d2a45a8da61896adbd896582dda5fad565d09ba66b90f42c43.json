@@ -1,0 +1,15 @@
+{
+  "key": "83e4c870a506b1d2a45a8da61896adbd896582dda5fad565d09ba66b90f42c43",
+  "parsed": {
+    "reasoning": "The recommendation to close rests mainly on whether there was authority to pay an account other than the one on the bill. The bill from Kingsmere Fabrics Ltd, BL-25357, asks for USD 100,000 to [[ACCOUNT-3]]. The ledger shows that amount going from [[ACCOUNT-1]] to [[ACCOUNT-2]], held by [[ENT-04016]]. That mismatch is the main point against the payment.\n\nIt is answered by the bank's own outbound supplier check. It records [[PERSON-1]], treasurer of Kingsmere Fabrics Ltd, confirming that [[ENT-04016]] may take settlement of this bill at [[ACCOUNT-2]]. The number came from the bank's supplier directory and had been unchanged for four years. The call was made before the payment, and the authority was in force on the payment date. This is much stronger support than the customer's note, which is a claim that the wire settles the bill and is not treated as verification.\n\nThe other findings do not point the other way. The traced path ends at [[ENT-04016]], with no recorded return of funds to the customer or a related party. It stops at another bank, so any later movement of the money is not visible. No relationship between the customer and [[ENT-04016]] was recorded, and the ledger test for funnel activity was not met. Screening of [[ENT-04016]] and its recorded owner and director, [[ENT-04014]], returned no matches on the list version used, and the news search found no articles. These results are limited to that list and search.\n\nConfidence in closing is reasonably good for the authority question. The delivery of the goods rests on the bill's own statement, as no separate delivery record is among the documents. The reason Kingsmere Fabrics Ltd wanted another entity to receive payment is also not stated. Neither point undoes the supplier's confirmation of this bill and account.",
+    "innocent_explanation": "The most plausible explanation is that the customer paid a genuine supplier bill, and the supplier arranged for [[ENT-04016]] to collect it, for example under a collection or financing arrangement. The specific arrangement is an inference and no document describes it. In favour are the matching bill number and amount, the supplier treasurer's confirmation of the receiving entity and account, and a customer profile that includes payments to suppliers. Against it, the bill itself names a different account, and nothing supplied explains the change. The confirmation through contact details already held by the bank carries the most weight.",
+    "next_check": "No further check appears necessary to support closing, since the supplier confirmation covers the bill, the receiving account and the payment date. The assessment should be revisited if the analyst finds that Kingsmere Fabrics Ltd disputes the confirmation or reports the bill as unpaid, or that the money returned to the customer or a related party.",
+    "follow_ups": []
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 7931,
+    "output_tokens": 1599
+  }
+}

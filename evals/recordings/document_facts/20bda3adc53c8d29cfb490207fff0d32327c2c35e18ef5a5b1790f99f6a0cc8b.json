@@ -1,0 +1,94 @@
+{
+  "key": "20bda3adc53c8d29cfb490207fff0d32327c2c35e18ef5a5b1790f99f6a0cc8b",
+  "parsed": {
+    "kind": {
+      "value": "callback_record",
+      "quote": "Call-back note, Northmarsh Bank, Payments Control Desk"
+    },
+    "made_by": {
+      "value": "bank",
+      "quote": "Call-back note, Northmarsh Bank, Payments Control Desk"
+    },
+    "supplied_by": {
+      "value": null,
+      "quote": null
+    },
+    "contact_source": {
+      "value": "details_supplied_with_request",
+      "quote": "I rang Juneberry Inks Ltd on the number printed in the letter that asked for the change of payee."
+    },
+    "result": {
+      "value": "confirmed",
+      "quote": "Cuthbert Ravel, their credit manager, confirmed that [[ENT-04064]] gathers in BL-25381 on their behalf at account [[ACCOUNT-2]]."
+    },
+    "confirmed_by": {
+      "value": "Cuthbert Ravel",
+      "quote": "Cuthbert Ravel, their credit manager, confirmed that [[ENT-04064]] gathers in BL-25381 on their behalf"
+    },
+    "invoice_numbers": [
+      {
+        "value": "BL-25381",
+        "quote": "gathers in BL-25381 on their behalf"
+      }
+    ],
+    "account_numbers": [
+      {
+        "value": "[[ACCOUNT-2]]",
+        "quote": "on their behalf at account [[ACCOUNT-2]]"
+      }
+    ],
+    "made_on": {
+      "value": "2026-06-08",
+      "quote": "Written 2026-06-08 by Rowan Achebe"
+    },
+    "valid_from": {
+      "value": "2026-06-08",
+      "quote": "The confirmation covers payments from 2026-06-08 up to and including 2026-06-30."
+    },
+    "valid_until": {
+      "value": "2026-06-30",
+      "quote": "The confirmation covers payments from 2026-06-08 up to and including 2026-06-30."
+    },
+    "stated_purpose": {
+      "value": null,
+      "quote": null
+    },
+    "signed": {
+      "value": null,
+      "quote": null
+    },
+    "supplier_letterhead": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_amount": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_currency": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_accounts": [
+      {
+        "invoice_number": "BL-25381",
+        "account_number": "[[ACCOUNT-2]]",
+        "quote": "gathers in BL-25381 on their behalf at account [[ACCOUNT-2]]"
+      }
+    ],
+    "confirmed_by_role": {
+      "value": "supplier",
+      "quote": "Cuthbert Ravel, their credit manager, confirmed"
+    },
+    "unclear_validity": {
+      "value": null,
+      "quote": null
+    }
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 6364,
+    "output_tokens": 1232
+  }
+}

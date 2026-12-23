@@ -1,0 +1,20 @@
+{
+  "key": "36d38d043860c1c50208af1f99acc79619f748f927fcda94e3eb9cd7d1057356",
+  "parsed": {
+    "reasoning": "The recommendation to escalate rests on the recipient of the alerted payment. On 2026-08-03, USD 64,000 went by wire from [[ACCOUNT-1]] to [[ACCOUNT-2]], held by [[ENT-07115]]. Screening returned a confirmed match for [[ENT-07115]] to list entry EXR-00015, with name, date of birth and nationality all agreeing, against list version EXR-1 dated 2026-07-15. Because the recipient is itself the matched party, the result does not depend on any ownership calculation. This is strong evidence, and confidence in escalation is high.\n\nThere is also conflicting evidence about the money received before the wire. The ledger shows eight credits totalling USD 80,000 from six unrelated individuals between 2026-07-21 and 2026-07-31. The wire then moved 80 percent of that total three days after the last credit. The decision treats this activity as consistent with the customer profile. The policy review disputes that, because the profile expects monthly receipts from a few business customers, not a short burst from individuals. The dispute has substance. It also depends on how the ten-day window is counted: the dates are ten elapsed days apart but cover eleven calendar dates. This does not change the fixed decision, but the earlier credits should not be read as explained.\n\nThe purpose of the wire is unclear. The case holds no invoice, other document or customer explanation, so it cannot be tested as a supplier payment, and the payee's authority has not been verified. The traced path ends at another bank, so where the funds went next is unknown. The absence of a recorded relationship between the customer and [[ENT-07115]] relies on the registry results and does not show that no connection exists. The media search recorded no articles, which does not offset the screening match.",
+    "innocent_explanation": "The strongest legitimate explanation is that the customer collected receipts and then paid a supplier, as its profile anticipates payments to suppliers, and may not have known that the recipient was listed. The traced path shows no return of funds to the customer and no recorded link to the recipient. However, no invoice, contract or explanation shows that [[ENT-07115]] supplied anything. The incoming credits came from individuals rather than the expected business customers. A mistaken identity is also poorly supported because three identifiers agree. Even a genuine commercial purpose would not remove the concern about paying a confirmed match.",
+    "next_check": "Sanctions Compliance should check the identifiers behind the match against the recipient bank details and the list entry, and establish whether the listing was in force on 2026-08-03. Evidence that the account holder is a different person, or that the listing did not apply on that date, would materially change the assessment. The analyst should establish the purpose of the wire and of the eight earlier credits from invoices, contracts or payment records. Documented trade would weaken the concern about the collection pattern, while no support or signs of passing funds on for others would strengthen it. The policy owner should confirm how the ten-day window is counted, since that can decide whether the collection pattern meets the policy conditions.",
+    "follow_ups": [
+      {
+        "reason": "sanctions_exposure",
+        "question": "Can Sanctions Compliance confirm that the holder of [[ACCOUNT-2]], [[ENT-07115]], is the person in entry EXR-00015 and that the listing applied on 2026-08-03?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 6131,
+    "output_tokens": 1972
+  }
+}
