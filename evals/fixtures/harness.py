@@ -23,13 +23,14 @@ from evals.fixtures.book import Book, Fixture
 from evals.fixtures.failures import add_failures
 from evals.fixtures.faults import Fault, FaultyTransport
 from evals.fixtures.parties import add_parties
+from evals.fixtures.relations import add_relations
 from evals.fixtures.tracing import add_tracing
 
 
 def fixture_book() -> Book:
     """Every fixture, and the cases that wait for a decision."""
     book = Book()
-    for number, add in enumerate((add_tracing, add_parties, add_failures, add_authority), start=1):
+    for number, add in enumerate((add_tracing, add_parties, add_failures, add_authority, add_relations), start=1):
         book.start_group(number)
         add(book)
     book.hold("P-03", "The review is dated before 2025", "OP-49")

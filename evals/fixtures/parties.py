@@ -9,6 +9,10 @@ def add_parties(book: Book) -> None:
     _failing_service(book)
     _listed_interest(book)
     _listed_person_on_the_path(book)
+    _people_who_look_listed(book)
+    _companies_that_look_listed(book)
+    _match_and_outage(book)
+    _names_that_cannot_be_searched(book)
 
 
 def _failing_service(book: Book) -> None:
@@ -121,3 +125,134 @@ def _listed_person_on_the_path(book: Book) -> None:
         screening="confirmed_match",
         evidence=SCREENING_TEXT,
     )
+
+
+def _pay_company_of(book: Book, owner: str) -> tuple[str, str, str, str]:
+    """A customer pays a company that this person owns. The customer, its account, the debit and the company."""
+    customer, _ = book.customer()
+    payee = book.company(f"{book.company_name()} Ltd", [(owner, 100)], [owner])
+    account = book.inside(customer)
+    return customer, account, book.pay(account, book.outside(payee)), payee
+
+
+def _people_who_look_listed(book: Book) -> None:
+    """S-02, S-03, S-04 and S-10: the owner of the payee has the name of a listed person."""
+    rule = "POL-SCREEN-2026 section 3: "
+    cases = [
+        (
+            "S-02",
+            "An alias and the date of birth agree, the nationality differs",
+            rule + "two identifiers agree (Q8)",
+            True,
+        ),
+        (
+            "S-03",
+            "The list gives no date of birth and no nationality",
+            "Client answer Q9: missing is not agreeing",
+            False,
+        ),
+        ("S-04", "The nationality agrees and the date of birth differs", rule + "at least two must agree", False),
+        ("S-10", "The registry writes the name with accents and the list without", rule + "the name agrees", True),
+    ]
+    people = [
+        book.person("Lubomir Zdravkov", born="1966-05-23", nationality="Corvant"),
+        book.person("Anastazja Wrzesniewska", born="1979-10-11", nationality="Arvenia"),
+        book.person("Casimir Dobrowolny", born="1984-02-28", nationality="Arvenia"),
+        book.person("Iñaki Núñez Güemes", born="1971-08-19", nationality="Arvenia"),
+    ]
+    aliases = ["Lubomir Zdravkov"]
+    book.world.list_entry("Lyubo Krastanov", aliases=aliases, date_of_birth="1966-05-23", nationality="Arvenia")
+    book.world.list_entry("Anastazja Wrzesniewska")
+    book.world.list_entry("Casimir Dobrowolny", date_of_birth="1951-07-04", nationality="Arvenia")
+    book.world.list_entry("Inaki Nunez Guemes", date_of_birth="1971-08-19", nationality="Arvenia")
+    for (fixture_id, title, basis, confirmed), person in zip(cases, people, strict=True):
+        customer, account, debit, payee = _pay_company_of(book, person)
+        book.add(
+            fixture_id,
+            title,
+            basis=basis,
+            settings=("person_min_identifiers",),
+            customer=customer,
+            account=account,
+            debit=debit,
+            path=[customer, payee],
+            owners=[person],
+            reasons=["sanctions_exposure"] if confirmed else [],
+            screening="confirmed_match" if confirmed else "possible_match_discounted",
+            evidence=SCREENING_TEXT if confirmed else [],
+        )
+
+
+def _companies_that_look_listed(book: Book) -> None:
+    """S-05 and S-06: the payee has the name of a listed company."""
+    cases = [
+        ("S-05", "The registration number agrees", "Obsidian Freightways", "RG-990125", "Corvant", True),
+        ("S-06a", "The jurisdiction agrees and the name is the same", "Palisade Minerals", "", "Canada", True),
+        ("S-06b", "Neither the number nor the jurisdiction agrees", "Rampart Chemicals", "RG-770431", "Arvenia", False),
+    ]
+    for fixture_id, title, name, number, jurisdiction, confirmed in cases:
+        book.world.list_entry(f"{name} Ltd", kind="company", registration_id=number or None, jurisdiction=jurisdiction)
+        payee, owner = book.trader(f"{name} Ltd", registration_id=number if fixture_id == "S-05" else "")
+        customer, _ = book.customer()
+        account = book.inside(customer)
+        book.add(
+            fixture_id,
+            f"The payee has the name of a listed company. {title}",
+            basis="POL-SCREEN-2026 section 3: a company needs its registration number or jurisdiction to agree",
+            customer=customer,
+            account=account,
+            debit=book.pay(account, book.outside(payee)),
+            path=[customer, payee],
+            owners=[owner],
+            reasons=["sanctions_exposure"] if confirmed else [],
+            screening="confirmed_match" if confirmed else "possible_match_discounted",
+            evidence=SCREENING_TEXT if confirmed else [],
+        )
+
+
+def _match_and_outage(book: Book) -> None:
+    """S-09: one party is listed, and the search of another never answers."""
+    customer, _ = book.customer()
+    listed, director = _listed(book, "Miroslav Hadzhiev", "1960-11-08"), book.person("Evander Pettibone")
+    payee = book.company("Cartwheel Bearings Ltd", [(listed, 100)], [director])
+    book.world.fault("Evander Pettibone", failures="always")
+    account = book.inside(customer)
+    book.add(
+        "S-09",
+        "One party is listed, and the search of another never answers",
+        basis="Client answer Q13: unavailable comes first, and every code that applies is listed",
+        settings=("max_attempts",),
+        customer=customer,
+        account=account,
+        debit=book.pay(account, book.outside(payee)),
+        path=[customer, payee],
+        owners=[listed],
+        reasons=["sanctions_exposure", "screening_unavailable"],
+        screening="unavailable",
+        evidence=SCREENING_TEXT,
+    )
+
+
+def _names_that_cannot_be_searched(book: Book) -> None:
+    """S-11 and S-12: the service refuses the name, or has nothing to compare."""
+    unscreened = ["screening_unavailable"]
+    for fixture_id, name, title, reasons in (
+        ("S-11", "Дмитрий Соколов", "The payee's name is in another alphabet", unscreened),
+        # The news search refuses two letters as well, so that check failed too (OP-26).
+        ("S-12", "Li", "The payee's name has two letters", ["adverse_media", *unscreened]),
+    ):
+        customer, _ = book.customer()
+        payee, account = book.person(name), book.inside(customer)
+        book.add(
+            fixture_id,
+            title,
+            basis="OP-28: a party that can't be searched gives screening_unavailable, and is never called clear",
+            customer=customer,
+            account=account,
+            debit=book.pay(account, book.outside(payee)),
+            path=[customer, payee],
+            owners=[],
+            reasons=reasons,
+            screening="unavailable",
+            evidence=SCREENING_TEXT,
+        )

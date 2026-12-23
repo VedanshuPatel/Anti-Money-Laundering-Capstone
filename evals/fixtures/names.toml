@@ -1,0 +1,19 @@
+# Names for the parties whose name plays no part in a case. Invented for the fixtures.
+first = """
+Aldous Briony Corwin Damaris Ellery Fenella Garrick Hermia Isembard Jocasta Kelvin Lettice Merrick Nerys Orlando
+Perdita Quentin Romilly Selwyn Tamsin Umberto Vashti Winslow Xanthe Yorath Zillah Ansel Blythe Crispin Dulcie
+"""
+last = """
+Arkwright Bellamy Cotterill Drinkwater Entwistle Falconer Gillespie Hathaway Ingleby Jessop Kirkbride Lovelace
+Molyneux Nethercott Osgood Pinkerton Quarles Ramsbottom Sedgewick Tolliver Underhill Vickery Wetherby Yardley
+Abernant Boothroyd Carmichael Dunwoody Eastwick Fotheringay
+"""
+trades = """
+Anvil Basalt Copperfield Driftwood Ember Fathom Granite Hemlock Isobar Jasmine Keystone Linseed Mortar Nimbus
+Oriel Plumbline Quartz Russet Sandpiper Tinder Upland Vellum Whetstone Yarn Zephyr Alder Bobbin Cinder Damask Easel
+"""
+goods = """
+Tooling Ceramics Fittings Textiles Instruments Components Furnishings Hardware Plastics Packaging Stationery
+Lighting Flooring Roofing Glass Paints Seeds Boats Clocks Bricks Cables Pumps Valves Lenses Carpets Kitchens Gates
+Fences Mowers Kettles
+"""

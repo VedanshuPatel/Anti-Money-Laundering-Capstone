@@ -32,6 +32,7 @@ def _payment(book: Book, customer: str, owner: str, payee: str, payee_owner: str
 def add_failures(book: Book) -> None:
     _failures_that_end(book)
     _failures_that_never_end(book)
+    _records_that_are_not_there(book)
 
 
 def _failures_that_end(book: Book) -> None:
@@ -142,4 +143,38 @@ def _failures_that_never_end(book: Book) -> None:
         reasons=["adverse_media"],
         evidence=[[SCREENING_POLICY]],
         faults=[Fault(Kind.TIMEOUT, "GET", "/v1/media/search", query="Fernleigh")],
+    )
+
+
+def _records_that_are_not_there(book: Book) -> None:
+    """B-05 and B-06: the alert lists a document that can't be sent, or an account has an unknown holder."""
+    customer, _ = book.customer()
+    payee, owner = book.trader()
+    account = book.inside(customer)
+    book.add(
+        "B-05a",
+        "The alert lists a document that the service can't send",
+        basis="OP-27: an unread document gives payee_authority",
+        customer=customer,
+        account=account,
+        debit=book.pay(account, book.outside(payee)),
+        path=[customer, payee],
+        owners=[owner],
+        reasons=["payee_authority"],
+        lost_documents=["DOC-999999"],
+    )
+    customer, _ = book.customer()
+    account, unknown = book.inside(customer), "ENT-99999"
+    book.add(
+        "B-06",
+        "The registry has no record of the payee",
+        basis="OP-28 and OP-26: with no name, neither the list nor the news can be searched",
+        customer=customer,
+        account=account,
+        debit=book.pay(account, book.outside(unknown)),
+        path=[customer, unknown],
+        owners=[],
+        reasons=["adverse_media", "screening_unavailable"],
+        screening="unavailable",
+        evidence=[[SCREENING_POLICY]],
     )

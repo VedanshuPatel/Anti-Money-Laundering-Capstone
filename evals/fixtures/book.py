@@ -5,6 +5,7 @@ misreading would pass its own test. Every alert has its own customer, so no aler
 """
 
 import datetime as dt
+import tomllib
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -14,16 +15,21 @@ from aml_agent.adapters.fakes import WorldBuilder
 from evals.fixtures.faults import Fault
 
 ROOT = Path(__file__).resolve().parents[2]
+NAMES_FILE = Path(__file__).with_name("names.toml")
 ALERT_POLICY, SCREENING_POLICY = "POL-ALERT-2026", "POL-SCREEN-2026"
 EARLIER_ALERT_POLICY = "POL-ALERT-2025"
 PAID = dt.date(2026, 8, 3)
 ALERTED = dt.date(2026, 8, 7)
 REVIEWED = dt.date(2026, 8, 20)
 AMOUNT = 100_000
+OWNER = "the owner"
+"""Stands for the customer's owner in `related`, who has no ID before the customer is made."""
 EARLIER = -54
 """The day of a payment that is reviewed under the 2025 edition: 2026-06-10."""
 
 type Share = tuple[str, float]
+
+NAMES = {key: words.split() for key, words in tomllib.loads(NAMES_FILE.read_text(encoding="utf-8")).items()}
 
 
 @dataclass(frozen=True)
@@ -74,11 +80,20 @@ class Book:
         self._numbers[what] = self._numbers.get(what, 0) + 1
         return self._group * 1000 + self._numbers[what]
 
+    def _pair(self, start: str, end: str) -> str:
+        """A name nobody else in this world has. It follows from the group, so other groups never change it."""
+        first, second = NAMES[start], NAMES[end]
+        row, column = divmod(self._group * 100 + self._numbers.setdefault("name", 0), len(first))
+        self._numbers["name"] += 1
+        return f"{first[column]} {second[(row + column) % len(second)]}"
+
     # ---------- people, companies and accounts ----------
-    def person(self, name: str, *, born: str | None = None, nationality: str = "Canada", city: str = "Calgary") -> str:
+    def person(
+        self, name: str = "", *, born: str | None = None, nationality: str = "Canada", city: str = "Calgary"
+    ) -> str:
         number = self._next("entity")
         born = born or f"{1950 + number % 45}-{number % 12 + 1:02d}-{number % 28 + 1:02d}"
-        entity_id = f"ENT-{number:05d}"
+        entity_id, name = f"ENT-{number:05d}", name or self._pair("first", "last")
         return self.world.person(name, date_of_birth=born, nationality=nationality, city=city, entity_id=entity_id)
 
     def company(
@@ -89,14 +104,16 @@ class Book:
         *,
         jurisdiction: str = "Canada",
         activity: str = "General trading",
+        address: str = "",
+        registration_id: str = "",
     ) -> str:
-        """Each company has its own address, because a shared one makes two companies related."""
+        """Each company has its own address unless one is given, because a shared one makes two companies related."""
         number = self._next("entity")
         return self.world.company(
             name,
             jurisdiction=jurisdiction,
-            registration_id=f"RG-{620_000 + number}",
-            registered_address=f"{100 + number} Quarry Road, Calgary",
+            registration_id=registration_id or f"RG-{620_000 + number}",
+            registered_address=address or f"{100 + number} Quarry Road, Calgary",
             incorporated="2016-04-11",
             activity=activity,
             registry_as_of="2026-07-31",
@@ -105,16 +122,34 @@ class Book:
             entity_id=f"ENT-{number:05d}",
         )
 
-    def customer(self, name: str, owner: str) -> tuple[str, str]:
-        """A customer owned and run by one person, with a KYC profile that agrees with the registry."""
+    def company_name(self) -> str:
+        return self._pair("trades", "goods")
+
+    def trader(self, name: str = "", **details: str) -> tuple[str, str]:
+        """A company that one person owns and runs, and that person."""
+        person_id = self.person()
+        name = name or f"{self._pair('trades', 'goods')} Ltd"
+        return self.company(name, [(person_id, 100)], [person_id], **details), person_id
+
+    def customer(
+        self, name: str = "", owner: str = "", *, related: Iterable[str] = (), address: str = ""
+    ) -> tuple[str, str]:
+        """A customer owned and run by one person, with a KYC profile that agrees with the registry.
+
+        `related` are the related parties that the profile discloses.
+        """
+        name = name or f"{self._pair('trades', 'goods')} Inc"
         person_id = self.person(owner, nationality="United States", city="Denver")
-        customer_id = self.company(name, [(person_id, 100)], [person_id], jurisdiction="United States (Delaware)")
+        customer_id = self.company(
+            name, [(person_id, 100)], [person_id], jurisdiction="United States (Delaware)", address=address
+        )
         self.world.kyc(
             customer_id,
             legal_name=name,
             kyc_as_of="2026-02-10",
             declared_owners=[(person_id, 100)],
             declared_directors=[person_id],
+            declared_related_parties=[person_id if item == OWNER else item for item in related],
             expected_activity="Monthly receipts from a few business customers and payments to their suppliers.",
             expected_monthly_credits_usd=250_000,
         )
@@ -154,11 +189,12 @@ class Book:
         faults: Iterable[Fault] = (),
         documents: Sequence[str] = (),
         earlier: bool = False,
+        lost_documents: Sequence[str] = (),
     ) -> None:
         """Add the alert on this debit with its expected answer. No reasons means that it closes.
 
         With documents the alert needs a real model, and one of them must be cited. An `earlier` alert is reviewed
-        under the 2025 edition.
+        under the 2025 edition. `lost_documents` are on the alert's list, and the service can't send them.
         """
         shift = dt.timedelta(days=EARLIER if earlier else 0)
         policy = EARLIER_ALERT_POLICY if earlier else ALERT_POLICY
@@ -168,7 +204,7 @@ class Book:
             triggered=[debit],
             alert_date=ALERTED + shift,
             review_date=REVIEWED + shift,
-            documents=documents,
+            documents=[*documents, *lost_documents],
             narrative=f"Rule RM-07 raised this alert on the customer's wire of {PAID + shift}.",
             alert_id=f"ALR-F{self._next('alert')}",
         )

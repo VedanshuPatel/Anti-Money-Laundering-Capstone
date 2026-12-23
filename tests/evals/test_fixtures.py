@@ -113,6 +113,12 @@ def test_world_shares_no_name_with_dev():
     assert _names(WORLD) & _names(DEV) == set()
 
 
+def test_world_gives_every_party_its_own_name():
+    names = [entity["name"] for entity in WORLD["entities"].values()]
+
+    assert len(names) == len(set(names))
+
+
 def test_world_gives_every_alert_its_own_customer():
     customers = [alert["customer_id"] for alert in WORLD["alerts"]]
 
@@ -121,7 +127,7 @@ def test_world_gives_every_alert_its_own_customer():
 
 def test_world_gives_every_group_its_own_ids():
     """A recording holds IDs, so a new alert in one group must not move those of another."""
-    ids = [_fixture(first).alert_id for first in ("T-02a", "S-01a", "G-01", "A-00")]
+    ids = [_fixture(first).alert_id for first in ("T-02a", "S-01a", "G-01", "A-00", "O-03")]
 
     assert len({alert_id[: len("ALR-F1")] for alert_id in ids}) == len(ids)
 
@@ -130,7 +136,7 @@ def test_world_gives_every_group_its_own_ids():
 def test_fixture_needs_a_model_exactly_when_its_alert_has_documents(fixture):
     alert = next(alert for alert in WORLD["alerts"] if alert["alert_id"] == fixture.alert_id)
 
-    assert fixture.needs_model == bool(alert["documents"])
+    assert fixture.needs_model == any(doc_id in WORLD["documents"] for doc_id in alert["documents"])
 
 
 # ---------- the harness tells right from wrong ----------
