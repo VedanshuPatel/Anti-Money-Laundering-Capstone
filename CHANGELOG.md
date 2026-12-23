@@ -16,6 +16,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Contract**
 
+- In contract 1.10.0, `ArticleFacts` adds optional `expected_age` and `age_match` fields. The reviewer can check a reported age against the age at publication without receiving the registry birth date.
 - BP-10 adds `NarrativeSupport` and `NarrativeIssue` in contract 1.9.0. The reviewer reports the exact passage and reason for a narrative or conduct objection.
 - Contract version 1.7.0 to 1.8.0: the `Journal` gains `run_state()`, with the shapes `RunState`, `AlertState` and `RecordedException`. The operations page is built from it. No other shape changed, and the output contract is untouched. The new snapshot is `tests/contract/snapshots/contracts-1.8.0.json` (BP-13).
 - BP-10 adds `QuoteSupport` and `QuoteCheck` in contract 1.7.0 for the reviewer's per-citation evidence checks.

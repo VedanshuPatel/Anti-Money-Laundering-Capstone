@@ -213,7 +213,7 @@ def _searches(facts: CaseFacts, names: dict[str, str]) -> Iterator[str]:
         )
         if unmatched_age(article) and article.subject_id in missing_birth_dates:
             yield "The registry has no birth date to check the reported age."
-        elif unmatched_age(article):
+        elif article.age_match is False and article.expected_age is not None:
             yield "The reported age differs from the age expected on the publication date."
         elif unresolved_lead(article):
             yield "This is an unresolved lead. The article gives too few details to establish identity."

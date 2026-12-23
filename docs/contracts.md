@@ -1,6 +1,6 @@
 # Contracts: agents and adapter interfaces
 
-Contract version: **1.9.0**.
+Contract version: **1.10.0**.
 
 This document fixes what each agent takes and returns, what it may call, what it must never do, and what it does when it fails. It also fixes the five interfaces between our code and the outside world. The data shapes come from `docs/plans/plan.md` §3.1 and are not redesigned here.
 
@@ -105,7 +105,8 @@ DirectLink        entity_id, relation[owns_customer | directs_customer | owned_b
 KycDifference     subject_id, relation[owner | director | related_party], kind[registry_only | kyc_only | pct_differs],
                   kyc_pct, registry_pct
 Attempt           n, name_key, http_status, search_id, at
-ArticleFacts      article_id, subject_id, reading, matched_identifiers, relevance[relevant | discounted], published
+ArticleFacts      article_id, subject_id, reading, matched_identifiers, relevance[relevant | discounted], published,
+                  expected_age, age_match
 ArticleReading    subject_name, subject_kind[person | company], age, nationality, city, jurisdiction, registration_id,
                   named_associates, allegation, subject_role[accused | victim | other],
                   status[alleged | charged | convicted | withdrawn | cleared]
@@ -125,6 +126,7 @@ SecondRead        source_id, agrees, fields
 ```
 
 - **Readings.** `DocReading` and `ArticleReading` are what a reading call returns. `DocFacts` and `ArticleFacts` add what code knows: the ID, and for an article the subject searched, the identifiers code matched and the relevance code worked out. `reading` is `None` when the source could not be fetched or read. Such a source supports nothing (plan §3.1).
+- **Article age.** When a person's name matches and the article supports a reported age, code calculates `expected_age` in completed years on the publication date. `age_match` records whether the two ages agree exactly. Both fields default to `None` and are omitted from saved findings when there is no comparison. This includes older records and registry birth dates that are missing or later than publication. The writer and reviewer receive the comparison without the registry birth date. Only a recorded mismatch supports a statement that the ages differ.
 - **Stated and Quoted.** A `Stated` field holds a value and the exact quote it came from. When the source doesn't state it, both are `None`, which is plan §6.5's "unstated". A `Quoted` item always has both. Code checks every quote against the source.
 - **Model outputs.** `DocReading`, `ArticleReading`, `ActivityJudgment`, `PolicyReview`, `CaseProse`, `QuoteSupport`, `NarrativeSupport` and `PreflightAnswer` derive from `ModelOutput`. A contract test walks the schema of every `ModelOutput` and fails on a `disposition` or `reasons` field.
 

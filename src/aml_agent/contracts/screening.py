@@ -110,6 +110,8 @@ class ArticleFacts(Contract):
     matched_identifiers: tuple[Identifier, ...]
     relevance: Relevance
     published: date | None = None
+    expected_age: int | None = Field(default=None, ge=0, exclude_if=lambda value: value is None)
+    age_match: bool | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class ScreeningFindings(Contract):
