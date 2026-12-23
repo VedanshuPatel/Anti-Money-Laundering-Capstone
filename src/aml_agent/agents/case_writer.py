@@ -25,7 +25,7 @@ from aml_agent.contracts import (
     View,
 )
 from aml_agent.guardrails.draft_text import TextEvidence
-from aml_agent.guardrails.policy_evidence import check_review
+from aml_agent.guardrails.policy_evidence import NOT_REVIEWED, check_review
 from aml_agent.policy import is_fail_safe
 from aml_agent.ports import ModelClient
 from aml_agent.prompts.assembly import assemble_call
@@ -110,7 +110,7 @@ def build_draft(
 ) -> Draft:
     """Also used without prose after writer failure or exhausted reviewer repairs."""
     policies = sources.policy_texts(facts, decision)
-    checked = check_review(review, decision, policies)
+    checked = review if review == NOT_REVIEWED else check_review(review, decision, policies)
     if checked.gaps or any(c.view == View.DISPUTE for c in checked.checks):
         evidence = TextEvidence(facts, decision, sources.passages(facts), sources.related_alert_ids(facts))
         checked = evidence.for_note(checked)
@@ -154,7 +154,7 @@ class CaseWriter:
         failures: Sequence[ReviewFailure] = (),
     ) -> Draft:
         policies = sources.policy_texts(facts, decision)
-        checked = check_review(review, decision, policies)
+        checked = review if review == NOT_REVIEWED else check_review(review, decision, policies)
         if is_fail_safe(decision):
             # A model could write the code up as a finding. Code says what was not checked.
             return build_draft(facts, decision, checked, sources)

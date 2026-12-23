@@ -165,13 +165,13 @@ A shared outage pauses the queue and resumes it. Only a failure that belongs to 
 | The KYC profile | With no other reason, `undisclosed_related_party` is given, or `funnel_activity` when the funnel test needed it (OP-27, OP-03) | None |
 | Two reads disagree | The alert can't close. With no other reason, the code of the source is given (OP-29). The note names the disagreement | None |
 | The funnel comparison can't be made | With no other reason, `funnel_activity` is given (OP-03) | None |
-| The policy review call, after its retries | Nothing | OP-42 |
+| The policy review call, after its retries | The engine's decision stands. The note says the check was not completed (OP-42) | None |
 | The writer or the reviewer | A code-built note. The disposition and reasons are unchanged. A closure still needs both reads | None |
-| One alert fails as a whole | It is retried once from its last finished step, with its screening attempts still counted | OP-36 |
-| The run deadline is reached | The first line of each unfinished alert's note says the investigation was not finished | OP-36 |
-| The alert record is unusable | Nothing | OP-36 |
-| A review dated before 2025-01-01 | The alert is logged as an operational exception (client, Q1). The team does not expect this case in this project | OP-49 |
-| A parameter sentence in the policy text changed | Alerts governed by another edition continue | OP-34 |
+| One alert fails as a whole | It is retried once from its last finished step, with its screening attempts still counted. If it fails again, code writes a draft from the saved steps, and the first line says the investigation was not finished (OP-36) | None |
+| The run deadline is reached | The same draft, for every unfinished alert (OP-36) | None |
+| The alert record is unusable | A draft with what the queue row says and `screening_unavailable` (OP-36) | None |
+| A review dated before 2025-01-01 | The alert is logged as an operational exception and has no entry (client, Q1; OP-49). The team does not expect this case in this project | None |
+| A parameter sentence in the policy text changed | The alert is worked with the reviewed numbers and flagged. Preflight and the operations page warn (OP-34) | None |
 | A model platform | Section 5 | None |
 | The bank service | The queue pauses and resumes | None |
 | A post with no answer | The alert is held for the operator and is never posted again | None |
@@ -196,4 +196,4 @@ ADR 0004 has the decision.
 
 ## 8. The run deadline
 
-Not built yet: `run.deadline_minutes` is refused as an unknown setting until BP-17 adds it. It will be unset by default and 75 for the 90-minute holdout session. It is a last resort, because BRIEF §3.1 asks for every alert to be investigated. When it is reached, calls that are waiting on a breaker stop waiting. What an unfinished alert's draft then carries is OP-36.
+`run.deadline_minutes` is unset by default. Set it to 75 for the 90-minute holdout session. The time counts from the start of the command, so a restart begins again. It is a last resort, because BRIEF §3.1 asks for every alert to be investigated. When it is reached, all work stops, also calls that wait on a breaker, and each unfinished alert gets a draft that says so (OP-36). An alert whose record was never read needs the bank for that, so its draft waits until the bank answers.

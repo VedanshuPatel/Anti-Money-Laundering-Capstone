@@ -12,6 +12,10 @@ from aml_agent.contracts import CaseFacts, Decision, Flag, ReasonCode, Screening
 OWNERSHIP_GAPS: Final = frozenset({"entity_unreadable", "relationships_unreadable", "owner_share_missing"})
 """Ownership's flags for a missing record or share, so an owner, a director or a related party may be unseen."""
 
+SCREENING_UNFINISHED: Final = "screening_unfinished"
+UNFINISHED: Final = frozenset({"alert_failed", "deadline_reached", "ownership_unfinished", SCREENING_UNFINISHED})
+"""Flags the pipeline puts in the findings of an alert it had to give up (OP-36). The first two say why."""
+
 FAIL_SAFE_CODES: Final[Mapping[str, ReasonCode]] = {
     # OP-03
     "funnel_comparison_missing": ReasonCode.FUNNEL_ACTIVITY,
@@ -32,6 +36,11 @@ FAIL_SAFE_CODES: Final[Mapping[str, ReasonCode]] = {
     # OP-29
     "document_reads_disagree": ReasonCode.PAYEE_AUTHORITY,
     "article_reads_disagree": ReasonCode.ADVERSE_MEDIA,
+    # OP-36
+    "ownership_unfinished": ReasonCode.SCREENING_UNAVAILABLE,
+    SCREENING_UNFINISHED: ReasonCode.SCREENING_UNAVAILABLE,
+    "alert_failed": ReasonCode.PAYEE_AUTHORITY,
+    "deadline_reached": ReasonCode.PAYEE_AUTHORITY,
 }
 """The code of each failed check. Every failed check the engine lists is here."""
 
@@ -42,6 +51,9 @@ def fail_safe_reasons(failed_checks: Iterable[Flag]) -> tuple[ReasonCode, ...]:
     if failed & {"funnel_comparison_missing", "funnel_sender_unknown"}:
         # The unread profile is why the funnel test has no answer, so one code is enough (OP-27).
         failed.discard("kyc_unreadable")
+    if len(failed) > 1:
+        # Why the work stopped has a code only when every other check was finished.
+        failed -= {"alert_failed", "deadline_reached"}
     codes = {FAIL_SAFE_CODES[code] for code in failed}
     return tuple(code for code in ReasonCode if code in codes)
 

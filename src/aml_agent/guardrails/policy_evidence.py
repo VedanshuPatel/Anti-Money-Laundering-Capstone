@@ -45,6 +45,10 @@ def policy_quote(quote: str, policies: Mapping[str, str]) -> str:
     raise ModelInvalidOutput("Policy quote missing or too short")
 
 
+NOT_REVIEWED = PolicyReview(checks=(), gaps=())
+"""Stands for a policy review that failed after its retries. The engine's verdicts stand without it (OP-42)."""
+
+
 def check_review(review: PolicyReview, decision: Decision, policies: Mapping[str, str]) -> PolicyReview:
     codes = [v.code for v in decision.verdicts]
     if sorted(c.code for c in review.checks) != sorted(codes):

@@ -25,6 +25,7 @@ from aml_agent.contracts import (
     VerdictStatus,
     View,
 )
+from aml_agent.guardrails.policy_evidence import NOT_REVIEWED
 from aml_agent.policy import is_fail_safe
 from aml_agent.policy.authority import bank_initiated_callback, readable_documents
 
@@ -50,6 +51,10 @@ def _inline(text: str) -> str:
 
 
 _GAPS = {
+    "alert_failed": "the investigation of {0} was not finished because it failed twice",
+    "deadline_reached": "the investigation of {0} was not finished because the time for the run ended",
+    "ownership_unfinished": "the owners and directors were not looked up",
+    "screening_unfinished": "the sanctions and news searches were not finished",
     "document_unreadable": "document {0} could not be read",
     "kyc_unreadable": "the KYC profile of {0} could not be read",
     "disclosure_not_checked": "whether the KYC profile discloses {0} could not be checked",
@@ -414,4 +419,6 @@ def narrative(
     ]
     opening = _opening(facts, decision, refresh_active)
     body = (line if permitted(line) else "[detail withheld]" for line in rows)
+    if review == NOT_REVIEWED:
+        opening += "\nThe second check against the policy text was not completed. The engine's decision stands."
     return "\n".join((opening, *_disputes(decision, review, policies), *body))

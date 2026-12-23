@@ -236,7 +236,7 @@ An ambiguous validity boundary stays unset in the ISO date field under OP-22. Pr
 | Output | `PolicyReview` |
 | May call | Nothing |
 | Must never | Output a disposition or a reason code. Change a verdict |
-| On failure | The retries in `docs/reliability-slo.md` apply. Past them: OP-42 |
+| On failure | The retries in `docs/reliability-slo.md` apply. Past them the engine's decision stands (OP-42) |
 | Model calls | `policy_review` |
 | Open points | OP-42, OP-45, OP-46 |
 

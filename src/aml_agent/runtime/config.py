@@ -42,6 +42,7 @@ RunName = Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")]
 class RunSection(Settings):
     name: RunName
     workers: Annotated[int, Field(ge=1, le=4)] = 1
+    deadline_minutes: Positive | None = None
     preflight: bool = True
 
 

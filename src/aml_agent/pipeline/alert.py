@@ -19,6 +19,7 @@ from aml_agent.agents.policy_review import CaseSources
 from aml_agent.agents.reviewer import code_review, prepare_draft
 from aml_agent.contracts import (
     AlertDetail,
+    AlertSummary,
     Article,
     CallContext,
     CaseFacts,
@@ -28,7 +29,6 @@ from aml_agent.contracts import (
     Document,
     DocumentFindings,
     Draft,
-    EditionResult,
     FlowFindings,
     GuardrailViolation,
     ModelInvalidOutput,
@@ -42,19 +42,20 @@ from aml_agent.contracts import (
     ReviewCheck,
     ReviewFailure,
     ReviewResult,
-    ScreeningFindings,
     SecondRead,
     Step,
     TraceEntry,
     UntrustedText,
 )
-from aml_agent.contracts.base import Contract
 from aml_agent.graph import CaseGraph
 from aml_agent.guardrails.draft_text import conduct_failures
+from aml_agent.guardrails.policy_evidence import NOT_REVIEWED
 from aml_agent.observability.summary import CODE_NOTE, REVIEWER, STEP_SAVED, WRITER_NOTE
 from aml_agent.pipeline.parts import Parts
 from aml_agent.pipeline.posting import Outcome, post_once
+from aml_agent.pipeline.saved import SavedDocuments, SavedEditions, SavedScreening, SecondReads
 from aml_agent.pipeline.tracing import tracing_step
+from aml_agent.pipeline.unfinished import bare_draft, unfinished_case
 from aml_agent.policy import (
     Parameters,
     Rulings,
@@ -75,33 +76,6 @@ from aml_agent.resilience.screening import ScreeningSession
 COMPONENT = "pipeline"
 REPAIRS = 2
 """How often the writer may correct a draft the reviewer refused (plan §8)."""
-
-
-class SavedEditions(Contract):
-    """The edition check, with the text of each procedure in force, so a restart fetches no policy again.
-
-    `alert` is the alert every later step works from. A restart compares it with the one the bank then gives.
-    """
-
-    alert: AlertDetail
-    result: EditionResult
-    texts: tuple[UntrustedText, ...]
-
-
-class _SavedDocuments(Contract):
-    findings: DocumentFindings
-    originals: tuple[Document, ...]
-
-
-class _SavedScreening(Contract):
-    findings: ScreeningFindings
-    originals: tuple[Article, ...]
-
-
-class SecondReads(Contract):
-    documents: DocumentFindings
-    screening: ScreeningFindings
-    reads: tuple[SecondRead, ...]
 
 
 @dataclass
@@ -164,6 +138,59 @@ class AlertPipeline:
         with tracing_step("post"):
             return await post_once(case.ctx, draft, bank=self._bank, journal=self._journal)
 
+    async def give_up(self, row: AlertSummary, why: str) -> Outcome:
+        """End an alert that can't be finished with what was found (OP-36).
+
+        `why` is `alert_failed` or `deadline_reached`. No model is called. The bank is asked only for the alert and the
+        policies, and only when they were never saved.
+        """
+        alert_id = row.alert_id
+        ctx = CallContext(alert_id=alert_id, component=COMPONENT)
+        if any(draft.alert_id == alert_id for draft in await self._journal.posted_drafts()):
+            await self._journal.hold_for_operator(alert_id, "post_unconfirmed")
+            return Outcome.HELD
+        draft: Draft | None
+        try:
+            draft = await self._unfinished_draft(alert_id, why)
+        except Exception as error:
+            # The alert or its saved findings can't be used. It still needs its entry, so nothing may stop it here.
+            await self._journal.record_exception(alert_id, "bare_draft", type(error).__name__)
+            draft = bare_draft(row, why)
+        if draft is None:
+            await self._journal.record_exception(alert_id, "review_date_out_of_range", "No procedure is in force")
+            return Outcome.STOPPED
+        with tracing_step("post"):
+            return await post_once(ctx, draft, bank=self._bank, journal=self._journal)
+
+    async def _unfinished_draft(self, alert_id: str, why: str) -> Draft | None:
+        """The draft code writes from the saved steps, or None when no procedure is in force."""
+        progress = await self._journal.load_progress(alert_id)
+        saved = progress.findings
+        if Step.DRAFT in saved:
+            return Draft.model_validate(saved[Step.DRAFT])
+        if Step.EDITIONS in saved:
+            alert = SavedEditions.model_validate(saved[Step.EDITIONS]).alert
+            graph = CaseGraph.restore(alert_id, progress.graph_snapshot)
+            case = _Case(alert, CallContext(alert_id=alert_id, component=COMPONENT), graph, saved)
+        else:
+            case = await self._open(alert_id)
+        with tracing_step(Step.EDITIONS):
+            editions = await self._step(case, Step.EDITIONS, SavedEditions, lambda: self._editions(case))
+        parameters = parameters_in_force(editions.result, self._table, self._rulings)
+        if parameters is None:
+            return None
+        facts, sources = unfinished_case(editions, saved, case.graph.kyc(case.alert.customer_id), why)
+        decision = decide(facts, parameters)
+        reviewed = saved.get(Step.POLICY_REVIEW)
+        review = NOT_REVIEWED if reviewed is None else PolicyReview.model_validate(reviewed)
+        draft = prepare_draft(self._parts.code_note(facts, decision, review, sources), facts, sources)
+        started_at, start = self._clock.now(), self._clock.monotonic()
+        result = code_review(draft, facts, sources, parameters)
+        self._trace_review(facts, CODE_NOTE, result, started_at, start)
+        if not result.passed:
+            raise GuardrailViolation(f"the unfinished draft for {alert_id} did not pass the review")
+        return draft
+
     async def _open(self, alert_id: str) -> _Case:
         progress = await self._journal.load_progress(alert_id)
         ctx = CallContext(alert_id=alert_id, component=COMPONENT)
@@ -207,13 +234,13 @@ class AlertPipeline:
                 OwnershipFindings,
                 lambda: self._ownership(case, parameters, found),
             ),
-            self._step(case, Step.DOCUMENTS, _SavedDocuments, lambda: self._documents(case, editions, found)),
+            self._step(case, Step.DOCUMENTS, SavedDocuments, lambda: self._documents(case, editions, found)),
         )
         screening_step, read = await _both(
             self._step(
                 case,
                 Step.SCREENING,
-                _SavedScreening,
+                SavedScreening,
                 lambda: self._screen(case, editions, parameters, owners),
             ),
             self._funnel_activity(case, editions, parameters, found, owners, documents_step.findings),
@@ -237,7 +264,7 @@ class AlertPipeline:
         )
         decision = await self._step(case, Step.DECISION, Decision, lambda: _done(decide(facts, parameters)))
         review = await self._step(
-            case, Step.POLICY_REVIEW, PolicyReview, lambda: self._parts.policy_review(facts, decision, sources)
+            case, Step.POLICY_REVIEW, PolicyReview, lambda: self._policy_review(facts, decision, sources)
         )
         if decision.disposition is Disposition.CLOSE:
             facts = await self._read_again(case, editions, facts, decision, self._article_reader(editions))
@@ -246,6 +273,13 @@ class AlertPipeline:
         return await self._step(
             case, Step.DRAFT, Draft, lambda: self._draft(facts, decision, review, sources, parameters)
         )
+
+    async def _policy_review(self, facts: CaseFacts, decision: Decision, sources: CaseSources) -> PolicyReview:
+        """The review changes no verdict, so the decision stands without it (OP-42)."""
+        try:
+            return await self._parts.policy_review(facts, decision, sources)
+        except (ModelUnavailable, ModelInvalidOutput, ModelRefused, ModelTruncated):
+            return NOT_REVIEWED
 
     async def _editions(self, case: _Case) -> SavedEditions:
         listed = (await self._bank.list_policies(case.ctx)).policies
@@ -263,7 +297,7 @@ class AlertPipeline:
         numbers = ownership.OwnershipParameters.of(parameters)
         return await ownership.run(case.alert, found, numbers, case.graph, bank=self._bank, clock=self._clock)
 
-    async def _documents(self, case: _Case, editions: SavedEditions, found: FlowFindings) -> _SavedDocuments:
+    async def _documents(self, case: _Case, editions: SavedEditions, found: FlowFindings) -> SavedDocuments:
         originals: list[Document] = []
         if found.credited_account is None or found.payment_date is None:
             # With no payment to compare them with, the documents can support nothing.
@@ -271,7 +305,7 @@ class AlertPipeline:
             read = DocumentFindings(documents=unread, account_found_in=(), activity_judgment=None, disagreements=())
         else:
             read = await self._read_documents(case, editions, found, on_document=originals.append)
-        return _SavedDocuments(findings=read, originals=tuple(originals))
+        return SavedDocuments(findings=read, originals=tuple(originals))
 
     async def _read_documents(
         self, case: _Case, editions: SavedEditions, found: FlowFindings, **later: Any
@@ -295,7 +329,7 @@ class AlertPipeline:
         editions: SavedEditions,
         parameters: Parameters,
         owners: OwnershipFindings,
-    ) -> _SavedScreening:
+    ) -> SavedScreening:
         originals: list[Article] = []
         procedure = edition_of(editions.result, PolicyFamily.SCREENING)
         assert procedure is not None  # parameters_in_force found one
@@ -316,7 +350,7 @@ class AlertPipeline:
         )
         if findings is None:
             raise GuardrailViolation("Screening refused a review date that has procedures in force")
-        return _SavedScreening(findings=findings, originals=tuple(originals))
+        return SavedScreening(findings=findings, originals=tuple(originals))
 
     async def _funnel_activity(
         self,

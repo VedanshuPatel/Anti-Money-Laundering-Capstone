@@ -12,13 +12,14 @@ from aml_agent.contracts import (
     Disposition,
     EditionStatus,
     Flag,
+    ReasonCode,
     ScreeningResult,
     StopReason,
     VerdictStatus,
 )
 from aml_agent.policy.authority import authority_flags, readable_documents, unreadable_documents
 from aml_agent.policy.editions import Parameters
-from aml_agent.policy.fail_safe import OWNERSHIP_GAPS, fail_safe_reasons
+from aml_agent.policy.fail_safe import OWNERSHIP_GAPS, SCREENING_UNFINISHED, UNFINISHED, fail_safe_reasons
 from aml_agent.policy.funnel import recount
 from aml_agent.policy.rules import RULES, failed_service_attempts, numbers, related_on_path
 from aml_agent.policy.settings_table import Alert2026Parameters
@@ -37,6 +38,8 @@ def decide(facts: CaseFacts, parameters: Parameters) -> Decision:
     verdicts = tuple(rule(facts, parameters) for rule in table.values())
     reasons = tuple(verdict.code for verdict in verdicts if verdict.status is VerdictStatus.APPLIES)
     failed_checks = tuple(dict.fromkeys(_failed_checks(facts, parameters)))
+    if reasons and SCREENING_UNFINISHED in {flag.code for flag in failed_checks}:
+        reasons += (ReasonCode.SCREENING_UNAVAILABLE,)
     reasons = reasons or fail_safe_reasons(failed_checks)
     return Decision(
         policy_ids=facts.editions.policy_ids,
@@ -50,6 +53,8 @@ def decide(facts: CaseFacts, parameters: Parameters) -> Decision:
 
 
 def _failed_checks(facts: CaseFacts, parameters: Parameters) -> Iterator[Flag]:
+    found = (*facts.flow.flags, *facts.ownership.flags, *facts.screening.flags)
+    yield from (flag for flag in found if flag.code in UNFINISHED)
     yield from unreadable_documents(facts)
     if facts.flow.stop_reason is StopReason.INCOMPLETE:
         yield Flag(code="flow_incomplete", subject_id=facts.flow.path[-1])
