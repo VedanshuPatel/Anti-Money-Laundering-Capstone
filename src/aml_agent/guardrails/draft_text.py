@@ -198,14 +198,7 @@ class TextEvidence:
         folded = word.casefold()
         return folded in self.words or (folded.endswith(("'s", "\u2019s")) and folded[:-2] in self.words)
 
-    def _unsupported(self, text: str) -> str | None:
-        for value in _DATE.findall(text):
-            if _day(value) not in self.dates:
-                return f"Date absent from this case: {value}."
-        undated = _undated(text)
-        for identifier in _ID.findall(undated):
-            if identifier not in self.ids:
-                return f"Identifier absent from this case: {identifier}."
+    def _unsupported_percentage(self, undated: str) -> str | None:
         for match in _PCT.finditer(undated):
             value = _number(match[1])
             if value in self.percentages:
@@ -214,6 +207,18 @@ class TextEvidence:
             prefix = re.split(r"[.!?;\n]", undated[: match.start()])[-1]
             if value not in self.thresholds or self.facts.alert.rule_id not in _ID.findall(prefix):
                 return f"Percentage absent from the case findings: {match[0]}."
+        return None
+
+    def _unsupported(self, text: str, *, check_percentages: bool = True) -> str | None:
+        for value in _DATE.findall(text):
+            if _day(value) not in self.dates:
+                return f"Date absent from this case: {value}."
+        undated = _undated(text)
+        for identifier in _ID.findall(undated):
+            if identifier not in self.ids:
+                return f"Identifier absent from this case: {identifier}."
+        if check_percentages and (detail := self._unsupported_percentage(undated)):
+            return detail
         rest = _ID.sub("#", undated)
         for match in _USD.finditer(rest):
             if _number(match[1]) not in self.amounts:
@@ -229,11 +234,12 @@ class TextEvidence:
                     return f"Name absent from this case: {name}."
         return None
 
-    def failures(self, draft: Draft) -> Iterator[ReviewFailure]:
+    def failures(self, draft: Draft, *, code_only: bool) -> Iterator[ReviewFailure]:
         for field, text in _fields(draft):
             if field == "narrative":
                 text = _without_excerpts(text, self.library)
-            if detail := self._unsupported(text):
+            # Narrative review can distinguish policy thresholds and rounded ratios from observed shares.
+            if detail := self._unsupported(text, check_percentages=code_only or field.startswith("citations[")):
                 yield ReviewFailure(check=ReviewCheck.FACTS, field=field, detail=detail)
 
     def for_note(self, review: PolicyReview) -> PolicyReview:
