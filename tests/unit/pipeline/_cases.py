@@ -4,7 +4,6 @@ The customer has a funnel whose activity the model calls consistent, one explana
 about a victim. So the engine closes it, and the documents and the article are read twice.
 """
 
-import asyncio
 from pathlib import Path
 
 from aml_agent.adapters.fakes import FakeBankGateway, FakeClock, FakeModelClient, MemoryJournal, MemoryTraceSink
@@ -210,12 +209,13 @@ class StoppingJournal(MemoryJournal):
             raise Stopped
 
 
+class StopsInScreening(FakeBankGateway):
+    async def search_screening(self, ctx, name):
+        raise Stopped
+
+
 class StopsInOwnership(FakeBankGateway):
-    """The process stops while Ownership reads the KYC profile. A document takes longer to arrive."""
+    """The process stops while Ownership reads the KYC profile."""
 
     async def get_kyc(self, ctx, customer_id):
         raise Stopped
-
-    async def get_document(self, ctx, alert_id, doc_id):
-        await asyncio.sleep(0.01)
-        return await super().get_document(ctx, alert_id, doc_id)

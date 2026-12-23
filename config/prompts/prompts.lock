@@ -1,15 +1,15 @@
 # SHA-256 covers the complete UTF-8 TOML file with LF line endings.
 [prompts.document_facts]
-version = "0.6.0"
-sha256 = "1cfa9914ba5c0d093ea290690675d4d23d9baa4dcaba0bee9b5f80f218936d0a"
+version = "0.7.0"
+sha256 = "af55b8e4d609228615e00cd103ceeeafe78d7530baa3ce63211661f32799f523"
 
 [prompts.document_second_read]
-version = "0.4.0"
-sha256 = "d938628d83c4f35f47ba71b058fa5e404d4eccd552cc5183e6beee342cdb03e7"
+version = "0.5.0"
+sha256 = "f8d4cf6168f8c79b34674242c998a8fa2e73d022c03c4d2c46a1bbcce2a0de52"
 
 [prompts.funnel_activity]
-version = "0.1.0"
-sha256 = "a3ae60118def02791cc4b84099cf4822afa18343022ee2cd8482acaa06b14fc1"
+version = "0.2.0"
+sha256 = "0c6c74f1cd2753f96c9295fd4ca18ad6d51d9b3fd49cea466f56ba564df552fb"
 [prompts.preflight]
 version = "0.1.0"
 sha256 = "dc6e95c07d246db0f81c9a7831153216d90922b77243d3e71c48be83823deaeb"
@@ -23,16 +23,16 @@ version = "0.1.0"
 sha256 = "520b24fe3c6d1b21923d3872169e0638167d8f9e85b32dc5da48fe3263b12757"
 
 [prompts.case_writer]
-version = "0.3.0"
-sha256 = "e17ba589ecaf666973d41bd06ebcb6cb1294554fba419cfe9795854d25786e7e"
+version = "0.4.0"
+sha256 = "8da1bef15b014b8258f7b25fc801eb60bd808488cf46927a71a500efe0e963df"
 [prompts.policy_review]
-version = "0.1.0"
-sha256 = "6da4e39d0c44932c2fbac4479fe20661c6ca0eafc818207aaac98f142c436679"
+version = "0.2.0"
+sha256 = "dc330ddae920d5dcbd5c9ea22230dfbd6683e9a6d4fc1882c295d2a1306fda70"
 
 [prompts.quote_support]
-version = "0.1.0"
-sha256 = "91e84c541983038a688d19a4dc33c2413c33a37144fa78ea774bdfd4650c4c99"
+version = "0.2.0"
+sha256 = "e85063bed7a59f2a0907c13bda13accc70b6cf7aa903dea5d7ad183ed4f2dc91"
 
 [prompts.narrative_support]
-version = "0.2.0"
-sha256 = "0e926a57faa816eb94c93fbd5474fd6429e6af0fd69d6532f90dc97f4cc24ee0"
+version = "0.3.0"
+sha256 = "85b0e41215be1382e72c96c09f9b1eaa495494ac724dbdbb0e6643dc08cfb346"

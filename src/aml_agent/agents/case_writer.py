@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from aml_agent.agents.case_note import KYC_REFRESH, narrative, permitted, team
 from aml_agent.agents.citations import citations
 from aml_agent.agents.policy_review import CaseSources, findings, labelled
+from aml_agent.agents.writer_fields import WRITER_FIELDS, only
 from aml_agent.contracts import (
     CaseFacts,
     CaseProse,
@@ -143,7 +144,7 @@ def build_draft(
 def writing_evidence(
     facts: CaseFacts, decision: Decision, checked: PolicyReview, failures: Sequence[ReviewFailure] = ()
 ) -> dict[str, object]:
-    """Keep writing and narrative review on the same evidence. Only the writer receives repair feedback."""
+    """The evidence behind the note. Narrative review gets all of it, and the writer gets `WRITER_FIELDS` of it."""
     evidence = findings(facts)
     # The saved Hop calls this amount. Restore the ledger's unit for both readers.
     for hop in evidence["flow"]["hops"]:
@@ -156,6 +157,13 @@ def writing_evidence(
         "policy_review": checked.model_dump(mode="json"),
         "follow_up_teams": {code: team(code) for code in decision.reasons},
     }
+
+
+def writer_input(
+    facts: CaseFacts, decision: Decision, checked: PolicyReview, failures: Sequence[ReviewFailure] = ()
+) -> dict[str, object]:
+    evidence = writing_evidence(facts, decision, checked, failures)
+    return {**evidence, "findings": only(evidence["findings"], WRITER_FIELDS)}
 
 
 @dataclass(frozen=True)
@@ -182,7 +190,7 @@ class CaseWriter:
         alert_id = facts.alert.alert_id
         call = assemble_call(
             definition,
-            labelled(writing_evidence(facts, decision, checked, failures), alert_id),
+            labelled(writer_input(facts, decision, checked, failures), alert_id),
             ModelCallContext(alert_id=alert_id, step=Step.DRAFT, agent="case_writer"),
         )
         for _ in range(2):

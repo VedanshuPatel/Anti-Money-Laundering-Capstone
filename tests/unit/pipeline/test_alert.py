@@ -20,6 +20,7 @@ from tests.unit.pipeline._cases import (
     Stopped,
     StoppingJournal,
     StopsInOwnership,
+    StopsInScreening,
     answers,
     reading,
     world,
@@ -246,12 +247,22 @@ async def test_run_after_a_restart_continues_with_the_same_graph():
 
 
 async def test_run_when_one_of_two_steps_side_by_side_fails_keeps_the_other():
+    run = Run(StopsInScreening(world()))
+
+    with pytest.raises(Stopped):
+        await run.start()
+
+    assert Step.FUNNEL_ACTIVITY in (await run.journal.load_progress(ALERT)).findings
+
+
+async def test_run_when_ownership_fails_sends_no_document_to_a_model():
+    """Without the names Ownership finds, nothing could be hidden."""
     run = Run(StopsInOwnership(world()))
 
     with pytest.raises(Stopped):
         await run.start()
 
-    assert Step.DOCUMENTS in (await run.journal.load_progress(ALERT)).findings
+    assert run.model.calls == []
 
 
 # ---------- an alert that changed between two runs (G-05) ----------

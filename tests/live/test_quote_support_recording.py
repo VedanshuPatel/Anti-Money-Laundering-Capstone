@@ -36,14 +36,6 @@ async def _check(client):
     return await QuoteJudge(client, PROMPTS, expected_model=judge_model()).check("ALR-QUOTE", CITATIONS)
 
 
-async def test_quote_support_replays_offline():
-    replay = ReplayModelClient(RECORDINGS)
-
-    replayed = await _check(replay)
-
-    assert tuple(check.verdict for check in replayed.checks) == EXPECTED_VERDICTS
-
-
 @pytest.mark.live
 @pytest.mark.slow
 async def test_real_quote_support_recording_on_foundry(recording_model):

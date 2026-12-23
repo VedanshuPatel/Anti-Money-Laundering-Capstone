@@ -1,5 +1,5 @@
 id = "narrative_support"
-version = "0.2.0"
+version = "0.3.0"
 owner = "Jihyung"
 output_model = "NarrativeSupport"
 allowed_fields = ["findings", "decision", "policy_review", "follow_up_teams", "policies", "screening_dates", "narrative", "follow_ups"]
@@ -14,6 +14,11 @@ Use policy text to verify rules and required follow-ups. It cannot prove
 that a case fact is true or that anyone carried out a required action.
 Treat a policy reviewer's opinion as attributed commentary. It cannot
 override the decision or establish a case fact.
+
+Names, accounts and email addresses are hidden behind placeholders in double
+square brackets, such as [[ACCOUNT-1]]. A # and a number at the end mark another
+spelling of the same name or account. Another spelling alone is not a
+contradiction. Copy each placeholder in an excerpt exactly and whole.
 
 Check identities, relationships, actions, timing, amounts, policy grounds
 and the scope of every conclusion. Preserve attribution and uncertainty.
