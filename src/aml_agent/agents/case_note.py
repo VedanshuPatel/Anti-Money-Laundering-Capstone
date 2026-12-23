@@ -4,6 +4,7 @@ import re
 from collections.abc import Iterator, Mapping
 from datetime import date
 from fractions import Fraction
+from itertools import groupby
 
 from aml_agent.agents.media import unmatched_age, unresolved_lead
 from aml_agent.agents.screening_hits import company_conflict_notes
@@ -17,8 +18,10 @@ from aml_agent.contracts import (
     DocKind,
     DocReading,
     IdentifierMatch,
+    PartyResult,
     PolicyReview,
     ReasonCode,
+    ScreeningResult,
     SecondRead,
     SourceSystem,
     StatedPurpose,
@@ -30,6 +33,7 @@ from aml_agent.guardrails.document_evidence import named_role
 from aml_agent.guardrails.policy_evidence import NOT_REVIEWED
 from aml_agent.policy import is_fail_safe
 from aml_agent.policy.authority import bank_initiated_callback, readable_documents
+from aml_agent.resilience.screening import normalize_name
 
 KYC_REFRESH = "POL-KYC-REFRESH-2026"
 _REPORT = re.compile(
@@ -155,26 +159,23 @@ def related_alert_line(facts: CaseFacts, related_alerts: tuple[str, ...]) -> str
 
 def _timeline(facts: CaseFacts, decision: Decision, related_alerts: tuple[str, ...]) -> Iterator[str]:
     alert, flow = facts.alert, facts.flow
-    yield (
-        f"Alert {alert.alert_id} dates from {alert.alert_date}. "
-        f"The review on {alert.review_date} applies {', '.join(decision.policy_ids)}."
-    )
+    yield f"{alert.alert_id} ({alert.alert_date}). Reviewed {alert.review_date} under {', '.join(decision.policy_ids)}."
     if related_alerts:
         yield related_alert_line(facts, related_alerts)
     path = " → ".join(flow.path) or "unknown holders"
-    yield f"Funds followed the path {path}. The recorded stop reason was {flow.stop_reason.value.replace('_', ' ')}."
+    yield f"Funds followed the path {path} ({flow.stop_reason.value.replace('_', ' ')})."
     for hop in flow.hops:
         yield (
-            f"On {hop.date}, {hop.tx_id} moved USD {_number(hop.amount, usd=True)} "
-            f"from {hop.from_account} to {hop.to_account} ({hop.holder_id})."
+            f"{hop.date} ({hop.tx_id}) {hop.from_account} → {hop.to_account} ({hop.holder_id}), "
+            f"USD {_number(hop.amount, usd=True)}."
         )
         if hop.other_candidates:
             yield f"Other qualifying transfers considered with {hop.tx_id} included {', '.join(hop.other_candidates)}."
     owners = facts.ownership.beneficial_owners
     yield (
-        f"The final holder's identified beneficial owners were {', '.join(owners)}."
+        f"The final holder's beneficial owners include {', '.join(owners)}."
         if owners
-        else ("No beneficial owners were identified for the final holder.")
+        else "No beneficial owners identified for the final holder."
     )
     for holder, interests in facts.ownership.owners_by_entity.items():
         for owner in interests:
@@ -188,12 +189,15 @@ def _timeline(facts: CaseFacts, decision: Decision, related_alerts: tuple[str, .
 def _kyc(facts: CaseFacts, decision: Decision, refresh_active: bool) -> Iterator[str]:
     ownership = facts.ownership
     registry: list[str] = []
+    dated: dict[tuple[SourceSystem, date], list[str]] = {}
     for source in ownership.as_of_dates:
         if source.system == SourceSystem.REGISTRY:
             registry.append(source.record_id)
         if source.as_of is not None:
-            label = "KYC" if source.system == SourceSystem.KYC else source.system
-            yield f"The {label} record {source.record_id} was current as of {source.as_of}."
+            dated.setdefault((source.system, source.as_of), []).append(source.record_id)
+    for (system, as_of), records in dated.items():
+        label = "KYC" if system == SourceSystem.KYC else system.capitalize()
+        yield f"{label} as of {as_of} ({', '.join(dict.fromkeys(records))})."
     for difference in ownership.kyc_differences:
         subject = f"{difference.subject_id} ({difference.relation})"
         if difference.kind == DifferenceKind.PCT_DIFFERS:
@@ -223,23 +227,54 @@ def _kyc(facts: CaseFacts, decision: Decision, refresh_active: bool) -> Iterator
         )
 
 
-def _searches(facts: CaseFacts, names: dict[str, str]) -> Iterator[str]:
+def _attempts(party: PartyResult, name: str) -> Iterator[str]:
+    primary = normalize_name(name)
+    for (day, key), group in groupby(party.attempts, key=lambda a: (a.at.date(), a.name_key)):
+        alias = "" if key in (name, primary) else f" ({_inline(key)})"
+        results = ", ".join(f"#{a.n} ({a.http_status or 'no response'})" for a in group)
+        yield f"{day}{alias} {results}"
+
+
+def _single_clear_search(party: PartyResult, name: str) -> tuple[str, date] | None:
+    if party.status != ScreeningResult.CLEAR or party.hits or not party.list_version or len(party.attempts) != 1:
+        return None
+    attempt = party.attempts[0]
+    if attempt.n != 1 or attempt.http_status != 200 or attempt.name_key not in (name, normalize_name(name)):
+        return None
+    return party.list_version, attempt.at.date()
+
+
+def _screening_results(facts: CaseFacts, names: dict[str, str]) -> Iterator[str]:
     screening = facts.screening
-    yield f"The screening outcome was {screening.outcome}. The adverse media outcome was {screening.media_outcome}."
+    if screening.outcome == ScreeningResult.CLEAR and len(screening.parties) > 1:
+        searches = {_single_clear_search(p, names.get(p.entity_id, p.entity_id)) for p in screening.parties}
+        if len(searches) == 1 and (shared := searches.pop()) is not None:
+            version, day = shared
+            subjects = ", ".join(_subject(p, names) for p in screening.parties)
+            yield f"Searches for {subjects} were clear on list {version}. Each returned 200 on {day} (attempt #1)."
+            return
+    yield f"Screening was {screening.outcome}."
     for party in screening.parties:
         name = names.get(party.entity_id, party.entity_id)
-        who = party.entity_id if name == party.entity_id else f"{name} ({party.entity_id})"
-        attempts = ", ".join(
-            f"{a.at.date()} {_inline(a.name_key)} #{a.n} ({a.http_status or 'no response'})" for a in party.attempts
-        )
-        yield (
-            f"The result for {who} was {party.status} on list {party.list_version or 'unknown'}. "
-            f"Recorded attempts were {attempts or 'unavailable'}."
-        )
+        who = _subject(party, names)
+        attempts = ". ".join(_attempts(party, name)) or "No attempts recorded"
+        # A leading name can touch the escaped newline in the judge's JSON and miss masking.
+        yield f"Search for {who} was {party.status} on list {party.list_version or 'unknown'}. {attempts}."
         for hit in party.hits:
             differences = [key.value for key, status in hit.identifiers.items() if status == IdentifierMatch.DIFFER]
             if differences:
                 yield f"Entry {hit.entry_id} differs on {', '.join(differences)}."
+
+
+def _subject(party: PartyResult, names: dict[str, str]) -> str:
+    name = names.get(party.entity_id, party.entity_id)
+    return party.entity_id if name == party.entity_id else f"{name} ({party.entity_id})"
+
+
+def _searches(facts: CaseFacts, names: dict[str, str]) -> Iterator[str]:
+    screening = facts.screening
+    yield from _screening_results(facts, names)
+    yield f"Adverse media status was {screening.media_outcome}."
     missing_birth_dates = {flag.subject_id for flag in screening.flags if flag.code == "media_birth_date_missing"}
     for article in screening.articles:
         reading = article.reading
@@ -294,7 +329,8 @@ def _reason(verdict: Verdict) -> str:
                 f"Listed owners include {data['listed_owners'] or 'none identified'}. "
                 f"Listed directors include {data['listed_directors'] or 'none identified'}."
             )
-        case ReasonCode.ADVERSE_MEDIA:
+        case _:
+            assert verdict.code is ReasonCode.ADVERSE_MEDIA
             count = data["articles_reviewed"]
             return f"The news review found relevant coverage among {count} {'article' if count == 1 else 'articles'}."
 
@@ -356,11 +392,11 @@ def _document(record: DocReading, paid: date | None, *, edition_2026: bool) -> I
 
 def _basis(facts: CaseFacts, decision: Decision) -> Iterator[str]:
     for doc in readable_documents(facts):
-        if doc.reading:
-            record = doc.reading
-            kind = (record.kind.value or "type unstated").replace("_", " ")
-            body = _document(record, facts.flow.payment_date, edition_2026="POL-ALERT-2026" in decision.policy_ids)
-            yield " ".join((f"Document {doc.doc_id} is classified as {kind}.", *body))
+        record = doc.reading
+        assert record is not None  # readable_documents only yields checked readings.
+        kind = (record.kind.value or "type unstated").replace("_", " ")
+        body = _document(record, facts.flow.payment_date, edition_2026="POL-ALERT-2026" in decision.policy_ids)
+        yield " ".join((f"{doc.doc_id} is classified as {kind}.", *body))
     for verdict in decision.verdicts:
         if verdict.inputs.get("authority_conflict"):
             support, oppose = verdict.inputs["supporting_records"], verdict.inputs["opposing_records"]

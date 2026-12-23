@@ -482,11 +482,14 @@ class AlertPipeline:
         needs_verdict = False
         citation_repair = None
         use_code = False
+        writer_calls = 0
         try:
-            for attempt in range(REPAIRS + 2):
+            # At most one initial draft and REPAIRS rewrites. The code note is always terminal.
+            while True:
                 if use_code:
                     draft = fallback
                 else:
+                    writer_calls += 1
                     proposed = await self._parts.case_writer(facts, decision, review, sources, failures)
                     draft = prepare_draft(proposed, facts, sources)
                     if citation_repair and draft.citations == citation_repair[0]:
@@ -525,7 +528,7 @@ class AlertPipeline:
                     needs_verdict = True
                 if failures[0].check == ReviewCheck.FACTS:
                     prohibited = any(conduct_failures(draft, facts, sources.passages(facts)))
-                use_code = attempt >= REPAIRS or (attempt > 0 and prohibited)
+                use_code = writer_calls > REPAIRS or (writer_calls > 1 and prohibited)
         except (ModelUnavailable, ModelInvalidOutput, ModelRefused, ModelTruncated):
             if not needs_verdict:
                 return checked_fallback()

@@ -1,5 +1,5 @@
 id = "document_facts"
-version = "0.7.0"
+version = "0.8.0"
 owner = "Jihyung"
 output_model = "DocReading"
 allowed_fields = ["document_text", "credited_account", "payment_date", "policy_reference"]
@@ -42,8 +42,10 @@ Fields
 - Identify whether the contact details were already on file or came with
   the request. A successful call alone does not establish their source.
 - Distinguish confirmation, denial, withdrawal and failure to reach the
-  supplier. For confirmation, quote who confirmed what and record the
-  confirming person or party in confirmed_by. In confirmed_by_role quote
+  supplier. For confirmation, quote who confirmed what.
+  Copy confirmed_by verbatim from its own quote. Use the confirming
+  person's or party's name, or just the stated role if unnamed.
+  Do not add an inferred affiliation. In confirmed_by_role, quote
   evidence of whom the confirmer represents. A bare "verified" is
   insufficient. Lack of confirmation alone does not establish denial.
 - Copy all invoice and account numbers covered by the record, even when

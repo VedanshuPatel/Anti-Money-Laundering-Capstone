@@ -1,11 +1,11 @@
 # SHA-256 covers the complete UTF-8 TOML file with LF line endings.
 [prompts.document_facts]
-version = "0.7.0"
-sha256 = "af55b8e4d609228615e00cd103ceeeafe78d7530baa3ce63211661f32799f523"
+version = "0.8.0"
+sha256 = "532eefaa7ff4be118ac289ce080c70e77a6e7d11adfac2d7de9667e74b6c827f"
 
 [prompts.document_second_read]
-version = "0.5.0"
-sha256 = "f8d4cf6168f8c79b34674242c998a8fa2e73d022c03c4d2c46a1bbcce2a0de52"
+version = "0.6.0"
+sha256 = "06418d19f9cf6c426d2e5c7a57ddb6191acc7cc1e9c3b4a9dc18a819f1ba6653"
 
 [prompts.funnel_activity]
 version = "0.3.0"
@@ -23,8 +23,8 @@ version = "0.1.0"
 sha256 = "520b24fe3c6d1b21923d3872169e0638167d8f9e85b32dc5da48fe3263b12757"
 
 [prompts.case_writer]
-version = "0.4.0"
-sha256 = "8da1bef15b014b8258f7b25fc801eb60bd808488cf46927a71a500efe0e963df"
+version = "0.5.0"
+sha256 = "b222e9d3858b3d0cf86af94c55ab6e071f2c6055f165562225e4a61f5fc94037"
 [prompts.policy_review]
 version = "0.2.0"
 sha256 = "dc330ddae920d5dcbd5c9ea22230dfbd6683e9a6d4fc1882c295d2a1306fda70"
