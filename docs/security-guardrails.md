@@ -59,7 +59,8 @@ Behaviour guards are the strongest and prompt wording the weakest, so the design
 | Models can't act | No tools are passed to any model call | A contract test on every model adapter |
 | No more searches than allowed | Each attempt is recorded before the search | R-09, S-01 |
 | No leakage between alerts | Nothing is shared between alerts | R-08: marker names in parallel alerts, also after a crash and resume |
-| Least data to the model | A fixed field list per prompt. No prompt gets a whole ledger or the restricted list. Reading calls never get a full KYC profile | The logged fields are compared with the list |
+| Least data to the model | A fixed list of data blocks per prompt. The writer also has a fixed list of findings (`agents/writer_fields.py`). No prompt gets a whole ledger or the restricted list. Reading calls never get a full KYC profile | `test_assembly.py`. `test_writer_fields.py` fails when a new case field is neither sent nor left out on purpose |
+| Bank names, accounts and email addresses hidden from the model | Every call that gets case data has placeholders (section 6.1) | `test_pii_table.py`, `test_masking.py` |
 
 **Output: what the system may say**
 
@@ -105,6 +106,18 @@ The team asks for cloud credentials when the first live run needs them, not befo
 - Logs are structured and hold no case text and no secrets. Case detail belongs in the trace.
 - A run folder keeps every record retrieved and deletes nothing, because the policy requires evidence to be kept for five years.
 - The note never says whether a Suspicious Activity Report exists or will be filed (plan §8).
+
+### 6.1 Placeholders for the bank's personal data
+
+`MaskingModelClient` replaces each known name, account and email address with a placeholder such as `[[ENT-31121]]` before a call, and puts the original back in the answer. The table is built per alert from saved facts: registry names, their usual forms and the spelling each was screened under, the KYC legal name, the accounts on the path and in the documents, and whoever confirmed a callback. Email addresses are found by their form.
+
+- **What gets placeholders:** `document_facts`, `document_second_read`, `funnel_activity`, `policy_review`, `case_writer`, `quote_support` and `narrative_support`. Known names in the documents and articles that policy review reads are replaced too, because a real name beside an entity ID would give the ID away. A call with no table is refused, and so is a prompt added later until it has one.
+- **Order:** Ownership ends before the first document is read, because it finds the names. If it fails, no document is sent.
+- **Turning it off:** a prompt that misreads placeholders can be listed in `SENT_UNMASKED` in `pipeline/masking.py`. None is. Record it here if one is added.
+- **What never will:** the article calls. They get only public news and policy text.
+- **Our own records keep the real names.** The mask sits inside the tracing client, so the trace and the journal hold the evidence. Recordings of the masked calls hold placeholders.
+
+**Known limits.** A person, company or account that only a document mentions is not in the table, so it is still sent when the document is read. Accounts and confirmers found in that read are hidden from the calls after it. The narrative check gets the age worked out from the registry's birth date, because it checks the note's age comparison. This is pseudonymised data, not anonymous data, so the bank must still approve both platforms.
 
 ---
 

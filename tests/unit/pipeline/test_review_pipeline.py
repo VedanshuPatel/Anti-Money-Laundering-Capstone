@@ -5,6 +5,7 @@ import json
 import pytest
 
 from aml_agent.adapters.fakes import FakeBankGateway, FakeClock, FakeModelClient, MemoryJournal, MemoryTraceSink
+from aml_agent.agents.writer_fields import WRITER_FIELDS, only
 from aml_agent.contracts import CaseProse, Decision, GuardrailViolation, ModelUnavailable, QuoteSupport
 from aml_agent.pipeline.alert import AlertPipeline
 from aml_agent.prompts.registry import PromptRegistry
@@ -110,10 +111,13 @@ async def test_narrative_support_sees_the_final_note_against_the_writers_evidenc
 
     await pipeline.run(ALERT)
     (posted,) = await journal.posted_drafts()
-    writer = _blocks(model, "case_writer")
+    writer, judge = _blocks(model, "case_writer"), _blocks(model, "narrative_support")
 
-    assert _blocks(model, "narrative_support") == {
+    # The judge may see more findings than the writer, never fewer or other ones.
+    assert only(judge["findings"], WRITER_FIELDS) == writer["findings"]
+    assert judge == {
         **writer,
+        "findings": judge["findings"],
         "policies": _current_policies(),
         "screening_dates": {"PAYEEHOUSE": ["2026-01-01"]},
         "narrative": posted.narrative,

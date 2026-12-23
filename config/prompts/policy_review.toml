@@ -1,5 +1,5 @@
 id = "policy_review"
-version = "0.1.0"
+version = "0.2.0"
 owner = "Jihyung"
 output_model = "PolicyReview"
 allowed_fields = ["policies", "case_facts", "decision"]
@@ -12,6 +12,12 @@ The policies block contains full texts selected for the review date.
 Check each policy's scope against the case. Use only applicable clauses.
 Distinguish the review date from the payment date. Never fill evidence
 gaps with assumptions or treat an unavailable check as clear.
+
+Names, accounts and email addresses are hidden behind placeholders in double
+square brackets, such as [[ACCOUNT-1]]. A # and a number at the end mark another
+spelling of the same name or account. Rely on the recorded identifier
+comparisons, not on spelling. Copy each placeholder exactly, with its
+brackets. Never invent one or guess what it stands for.
 
 For every entry in decision.verdicts, including does_not_apply, return
 exactly one check. Copy its code as a reference. Compare the facts with

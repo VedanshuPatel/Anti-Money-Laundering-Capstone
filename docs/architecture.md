@@ -20,7 +20,8 @@ src/aml_agent/
   resilience/     Retry with jitter, circuit breaker
   observability/  Trace entries, metrics, operations page, audit match
   agents/         flow, ownership, screening_media, documents, policy_review, case_writer, reviewer
-  pipeline/       The step order for one alert, posting, and the bank and model clients that trace every call
+  pipeline/       The step order for one alert, posting, the bank and model clients that trace every call, and the
+                  model client that hides the bank's names and accounts
   runtime/        Poller, preflight, submissions writer, typed configuration
   adapters/
     model/        bedrock, foundry, failover, replay
@@ -136,7 +137,7 @@ The steps are those of plan §3.2.
 | 2 | `policy.editions` | `list_policies`, `get_policy` |
 | 3 | `agents.flow`, `graph` | Transactions, accounts, ledger |
 | 4a | `agents.ownership`, `graph` | Entities, relationships, KYC |
-| 4b | `agents.documents` | `get_document`, `ModelClient` |
+| 4b | `agents.documents` | `get_document`, `ModelClient`. After 4a, which finds the names to hide |
 | 5a | `agents.screening_media` | `Journal.record_screening_attempt`, then `search_screening`. News search and articles, `ModelClient` |
 | 5b | `agents.documents` | `ModelClient`, only when the funnel counts and the outflow hold |
 | 6a | `policy.engine` | Nothing |

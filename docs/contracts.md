@@ -236,7 +236,7 @@ An ambiguous validity boundary stays unset in the ISO date field under OP-22. Pr
 | | |
 | --- | --- |
 | Job | One call per alert, after the engine. Check each verdict against the policy text and report any gap, meaning a point where the policy text doesn't settle the case (plan §5) |
-| Input | Full text of all policies in force on the review date (OP-45), the alert's case facts and the engine's `Decision`. Omit client answers and raw ledger rows |
+| Input | Full text of all policies in force on the review date (OP-45), the alert's case facts and the engine's `Decision`. Omit client answers, raw ledger rows and the age worked out from the registry's birth date. Bank names and accounts arrive as placeholders (`docs/security-guardrails.md` section 6.1) |
 | Output | `PolicyReview` |
 | May call | Nothing |
 | Must never | Output a disposition or a reason code. Change a verdict |
@@ -253,7 +253,7 @@ BP-12 saves the effective policy texts and the original documents and articles w
 | | |
 | --- | --- |
 | Job | Reasoning, the best innocent explanation, follow-ups (plan §8) |
-| Input | `Decision`, checked `PolicyReview`, findings and the route for each reason (OP-25). On each repair, `findings.review_failures` carries the failed checks, fields and details from the previous review |
+| Input | `Decision`, checked `PolicyReview`, the findings listed in `agents/writer_fields.py` and the route for each reason (OP-25). Bank names and accounts arrive as placeholders (`docs/security-guardrails.md` section 6.1). On each repair, `findings.review_failures` carries the failed checks, fields and details from the previous review |
 | Output | `CaseProse` supplies the reasoning, innocent explanation, next check and follow-up questions. Code checks each question against the decision and routing table, writes the facts and builds `Draft` |
 | May call | Nothing |
 | Must never | Change a reason. Add a fact |

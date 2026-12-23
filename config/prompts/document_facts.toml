@@ -1,5 +1,5 @@
 id = "document_facts"
-version = "0.6.0"
+version = "0.7.0"
 owner = "Jihyung"
 output_model = "DocReading"
 allowed_fields = ["document_text", "credited_account", "payment_date", "policy_reference"]
@@ -18,6 +18,11 @@ Evidence
 - For each fact, first locate a contiguous quote of at least 15 characters
   in document_text. Copy it verbatim, preserving the speaker, qualifications
   and negation. Each identifier or date must appear intact in its own quote.
+- Names, accounts and email addresses are hidden behind placeholders in
+  double square brackets, such as [[ACCOUNT-1]]. A # and a number at the end
+  mark another spelling of the same name or account. A placeholder is a
+  complete name or number, never a masked one. Report it as the value and
+  copy it in quotes exactly, with its brackets.
 - If the document lacks supporting evidence, use the schema's unstated
   representation (null value and null quote, or an empty list for identifiers).
   Never invent a quote to fill a required field.
