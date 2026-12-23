@@ -5,6 +5,7 @@ platforms and the recordings only get placeholders.
 """
 
 import re
+import unicodedata
 from collections.abc import Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -23,10 +24,12 @@ from aml_agent.contracts import (
     ModelOutput,
     ModelResult,
     Person,
+    RecordParty,
 )
 from aml_agent.guardrails.pii_table import PiiTable, UnknownPlaceholder
 from aml_agent.policy.company_suffixes import CompanySuffixes
 from aml_agent.ports import ModelClient
+from aml_agent.resilience.screening import normalize_name
 
 NO_BANK_DATA = frozenset({"article_facts", "article_second_read", "preflight"})
 """The prompts that get only public news and policy text. Every other prompt is masked, also one added later."""
@@ -38,7 +41,10 @@ for it, and record the gap in docs/security-guardrails.md section 6.1."""
 POLICY_LABELS = frozenset({"policies", "policy_reference"})
 """Policy text names no customer, and its quotes are checked word for word."""
 
-_PERSON_NAME = re.compile(r"[A-Z][\w.'\u2019-]*(?:\s+[A-Z][\w.'\u2019-]*)+")
+_PARTICLE = re.compile("a[flpv]|bint?|d[aeiou]|das|del|della|de[nr]|dos|el?|ibn|l[ae]|l[ao]s|of|te[nr]|van|von|y|zu")
+"""The lower-case words inside a name, such as `van` and `de la`."""
+_NOT_A_NAME = frozenset({"the", *RecordParty})
+"""A confirmer given as `The Supplier` is a role. Hiding it would hide the word everywhere."""
 
 _table: ContextVar[PiiTable | None] = ContextVar("pii_table", default=None)
 
@@ -101,12 +107,29 @@ def case_table(
     confirmers = (reading.confirmed_by.value for reading in readings)
     return PiiTable(
         parties,
-        people=[name for name in confirmers if name and _PERSON_NAME.fullmatch(name.strip())],
+        searched={key: normalize_name(entity.name.text) for key, entity in entities.items()},
+        people=[name for name in confirmers if name and _is_person_name(name)],
         accounts=(
             *_ledger_accounts(alert, flow),
             *(item.value for reading in readings for item in reading.account_numbers),
         ),
     )
+
+
+def _is_person_name(text: str) -> bool:
+    """Whether a confirmer is a name and not a role, in any script. `María de la Cruz` is, `the supplier` isn't."""
+    words = text.split()
+    if any(word.casefold() in _NOT_A_NAME for word in words):
+        return False
+    if not all(
+        char.isalpha() or unicodedata.category(char)[0] == "M" or char in ".'\u2019-" for char in "".join(words)
+    ):
+        return False
+    # Not lower case, so also a letter of a script that has no capitals. `d'Angelo` and `al-Rashid` count too.
+    named = [any(part[:1].isalpha() and not part[0].islower() for part in re.split("['\u2019-]", w)) for w in words]
+    if len(words) == 1:
+        return named[0] and words[0][0].isalpha() and not words[0][0].isupper()
+    return any(named) and all(is_name or _PARTICLE.fullmatch(word) for word, is_name in zip(words, named, strict=True))
 
 
 def _names(entity: Entity, suffixes: CompanySuffixes) -> Iterable[str]:

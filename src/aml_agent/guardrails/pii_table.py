@@ -25,12 +25,13 @@ def _key(name: str) -> str:
     return " ".join(name.split()).casefold()
 
 
-def _name_pattern(name: str) -> str:
-    words = [re.escape(word) for word in name.split()]
+def _name_pattern(spellings: list[str]) -> str:
+    """One name, however its spaces fall. `spellings` differ only in capitals."""
+    words = [re.escape(word) for word in spellings[0].split()]
     if len(words) == 1:
-        # A one-word name can also be an ordinary word, so only its own spelling or capitals count.
-        body = "|".join(dict.fromkeys((words[0], re.escape(name.strip().upper()))))
-        return rf"(?<!\w)(?:{body})(?!\w)"
+        # A one-word name can also be an ordinary word, so only a recorded spelling or capitals count.
+        forms = [form for name in spellings for form in (name.strip(), name.strip().upper())]
+        return rf"(?<!\w)(?:{'|'.join(map(re.escape, dict.fromkeys(forms)))})(?!\w)"
     return rf"(?<!\w)(?i:{r'\s+'.join(words)})(?!\w)"
 
 
@@ -42,47 +43,69 @@ def _account_pattern(key: str) -> str:
 class PiiTable:
     """What to hide for one alert.
 
-    `parties` gives the names of each entity ID, the recorded name first. `people` are names with no entity ID.
-    A name that two parties share gets a neutral placeholder, so it never points to the wrong one.
+    `parties` gives the names of each entity ID, the recorded name first. `searched` gives the spelling each was
+    screened under. `people` are names with no entity ID. A name that two parties share gets a neutral placeholder, so
+    it never points to the wrong one.
     """
 
     def __init__(
-        self, parties: Mapping[str, Iterable[str]], *, people: Iterable[str] = (), accounts: Iterable[str] = ()
+        self,
+        parties: Mapping[str, Iterable[str]],
+        *,
+        searched: Mapping[str, str] | None = None,
+        people: Iterable[str] = (),
+        accounts: Iterable[str] = (),
     ) -> None:
         self.recorded: dict[str, str] = {}
         """The spelling that each label's own placeholder stands for."""
         self._names: dict[str, str] = {}
         self._accounts: dict[str, str] = {}
-        shared = 0
-        for n, (entity_id, names) in enumerate(parties.items(), 1):
-            label = entity_id if _LABEL.fullmatch(entity_id) else f"PARTY-{n}"
+        self._spellings: dict[str, list[str]] = {}
+        self._search_words: list[str] = []
+        labels = {key: key if _LABEL.fullmatch(key) else f"PARTY-{n}" for n, key in enumerate(parties, 1)}
+        for entity_id, names in parties.items():
             for name in filter(str.strip, names):
-                key = _key(name)
-                holder = self._names.setdefault(key, label)
-                if holder == label:
-                    self.recorded.setdefault(label, name)
-                elif not holder.startswith("NAME-"):
-                    shared += 1
-                    self._names[key] = f"NAME-{shared}"
-                    self.recorded[f"NAME-{shared}"] = name
+                self._add(labels[entity_id], name)
+                self._spellings.setdefault(_key(name), []).append(name)
+        for entity_id, name in (searched or {}).items():
+            if not name.strip() or entity_id not in labels:
+                continue
+            self._add(labels[entity_id], name)
+            if len(name.split()) > 1:
+                self._spellings.setdefault(_key(name), []).append(name)
+            else:
+                self._search_words.append(name)
         for name in filter(str.strip, people):
             if _key(name) not in self._names:
-                label = f"PERSON-{sum(item.startswith('PERSON-') for item in self.recorded) + 1}"
-                self._names[_key(name)], self.recorded[label] = label, name
+                self._add(f"PERSON-{self._count('PERSON') + 1}", name)
+                self._spellings[_key(name)] = [name]
         for account in accounts:
             key = account_key(account)
             if len(key) >= _SHORTEST_ACCOUNT and key not in self._accounts:
                 label = f"ACCOUNT-{len(self._accounts) + 1}"
                 self._accounts[key], self.recorded[label] = label, account
-        self._spellings = [name for names in parties.values() for name in names] + list(people)
         self._pattern = self._compile()
+
+    def _count(self, kind: str) -> int:
+        return sum(label.startswith(f"{kind}-") for label in self.recorded)
+
+    def _add(self, label: str, name: str) -> None:
+        holder = self._names.setdefault(_key(name), label)
+        if holder == label:
+            self.recorded.setdefault(label, name)
+        elif not holder.startswith("NAME-"):
+            neutral = f"NAME-{self._count('NAME') + 1}"
+            self._names[_key(name)], self.recorded[neutral] = neutral, name
 
     def _compile(self) -> re.Pattern[str]:
         # The longest name first, so that a company is never taken for a shorter one it begins with.
-        spellings = {_key(name): name for name in self._spellings if name.strip()}
-        names = [_name_pattern(spellings[key]) for key in sorted(spellings, key=lambda key: (-len(key), key))]
+        names = [
+            _name_pattern(self._spellings[key]) for key in sorted(self._spellings, key=lambda key: (-len(key), key))
+        ]
+        # One word that was searched, such as `clear`, may be a result elsewhere. Hide it only in a list of attempts.
+        words = [rf"(?<!\w){re.escape(word)}(?= #\d)" for word in dict.fromkeys(self._search_words)]
         accounts = [_account_pattern(key) for key in sorted(self._accounts, key=lambda key: (-len(key), key))]
-        return re.compile("|".join((_PLACEHOLDER, _EMAIL, *names, *accounts)))
+        return re.compile("|".join((_PLACEHOLDER, _EMAIL, *names, *words, *accounts)))
 
     def label_of(self, found: str) -> str | None:
         return self._names.get(_key(found)) or self._accounts.get(account_key(found))

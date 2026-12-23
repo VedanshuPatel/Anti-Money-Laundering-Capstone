@@ -109,7 +109,7 @@ The team asks for cloud credentials when the first live run needs them, not befo
 
 ### 6.1 Placeholders for the bank's personal data
 
-`MaskingModelClient` replaces each known name, account and email address with a placeholder such as `[[ENT-31121]]` before a call, and puts the original back in the answer. The table is built per alert from saved facts: registry names and their usual forms, the KYC legal name, the accounts on the path and in the documents, and whoever confirmed a callback. Email addresses are found by their form.
+`MaskingModelClient` replaces each known name, account and email address with a placeholder such as `[[ENT-31121]]` before a call, and puts the original back in the answer. The table is built per alert from saved facts: registry names, their usual forms and the spelling each was screened under, the KYC legal name, the accounts on the path and in the documents, and whoever confirmed a callback. Email addresses are found by their form.
 
 - **What gets placeholders:** `document_facts`, `document_second_read`, `funnel_activity`, `policy_review`, `case_writer`, `quote_support` and `narrative_support`. Known names in the documents and articles that policy review reads are replaced too, because a real name beside an entity ID would give the ID away. A call with no table is refused, and so is a prompt added later until it has one.
 - **Order:** Ownership ends before the first document is read, because it finds the names. If it fails, no document is sent.

@@ -93,8 +93,9 @@ class CaseSources:
 
 
 def findings(facts: CaseFacts) -> dict[str, Any]:
-    """Keep the funnel counts in the decision and omit raw ledger rows from both model calls."""
-    data = facts.model_dump(mode="json", exclude={"flow": {"funnel": {"credits", "debits"}}})
+    """Keep the funnel counts in the decision. Omit raw ledger rows and the spelling each name was searched under."""
+    attempts = {"parties": {"__all__": {"attempts": {"__all__": {"name_key"}}}}}
+    data = facts.model_dump(mode="json", exclude={"flow": {"funnel": {"credits", "debits"}}, "screening": attempts})
     data["documents"]["documents"] = [doc.model_dump(mode="json") for doc in readable_documents(facts)]
     return data
 

@@ -195,6 +195,15 @@ def test_review_gets_the_age_comparison_but_not_the_registry_age():
     assert (sent["age_match"], "expected_age" in sent) == (False, False)
 
 
+def test_review_does_not_get_the_spelling_a_name_was_searched_under():
+    from aml_agent.agents.policy_review import CaseSources
+    from tests.unit.agents._writing import outage
+
+    [party] = CaseSources(POLICIES).review_facts(outage())["screening"]["parties"]
+
+    assert [sorted(attempt) for attempt in party["attempts"]] == [["at", "http_status", "n", "search_id"]] * 3
+
+
 def _article_facts():
     from aml_agent.contracts import ArticleFacts
 

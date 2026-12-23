@@ -86,4 +86,4 @@ def test_cutting_the_findings_leaves_the_reviewers_evidence_whole():
 
     only(evidence["findings"], WRITER_FIELDS)
 
-    assert "name_key" in evidence["findings"]["screening"]["parties"][0]["attempts"][0]
+    assert "name_forms" in evidence["findings"]["ownership"]["party_requests"][0]

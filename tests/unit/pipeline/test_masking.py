@@ -43,6 +43,7 @@ from aml_agent.pipeline.masking import (
 from aml_agent.pipeline.tracing import TracingBankGateway, TracingModelClient
 from aml_agent.policy.company_suffixes import load_company_suffixes
 from aml_agent.prompts.registry import PromptRegistry
+from aml_agent.resilience.screening import normalize_name
 from tests.contract.suites.samples import activity_call
 from tests.unit.pipeline._cases import ALERT, PROMPTS, answers, reading, world
 from tests.unit.pipeline.test_review_pipeline import _opinion
@@ -355,7 +356,42 @@ def test_case_table_has_every_account_on_the_path():
     assert not [account for account in accounts if len(account) >= 5 and account in masked]
 
 
-@pytest.mark.parametrize(("confirmer", "hidden"), [("Otto Brandt", True), ("the supplier", False)])
+@pytest.mark.parametrize(
+    ("kind", "name"),
+    [
+        ("company", "Tarn Hollow Group LLC"),
+        ("company", "Tarn-Hollow & Sons Holdings Ltd"),
+        ("company", "Tarnhollow Ltd"),
+        ("person", "Élodie Martin"),
+        ("person", "Sean O'Neil"),
+    ],
+)
+def test_case_table_hides_the_spelling_a_party_was_screened_under(kind, name):
+    party = (Company if kind == "company" else Person).model_validate(
+        {"entity_id": "ENT-1", "type": kind, "name": name}
+    )
+
+    assert _masked(f"Attempts were {normalize_name(name)} #1 (200).", [party]) == "Attempts were [[ENT-1#2]] #1 (200)."
+
+
+@pytest.mark.parametrize(
+    ("confirmer", "hidden"),
+    [
+        ("Otto Brandt", True),
+        ("María de la Cruz", True),
+        ("Élodie Martin", True),
+        ("Ludwig van Beethoven", True),
+        ("Åsa Öberg", True),
+        ("Gianni d'Angelo", True),
+        ("Omar al-Rashid", True),
+        ("李 小龙", True),
+        ("李小龙", True),
+        ("the supplier", False),
+        ("The Supplier", False),
+        ("supplier's treasurer", False),
+        ("treasurer", False),
+    ],
+)
 def test_case_table_hides_a_confirmer_only_when_it_is_a_name(confirmer, hidden):
     facts = case("2026-08-09")
     doc = {"doc_id": "DOC-1", "reading": reading(confirmed_by=confirmer).model_dump(mode="json")}

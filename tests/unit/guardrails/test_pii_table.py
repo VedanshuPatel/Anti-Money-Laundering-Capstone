@@ -54,6 +54,34 @@ def test_one_word_name_does_not_hide_the_ordinary_word():
     assert masker.mask("Summit held a summit. SUMMIT") == "[[ENT-1]] held a summit. [[ENT-1#2]]"
 
 
+def test_one_word_name_is_hidden_in_every_recorded_spelling():
+    masker = PiiTable({"ENT-1": ("Summit", "summit")}).masker()
+
+    assert masker.mask("Summit, summit, SUMMIT, sumMit") == "[[ENT-1]], [[ENT-1#2]], [[ENT-1#3]], sumMit"
+
+
+def test_searched_spelling_is_hidden_and_restored():
+    masker = PiiTable({"ENT-1": ("Tarn Hollow Group LLC",)}, searched={"ENT-1": "tarn hollow"}).masker()
+
+    masked = masker.mask("Attempts were tarn hollow #1 (200).")
+
+    assert masked == "Attempts were [[ENT-1#2]] #1 (200)."
+    assert masker.restore(masked) == "Attempts were tarn hollow #1 (200)."
+
+
+def test_one_word_search_is_hidden_only_in_a_list_of_attempts():
+    masker = PiiTable({"ENT-1": ("Clear Ltd",)}, searched={"ENT-1": "clear"}).masker()
+
+    assert masker.mask("clear #1 (200). The status was clear.") == "[[ENT-1#2]] #1 (200). The status was clear."
+
+
+def test_searched_spelling_of_two_companies_points_to_neither():
+    parties = {"ENT-1": ("Tarn Hollow Ltd",), "ENT-2": ("Tarn Hollow Group LLC",)}
+    masker = PiiTable(parties, searched={"ENT-1": "tarn hollow", "ENT-2": "tarn hollow"}).masker()
+
+    assert masker.mask("tarn hollow #1") == "[[NAME-1]] #1"
+
+
 def test_name_of_two_parties_points_to_neither():
     masker = PiiTable({"ENT-1": (PERSON,), "ENT-2": (PERSON,), "ENT-3": (PERSON,)}).masker()
 
