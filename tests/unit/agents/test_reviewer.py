@@ -8,6 +8,7 @@ import pytest
 from aml_agent.adapters.fakes import FakeModelClient
 from aml_agent.adapters.model.replay import ReplayModelClient
 from aml_agent.agents.case_writer import build_draft
+from aml_agent.agents.media import match_article
 from aml_agent.agents.policy_review import CaseSources
 from aml_agent.agents.quote_support import QuoteJudge
 from aml_agent.contracts import (
@@ -21,6 +22,7 @@ from aml_agent.contracts import (
 )
 from aml_agent.policy import parameters_in_force
 from tests.unit.agents._articles import story
+from tests.unit.agents._screening import person
 from tests.unit.agents._writing import PROMPTS, outage, review_for
 from tests.unit.policy._config import RULINGS, TABLE, policy
 from tests.unit.policy._facts import POLICIES, case, decision, party, related, request
@@ -444,6 +446,38 @@ async def test_narrative_judge_keeps_the_queue_cross_reference_local():
     sent = " ".join(block.content.text for block in model.calls[-1].data)
 
     assert (row.alert_id in draft.narrative, row.alert_id in sent) == (True, False)
+
+
+def _age_review_case():
+    subject = person("X", "Mira Holt", birth="1982-05-16")
+    article, reading = story(key="MED-00001", published="2026-05-15", age=44, city=None)
+    item = match_article(subject, article, reading, set())
+    reread = SecondRead(source_id=article.article_id, agrees=True, fields=())
+    facts = case(articles=(item,), media_outcome="discounted").model_copy(update={"second_reads": (reread,)})
+    sources = CaseSources(POLICIES, articles=[article])
+    return facts, sources, _draft(facts, sources)
+
+
+async def test_narrative_review_gets_the_age_comparison_for_a_discounted_article():
+    facts, sources, draft = _age_review_case()
+    # Script both verdicts to inspect the evidence sent to the narrative judge.
+    model = _supported(draft)
+
+    await _review(draft, facts, sources, model=model)
+    blocks = {b.label: b.content.text for b in model.calls[-1].data}
+    evidence = json.loads(blocks["findings"])["screening"]["articles"][0]
+
+    assert (evidence["reading"]["age"]["value"], evidence["expected_age"], evidence["age_match"]) == (44, 43, False)
+
+
+async def test_narrative_review_keeps_the_registry_birth_date_local():
+    facts, sources, draft = _age_review_case()
+    model = _supported(draft)
+
+    await _review(draft, facts, sources, model=model)
+    sent = " ".join(block.content.text for call in model.calls for block in call.data)
+
+    assert "1982-05-16" not in sent
 
 
 async def test_narrative_review_gets_the_effective_policy_behind_a_refresh():

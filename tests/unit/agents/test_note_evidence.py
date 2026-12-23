@@ -152,6 +152,28 @@ async def test_missing_birth_date_does_not_establish_an_age_conflict():
     assert ("birth date" in note.lower(), "age differs" in note.lower()) == (True, False)
 
 
+def test_saved_article_without_a_comparison_does_not_claim_an_age_conflict():
+    from aml_agent.contracts import ArticleFacts
+
+    article, reading = story(age=65, city=None)
+    saved = ArticleFacts.model_validate(
+        {
+            "article_id": article.article_id,
+            "subject_id": "X",
+            "published": article.published,
+            "reading": reading,
+            "matched_identifiers": ["name"],
+            "relevance": "discounted",
+        }
+    )
+    facts = case(articles=(saved,), media_outcome="discounted")
+    answer = decision(facts)
+
+    draft = build_draft(facts, answer, review_for(answer), CaseSources(POLICIES, articles=[article]))
+
+    assert "age differs" not in draft.narrative.lower()
+
+
 def test_active_news_with_a_conflicting_age_identifies_the_difference():
     article, reading = story(city=None, age=65)
     item = match_article(person("X", "Mira Holt"), article, reading, set())
