@@ -124,6 +124,24 @@ def build_draft(
     )
 
 
+def writing_evidence(
+    facts: CaseFacts, decision: Decision, checked: PolicyReview, failures: Sequence[ReviewFailure] = ()
+) -> dict[str, object]:
+    """Keep writing and narrative review on the same evidence. Only the writer receives repair feedback."""
+    evidence = findings(facts)
+    # The saved Hop calls this amount. Restore the ledger's unit for both readers.
+    for hop in evidence["flow"]["hops"]:
+        hop["amount_usd"] = hop.pop("amount")
+    if failures:
+        evidence["review_failures"] = [failure.model_dump(mode="json") for failure in failures]
+    return {
+        "findings": evidence,
+        "decision": decision.model_dump(mode="json"),
+        "policy_review": checked.model_dump(mode="json"),
+        "follow_up_teams": {code: team(code) for code in decision.reasons},
+    }
+
+
 @dataclass(frozen=True)
 class CaseWriter:
     model: ModelClient
@@ -143,21 +161,9 @@ class CaseWriter:
         if definition.output_model is not CaseProse:
             raise ConfigInvalid("Expected CaseProse")
         alert_id = facts.alert.alert_id
-        evidence = findings(facts)
-        if failures:
-            # Keep repair feedback in the untrusted findings block and out of the initial call.
-            evidence["review_failures"] = [failure.model_dump(mode="json") for failure in failures]
         call = assemble_call(
             definition,
-            labelled(
-                {
-                    "findings": evidence,
-                    "decision": decision.model_dump(mode="json"),
-                    "policy_review": checked.model_dump(mode="json"),
-                    "follow_up_teams": {code: team(code) for code in decision.reasons},
-                },
-                alert_id,
-            ),
+            labelled(writing_evidence(facts, decision, checked, failures), alert_id),
             ModelCallContext(alert_id=alert_id, step=Step.DRAFT, agent="case_writer"),
         )
         for _ in range(2):

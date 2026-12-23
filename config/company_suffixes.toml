@@ -1,0 +1,131 @@
+# Search aliases for news only (plan §6.4). Keep the full legal name for identity checks.
+# Curated English forms plus GmbH and SARL. Includes common shortened spellings.
+# References
+# https://www.gleif.org/lei-data/code-lists/iso-20275-entity-legal-forms-code-list/2026-02-19-elf-code-list-v1.6.csv
+# https://www.gov.uk/government/publications/incorporation-and-names/incorporation-and-names
+# https://www.asic.gov.au/for-business-and-companies/companies/register-a-company/rules-for-acceptable-company-names
+# https://www.acra.gov.sg/register/business/registering-different-business-structures/local-company/choosing-a-company-type/
+#
+# The bank searches substrings. Skip an extra query if stripping a legal ending leaves
+# only one of these common words. Always search the full name.
+common_words = [
+    "the", "and", "for", "from", "with", "our", "your", "all", "one", "new",
+    "first", "second", "third", "last", "next", "best", "general", "united",
+    "national", "international", "global", "public", "private", "central", "local",
+    "north", "south", "east", "west", "bank", "trust", "group", "holdings", "fund",
+    "company", "business", "services", "financial", "capital", "investment", "trade",
+]
+
+# Add a literal ending once. Case, periods, commas and spaces in initials are ignored.
+# The longest whole ending wins. Keep descriptive words like Group, Holdings, Fund and Trust.
+suffixes = [
+    # Common corporate designators
+    "Co", "Company", "Corp", "Corporation", "Inc", "Incorporated", "Incorporation",
+    "Ltd", "Limited", "Ltd Co", "Limited Co", "Ltd Company", "Limited Company",
+    "Co Ltd", "Co Limited", "Company Ltd", "Company Limited", "Co Inc", "Inc Co",
+    "Limited Corp", "Limited Corporation", "Chartered", "Chtd",
+    "Business Corporation", "General Business Corporation", "Public Corporation",
+    "Private Corporation", "Closed Corporation", "Close Corporation", "Statutory Close Corporation",
+    "Stock Corporation", "Nonstock Corporation", "Non-Stock Corporation",
+    "Nonshare Corporation", "Non-Share Corporation",
+
+    # Public, private, proprietary and single-member forms
+    "PLC", "Public Limited Company", "Public Ltd Company", "Public Limited Co", "Public Ltd Co",
+    "Public Limited", "Public Ltd", "Public Company Limited", "Public Company Ltd",
+    "Public Co Limited", "Public Co Ltd", "PCL", "Co PLC",
+    "Private Limited", "Private Ltd", "Private Limited Company", "Private Ltd Company",
+    "Private Limited Co", "Private Ltd Co", "Private Company Limited", "Private Company Ltd",
+    "Private Co Limited", "Private Co Ltd", "Private Company Limited by Shares",
+    "Pte Ltd", "Pte Limited", "Pvt Ltd", "Pvt Limited", "Pvt Ltd Co", "Pvt Limited Company",
+    "(Pvt) Ltd", "(Pvt) Limited", "(Private) Ltd", "(Private) Limited", "(P) Ltd", "(P) Limited",
+    "Pty", "Proprietary", "Pty Ltd", "Pty Limited", "Proprietary Ltd", "Proprietary Limited",
+    "(Pty) Ltd", "(Pty) Limited", "(Proprietary) Ltd", "(Proprietary) Limited",
+    "Co Pty Ltd", "Co Pty Limited", "Limited Proprietary Company", "No Liability", "NL",
+    "OPC", "One Person Company", "(OPC) Private Limited", "(OPC) Pvt Ltd",
+    "SMC", "Single Member Company", "SMC Private Limited", "(SMC-Private) Limited",
+    "Single Member Limited Liability Company", "Single-Member Limited Liability Company",
+
+    # Limited liability, guarantees and unlimited companies
+    "LC", "LLC", "Limited Liability Company", "Limited Liability Co", "Ltd Liability Co",
+    "Ltd Liability Company", "Limited Liab Co", "Ltd Liab Co", "Co LLC",
+    "Series LLC", "Series Limited Liability Company", "Protected Series LLC",
+    "L3C", "Low-Profit Limited Liability Company", "Low Profit Limited Liability Company",
+    "Private Limited Liability Company", "Public Limited Liability Company",
+    "Public Benefit Limited Liability Company", "Statutory Public Benefit Limited Liability Company",
+    "SPBLLC", "Non-Profit Limited Liability Company", "Nonprofit Limited Liability Company",
+    "Limited by Shares", "Ltd by Shares", "Company Limited by Shares",
+    "CLG", "LBG", "Company Limited by Guarantee", "Limited by Guarantee",
+    "Ltd by Guarantee", "Ltd/Gte", "Ltd Gte", "(Guarantee) Ltd", "(Guarantee) Limited",
+    "DAC", "Designated Activity Company", "Designated Activity Company Limited by Guarantee",
+    "ULC", "Ultd", "Unltd", "Unlimited", "Unlimited Company", "Unlimited Liability Company",
+    "Unlimited Liability Corporation", "Unlimited Private Company", "Unlimited Public Company",
+    "Unlimited Proprietary Company", "Public Unlimited Company", "Private Unlimited Company",
+    "PUC", "PULC",
+
+    # Partnerships and professional forms
+    "Partnership", "General Partnership", "Partnership (General)", "GP",
+    "LP", "Limited Partnership", "Ltd Partnership", "Partnership Firm",
+    "LLP", "Limited Liability Partnership", "Ltd Liability Partnership", "Co LLP",
+    "LLLP", "Limited Liability Limited Partnership", "RLLP", "Registered Limited Liability Partnership",
+    "RLLLP", "Registered Limited Liability Limited Partnership", "Registered Partnership Having Limited Liability",
+    "ILP", "Incorporated Limited Partnership", "Investment Limited Partnership",
+    "PFLP", "Private Fund Limited Partnership", "ELP", "Exempted Limited Partnership",
+    "Exempt Limited Partnership", "Exempted Partnership", "Separate Limited Partnership",
+    "SLP", "Scottish Limited Partnership", "Scottish Partnership", "International Partnership",
+    "PC", "Professional Corporation", "Prof Corp", "Professional Company",
+    "PA", "Professional Association", "PSC", "Professional Service Corporation",
+    "Professional Services Corporation", "PLLC", "Professional Limited Liability Company",
+    "Professional Limited Liability Co", "PLLP", "Professional Limited Liability Partnership",
+    "Professional Limited Partnership", "Professional Law Corporation",
+
+    # Public benefit, community and cooperative forms
+    "PBC", "Public Benefit Corporation", "Benefit Corporation", "Benefit Company",
+    "Public Benefit Company", "Social Purpose Corporation", "Benefit Professional Corporation",
+    "Nonprofit Corporation", "Non-Profit Corporation", "Not-for-Profit Corporation",
+    "Nonprofit Company", "Non-Profit Company", "NPC",
+    "CIC", "Community Interest Company", "Community Interest PLC", "Community Interest Public Limited Company",
+    "CIO", "Charitable Incorporated Organisation", "SCIO", "Scottish Charitable Incorporated Organisation",
+    "BenCom", "Community Benefit Society", "Industrial and Provident Society", "I&PS",
+    "Incorporated Society", "Inc Soc", "Incorporated Association", "Registered Society",
+    "Co-op", "Coop", "Co-operative", "Cooperative", "Co-op Ltd", "Coop Ltd", "Co-operative Ltd",
+    "Cooperative Ltd", "Co-op Limited", "Coop Limited", "Co-operative Limited", "Cooperative Limited",
+    "Co-op Inc", "Coop Inc", "Co-operative Inc", "Cooperative Inc", "Co-op Incorporated",
+    "Coop Incorporated", "Co-operative Incorporated", "Cooperative Incorporated",
+    "Co-operative Society", "Cooperative Society", "Co-operative Society Ltd", "Cooperative Society Ltd",
+    "Co-operative Society Limited", "Cooperative Society Limited", "Limited Cooperative",
+    "LCA", "Limited Cooperative Association", "Cooperative Association", "Co-operative Association",
+    "Cooperative Corporation", "Co-operative Corporation", "Cooperative Company", "Co-operative Company",
+    "Indigenous Corporation", "Aboriginal Corporation", "RNTBC", "Registered Native Title Body Corporate",
+
+    # Financial, investment and trust company forms
+    "National Association", "NA", "Federal Savings Association", "FSA",
+    "Federal Credit Union", "Credit Union", "Credit Union Ltd", "Credit Union Limited",
+    "Savings and Loan Association", "Savings & Loan Association", "S&L",
+    "Trust Company", "Trust Co", "Trust Corp", "Trust Corporation",
+    "Trustee Company", "Trustee Corp", "Trustee Corporation", "Private Trust Company", "PTC",
+    "Statutory Trust", "Business Trust", "Loan Company", "Loan Corp", "Loan Corporation",
+    "REIT", "Real Estate Investment Trust", "VCC", "Variable Capital Company",
+    "OEIC", "Open-Ended Investment Company", "Open Ended Investment Company",
+    "ICAV", "Irish Collective Asset-management Vehicle", "Irish Collective Asset Management Vehicle",
+
+    # International companies, cells, joint-stock companies and free zones
+    "IBC", "International Business Company", "International Business Corporation", "International Company",
+    "Exempt Company", "Exempted Company", "Exempt Private Company", "Exempted Limited Duration Company",
+    "Limited Duration Company", "LDC", "(LDC) Limited", "(LDC) Ltd", "Restricted Purposes Company",
+    "Restricted Scope Company", "Special License Company", "Foundation Company",
+    "ICC", "Incorporated Cell Company", "PCC", "Protected Cell Company",
+    "SPC", "Segregated Portfolio Company", "Segregated Cell Company", "Separate Account Company",
+    "SCC Ltd", "SCC Limited", "(SPV) Ltd", "(SPV) SPC",
+    "JSC", "Joint Stock Company", "Joint-Stock Company", "PJSC", "Public Joint Stock Company",
+    "Public Joint-Stock Company", "Private Joint Stock Company", "Private Joint-Stock Company",
+    "OJSC", "Open Joint Stock Company", "Open Joint-Stock Company",
+    "CJSC", "Closed Joint Stock Company", "Closed Joint-Stock Company",
+    "Joint Liability Company", "With Limited Liability", "WLL",
+    "FZE", "FZCO", "FZC", "FZ LLC", "FZ-LLC", "LLC FZ", "LLC-FZ",
+    "Free Zone Company", "Free Zone Establishment", "Free Zone LLC", "Free Zone Limited Liability Company",
+    "SEZC", "Special Economic Zone Company", "SOC Ltd", "State Owned Company", "State-Owned Company",
+    "EEIG", "European Economic Interest Grouping", "UKEIG", "UK Economic Interest Grouping",
+
+    # Two additional abbreviations used in English-language news (SARL includes S.A.R.L.)
+    "GmbH", "SARL",
+]

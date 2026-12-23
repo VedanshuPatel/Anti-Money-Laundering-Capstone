@@ -134,8 +134,22 @@ class QuoteSupport(ModelOutput):
     checks: tuple[QuoteCheck, ...]
 
 
+class NarrativeIssue(Contract):
+    """A specific passage that needs repair in the note or a follow-up question."""
+
+    kind: Literal["unsupported", "contradicted", "prohibited"]
+    excerpt: str
+    detail: str
+
+
+class NarrativeSupport(ModelOutput):
+    """Only objections to the candidate text. The engine owns the decision."""
+
+    issues: tuple[NarrativeIssue, ...]
+
+
 class ReviewCheck(StrEnum):
-    """The reviewer's six checks, in order (plan §8)."""
+    """The plan §8 checks and the separate review of narrative claims and conduct."""
 
     CONTRACT = "contract"
     QUOTES = "quotes"
@@ -143,6 +157,8 @@ class ReviewCheck(StrEnum):
     FOLLOW_UPS = "follow_ups"
     FACTS = "facts"
     QUOTE_SUPPORT = "quote_support"
+    NARRATIVE_SUPPORT = "narrative_support"
+    CONDUCT = "conduct"
 
 
 class ReviewFailure(Contract):

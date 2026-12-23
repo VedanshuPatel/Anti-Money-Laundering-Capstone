@@ -1,8 +1,7 @@
 """Search the bank's news corpus and read each article in isolation."""
 
-import re
+import dataclasses
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
 
 from aml_agent.agents.media import match_article, resolve_articles, same_allegation, unmatched_age
 from aml_agent.agents.screening_hits import name_threshold
@@ -33,18 +32,20 @@ from aml_agent.contracts import (
     UntrustedText,
 )
 from aml_agent.guardrails.article_evidence import check_article
+from aml_agent.policy.company_suffixes import CompanySuffixes, load_company_suffixes
 from aml_agent.policy.rulings import ScreeningRulings
 from aml_agent.ports import BankGateway, ModelClient
 from aml_agent.prompts.assembly import assemble_call
 from aml_agent.prompts.registry import PromptRegistry
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class ArticleReader:
     model: ModelClient
     prompts: PromptRegistry
     policy_reference: UntrustedText
     on_article: Callable[[Article], None] | None = None
+    suffixes: CompanySuffixes = dataclasses.field(default_factory=load_company_suffixes)
 
     async def read(self, ctx: CallContext, article: Article, *, second: bool = False) -> ArticleReading | None:
         if self.on_article is not None and not second:
@@ -157,17 +158,22 @@ async def review_news(
     rulings: ScreeningRulings | None = None,
     directors_by_company: Mapping[str, Sequence[str]] | None = None,
 ) -> tuple[tuple[ArticleFacts, ...], AdverseMedia]:
-    subjects: dict[str, list[str]] = {}
+    # The bank compares lowercase substrings. Keep the first spelling and every subject for a shared query.
+    subjects: dict[str, dict[str, None]] = {}
+    spellings: dict[str, str] = {}
+
+    def add_query(name: str, subject: str) -> None:
+        spelling = spellings.setdefault(name.lower(), name)
+        subjects.setdefault(spelling, {})[subject] = None
+
     for subject, forms in queries.items():
         if subject not in registry or registry[subject].entity_id != subject:
             flags.append(Flag(code="media_search_incomplete", subject_id=subject))
             continue
         for name in forms:
-            subjects.setdefault(name, []).append(subject)
-            if isinstance(registry.get(subject), Company):
-                stem = re.sub(r",?\s+(?:LLC|Inc|Ltd|Limited|Corp|Corporation|Co|Company|PLC)\.?$", "", name, flags=re.I)
-                if stem != name and len(stem) >= 3:
-                    subjects.setdefault(stem, []).append(subject)
+            add_query(name, subject)
+            if isinstance(registry[subject], Company) and (stem := reader.suffixes.stem(name)):
+                add_query(stem, subject)
 
     by_article: dict[str, dict[str, None]] = {}
     for name, ids in subjects.items():
@@ -180,7 +186,7 @@ async def review_news(
         if response is None:
             continue
         for hit in response.results:
-            by_article.setdefault(hit.article_id, {}).update(dict.fromkeys(ids))
+            by_article.setdefault(hit.article_id, {}).update(ids)
 
     associates = _associates(requests, registry, directors_by_company)
     facts: list[ArticleFacts] = []

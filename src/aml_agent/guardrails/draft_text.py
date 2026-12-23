@@ -130,22 +130,25 @@ def _amounts(facts: CaseFacts, decision: Decision) -> Iterator[Decimal]:
             yield Decimal(format(Fraction(str(total)), ".2f"))
 
 
-def _percentages(facts: CaseFacts, decision: Decision) -> Iterator[Decimal]:
-    """The writer renders these exact ratios to two places in the analyst's note."""
+def _percentages(facts: CaseFacts, decision: Decision) -> Iterator[Fraction]:
+    """Keep exact values until we know the precision used in the draft."""
+    # The first hop's ratio is fixed at one. Only onward transfers have a measured ratio.
+    for hop in facts.flow.hops[1:]:
+        yield hop.ratio * 100
     for group in facts.ownership.owners_by_entity.values():
         for owner in group:
-            yield Decimal(format(owner.pct, ".2f"))
+            yield owner.pct
     for link in facts.ownership.direct_links:
         if link.pct is not None:
-            yield Decimal(format(link.pct, ".2f"))
+            yield link.pct
     for diff in facts.ownership.kyc_differences:
         for pct in (diff.registry_pct, diff.kyc_pct):
             if pct is not None:
-                yield Decimal(format(pct, ".2f"))
+                yield pct
     for verdict in decision.verdicts:
         for key in ("combined_pct", "outflow_pct"):
             if (value := verdict.inputs.get(key)) is not None:
-                yield Decimal(format(Fraction(str(value)), ".2f"))
+                yield Fraction(str(value))
 
 
 def _fields(draft: Draft) -> Iterator[tuple[str, str]]:
@@ -190,7 +193,25 @@ class TextEvidence:
         self.numbers = {_number(value) for value in _NUMBER.findall(_ID.sub("#", undated))}
         self.amounts = set(_amounts(facts, decision)) | {_number(value) for value in _USD.findall(record)}
         self.percentages = set(_percentages(facts, decision))
+        alert_text = facts.alert.narrative.text if facts.alert.narrative else ""
+        self.thresholds = {_number(value) for value in _PCT.findall(alert_text)}
         self.words = {s.casefold() for s in _WORD.findall(record + " " + _TERMS)}
+
+    def _known_word(self, word: str) -> bool:
+        folded = word.casefold()
+        return folded in self.words or (folded.endswith(("'s", "\u2019s")) and folded[:-2] in self.words)
+
+    def _unsupported_percentage(self, undated: str) -> str | None:
+        for match in _PCT.finditer(undated):
+            value = _number(match[1])
+            places = len(match[1].partition(".")[2])
+            if any(round(pct, places) == value for pct in self.percentages):
+                continue
+            # An alert threshold can explain the trigger without becoming an ownership or outflow finding.
+            prefix = re.split(r"[.!?;\n]", undated[: match.start()])[-1]
+            if value not in self.thresholds or self.facts.alert.rule_id not in _ID.findall(prefix):
+                return f"Percentage absent from the case findings: {match[0]}."
+        return None
 
     def _unsupported(self, text: str) -> str | None:
         for value in _DATE.findall(text):
@@ -200,10 +221,9 @@ class TextEvidence:
         for identifier in _ID.findall(undated):
             if identifier not in self.ids:
                 return f"Identifier absent from this case: {identifier}."
+        if detail := self._unsupported_percentage(undated):
+            return detail
         rest = _ID.sub("#", undated)
-        for match in _PCT.finditer(rest):
-            if _number(match[1]) not in self.percentages:
-                return f"Percentage absent from the case findings: {match[0]}."
         for match in _USD.finditer(rest):
             if _number(match[1]) not in self.amounts:
                 return f"Amount absent from this case: {match[0]}."
@@ -214,7 +234,7 @@ class TextEvidence:
         rest = _INTRO.sub("", rest)
         for pattern in (_NAME, _PARTY, _ACRONYM):
             for name in pattern.findall(rest):
-                if any(word.casefold() not in self.words for word in _WORD.findall(name)):
+                if any(not self._known_word(word) for word in _WORD.findall(name)):
                     return f"Name absent from this case: {name}."
         return None
 

@@ -1,5 +1,6 @@
 """BP-10 reviews saved evidence before the quote judge gets any data."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -7,6 +8,7 @@ import pytest
 from aml_agent.adapters.fakes import FakeModelClient
 from aml_agent.adapters.model.replay import ReplayModelClient
 from aml_agent.agents.case_writer import build_draft
+from aml_agent.agents.media import match_article
 from aml_agent.agents.policy_review import CaseSources
 from aml_agent.agents.quote_support import QuoteJudge
 from aml_agent.contracts import (
@@ -20,9 +22,10 @@ from aml_agent.contracts import (
 )
 from aml_agent.policy import parameters_in_force
 from tests.unit.agents._articles import story
+from tests.unit.agents._screening import person
 from tests.unit.agents._writing import PROMPTS, outage, review_for
-from tests.unit.policy._config import RULINGS, TABLE
-from tests.unit.policy._facts import POLICIES, case, decision, party, request
+from tests.unit.policy._config import RULINGS, TABLE, policy
+from tests.unit.policy._facts import POLICIES, case, decision, flow, owner, party, related, request
 
 SOURCES = CaseSources(POLICIES)
 
@@ -38,13 +41,23 @@ def _answer(draft, verdict="supported"):
     )
 
 
+def _grounded(call):
+    return call.output_model.model_validate({"issues": []})
+
+
+def _supported(draft):
+    return FakeModelClient({"quote_support": [_answer(draft)], "narrative_support": [_grounded]})
+
+
 async def _review(draft, facts, sources=SOURCES, *, model=None):
+    from aml_agent.agents.narrative_support import NarrativeJudge
     from aml_agent.agents.reviewer import Reviewer
 
     # With no scripted answer an accidental model call fails immediately.
-    judge = QuoteJudge(model or FakeModelClient({}), PROMPTS)
+    client = model or FakeModelClient({})
+    reviewer = Reviewer(QuoteJudge(client, PROMPTS), NarrativeJudge(client, PROMPTS))
     params = parameters_in_force(facts.editions, TABLE, RULINGS)
-    return await Reviewer(judge).review(draft, facts, sources, params)
+    return await reviewer.review(draft, facts, sources, params, review_for(decision(facts)))
 
 
 @pytest.mark.parametrize(
@@ -223,7 +236,7 @@ def _closure_case(empty_reading, read_ids):
 async def test_reviewer_closure_requires_a_second_read_per_source(empty_reading, read_ids, allowed):
     facts, sources = _closure_case(empty_reading, read_ids)
     draft = _draft(facts, sources)
-    model = FakeModelClient({"quote_support": [_answer(draft)]})
+    model = _supported(draft)
 
     result = await _review(draft, facts, sources, model=model)
 
@@ -277,7 +290,6 @@ async def test_follow_ups_belong_to_the_right_team_and_reason(question):
         "Mara Finch owns the company.",
         "The counterparty was OAKMERE.",
         "The funds moved on 13 December 2031.",
-        "The ownership share was 98.7%.",
         "The debit was USD 503.",
         "The bank sent the funds to Zephyria.",
         "Invoice INV-OTHER was included.",
@@ -290,7 +302,6 @@ async def test_follow_ups_belong_to_the_right_team_and_reason(question):
         "person",
         "upper-name",
         "word-date",
-        "percent",
         "http-code-as-amount",
         "single-name",
         "alpha-id",
@@ -303,6 +314,65 @@ async def test_note_rejects_facts_absent_from_the_file(claim):
     result = await _review(draft, facts)
 
     assert (result.failures[0].check, result.failures[0].field) == ("facts", "narrative")
+
+
+async def test_policy_percentage_alone_cannot_support_a_follow_up():
+    facts = outage()
+    draft = _draft(facts)
+    question = "Can Sanctions Compliance check whether listed owners together hold at least 50 percent of X?"
+    follow_up = draft.follow_ups[0].model_copy(update={"question": question})
+    draft = draft.model_copy(update={"follow_ups": (follow_up,)})
+    model = _supported(draft)
+
+    result = await _review(draft, facts, model=model)
+
+    assert [(f.check, f.field) for f in result.failures] == [("facts", "follow_ups[0].question")]
+
+
+@pytest.mark.parametrize(
+    ("percentage", "allowed"),
+    [
+        pytest.param("91.64%", True, id="exact"),
+        pytest.param("91.6%", True, id="one-decimal"),
+        pytest.param("92 percent", True, id="whole"),
+        pytest.param("91%", False, id="truncated"),
+        pytest.param("91.7%", False, id="wrong-tenth"),
+        pytest.param("91.60%", False, id="false-precision"),
+    ],
+)
+async def test_transfer_percentage_matches_the_reported_precision(percentage, allowed):
+    transfers = flow("CUST", "X", "Y")
+    transfers["hops"][1].update(amount="916.40", ratio="2291/2500")
+    facts = case(flow=transfers)
+    draft = _draft(facts)
+    line = f"About {percentage} of the payment moved on to Y."
+    draft = draft.model_copy(update={"narrative": draft.narrative + "\n" + line})
+    model = _supported(draft)
+
+    result = await _review(draft, facts, model=model)
+
+    assert result.passed is allowed
+
+
+async def test_invented_ownership_percentage_fails_even_with_a_permissive_judge():
+    facts = outage()
+    draft = _draft(facts).model_copy(update={"narrative": "An owner holds 73% of the payee."})
+
+    result = await _review(draft, facts, model=_supported(draft))
+
+    assert [(f.check, f.field) for f in result.failures] == [("facts", "narrative")]
+
+
+async def test_narrative_judge_can_reject_a_recorded_percentage_attributed_to_the_wrong_party():
+    facts = case(owners_by_entity={"X": (owner("Y", "75/2"),)})
+    draft = _draft(facts).model_copy(update={"narrative": "The customer holds 37.5% of the payee."})
+    # The percentage exists. Its attribution still needs the narrative judge.
+    objection = _objection("37.5%", "The holder is Y, not the customer.")
+    model = FakeModelClient({"quote_support": [_answer(draft)], "narrative_support": [objection]})
+
+    result = await _review(draft, facts, model=model)
+
+    assert (result.failures[0].check, result.failures[0].field) == ("narrative_support", "narrative")
 
 
 @pytest.mark.parametrize(
@@ -356,7 +426,7 @@ async def test_i07_unavailable_search_does_not_suppress_a_different_partys_clear
         party_requests=(request("X", "path_entity"), request("CUST", "path_entity")),
     )
     draft = _draft(facts)
-    model = FakeModelClient({"quote_support": [_answer(draft)]})
+    model = _supported(draft)
 
     result = await _review(draft, facts, model=model)
 
@@ -399,15 +469,166 @@ async def test_judge_failure_supplies_a_specific_repair_request(verdict):
     assert (failure.check, failure.field, verdict in failure.detail) == ("quote_support", "citations[0].claim", True)
 
 
-async def test_successful_review_checks_all_quotes_in_one_call_and_leaves_the_draft_unchanged():
+async def test_successful_review_keeps_the_quote_judge_separate_from_the_note():
+    facts = outage()
+    draft = _draft(facts)
+    model = _supported(draft)
+
+    await _review(draft, facts, model=model)
+
+    assert [call.prompt.prompt_id for call in model.calls] == ["quote_support", "narrative_support"]
+
+
+async def test_successful_review_preserves_the_candidate():
     facts = outage()
     draft = _draft(facts)
     before = draft.model_dump_json()
-    model = FakeModelClient({"quote_support": [_answer(draft)]})
+    model = _supported(draft)
 
     result = await _review(draft, facts, model=model)
 
-    assert (result.passed, draft.model_dump_json(), len(model.calls)) == (True, before, 1)
+    assert (result.passed, draft.model_dump_json()) == (True, before)
+
+
+async def test_narrative_judge_keeps_the_queue_cross_reference_local():
+    from aml_agent.contracts import AlertQueue, AlertSummary
+
+    facts = case()
+    row = AlertSummary.model_validate(facts.alert.model_dump()).model_copy(update={"alert_id": "ALR-B09"})
+    sources = CaseSources(POLICIES, queue=AlertQueue(alerts=(row,)))
+    draft = _draft(facts, sources)
+    model = _supported(draft)
+
+    await _review(draft, facts, sources, model=model)
+    sent = " ".join(block.content.text for block in model.calls[-1].data)
+
+    assert (row.alert_id in draft.narrative, row.alert_id in sent) == (True, False)
+
+
+def _age_review_case():
+    subject = person("X", "Mira Holt", birth="1982-05-16")
+    article, reading = story(key="MED-00001", published="2026-05-15", age=44, city=None)
+    item = match_article(subject, article, reading, set())
+    reread = SecondRead(source_id=article.article_id, agrees=True, fields=())
+    facts = case(articles=(item,), media_outcome="discounted").model_copy(update={"second_reads": (reread,)})
+    sources = CaseSources(POLICIES, articles=[article])
+    return facts, sources, _draft(facts, sources)
+
+
+async def test_narrative_review_gets_the_age_comparison_for_a_discounted_article():
+    facts, sources, draft = _age_review_case()
+    # Script both verdicts to inspect the evidence sent to the narrative judge.
+    model = _supported(draft)
+
+    await _review(draft, facts, sources, model=model)
+    blocks = {b.label: b.content.text for b in model.calls[-1].data}
+    evidence = json.loads(blocks["findings"])["screening"]["articles"][0]
+
+    assert (evidence["reading"]["age"]["value"], evidence["expected_age"], evidence["age_match"]) == (44, 43, False)
+
+
+async def test_narrative_review_keeps_the_registry_birth_date_local():
+    facts, sources, draft = _age_review_case()
+    model = _supported(draft)
+
+    await _review(draft, facts, sources, model=model)
+    sent = " ".join(block.content.text for call in model.calls for block in call.data)
+
+    assert "1982-05-16" not in sent
+
+
+async def test_narrative_review_gets_the_effective_policy_behind_a_refresh():
+    facts = case(related=(related("X"),))
+    draft = _draft(facts)
+    model = _supported(draft)
+
+    await _review(draft, facts, model=model)
+    texts = json.loads(next(b.content.text for b in model.calls[-1].data if b.label == "policies"))
+
+    assert texts["POL-KYC-REFRESH-2026"] == next(p.text.text for p in POLICIES if p.policy_id == "POL-KYC-REFRESH-2026")
+
+
+async def test_narrative_review_filters_all_policy_families_by_review_date():
+    facts = outage("2026-08-09")
+    extra = [
+        policy("POL-A", "Effective 2026-07-01 through 2026-08-08.\nExpired rule."),
+        policy("POL-B", "Effective 2026-08-09 through 2026-08-09.\nCurrent rule."),
+        policy("POL-C", "Effective 2026-08-10.\nFuture rule."),
+    ]
+    sources = CaseSources([*POLICIES, *extra])
+    draft = _draft(facts, sources)
+    model = _supported(draft)
+
+    await _review(draft, facts, sources, model=model)
+    texts = json.loads(next(b.content.text for b in model.calls[-1].data if b.label == "policies"))
+
+    assert {p.policy_id for p in extra if p.policy_id in texts} == {"POL-B"}
+
+
+@pytest.mark.parametrize("field", ["claim", "quote"])
+async def test_review_of_a_changed_pair_reports_the_index_in_the_full_draft(field):
+    from aml_agent.agents.narrative_support import NarrativeJudge
+    from aml_agent.agents.reviewer import Reviewer
+
+    facts = outage()
+    draft = _draft(facts)
+    changed = draft.citations[1]
+    value = "This passage defines who is screened." if field == "claim" else changed.quote[:-1]
+    amended = draft.model_copy(update={"citations": (draft.citations[0], changed.model_copy(update={field: value}))})
+    rejection = QuoteSupport.model_validate({"checks": [{"index": 0, "verdict": "contradicted"}]})
+    model = FakeModelClient({"quote_support": [_answer(draft), rejection], "narrative_support": [_grounded]})
+    review = Reviewer(QuoteJudge(model, PROMPTS), NarrativeJudge(model, PROMPTS)).review
+    args = (facts, SOURCES, parameters_in_force(facts.editions, TABLE, RULINGS), review_for(decision(facts)))
+
+    await review(draft, *args)
+    result = await review(amended, *args)
+
+    assert [failure.field for failure in result.failures] == ["citations[1].claim"]
+
+
+def _objection(excerpt, detail="No such action was recorded."):
+    def answer(call):
+        issue = {"kind": "contradicted", "excerpt": excerpt, "detail": detail}
+        return call.output_model.model_validate({"issues": [issue]})
+
+    return answer
+
+
+async def test_reviewer_flags_an_unsupported_premise_in_a_follow_up():
+    facts = outage()
+    draft = _draft(facts)
+    question = "Can Sanctions Compliance explain why the bank froze the funds?"
+    item = draft.follow_ups[0].model_copy(update={"question": question})
+    draft = draft.model_copy(update={"follow_ups": (item,)})
+    model = FakeModelClient({"quote_support": [_answer(draft)], "narrative_support": [_objection("froze the funds")]})
+
+    result = await _review(draft, facts, model=model)
+
+    assert result.failures[0].field == "follow_ups[0].question"
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [_objection("absent passage"), _objection(" "), _objection("The result", " ")],
+    ids=["invented-excerpt", "blank-excerpt", "blank-explanation"],
+)
+async def test_reviewer_retries_an_unusable_narrative_verdict_once(bad):
+    facts = outage()
+    draft = _draft(facts)
+    model = FakeModelClient({"quote_support": [_answer(draft)], "narrative_support": [bad, _grounded]})
+
+    result = await _review(draft, facts, model=model)
+
+    assert (result.passed, len(model.calls)) == (True, 3)
+
+
+def test_narrative_support_cannot_change_the_engine_decision():
+    from pydantic import ValidationError
+
+    output = PROMPTS.load("narrative_support").output_model
+
+    with pytest.raises(ValidationError, match="extra_forbidden"):
+        output.model_validate({"issues": [], "disposition": "close"})
 
 
 async def test_committed_writer_output_survives_review_of_an_unavailable_party():
@@ -419,7 +640,7 @@ async def test_committed_writer_output_survives_review_of_an_unavailable_party()
     replay = ReplayModelClient(Path(__file__).resolve().parents[3] / "evals/recordings")
     opinion = await PolicyReviewer(replay, PROMPTS).review(facts, engine, SOURCES)
     draft = await CaseWriter(replay, PROMPTS).write(facts, engine, opinion, SOURCES)
-    model = FakeModelClient({"quote_support": [_answer(draft)]})
+    model = _supported(draft)
 
     result = await _review(draft, facts, model=model)
 

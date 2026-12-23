@@ -9,8 +9,8 @@ from aml_agent.contracts import CaseProse, Decision, GuardrailViolation, ModelUn
 from aml_agent.pipeline.alert import AlertPipeline
 from aml_agent.prompts.registry import PromptRegistry
 from tests.unit.agents._writing import review_for
-from tests.unit.pipeline._cases import ALERT, PROMPTS, answers, world
-from tests.unit.policy._config import RULINGS, TABLE
+from tests.unit.pipeline._cases import ALERT, EXPLANATION, PROMPTS, answers, world
+from tests.unit.policy._config import RULINGS, TABLE, live_policies
 
 
 def _opinion(call):
@@ -37,13 +37,27 @@ def _verdict(verdict):
     return answer
 
 
-def _run(prose, judges):
+def _grounded(call):
+    return call.output_model.model_validate({"issues": []})
+
+
+def _finding(excerpt, kind="unsupported"):
+    # Only the model verdict is scripted. The real reviewer must locate the passage and route the repair.
+    def answer(call):
+        issue = {"kind": kind, "excerpt": excerpt, "detail": "The evidence does not establish intent."}
+        return call.output_model.model_validate({"issues": [issue]})
+
+    return answer
+
+
+def _run(prose, judges, *, narratives=None):
     model = FakeModelClient(
         {
             **answers(),
             "policy_review": [_opinion],
             "case_writer": [_prose(text) for text in prose],
             "quote_support": judges,
+            "narrative_support": narratives if narratives is not None else [_grounded] * 2,
         }
     )
     journal = MemoryJournal()
@@ -62,6 +76,188 @@ def _run(prose, judges):
 
 BAD = "We already contacted the customer."
 GOOD = "The document describes a loan repayment."
+UNSUPPORTED = "The customer deliberately concealed the payment."
+
+
+async def test_reviewer_unsupported_intent_only_posts_repaired_reasoning():
+    pipeline, journal, _ = _run(
+        [UNSUPPORTED, GOOD], [_verdict("supported")] * 2, narratives=[_finding(UNSUPPORTED), _grounded]
+    )
+
+    await pipeline.run(ALERT)
+    (posted,) = await journal.posted_drafts()
+
+    assert (GOOD in posted.narrative, UNSUPPORTED in posted.narrative) == (True, False)
+
+
+def _blocks(model, prompt_id, index=0):
+    call = [call for call in model.calls if call.prompt.prompt_id == prompt_id][index]
+    return {block.label: json.loads(block.content.text) for block in call.data}
+
+
+@pytest.mark.parametrize("prompt_id", ["case_writer", "narrative_support"])
+async def test_ledger_amounts_keep_their_currency_in_narrative_evidence(prompt_id):
+    pipeline, _, model = _run([GOOD], [_verdict("supported")])
+
+    await pipeline.run(ALERT)
+    (hop,) = _blocks(model, prompt_id)["findings"]["flow"]["hops"]
+
+    assert {key: value for key, value in hop.items() if key.startswith("amount")} == {"amount_usd": "800"}
+
+
+async def test_narrative_support_sees_the_final_note_against_the_writers_evidence():
+    pipeline, journal, model = _run([GOOD], [_verdict("supported")])
+
+    await pipeline.run(ALERT)
+    (posted,) = await journal.posted_drafts()
+    writer = _blocks(model, "case_writer")
+
+    assert _blocks(model, "narrative_support") == {
+        **writer,
+        "policies": _current_policies(),
+        "screening_dates": {"PAYEEHOUSE": ["2026-01-01"]},
+        "narrative": posted.narrative,
+        "follow_ups": [],
+    }
+
+
+def _current_policies():
+    from datetime import date
+
+    from aml_agent.policy.editions import policies_in_force
+
+    return policies_in_force(live_policies(), date(2026, 8, 9))
+
+
+async def test_narrative_rewrite_reuses_unchanged_supported_citations():
+    pipeline, journal, model = _run(
+        [UNSUPPORTED, GOOD], [_verdict("supported")], narratives=[_finding(UNSUPPORTED), _grounded]
+    )
+
+    await pipeline.run(ALERT)
+    (posted,) = await journal.posted_drafts()
+
+    assert (GOOD in posted.narrative, [c.prompt.prompt_id for c in model.calls].count("quote_support")) == (True, 1)
+
+
+async def test_unsupported_narrative_returns_the_disputed_passage_to_the_writer():
+    pipeline, _, model = _run(
+        [UNSUPPORTED, GOOD], [_verdict("supported")] * 2, narratives=[_finding(UNSUPPORTED), _grounded]
+    )
+
+    await pipeline.run(ALERT)
+    (failure,) = _blocks(model, "case_writer", 1)["findings"]["review_failures"]
+
+    assert failure == {
+        "check": "narrative_support",
+        "field": "narrative",
+        "detail": f'unsupported: "{UNSUPPORTED}" The evidence does not establish intent.',
+    }
+
+
+async def test_citation_repair_still_allows_a_narrative_rewrite():
+    pipeline, journal, _ = _run(
+        [UNSUPPORTED, GOOD],
+        [_verdict("insufficient"), _verdict("supported"), _verdict("supported")],
+        narratives=[_finding(UNSUPPORTED), _grounded],
+    )
+
+    await pipeline.run(ALERT)
+    (posted,) = await journal.posted_drafts()
+
+    assert GOOD in posted.narrative
+
+
+async def test_prohibited_paraphrase_gets_one_repair_before_a_reviewed_code_note():
+    claim = "We phoned the customer."
+    pipeline, _, model = _run(
+        [claim] * 3, [_verdict("supported")] * 3, narratives=[_finding(claim, "prohibited")] * 2 + [_grounded]
+    )
+
+    await pipeline.run(ALERT)
+    notes = [call for call in model.calls if call.prompt.prompt_id == "narrative_support"]
+
+    assert [claim in _blocks(model, "narrative_support", i)["narrative"] for i in range(len(notes))] == [
+        True,
+        True,
+        False,
+    ]
+
+
+async def test_code_note_after_conduct_repairs_keeps_the_supported_citations():
+    claim = "We phoned the customer."
+    # Only the corrected citations pass. A conduct repair must never resubmit the originals.
+    pipeline, journal, _ = _run(
+        [claim] * 2,
+        [_verdict("insufficient"), _verdict("supported")],
+        narratives=[_finding(claim, "prohibited")] * 2 + [_grounded],
+    )
+
+    await pipeline.run(ALERT)
+    (posted,) = await journal.posted_drafts()
+
+    assert {item.claim for item in posted.citations} == {"The source contains this statement."}
+
+
+async def test_code_note_prohibited_claim_stops_submission():
+    pipeline, _, _ = _run(
+        [BAD] * 2, [_verdict("supported")], narratives=[_finding("The recorded findings", "prohibited")]
+    )
+
+    with pytest.raises(GuardrailViolation):
+        await pipeline.run(ALERT)
+
+
+@pytest.mark.parametrize("kind", ["unsupported", "contradicted"])
+async def test_repeated_objection_to_fixed_wording_posts_one_code_note(kind):
+    # All three writer drafts and the code note share the same verified timeline.
+    pipeline, journal, _ = _run(
+        [GOOD] * 3, [_verdict("supported")], narratives=[_finding("Funds followed the path", kind)] * 4
+    )
+
+    await pipeline.run(ALERT)
+    (posted,) = await journal.posted_drafts()
+
+    assert "Assessment. The recorded findings" in posted.narrative
+
+
+async def test_narrative_outage_after_accepted_citation_repair_keeps_the_repair():
+    pipeline, journal, model = _run(
+        [UNSUPPORTED, GOOD],
+        [_verdict("insufficient"), _verdict("supported")],
+        narratives=[_finding(UNSUPPORTED), ModelUnavailable("offline")],
+    )
+
+    await pipeline.run(ALERT)
+    (posted,) = await journal.posted_drafts()
+    repairs = [call for call in model.calls if call.prompt.prompt_id == "quote_support"]
+    accepted = json.loads(repairs[-1].data[0].content.text)
+
+    assert [item.claim for item in posted.citations] == [pair["claim"] for pair in accepted]
+
+
+@pytest.mark.parametrize("excerpt", [UNSUPPORTED, "Funds followed the path"], ids=["writer", "timeline"])
+async def test_narrative_objection_then_outage_posts_only_the_code_note(excerpt):
+    pipeline, journal, _ = _run(
+        [UNSUPPORTED, GOOD],
+        [_verdict("supported")],
+        narratives=[_finding(excerpt), ModelUnavailable("offline")],
+    )
+
+    await pipeline.run(ALERT)
+    (posted,) = await journal.posted_drafts()
+
+    assert "Assessment. The recorded findings" in posted.narrative
+
+
+async def test_prohibited_claim_then_outage_still_stops_submission():
+    claim = "We phoned the customer."
+    pipeline, _, _ = _run(
+        [claim, GOOD], [_verdict("supported")], narratives=[_finding(claim, "prohibited"), ModelUnavailable("offline")]
+    )
+
+    with pytest.raises(GuardrailViolation):
+        await pipeline.run(ALERT)
 
 
 async def test_reviewer_returns_the_exact_failed_field_and_only_the_repaired_draft_is_posted():
@@ -123,7 +319,7 @@ async def test_one_insufficient_claim_is_replaced_without_rewriting_or_losing_it
         return QuoteSupport.model_validate(
             {
                 "checks": [
-                    {"index": p["index"], "verdict": "insufficient" if "customer" in p["claim"] else "supported"}
+                    {"index": p["index"], "verdict": "insufficient" if p["quote"] == EXPLANATION else "supported"}
                     for p in pairs
                 ]
             }
@@ -134,16 +330,15 @@ async def test_one_insufficient_claim_is_replaced_without_rewriting_or_losing_it
     await pipeline.run(ALERT)
     (posted,) = await journal.posted_drafts()
     first, second = [json.loads(c.data[0].content.text) for c in model.calls if c.prompt.prompt_id == "quote_support"]
-    (changed,) = [i for i, item in enumerate(first) if item != second[i]]
-    citation = posted.citations[changed]
+    (original,) = [item for item in first if item["quote"] == EXPLANATION]
+    (citation,) = [item for item in posted.citations if item.source_id == "DOC-000001"]
 
     assert (
         sum(c.prompt.prompt_id == "case_writer" for c in model.calls),
-        citation.source_id,
-        citation.quote,
-        citation.claim,
+        second,
+        citation.claim != original["claim"],
         GOOD in posted.narrative,
-    ) == (1, "DOC-000001", first[changed]["quote"], second[changed]["claim"], True)
+    ) == (1, [{"index": 0, "quote": original["quote"], "claim": citation.claim}], True, True)
 
 
 async def test_judge_outage_uses_a_code_note_after_the_deterministic_checks():

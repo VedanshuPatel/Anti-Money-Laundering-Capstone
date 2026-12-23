@@ -28,17 +28,19 @@ def _key(name: str) -> str:
 
 def _identifiers(
     entity: Entity, published: date, reading: ArticleReading, associates: Set[str], threshold: float
-) -> list[Identifier]:
-    ids: list[Identifier] = []
+) -> tuple[list[Identifier], int | None]:
+    """Return the matches and the age used for comparison, keeping the birth date local."""
     if entity.type != reading.subject_kind.value or not names_agree(
         _key(entity.name.text), _key(reading.subject_name.value or ""), threshold
     ):
-        return ids
-    ids.append(Identifier.NAME)
+        return [], None
+    ids = [Identifier.NAME]
+    expected_age = None
     if isinstance(entity, Person):
-        if dob := entity.date_of_birth:
-            age = published.year - dob.year - ((published.month, published.day) < (dob.month, dob.day))
-            if age >= 0 and age == reading.age.value:
+        dob = entity.date_of_birth
+        if reading.age.value is not None and dob is not None and dob <= published:
+            expected_age = published.year - dob.year - ((published.month, published.day) < (dob.month, dob.day))
+            if expected_age == reading.age.value:
                 ids.append(Identifier.AGE)
         if entity.city and _key(entity.city) == _key(reading.city.value or ""):
             ids.append(Identifier.CITY)
@@ -47,7 +49,7 @@ def _identifiers(
     else:
         if entity.registration_id and reading.registration_id.value:
             if entity.registration_id != reading.registration_id.value:
-                return ids
+                return ids, None
             ids.append(Identifier.REGISTRATION_ID)
         if entity.jurisdiction and _key(entity.jurisdiction) == _key(reading.jurisdiction.value or ""):
             ids.append(Identifier.JURISDICTION)
@@ -58,7 +60,7 @@ def _identifiers(
     linked = {_key(a) for a in associates}
     if any(_key(a.value) in linked for a in reading.named_associates):
         ids.append(Identifier.NAMED_ASSOCIATE)
-    return ids
+    return ids, expected_age
 
 
 def _identified(ids: Sequence[Identifier], reading: ArticleReading) -> bool:
@@ -159,7 +161,7 @@ def match_article(
 ) -> ArticleFacts:
     """Check the reading before comparing it to trusted registry facts for this subject."""
     checked = check_article(reading, article)
-    ids = _identifiers(entity, article.published, checked, associates, threshold)
+    ids, expected_age = _identifiers(entity, article.published, checked, associates, threshold)
     relevant = _identified(ids, checked) and _active_allegation(checked)
     return ArticleFacts(
         article_id=article.article_id,
@@ -167,6 +169,8 @@ def match_article(
         published=article.published,
         reading=checked,
         matched_identifiers=tuple(ids),
+        expected_age=expected_age,
+        age_match=Identifier.AGE in ids if expected_age is not None else None,
         relevance=Relevance.RELEVANT if relevant else Relevance.DISCOUNTED,
     )
 

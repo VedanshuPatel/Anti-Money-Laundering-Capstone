@@ -1,6 +1,6 @@
 # Contracts: agents and adapter interfaces
 
-Contract version: **1.8.0**.
+Contract version: **1.10.0**.
 
 This document fixes what each agent takes and returns, what it may call, what it must never do, and what it does when it fails. It also fixes the five interfaces between our code and the outside world. The data shapes come from `docs/plans/plan.md` §3.1 and are not redesigned here.
 
@@ -68,6 +68,8 @@ PolicyReview      checks[PolicyCheck], gaps[PolicyGap]
 CaseProse         reasoning, innocent_explanation, next_check, follow_ups[FollowUp]
 QuoteSupport      checks[QuoteCheck]
   QuoteCheck      index, verdict[supported | contradicted | insufficient]
+NarrativeSupport  issues[NarrativeIssue]
+  NarrativeIssue  kind[unsupported | contradicted | prohibited], excerpt, detail
 ReviewResult      passed, failures[ReviewFailure]
   ReviewFailure   check, field, detail
 ```
@@ -103,7 +105,8 @@ DirectLink        entity_id, relation[owns_customer | directs_customer | owned_b
 KycDifference     subject_id, relation[owner | director | related_party], kind[registry_only | kyc_only | pct_differs],
                   kyc_pct, registry_pct
 Attempt           n, name_key, http_status, search_id, at
-ArticleFacts      article_id, subject_id, reading, matched_identifiers, relevance[relevant | discounted], published
+ArticleFacts      article_id, subject_id, reading, matched_identifiers, relevance[relevant | discounted], published,
+                  expected_age, age_match
 ArticleReading    subject_name, subject_kind[person | company], age, nationality, city, jurisdiction, registration_id,
                   named_associates, allegation, subject_role[accused | victim | other],
                   status[alleged | charged | convicted | withdrawn | cleared]
@@ -123,8 +126,9 @@ SecondRead        source_id, agrees, fields
 ```
 
 - **Readings.** `DocReading` and `ArticleReading` are what a reading call returns. `DocFacts` and `ArticleFacts` add what code knows: the ID, and for an article the subject searched, the identifiers code matched and the relevance code worked out. `reading` is `None` when the source could not be fetched or read. Such a source supports nothing (plan §3.1).
+- **Article age.** When a person's name matches and the article supports a reported age, code calculates `expected_age` in completed years on the publication date. `age_match` records whether the two ages agree exactly. Both fields default to `None` and are omitted from saved findings when there is no comparison. This includes older records and registry birth dates that are missing or later than publication. The writer and reviewer receive the comparison without the registry birth date. Only a recorded mismatch supports a statement that the ages differ.
 - **Stated and Quoted.** A `Stated` field holds a value and the exact quote it came from. When the source doesn't state it, both are `None`, which is plan §6.5's "unstated". A `Quoted` item always has both. Code checks every quote against the source.
-- **Model outputs.** `DocReading`, `ArticleReading`, `ActivityJudgment`, `PolicyReview`, `CaseProse`, `QuoteSupport` and `PreflightAnswer` derive from `ModelOutput`. A contract test walks the schema of every `ModelOutput` and fails on a `disposition` or `reasons` field.
+- **Model outputs.** `DocReading`, `ArticleReading`, `ActivityJudgment`, `PolicyReview`, `CaseProse`, `QuoteSupport`, `NarrativeSupport` and `PreflightAnswer` derive from `ModelOutput`. A contract test walks the schema of every `ModelOutput` and fails on a `disposition` or `reasons` field.
 
 ### 2.2 Answers recorded in these shapes
 
@@ -263,20 +267,26 @@ Under B-05, a retrieved document with fewer than 15 usable characters remains in
 
 | | |
 | --- | --- |
-| Job | Check citations, reasons and facts before a draft is queued (plan §8, the six checks in order) |
-| Input | `Draft`, saved `CaseFacts`, the alert's `CaseSources` and the same `Parameters` used for the decision |
+| Job | Run the six checks in plan §8, then verify the completed note and follow-up questions against the case evidence |
+| Input | `Draft`, saved `CaseFacts`, the alert's `CaseSources`, the same `Parameters` used for the decision and the saved `PolicyReview` |
 | Output | `ReviewResult` |
 | May call | Nothing. It calls `decide` again on the saved findings for check 3 |
 | Must never | Edit the draft. Approve a review |
 | On failure | Up to two repairs by the writer, limited to one for claims outside the agent's role (I-07), then a code-built note |
-| Model calls | `quote_support` |
+| Model calls | `quote_support`, then `narrative_support` |
 | Open points | OP-26, OP-27, OP-36. It decides none. It enforces the limit that an escalation has a reason code |
 
-For check 6, one `quote_support` call receives only the zero-based index, claim and quote of each citation. Each claim must stand on its own quote. `QuoteSupport` must contain exactly one check per index in input order. A contradiction or insufficient evidence fails the pair. Only the reviewer can produce `ReviewResult`.
+For check 6, `quote_support` receives the zero-based batch index, claim and quote of each distinct citation still awaiting review. Each claim must stand on its own quote. `QuoteSupport` must contain exactly one check per index in input order. A contradiction or insufficient evidence fails the pair. Only the reviewer can produce `ReviewResult`.
+
+Within one alert's draft and repair attempts, the reviewer retains a supported verdict only for the identical source ID, claim and exact passage. It checks every replacement and maps failures back to the current draft's indices. Every candidate still goes through all code checks and, after its citations pass, a full narrative review. A new alert or restart begins with no retained verdicts.
+
+After the citations pass, `narrative_support` receives the final narrative and follow-up questions with the writer's findings, screening dates, recomputed decision, checked policy review and routing teams. The separate `policies` block holds the retrieved text of all policy families in force on the review date. It supports rules and required follow-ups only. The queue cross-reference stays local. The input excludes repair feedback, raw ledger rows and full KYC profiles. Findings and text may contain names and account details.
+
+The judge checks factual claims and distinguishes attributed statements and hypotheses from established facts. It returns an empty list for supported text. Each objection needs an exact excerpt and an explanation. Code maps the excerpt to its field and returns `narrative_support` for unsupported or contradictory claims, or `conduct` for a prohibited assertion.
 
 Before review, the pipeline removes broken Unicode and restores punctuation and spacing from a single source passage on a separate candidate. The reviewer leaves that candidate unchanged. It returns the first failed check with the affected fields and repair details. When repairs run out, the pipeline checks a code-built note.
 
-No draft skips review. Fail-safe drafts and code-built notes pass the same code checks. If the judge is unavailable, the pipeline can use only a code-built note that passes those checks. An outage cannot override a previous rejection of its citations.
+No draft skips review. Fail-safe drafts and code-built notes pass the same code checks. During a judge outage the pipeline may use a code-built note after those checks only if neither judge has rejected a candidate. After a rejection, a fresh successful review is required.
 
 ### 3.8 Edition check and policy engine (code, not agents), BP-06, BP-16, BP-17
 

@@ -4,6 +4,7 @@ from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 
 from aml_agent.agents import case_writer, policy_review
+from aml_agent.agents.narrative_support import NarrativeJudge
 from aml_agent.agents.policy_review import CaseSources
 from aml_agent.agents.quote_support import QuoteJudge
 from aml_agent.agents.reviewer import Reviewer
@@ -25,7 +26,7 @@ type PolicyReviewer = Callable[[CaseFacts, Decision, CaseSources], Awaitable[Pol
 type CaseWriter = Callable[[CaseFacts, Decision, PolicyReview, CaseSources, Sequence[ReviewFailure]], Awaitable[Draft]]
 """Step 8. The last argument is what the reviewer refused, empty for the first draft."""
 
-type DraftReviewer = Callable[[Draft, CaseFacts, CaseSources, Parameters], Awaitable[ReviewResult]]
+type DraftReviewer = Callable[[Draft, CaseFacts, CaseSources, Parameters, PolicyReview], Awaitable[ReviewResult]]
 
 type CodeNote = Callable[[CaseFacts, Decision, PolicyReview, CaseSources], Draft]
 """The draft code writes when the writer's repairs are used up."""
@@ -35,7 +36,7 @@ type CodeNote = Callable[[CaseFacts, Decision, PolicyReview, CaseSources], Draft
 class Parts:
     policy_review: PolicyReviewer
     case_writer: CaseWriter
-    reviewer: DraftReviewer
+    start_review: Callable[[], DraftReviewer]
     code_note: CodeNote
 
     @classmethod
@@ -43,6 +44,6 @@ class Parts:
         return cls(
             policy_review=policy_review.PolicyReviewer(model, prompts).review,
             case_writer=case_writer.CaseWriter(model, prompts).write,
-            reviewer=Reviewer(QuoteJudge(model, prompts)).review,
+            start_review=lambda: Reviewer(QuoteJudge(model, prompts), NarrativeJudge(model, prompts)).review,
             code_note=case_writer.build_draft,
         )

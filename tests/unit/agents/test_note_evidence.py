@@ -16,6 +16,18 @@ from tests.unit.policy._facts import POLICIES, case, decision, owner
 SOURCES = CaseSources(POLICIES)
 
 
+def test_note_counts_one_article_reviewed_for_two_subjects_once():
+    source, reading = story()
+    relevant = match_article(person("X", "Mira Holt"), source, reading, set())
+    other = match_article(person("Y", "Leah Ross"), source, reading, set())
+    facts = case(articles=(relevant, other), media_outcome="relevant")
+    answer = decision(facts)
+
+    note = build_draft(facts, answer, review_for(answer), CaseSources(POLICIES, articles=[source])).narrative
+
+    assert "among 1 article." in note
+
+
 def test_ownership_shares_are_decimal_percentages():
     facts = case(owners_by_entity={"X": [owner("OWNER", Fraction(75, 2))]})
     answer = decision(facts)
@@ -138,6 +150,28 @@ async def test_missing_birth_date_does_not_establish_an_age_conflict():
     note = build_draft(facts, answer, review_for(answer), CaseSources(POLICIES, articles=[article])).narrative
 
     assert ("birth date" in note.lower(), "age differs" in note.lower()) == (True, False)
+
+
+def test_saved_article_without_a_comparison_does_not_claim_an_age_conflict():
+    from aml_agent.contracts import ArticleFacts
+
+    article, reading = story(age=65, city=None)
+    saved = ArticleFacts.model_validate(
+        {
+            "article_id": article.article_id,
+            "subject_id": "X",
+            "published": article.published,
+            "reading": reading,
+            "matched_identifiers": ["name"],
+            "relevance": "discounted",
+        }
+    )
+    facts = case(articles=(saved,), media_outcome="discounted")
+    answer = decision(facts)
+
+    draft = build_draft(facts, answer, review_for(answer), CaseSources(POLICIES, articles=[article]))
+
+    assert "age differs" not in draft.narrative.lower()
 
 
 def test_active_news_with_a_conflicting_age_identifies_the_difference():

@@ -24,6 +24,14 @@ def test_writing_prompt_has_only_its_assigned_fields(prompt, contract, fields):
     assert (output.__name__, tuple(output.model_fields)) == (contract, fields)
 
 
+def test_writer_prompt_uses_the_requested_checks_to_define_screening_scope():
+    scope_fields = ("ownership.party_requests", "checks")
+
+    instructions = PROMPTS.load("case_writer").prompt.instructions
+
+    assert all(field in instructions for field in scope_fields)
+
+
 @pytest.mark.parametrize("field", ["disposition", "reasons", "citations", "policy_ids"])
 def test_prose_rejects_engine_fields(field):
     contract = PROMPTS.load("case_writer").output_model

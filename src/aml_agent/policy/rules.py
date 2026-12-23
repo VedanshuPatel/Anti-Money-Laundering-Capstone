@@ -285,7 +285,7 @@ def adverse_media_2026(facts: CaseFacts, parameters: Parameters) -> Verdict:
         ReasonCode.ADVERSE_MEDIA,
         parameters.screening_rules,
         outcome is AdverseMedia.RELEVANT,
-        {"outcome": outcome.value, "articles_reviewed": len(facts.screening.articles)},
+        {"outcome": outcome.value, "articles_reviewed": len({item.article_id for item in facts.screening.articles})},
     )
 
 
