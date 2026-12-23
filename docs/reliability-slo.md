@@ -196,4 +196,4 @@ ADR 0004 has the decision.
 
 ## 8. The run deadline
 
-`run.deadline_minutes` is unset by default and 75 for the 90-minute holdout session. It is a last resort, because BRIEF §3.1 asks for every alert to be investigated. When it is reached, calls that are waiting on a breaker stop waiting. What an unfinished alert's draft then carries is OP-36.
+Not built yet: `run.deadline_minutes` is refused as an unknown setting until BP-17 adds it. It will be unset by default and 75 for the 90-minute holdout session. It is a last resort, because BRIEF §3.1 asks for every alert to be investigated. When it is reached, calls that are waiting on a breaker stop waiting. What an unfinished alert's draft then carries is OP-36.
