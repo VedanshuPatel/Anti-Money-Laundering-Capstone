@@ -2,9 +2,11 @@
 
 import re
 from datetime import date
+from enum import Enum
 
 from aml_agent.contracts import AuthorityResult, DocReading, RecordParty, Stated
 from aml_agent.contracts.documents import account_key
+from aml_agent.guardrails.policy_evidence import restore_quote
 
 
 def named_role(party: Stated[RecordParty]) -> RecordParty | None:
@@ -47,6 +49,20 @@ def contains_identifier(text: str, value: str) -> bool:
 def has_quote(quote: str | None, text: str) -> bool:
     """Apply the minimum quote length and exact slice requirements."""
     return quote is not None and len(quote.strip()) >= 15 and quote in text
+
+
+def _source_fragment(quote: str | None, text: str) -> str:
+    if not quote or not quote.strip():
+        return ""
+    return quote if quote in text else restore_quote(quote, text, require_unique=True) or ""
+
+
+def _with_context(fragment: str, text: str) -> str:
+    """Expand a short, unique fragment within its sentence or line only."""
+    if not fragment or has_quote(fragment, text) or text.find(fragment) != text.rfind(fragment):
+        return fragment
+    sentences = re.split(r"(?<=[.!?])\s+|[\r\n]+", text)
+    return next((sentence.strip() for sentence in sentences if fragment in sentence), fragment)
 
 
 def _date_in_quote(value: date, quote: str) -> bool:
@@ -96,28 +112,40 @@ def _currency_in_quote(currency: str, quote: str) -> bool:
     return bool(currency.strip() and re.search(rf"(?<![A-Za-z]){re.escape(currency)}(?![A-Za-z])", quote))
 
 
+def _supports(name: str, value: object, quote: str, currency: str | None) -> bool:
+    if isinstance(value, date):
+        return _date_in_quote(value, quote)
+    if isinstance(value, str):
+        if name == "confirmed_by":
+            return contains_identifier(quote, value)
+        if name == "unclear_validity":
+            return value in quote
+        if name == "invoice_amount":
+            return _amount_in_quote(value, currency, quote)
+        if name == "invoice_currency":
+            return _currency_in_quote(value, quote)
+    # A bare label like "Bank" cannot establish a role or a judgement.
+    return not isinstance(value, (Enum, bool)) or len(quote.strip()) >= 15 or len(quote.split()) > 1
+
+
 def check_reading(reading: DocReading, text: str) -> DocReading:
     """Keep supported values and clear both halves of an unsupported fact."""
     fields = reading.model_dump()
     rejected_boundary = None
+    currency = reading.invoice_currency.value
     for name in DocReading.model_fields:
         fact = getattr(reading, name)
         if not isinstance(fact, Stated) or fact.value is None:
             continue
-        if (
-            not has_quote(fact.quote, text)
-            or (isinstance(fact.value, date) and not _date_in_quote(fact.value, fact.quote or ""))
-            or (name == "unclear_validity" and fact.value not in (fact.quote or ""))
-            or (
-                name == "invoice_amount"
-                and not _amount_in_quote(fact.value, reading.invoice_currency.value, fact.quote or "")
-            )
-            or (name == "invoice_currency" and not _currency_in_quote(fact.value, fact.quote or ""))
-        ):
+        fragment = _source_fragment(fact.quote, text)
+        # Context may explain an extracted value, but must never supply it.
+        quote = _with_context(fragment, text) if _supports(name, fact.value, fragment, currency) else fragment
+        fields[name]["quote"] = quote
+        if not has_quote(quote, text) or not _supports(name, fact.value, quote, currency):
             fields[name] = {"value": None, "quote": None}
             if name in ("valid_from", "valid_until"):
-                if has_quote(fact.quote, text):
-                    rejected_boundary = fact.quote
+                if has_quote(quote, text):
+                    rejected_boundary = quote
                 elif reading.result.value == AuthorityResult.CONFIRMED:
                     # An unsupported quote cannot be cited as a boundary or justify approval.
                     fields["result"] = {"value": None, "quote": None}
@@ -127,27 +155,39 @@ def check_reading(reading: DocReading, text: str) -> DocReading:
         fields["unclear_validity"] = ambiguity
     elif rejected_boundary and fields["unclear_validity"]["value"] is None:
         fields["unclear_validity"] = Stated[str](value=rejected_boundary, quote=rejected_boundary)
-    confirmer = reading.confirmed_by
-    if confirmer.value is not None and not contains_identifier(confirmer.quote or "", confirmer.value):
-        fields["confirmed_by"] = {"value": None, "quote": None}
+
     for name in ("account_numbers", "invoice_numbers"):
-        fields[name] = [
-            item
-            for item in fields[name]
-            if has_quote(item["quote"], text)
-            and contains_identifier(item["quote"], item["value"])
-            and contains_identifier(text, item["value"])
-        ]
+        supported = []
+        for item in fields[name]:
+            fragment = _source_fragment(item["quote"], text)
+            if not contains_identifier(fragment, item["value"]):
+                continue
+            quote = _with_context(fragment, text)
+            if (
+                has_quote(quote, text)
+                and contains_identifier(quote, item["value"])
+                and contains_identifier(text, item["value"])
+            ):
+                supported.append({**item, "quote": quote})
+        fields[name] = supported
     invoices = {item["value"] for item in fields["invoice_numbers"]}
     accounts = {item["value"] for item in fields["account_numbers"]}
     # A quote spanning two accounts cannot establish which one belongs to this invoice.
-    fields["invoice_accounts"] = [
-        link
-        for link in reading.invoice_accounts
-        if link.invoice_number in invoices
-        and link.account_number in accounts
-        and has_quote(link.quote, text)
-        and contains_identifier(link.quote, link.invoice_number)
-        and {a for a in accounts if contains_identifier(link.quote, a)} == {link.account_number}
-    ]
+    links = []
+    for link in reading.invoice_accounts:
+        if link.invoice_number not in invoices or link.account_number not in accounts:
+            continue
+        fragment = _source_fragment(link.quote, text)
+        if not (
+            contains_identifier(fragment, link.invoice_number) and contains_identifier(fragment, link.account_number)
+        ):
+            continue
+        quote = _with_context(fragment, text)
+        if (
+            has_quote(quote, text)
+            and contains_identifier(quote, link.invoice_number)
+            and {a for a in accounts if contains_identifier(quote, a)} == {link.account_number}
+        ):
+            links.append(link.model_copy(update={"quote": quote}))
+    fields["invoice_accounts"] = links
     return DocReading.model_validate(fields)

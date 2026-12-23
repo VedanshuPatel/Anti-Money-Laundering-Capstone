@@ -67,34 +67,40 @@ async def _read[Output: ModelOutput](
             break
         except (ModelInvalidOutput, ModelTruncated, ModelRefused):
             continue
-        answer = result.parsed
-        if isinstance(answer, DocReading):
-            answer = check_reading(answer, data["document_text"].text)
-            if attempt == 0 and account_present and not answer.names_account(data["credited_account"].text):
-                continue
+        if not isinstance(result.parsed, DocReading):
+            answer = result.parsed
+            break
+        checked = check_reading(result.parsed, data["document_text"].text)
+        # Keep one coherent reading. An empty retry must not erase verified evidence.
+        if not isinstance(answer, DocReading) or not _lost_facts(answer, checked):
+            answer = checked
+        missed_account = account_present and not checked.names_account(data["credited_account"].text)
+        if attempt == 0 and (missed_account or _lost_facts(result.parsed, checked)):
+            continue
         break
     if answer is not None and not isinstance(answer, expected):
         raise ConfigInvalid(f"Unexpected output for {prompt_id}")
     return answer
 
 
+def _values(reading: DocReading, name: str) -> set[object]:
+    """Compare claims independently of the length or formatting of the supporting quote."""
+    if name == "invoice_accounts":
+        return {(p.invoice_number, p.account_number) for p in reading.invoice_accounts}
+    fact = getattr(reading, name)
+    if isinstance(fact, tuple):
+        return {item.value for item in fact}
+    return {fact.value} if fact.value is not None else set()
+
+
+def _lost_facts(first: DocReading, second: DocReading) -> bool:
+    return any(_values(first, name) - _values(second, name) for name in DocReading.model_fields)
+
+
 def _differences(first: DocReading | None, second: DocReading | None) -> tuple[str, ...]:
     if first is None or second is None:
         return ("reading",)
-    changed = []
-    for name in DocReading.model_fields:
-        left, right = getattr(first, name), getattr(second, name)
-        if name == "invoice_accounts":
-            differs = {(p.invoice_number, p.account_number) for p in first.invoice_accounts} != {
-                (p.invoice_number, p.account_number) for p in second.invoice_accounts
-            }
-        elif isinstance(left, tuple):
-            differs = {item.value for item in left} != {item.value for item in right}
-        else:
-            differs = left.value != right.value
-        if differs:
-            changed.append(name)
-    return tuple(changed)
+    return tuple(name for name in DocReading.model_fields if _values(first, name) != _values(second, name))
 
 
 async def _compare_activity(
