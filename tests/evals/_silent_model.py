@@ -1,4 +1,4 @@
-"""A model that states nothing: every document and article field is unstated, and every quote is supported.
+"""A model that leaves document and article fields unstated and raises no quote or narrative objections.
 
 It lets the whole agent run on the dev alerts with no credentials. What a real model would read is missing, so the
 reasons that rest on documents or news are missing too.
@@ -48,6 +48,7 @@ ANSWERS = {
     "policy_review": _agree,
     "case_writer": lambda call: PROSE,
     "quote_support": _all_supported,
+    "narrative_support": lambda call: {"issues": []},
 }
 
 
