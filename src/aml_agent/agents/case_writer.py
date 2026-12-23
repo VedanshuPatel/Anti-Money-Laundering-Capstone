@@ -129,6 +129,9 @@ def writing_evidence(
 ) -> dict[str, object]:
     """Keep writing and narrative review on the same evidence. Only the writer receives repair feedback."""
     evidence = findings(facts)
+    # The saved Hop calls this amount. Restore the ledger's unit for both readers.
+    for hop in evidence["flow"]["hops"]:
+        hop["amount_usd"] = hop.pop("amount")
     if failures:
         evidence["review_failures"] = [failure.model_dump(mode="json") for failure in failures]
     return {

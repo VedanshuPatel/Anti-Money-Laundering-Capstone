@@ -37,6 +37,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Prompts**
 
+- BP-09 updates `case_writer` to 0.3.0. The writer and narrative reviewer receive ledger transfers as `amount_usd`. The writer uses the requested checks to keep screening and news follow-ups in scope.
 - BP-09 updates `case_writer` to 0.2.0. The assessment explains which findings drive the recommendation, weighs conflicting evidence and describes how gaps limit the conclusion.
 - BP-10 updates `narrative_support` to 0.2.0 to verify follow-ups against effective policy text. During repairs, the reviewer retains support only for unchanged citations in the same alert.
 - BP-10 adds `narrative_support` at 0.1.0 to check the completed note and follow-ups against the writer's evidence after citation review.

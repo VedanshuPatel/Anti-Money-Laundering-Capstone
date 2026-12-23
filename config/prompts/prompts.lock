@@ -23,8 +23,8 @@ version = "0.1.0"
 sha256 = "520b24fe3c6d1b21923d3872169e0638167d8f9e85b32dc5da48fe3263b12757"
 
 [prompts.case_writer]
-version = "0.2.0"
-sha256 = "b4cdbdc1a5665558e4c213bd1e108dfdf56b4a0bbefd5c4580a8cdb655758f71"
+version = "0.3.0"
+sha256 = "e17ba589ecaf666973d41bd06ebcb6cb1294554fba419cfe9795854d25786e7e"
 [prompts.policy_review]
 version = "0.1.0"
 sha256 = "6da4e39d0c44932c2fbac4479fe20661c6ca0eafc818207aaac98f142c436679"
