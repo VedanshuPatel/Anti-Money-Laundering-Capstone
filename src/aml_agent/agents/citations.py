@@ -1,6 +1,5 @@
 """Select evidence from this alert's retrieved sources independently of both model opinions."""
 
-import re
 from collections.abc import Iterator, Mapping
 
 from aml_agent.agents.policy_review import CaseSources
@@ -13,7 +12,7 @@ from aml_agent.contracts import (
     ReviewFailure,
     StatedPurpose,
 )
-from aml_agent.guardrails.document_evidence import has_quote
+from aml_agent.guardrails.document_evidence import has_quote, named_role
 from aml_agent.policy.authority import readable_documents
 
 
@@ -75,8 +74,8 @@ def _document(doc_id: str, reading: DocReading, text: str) -> Iterator[Citation]
         (reading.supplied_by, "supplied the record"),
         (reading.confirmed_by_role, "gave the confirmation"),
     ):
-        if party.quote and party.value in re.findall(r"\w+", party.quote.casefold()):
-            evidence.append((party.quote, f"The {party.value} {action}."))
+        if role := named_role(party):
+            evidence.append((party.quote, f"The {role} {action}."))
     if reading.result.value:
         outcome = reading.result.value.replace("_", " ")
         evidence.append((reading.result.quote, f"The recorded authority result was {outcome}."))

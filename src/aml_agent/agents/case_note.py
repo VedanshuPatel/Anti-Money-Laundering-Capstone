@@ -21,10 +21,12 @@ from aml_agent.contracts import (
     ReasonCode,
     SecondRead,
     SourceSystem,
+    StatedPurpose,
     Verdict,
     VerdictStatus,
     View,
 )
+from aml_agent.guardrails.document_evidence import named_role
 from aml_agent.policy.authority import bank_initiated_callback, readable_documents
 
 KYC_REFRESH = "POL-KYC-REFRESH-2026"
@@ -273,7 +275,7 @@ def _coverage(record: DocReading, paid: date | None) -> Iterator[str]:
 
 
 def _document(record: DocReading, paid: date | None, *, edition_2026: bool) -> Iterator[str]:
-    maker, provider = record.made_by.value, record.supplied_by.value
+    maker, provider = named_role(record.made_by), named_role(record.supplied_by)
     if maker and provider:
         yield f"The record was made by the {maker} and supplied by the {provider}."
     elif maker:
@@ -284,18 +286,22 @@ def _document(record: DocReading, paid: date | None, *, edition_2026: bool) -> I
         yield f"It lists {', '.join(i.value for i in record.invoice_numbers)}."
     if record.account_numbers:
         yield f"It names {', '.join(a.value for a in record.account_numbers)} as payment account details."
-    if purpose := record.stated_purpose.value:
-        yield f"The stated payment purpose was “{purpose.replace('_', ' ')}”."
+    if record.stated_purpose.value == StatedPurpose.SUPPLIER_INVOICE:
+        yield "The stated purpose is payment of a supplier invoice."
+    elif record.stated_purpose.value == StatedPurpose.OTHER:
+        yield "The document gives a reason for the payment."
     if result := record.result.value:
-        yield f"The recorded outcome was “{result.replace('_', ' ')}”."
+        yield f"The recorded outcome was classified as {result.replace('_', ' ')}."
     if record.kind.value == DocKind.CALLBACK_RECORD:
         contact = record.contact_source.value
         yield f"The callback used {contact.replace('_', ' ')}." if contact else "The contact source is unstated."
         if not bank_initiated_callback(record, edition_2026=edition_2026):
             yield "This record does not establish an independent bank callback."
         if record.result.value == AuthorityResult.CONFIRMED:
-            if record.confirmed_by.value and record.confirmed_by_role.value:
-                yield f"The record attributes confirmation to the {record.confirmed_by_role.value}."
+            if record.confirmed_by.value and (role := named_role(record.confirmed_by_role)):
+                yield f"The record attributes confirmation to the {role}."
+            elif record.confirmed_by.value:
+                yield "Verify the confirming party's role."
             else:
                 yield "The record does not identify both the person confirming and their role."
     if record.kind.value == DocKind.SUPPLIER_LETTER and edition_2026:

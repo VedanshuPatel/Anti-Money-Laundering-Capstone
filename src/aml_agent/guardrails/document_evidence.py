@@ -3,8 +3,15 @@
 import re
 from datetime import date
 
-from aml_agent.contracts import AuthorityResult, DocReading, Stated
+from aml_agent.contracts import AuthorityResult, DocReading, RecordParty, Stated
 from aml_agent.contracts.documents import account_key
+
+
+def named_role(party: Stated[RecordParty]) -> RecordParty | None:
+    """Only carry a role into prose if the passage names it. The reviewer still checks the attribution."""
+    if party.quote and party.value in re.findall(r"\w+", party.quote.casefold()):
+        return party.value
+    return None
 
 
 def contains_account(text: str, account: str) -> bool:
