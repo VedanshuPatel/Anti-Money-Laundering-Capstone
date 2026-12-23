@@ -322,6 +322,45 @@ def test_case_table_knows_the_usual_forms_of_a_person(written):
     assert _masked(f"Signed by {written} today", [person]) == "Signed by [[ENT-2#2]] today"
 
 
+@pytest.mark.parametrize(
+    ("registered", "written"),
+    [
+        pytest.param("Mira Solano", "Solano, Mira", id="surname-first"),
+        pytest.param("Solano, Mira", "Mira Solano", id="registered-surname-first"),
+        pytest.param("Mira Solano", "Solano Mira", id="surname-first-without-comma"),
+        pytest.param("Mira Solano", "Solano,Mira", id="no-space-after-comma"),
+        pytest.param("Mira Solano", "SOLANO,Mira", id="uppercase-surname-without-space"),
+        pytest.param("Mira Jade Solano", "Solano, Mira Jade", id="full-given-names"),
+    ],
+)
+def test_case_table_masks_the_entire_person_name_in_either_order(registered: str, written: str):
+    person = Person.model_validate({"entity_id": "ENT-2", "type": "person", "name": registered})
+
+    masked = _masked(f"Signed by {written} today", [person])
+
+    assert masked == "Signed by [[ENT-2#2]] today"
+
+
+def test_case_table_restores_the_exact_surname_first_spelling():
+    facts = case("2026-08-09")
+    person = Person.model_validate({"entity_id": "ENT-2", "type": "person", "name": "Mira Solano"})
+    masker = case_table(facts.alert, facts.flow, {"ENT-2": person}, SUFFIXES).masker()
+    quote = "Signed by SOLANO,  Mira today."
+    masker.mask(quote)
+
+    restored = masker.restore("[[ENT-2#2]]")
+
+    assert restored == "SOLANO,  Mira"
+
+
+def test_case_table_does_not_reverse_company_names():
+    company = _company("ENT-1", "Mira Solano")
+
+    masked = _masked("Solano, Mira", [company])
+
+    assert masked == "Solano, Mira"
+
+
 def test_case_table_knows_a_company_without_its_legal_ending():
     assert _masked("Tarn Hollow Metals wrote", [_company("ENT-1", "Tarn Hollow Metals LLC")]) == "[[ENT-1#2]] wrote"
 
@@ -386,6 +425,8 @@ def test_case_table_hides_the_spelling_a_party_was_screened_under(kind, name):
         ("Omar al-Rashid", True),
         ("李 小龙", True),
         ("李小龙", True),
+        pytest.param("Solano, Mira", True, id="family-name-first"),
+        pytest.param("Supplier, Bank", False, id="roles-separated-by-comma"),
         ("the supplier", False),
         ("The Supplier", False),
         ("supplier's treasurer", False),
@@ -398,3 +439,20 @@ def test_case_table_hides_a_confirmer_only_when_it_is_a_name(confirmer, hidden):
     documents = type(facts.documents).model_validate({**facts.documents.model_dump(mode="json"), "documents": [doc]})
 
     assert (confirmer not in _masked(f"Spoke to {confirmer}", documents=documents)) is hidden
+
+
+@pytest.mark.parametrize(
+    ("confirmed_by", "written"),
+    [
+        pytest.param("Mira Solano", "Solano, Mira", id="surname-first-in-quote"),
+        pytest.param("Solano, Mira", "Mira Solano", id="surname-first-in-record"),
+    ],
+)
+def test_case_table_masks_both_orders_of_a_document_only_confirmer(confirmed_by: str, written: str):
+    facts = case("2026-08-09")
+    doc = {"doc_id": "DOC-1", "reading": reading(confirmed_by=confirmed_by).model_dump(mode="json")}
+    documents = type(facts.documents).model_validate({**facts.documents.model_dump(mode="json"), "documents": [doc]})
+
+    masked = _masked(f"{confirmed_by} signed as {written}.", documents=documents)
+
+    assert masked == "[[PERSON-1]] signed as [[PERSON-1#2]]."
