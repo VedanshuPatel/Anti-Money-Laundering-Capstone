@@ -1,0 +1,15 @@
+{
+  "key": "0284e02642482211a16a9cabe593ad446a24af1613e2a68083fdfb8f51bacef8",
+  "parsed": {
+    "reasoning": "The recommendation to close rests mainly on the independent support for paying an account other than the one on the bill. The ledger shows USD 100,000 sent on 2026-08-03 to EXT-4624005, held by Ivorybridge Receivables Ltd. Bill BL-25354 from Heronsgate Timbers Ltd is for USD 100,000 but asks for payment to EXT-4624004. That difference would be a serious concern without separate authority.\n\nThe bank's call-back note of 2026-07-31 records that the bank rang the supplier on a number held in its vendor register since 2019. The supplier's credit manager confirmed that Ivorybridge collects this bill on the supplier's behalf at EXT-4624005. The confirmation names the bill and account and covers the payment date. It carries much more weight than the customer's note, which only says the payment settles the bill and is not independent verification.\n\nThe other findings do not point the other way. The visible path ends at Ivorybridge, with no recorded link between it and the customer and no sign of funds returning. The account did not meet the raw counts for funnel activity. Screening of Ivorybridge and of Celeste Drummle, its director and owner, returned no hits, and no media articles were found.\n\nConfidence in closing is good, with limits. The money went to another bank, so any onward movement after it reached Ivorybridge is not visible here. The findings on ownership and relationships depend on the recorded registry data. The screening result applies to the list version dated 2026-07-15, and finding no articles does not show that none exist. Delivery of the goods is stated on the supplier's bill; the case documents reviewed include no separate delivery record.",
+    "innocent_explanation": "The most plausible explanation is an ordinary supplier payment: Gorseland Cabinets paid Heronsgate Timbers' bill through a firm that collects it on the supplier's behalf. The matching bill number and amount, the customer's explanation and, most importantly, the supplier's confirmation on a previously held number support this. Paying suppliers also fits the customer's expected activity. The different account printed on the bill counts against it on its face, but the call-back accounts for the change for this bill and payment date. The reason the supplier uses Ivorybridge is not stated in the findings.",
+    "next_check": "No further check is needed to support closing on the present evidence. The analyst should reopen the assessment if new information shows that the supplier disputes the confirmation or the collection arrangement, or that the funds moved from Ivorybridge back to the customer or a related party.",
+    "follow_ups": []
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 7940,
+    "output_tokens": 1765
+  }
+}

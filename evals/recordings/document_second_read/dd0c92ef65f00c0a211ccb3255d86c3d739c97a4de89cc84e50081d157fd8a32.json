@@ -1,0 +1,94 @@
+{
+  "key": "dd0c92ef65f00c0a211ccb3255d86c3d739c97a4de89cc84e50081d157fd8a32",
+  "parsed": {
+    "kind": {
+      "value": "callback_record",
+      "quote": "Call-back note, Northmarsh Bank, Payments Control Desk"
+    },
+    "made_by": {
+      "value": "bank",
+      "quote": "Call-back note, Northmarsh Bank, Payments Control Desk"
+    },
+    "supplied_by": {
+      "value": null,
+      "quote": null
+    },
+    "contact_source": {
+      "value": "details_on_file",
+      "quote": "on the telephone number our vendor register has carried since 2019"
+    },
+    "result": {
+      "value": "confirmed",
+      "quote": "Bertrand Achor, their credit manager, confirmed that Ivorybridge Receivables Ltd gathers in BL-25354 on their behalf at account EXT-4624005."
+    },
+    "confirmed_by": {
+      "value": "Bertrand Achor",
+      "quote": "Bertrand Achor, their credit manager, confirmed that Ivorybridge Receivables Ltd"
+    },
+    "invoice_numbers": [
+      {
+        "value": "BL-25354",
+        "quote": "Ivorybridge Receivables Ltd gathers in BL-25354 on their behalf"
+      }
+    ],
+    "account_numbers": [
+      {
+        "value": "EXT-4624005",
+        "quote": "on their behalf at account EXT-4624005."
+      }
+    ],
+    "made_on": {
+      "value": "2026-07-31",
+      "quote": "Written 2026-07-31 by Rowan Achebe"
+    },
+    "valid_from": {
+      "value": "2026-07-31",
+      "quote": "The confirmation covers payments from 2026-07-31 up to and including 2026-08-31."
+    },
+    "valid_until": {
+      "value": "2026-08-31",
+      "quote": "The confirmation covers payments from 2026-07-31 up to and including 2026-08-31."
+    },
+    "stated_purpose": {
+      "value": null,
+      "quote": null
+    },
+    "signed": {
+      "value": null,
+      "quote": null
+    },
+    "supplier_letterhead": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_amount": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_currency": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_accounts": [
+      {
+        "invoice_number": "BL-25354",
+        "account_number": "EXT-4624005",
+        "quote": "gathers in BL-25354 on their behalf at account EXT-4624005."
+      }
+    ],
+    "confirmed_by_role": {
+      "value": "supplier",
+      "quote": "I rang Heronsgate Timbers Ltd on the telephone number our vendor register has carried since 2019. Bertrand Achor, their credit manager, confirmed"
+    },
+    "unclear_validity": {
+      "value": null,
+      "quote": null
+    }
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 6785,
+    "output_tokens": 1355
+  }
+}

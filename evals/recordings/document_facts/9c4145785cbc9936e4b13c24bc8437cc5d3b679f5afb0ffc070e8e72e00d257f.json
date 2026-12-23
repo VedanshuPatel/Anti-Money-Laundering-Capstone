@@ -1,0 +1,83 @@
+{
+  "key": "9c4145785cbc9936e4b13c24bc8437cc5d3b679f5afb0ffc070e8e72e00d257f",
+  "parsed": {
+    "kind": {
+      "value": "customer_explanation",
+      "quote": "Note to Northmarsh Bank from [[ENT-04017]], owner of [[ENT-04018]]"
+    },
+    "made_by": {
+      "value": "customer",
+      "quote": "Note to Northmarsh Bank from [[ENT-04017]], owner of [[ENT-04018]]"
+    },
+    "supplied_by": {
+      "value": "customer",
+      "quote": "Note to Northmarsh Bank from [[ENT-04017]], owner of [[ENT-04018]]"
+    },
+    "contact_source": {
+      "value": null,
+      "quote": null
+    },
+    "result": {
+      "value": null,
+      "quote": null
+    },
+    "confirmed_by": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_numbers": [
+      {
+        "value": "BL-25360",
+        "quote": "It settles bill BL-25360 from Netherfield Hinges Ltd."
+      }
+    ],
+    "account_numbers": [],
+    "made_on": {
+      "value": null,
+      "quote": null
+    },
+    "valid_from": {
+      "value": null,
+      "quote": null
+    },
+    "valid_until": {
+      "value": null,
+      "quote": null
+    },
+    "stated_purpose": {
+      "value": "supplier_invoice",
+      "quote": "It settles bill BL-25360 from Netherfield Hinges Ltd."
+    },
+    "signed": {
+      "value": null,
+      "quote": null
+    },
+    "supplier_letterhead": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_amount": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_currency": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_accounts": [],
+    "confirmed_by_role": {
+      "value": null,
+      "quote": null
+    },
+    "unclear_validity": {
+      "value": null,
+      "quote": null
+    }
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 6779,
+    "output_tokens": 831
+  }
+}

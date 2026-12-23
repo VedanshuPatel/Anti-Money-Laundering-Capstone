@@ -1,0 +1,20 @@
+{
+  "key": "24b7f6c05c0fb90d10194e8a21d4293b7a94b5c86c3d67a8e6850d80b0271cdc",
+  "parsed": {
+    "reasoning": "The recommendation to escalate rests on news reporting about [[ENT-06013]], recorded as director and sole owner of [[ENT-06014]], which holds the account credited by the USD 100,000 wire of 2026-08-03. The later article, MED-36006 of 2026-05-30, matches on name, age, city and company, and reports that a wire fraud trial was still pending, due in October. The earlier article, MED-36005, reports wire fraud and bribery charges. It matches on name, city and company but has a recorded age mismatch, so it is weaker on identity by itself. The later reporting indicates that the bribery charge was withdrawn, which does not resolve the wire fraud allegation. The identity match gives reasonable confidence that the reporting concerns this director. The charge is still an allegation rather than a finding of guilt, and nothing reviewed connects it to this payment or alleges wrongdoing by the customer. The payment purpose is unclear, and no invoice or other customer document is in the case. This leaves the business reason for the wire unverified, but does not itself show that the payment was improper. Other findings do not add support: screening of [[ENT-06014]] and [[ENT-06013]] returned no hits on list EXR-1 2026-07-15, the recorded ownership shows no related-party link, the funnel activity counts were not met, and the traced path does not show funds returning to the customer. The path stops at another bank, so any later movement of the money is unknown. The absence of a return in the traced path therefore cannot rule one out.",
+    "innocent_explanation": "The strongest legitimate explanation is an ordinary payment to a supplier. The customer's expected activity includes paying suppliers, and no related-party link to [[ENT-06014]] is recorded. A charge against that company's director would not by itself make a genuine commercial payment improper. However, the case holds no invoice, contract, proof of delivery or stated purpose showing that [[ENT-06014]] supplied anything to the customer. The general expected activity is consistent with this explanation but does not establish it.",
+    "next_check": "AML Investigations should establish why the USD 100,000 was paid and obtain support such as an invoice or contract and evidence of the goods or services received, including confirmation that the credited account is the intended payee's. Consistent records from a genuine supply relationship would support the legitimate explanation; missing or conflicting records would increase concern. The team should also verify the current status of the wire fraud case and check the director's age or date of birth against both articles. An acquittal, withdrawal or identity mismatch could change the assessment, while a conviction or confirmation that the charge remains open would support it.",
+    "follow_ups": [
+      {
+        "reason": "adverse_media",
+        "question": "AML Investigations: what is the current status of the wire fraud charge against [[ENT-06013]], do reliable records confirm this is the director of [[ENT-06014]], and does the allegation have any connection to the 2026-08-03 payment?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 7425,
+    "output_tokens": 1879
+  }
+}

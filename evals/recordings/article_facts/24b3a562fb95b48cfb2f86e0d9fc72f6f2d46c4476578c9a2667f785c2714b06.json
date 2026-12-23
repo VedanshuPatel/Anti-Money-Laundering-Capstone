@@ -1,0 +1,57 @@
+{
+  "key": "24b3a562fb95b48cfb2f86e0d9fc72f6f2d46c4476578c9a2667f785c2714b06",
+  "parsed": {
+    "subject_name": {
+      "value": "Barnabas Eldridge",
+      "quote": "Barnabas Eldridge, 48, a director"
+    },
+    "subject_kind": {
+      "value": "person",
+      "quote": "Barnabas Eldridge, 48, a director of Clover Hill Dairies Ltd"
+    },
+    "age": {
+      "value": 48,
+      "quote": "Barnabas Eldridge, 48,"
+    },
+    "nationality": {
+      "value": null,
+      "quote": null
+    },
+    "city": {
+      "value": "Calgary",
+      "quote": "in Calgary, where he lives."
+    },
+    "jurisdiction": {
+      "value": null,
+      "quote": null
+    },
+    "registration_id": {
+      "value": null,
+      "quote": null
+    },
+    "named_associates": [
+      {
+        "value": "Clover Hill Dairies Ltd",
+        "quote": "a director of Clover Hill Dairies Ltd"
+      }
+    ],
+    "allegation": {
+      "value": "wire fraud",
+      "quote": "was charged with wire fraud"
+    },
+    "subject_role": {
+      "value": "accused",
+      "quote": "was charged with wire fraud"
+    },
+    "status": {
+      "value": "charged",
+      "quote": "was charged with wire fraud"
+    }
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 2961,
+    "output_tokens": 465
+  }
+}

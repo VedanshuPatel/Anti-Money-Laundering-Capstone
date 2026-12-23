@@ -1,0 +1,94 @@
+{
+  "key": "a1eca9a784d1762a11b6021a5fc1af222d0ffc788da7ae48ac7527b9ba02f7c5",
+  "parsed": {
+    "kind": {
+      "value": "invoice",
+      "quote": "Rosewater Tiles Ltd\nFACTURA"
+    },
+    "made_by": {
+      "value": "supplier",
+      "quote": "Rosewater Tiles Ltd\nFACTURA"
+    },
+    "supplied_by": {
+      "value": null,
+      "quote": null
+    },
+    "contact_source": {
+      "value": null,
+      "quote": null
+    },
+    "result": {
+      "value": null,
+      "quote": null
+    },
+    "confirmed_by": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_numbers": [
+      {
+        "value": "BL-61204",
+        "quote": "Número: BL-61204"
+      }
+    ],
+    "account_numbers": [
+      {
+        "value": "EXT-4628025",
+        "quote": "Pago a nuestra cuenta EXT-4628025"
+      }
+    ],
+    "made_on": {
+      "value": null,
+      "quote": null
+    },
+    "valid_from": {
+      "value": null,
+      "quote": null
+    },
+    "valid_until": {
+      "value": null,
+      "quote": null
+    },
+    "stated_purpose": {
+      "value": null,
+      "quote": null
+    },
+    "signed": {
+      "value": null,
+      "quote": null
+    },
+    "supplier_letterhead": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_amount": {
+      "value": "100,000",
+      "quote": "Total: USD 100,000"
+    },
+    "invoice_currency": {
+      "value": "USD",
+      "quote": "Total: USD 100,000"
+    },
+    "invoice_accounts": [
+      {
+        "invoice_number": "BL-61204",
+        "account_number": "EXT-4628025",
+        "quote": "Número: BL-61204\nCliente: [[ENT-08045]]\nConcepto: azulejos esmaltados\nTotal: USD 100,000\n\nPago a nuestra cuenta EXT-4628025"
+      }
+    ],
+    "confirmed_by_role": {
+      "value": null,
+      "quote": null
+    },
+    "unclear_validity": {
+      "value": null,
+      "quote": null
+    }
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 6769,
+    "output_tokens": 990
+  }
+}

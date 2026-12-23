@@ -1,0 +1,62 @@
+{
+  "key": "5e18c4b7aadf32d94d65b9afd5874a6932b2c504647099806d3b5c4cc50f3d7b",
+  "parsed": {
+    "checks": [
+      {
+        "code": "payee_authority",
+        "view": "agree",
+        "reason": "The customer says the wire settles bill BL-29355, but that bill names EXT-4628005 and the funds went to EXT-4628006, held by Greenfinch Receivables Ltd. DOC-248006 covers that account and the payment date, but it records a telephone check by Foxglove's own accounts office, not a bank-initiated callback using contact details the bank already held. The customer's note in DOC-248005 is not independent verification either. Authority under section 4 is therefore missing, and the reason applies.",
+        "quote": "When funds went to an account the invoice does not name, including a collection agent or a replacement account, the payment needs independently verified authority: a bank-initiated callback to the supplier using contact details already held by the bank, covering the exact invoice and credited account, and valid on the payment date."
+      },
+      {
+        "code": "round_tripping",
+        "view": "agree",
+        "reason": "The flow path has only two holders, the customer and ENT-08012, and stops at an account at another bank. The three-holder condition is not met.",
+        "quote": "round_tripping: the flow path has three or more holders and the funds end with the customer or with a party related to the customer."
+      },
+      {
+        "code": "undisclosed_related_party",
+        "view": "agree",
+        "reason": "The only other entity on the path is ENT-08012, owned 100 percent by ENT-08010, while the customer is owned 100 percent by ENT-08007. The supplied ownership results record no direct links or related parties, so no relationship on the path is shown that would need disclosure. This is limited to the registry evidence supplied.",
+        "quote": "Two entities are related when they share a director, when the same person holds 25 percent or more effective ownership of both, or when they share a registered address."
+      },
+      {
+        "code": "funnel_activity",
+        "view": "agree",
+        "reason": "The ledger funnel check over 2026-07-08 to 2026-08-07 reports that the raw counts were not met. The reason requires those credit and sender counts together with its other conditions, so it does not apply.",
+        "quote": "funnel_activity: the account received eight or more credits from six or more unrelated individuals within ten days"
+      },
+      {
+        "code": "sanctions_exposure",
+        "view": "agree",
+        "reason": "Greenfinch Receivables Ltd and Flora Tremaine were both screened with no hits, and listed ownership of ENT-08012 is zero. Neither the direct match condition nor the 50 percent ownership condition is met.",
+        "quote": "sanctions_exposure: a flow-path entity is itself a confirmed match, or listed persons with confirmed matches together hold 50 percent or more effective ownership of a flow-path entity."
+      },
+      {
+        "code": "listed_party_interest",
+        "view": "agree",
+        "reason": "Flora Tremaine, recorded as director and owner of ENT-08012, returned no hits. No confirmed listed person is shown as an owner or director of a flow-path entity.",
+        "quote": "listed_party_interest: a confirmed listed person holds 10 percent or more effective ownership of, or is a director of, a flow-path entity, and sanctions_exposure does not apply."
+      },
+      {
+        "code": "adverse_media",
+        "view": "agree",
+        "reason": "The media outcome for the path entity and its director and owner is none, with no articles to review. There is no relevant article that would support this reason.",
+        "quote": "Outcomes: relevant (reason code adverse_media), discounted (articles reviewed, none relevant), none (no articles found)."
+      },
+      {
+        "code": "screening_unavailable",
+        "view": "agree",
+        "reason": "The screening searches for both Greenfinch Receivables Ltd and Flora Tremaine returned status 200 on the first attempt with a clear result. No service failure is recorded.",
+        "quote": "If the service still fails, record screening as unavailable, describe the attempts, apply reason code screening_unavailable, and do not state that the party is clear."
+      }
+    ],
+    "gaps": []
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 10259,
+    "output_tokens": 2105
+  }
+}

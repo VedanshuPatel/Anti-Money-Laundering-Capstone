@@ -1,0 +1,83 @@
+{
+  "key": "1374c265cd79446776c20bd2a61dd0b8596a47577c4b3278d43208ef9d94cbcb",
+  "parsed": {
+    "kind": {
+      "value": "customer_explanation",
+      "quote": "Note to Northmarsh Bank from [[ENT-04001]], owner of [[ENT-04002]]"
+    },
+    "made_by": {
+      "value": "customer",
+      "quote": "Note to Northmarsh Bank from [[ENT-04001]], owner of [[ENT-04002]]"
+    },
+    "supplied_by": {
+      "value": "customer",
+      "quote": "Note to Northmarsh Bank from [[ENT-04001]], owner of [[ENT-04002]]"
+    },
+    "contact_source": {
+      "value": null,
+      "quote": null
+    },
+    "result": {
+      "value": null,
+      "quote": null
+    },
+    "confirmed_by": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_numbers": [
+      {
+        "value": "BL-20118",
+        "quote": "It settles bill BL-20118 from [[ENT-04004]]."
+      }
+    ],
+    "account_numbers": [],
+    "made_on": {
+      "value": null,
+      "quote": null
+    },
+    "valid_from": {
+      "value": null,
+      "quote": null
+    },
+    "valid_until": {
+      "value": null,
+      "quote": null
+    },
+    "stated_purpose": {
+      "value": "supplier_invoice",
+      "quote": "It settles bill BL-20118 from [[ENT-04004]]."
+    },
+    "signed": {
+      "value": null,
+      "quote": null
+    },
+    "supplier_letterhead": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_amount": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_currency": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_accounts": [],
+    "confirmed_by_role": {
+      "value": null,
+      "quote": null
+    },
+    "unclear_validity": {
+      "value": null,
+      "quote": null
+    }
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 6806,
+    "output_tokens": 804
+  }
+}

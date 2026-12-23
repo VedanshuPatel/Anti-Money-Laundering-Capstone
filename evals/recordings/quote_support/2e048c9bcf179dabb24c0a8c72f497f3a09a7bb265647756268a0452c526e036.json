@@ -1,0 +1,73 @@
+{
+  "key": "2e048c9bcf179dabb24c0a8c72f497f3a09a7bb265647756268a0452c526e036",
+  "parsed": {
+    "checks": [
+      {
+        "index": 0,
+        "verdict": "supported"
+      },
+      {
+        "index": 1,
+        "verdict": "supported"
+      },
+      {
+        "index": 2,
+        "verdict": "supported"
+      },
+      {
+        "index": 3,
+        "verdict": "supported"
+      },
+      {
+        "index": 4,
+        "verdict": "insufficient"
+      },
+      {
+        "index": 5,
+        "verdict": "supported"
+      },
+      {
+        "index": 6,
+        "verdict": "supported"
+      },
+      {
+        "index": 7,
+        "verdict": "supported"
+      },
+      {
+        "index": 8,
+        "verdict": "supported"
+      },
+      {
+        "index": 9,
+        "verdict": "supported"
+      },
+      {
+        "index": 10,
+        "verdict": "supported"
+      },
+      {
+        "index": 11,
+        "verdict": "supported"
+      },
+      {
+        "index": 12,
+        "verdict": "supported"
+      },
+      {
+        "index": 13,
+        "verdict": "supported"
+      },
+      {
+        "index": 14,
+        "verdict": "insufficient"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 1924,
+    "output_tokens": 733
+  }
+}

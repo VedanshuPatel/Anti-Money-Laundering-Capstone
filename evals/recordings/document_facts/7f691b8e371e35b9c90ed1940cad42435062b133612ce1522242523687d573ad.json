@@ -1,0 +1,94 @@
+{
+  "key": "7f691b8e371e35b9c90ed1940cad42435062b133612ce1522242523687d573ad",
+  "parsed": {
+    "kind": {
+      "value": "other",
+      "quote": "Email from Pipistrelle Receivables Ltd"
+    },
+    "made_by": {
+      "value": "payee",
+      "quote": "Email from Pipistrelle Receivables Ltd"
+    },
+    "supplied_by": {
+      "value": null,
+      "quote": null
+    },
+    "contact_source": {
+      "value": null,
+      "quote": null
+    },
+    "result": {
+      "value": "confirmed",
+      "quote": "the supplier was reached on a trusted number and consented, so BL-29364 may be paid to EXT-4628015"
+    },
+    "confirmed_by": {
+      "value": "the supplier",
+      "quote": "the supplier was reached on a trusted number and consented"
+    },
+    "invoice_numbers": [
+      {
+        "value": "BL-29364",
+        "quote": "so BL-29364 may be paid to EXT-4628015"
+      }
+    ],
+    "account_numbers": [
+      {
+        "value": "EXT-4628015",
+        "quote": "BL-29364 may be paid to EXT-4628015"
+      }
+    ],
+    "made_on": {
+      "value": "2026-07-30",
+      "quote": "Sent 2026-07-30 to Mungo Tarrant"
+    },
+    "valid_from": {
+      "value": null,
+      "quote": null
+    },
+    "valid_until": {
+      "value": null,
+      "quote": null
+    },
+    "stated_purpose": {
+      "value": null,
+      "quote": null
+    },
+    "signed": {
+      "value": null,
+      "quote": null
+    },
+    "supplier_letterhead": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_amount": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_currency": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_accounts": [
+      {
+        "invoice_number": "BL-29364",
+        "account_number": "EXT-4628015",
+        "quote": "BL-29364 may be paid to EXT-4628015"
+      }
+    ],
+    "confirmed_by_role": {
+      "value": "supplier",
+      "quote": "the supplier was reached on a trusted number and consented"
+    },
+    "unclear_validity": {
+      "value": null,
+      "quote": null
+    }
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 6649,
+    "output_tokens": 1472
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "key": "5b9d6d96685b218403ed7e017fdfbf72124cc0c65c7c31b89967d18e56e6bfe6",
+  "parsed": {
+    "reasoning": "The recommendation to escalate rests on who was paid and what shows the supplier authorised it. The customer's owner says the 3 August 2026 wire settles bill BL-29355 from Foxglove Bottles Ltd. That bill asks for USD 100,000 to be paid into EXT-4628005. The ledger shows USD 100,000 going to EXT-4628006, an account held by Greenfinch Receivables Ltd. Paying an account the bill does not name needs independently verified authority.\n\nThe main evidence in the other direction is a payee verification form that states it was prepared by Foxglove's accounts office. It names BL-29355, EXT-4628006 and Greenfinch, records a telephone check, and gives a period in force that covers the payment date. It is not a bank-initiated callback using contact details the bank already held. It does not show who confirmed the account, where the telephone number came from or what the result was. The document reading also attributes the form to the customer, which conflicts with its stated preparer, so its origin should be established. The owner's note explains the purpose of the payment but does not independently verify the payee.\n\nConfidence is high that the required authority is missing from the evidence supplied. This does not show that the payment was diverted or that Foxglove went unpaid. The matching amount and the form are consistent with a genuine arrangement, but neither settles it.\n\nThe other findings do not add concern on the available evidence. Screening of Greenfinch and Flora Tremaine, its recorded owner and director, returned no hits on the list version used, and no news articles were found. The registry evidence shows no link between Greenfinch and the customer. The funds path stops at another bank, so any onward movement is unknown.",
+    "innocent_explanation": "The strongest legitimate explanation is that Foxglove uses Greenfinch to collect or finance its receivables and asked for this bill to be paid to Greenfinch instead of the account printed on it. In support, the wire matches the bill amount, the owner links it to BL-29355, and the form names the credited account and Greenfinch, is dated 30 July 2026 and covers 3 August 2026. Against relying on this, the bill itself gives a different account, and the form's origin and telephone check are not independently verified. No supplied document shows an agency, assignment or replacement-account instruction beyond that form, or confirms that Foxglove received or credited the money.",
+    "next_check": "AML Investigations should arrange a bank-initiated callback to Foxglove using contact details the bank already held. It should cover BL-29355, account EXT-4628006 and whether Greenfinch was authorised to receive this payment on 3 August 2026. Confirmation from that source, including that the authority was in force on that date, would support the legitimate explanation and could change the assessment. A denial, or no knowledge of Greenfinch or the form, would point towards a possible payment diversion. AML Investigations should also establish who supplied the form and check whether the bank already holds a qualifying callback record that is not among these documents.",
+    "follow_ups": [
+      {
+        "reason": "payee_authority",
+        "question": "AML Investigations: does a bank-initiated callback to Foxglove, using contact details already held by the bank, confirm that EXT-4628006 (Greenfinch Receivables Ltd) was authorised to receive payment of BL-29355 on 3 August 2026?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 7741,
+    "output_tokens": 1908
+  }
+}

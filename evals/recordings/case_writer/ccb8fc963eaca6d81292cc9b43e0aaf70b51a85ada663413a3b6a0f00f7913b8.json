@@ -1,0 +1,20 @@
+{
+  "key": "ccb8fc963eaca6d81292cc9b43e0aaf70b51a85ada663413a3b6a0f00f7913b8",
+  "parsed": {
+    "reasoning": "The recommendation to escalate rests on the news report about [[ENT-06030]], which received the alerted USD 100000 wire from the customer on 2026-08-03. The article (MED-36010, published 2026-06-15, before the wire) reports that the company was charged with sanctions evasion. It matches the recipient on name, registration number and jurisdiction, so there is good support that it concerns the same company. A charge is an allegation and does not establish guilt. The findings record no acquittal or withdrawal.\n\nScreening of [[ENT-06030]] and of [[ENT-06029]], its recorded director and sole owner, returned no hits on list version EXR-1 dated 2026-07-15. This weighs against a listed-party concern on that list version, but it does not answer the reported charge. The recorded ownership shows no direct link between the customer and the recipient. The recorded path has only two holders and shows no return of funds to the customer, and the counts for funnel activity were not met.\n\nThe purpose of the payment is unclear. The case holds no invoice, contract or customer explanation, so it cannot be said whether the wire paid for genuine goods or services, or whether the recipient was entitled to it. The path stops at an account at another bank ([[ACCOUNT-2]]), so any onward movement is unknown. The absence of a recorded return of funds therefore does not show that none occurred. Confidence that the news report meets the escalation standard is reasonably strong. The evidence does not show that this wire was connected to the alleged conduct.",
+    "innocent_explanation": "The strongest legitimate explanation is that the wire was an ordinary payment to a supplier. The customer's expected activity includes payments to suppliers, and the recorded checks show no direct link or shared ownership that would suggest an arranged movement of funds. However, nothing in the case shows that [[ENT-06030]] is a supplier of the customer or what the USD 100000 paid for. The charge may also relate to conduct unconnected with this customer or payment, but the findings do not settle that either way.",
+    "next_check": "AML Investigations should confirm the current status of the charge against [[ENT-06030]] from a court, prosecutor or other reliable source. An acquittal or withdrawal would remove the main basis for escalation, while a continuing charge or a conviction would support it. The relationship team should establish the purpose of the wire and whether an invoice, contract or delivery record supports it, along with any earlier trading history between the two companies. Consistent support would strengthen the ordinary-payment explanation. Missing or conflicting support would increase concern. If documents show the payment settled a supplier invoice, check that the invoice names [[ACCOUNT-2]] or that valid authority covers payment to that account.",
+    "follow_ups": [
+      {
+        "reason": "adverse_media",
+        "question": "Can AML Investigations confirm the current status and underlying conduct of the sanctions evasion charge against [[ENT-06030]], and whether it has any connection to the USD 100000 wire of 2026-08-03?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 5973,
+    "output_tokens": 1716
+  }
+}

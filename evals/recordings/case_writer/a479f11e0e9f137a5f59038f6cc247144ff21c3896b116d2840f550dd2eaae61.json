@@ -1,0 +1,20 @@
+{
+  "key": "a479f11e0e9f137a5f59038f6cc247144ff21c3896b116d2840f550dd2eaae61",
+  "parsed": {
+    "reasoning": "The recommendation to escalate rests on missing independent support for paying [[ENT-08018]] instead of the supplier's billed account. The ledger shows USD 100,000 going from [[ACCOUNT-1]] to [[ACCOUNT-2]], held by [[ENT-08018]], on 2026-08-03. The customer's explanation says this settles bill BL-29358 from Ivyleaf Frames Ltd. The amount and invoice number fit that account of events, but the bill asks for payment into [[ACCOUNT-3]].\n\nThe main conflicting evidence is a note recording a call on 2026-07-31 with [[PERSON-1]] of Ivyleaf Frames Ltd, using a number from 'our records'. It says the bill is payable to [[ENT-08018]] at [[ACCOUNT-2]] until 2026-08-31, which would cover the payment date. However, the note reached the file as a forward from the customer, who describes it as given to them by a bank colleague. The findings include no copy taken directly from bank records, so its origin and content are claims that have not been independently verified. Under the alert policy, material supplied by the customer does not count as independent verification. A matching original in bank records could materially change the recommendation.\n\nOther findings are less concerning. Screening of [[ENT-08018]] and its owner and director [[ENT-08016]] returned clear, no articles were found, and the ownership findings show no link to the customer. These results do not show that [[ENT-08018]] was entitled to receive payment for the supplier's bill. The traced path stops at an account at another bank, so any onward movement is unknown and a return of funds cannot be assessed beyond that point.",
+    "innocent_explanation": "The most plausible legitimate explanation is that Ivyleaf Frames Ltd arranged for [[ENT-08018]] to collect payment on this bill, for example under a financing or collection arrangement, after the bill was prepared. In support, the wire matches the billed USD 100,000, the forwarded note names the same bill and receiving account and predates the payment, and paying suppliers fits the customer's expected activity. Against it, the bill names a different account, the only support for the change came through the customer, and the findings contain no assignment or payment instruction obtained independently from the supplier. The reason for any such arrangement is also not stated.",
+    "next_check": "AML Investigations should look for the original 2026-07-31 call record in the bank's own systems and establish who made it, where the phone number came from, and whether its wording matches the forwarded copy. A matching record made by bank staff using previously held supplier details would support the payee change and could alter the recommendation. No record, a different account or bill, or a number traced to the customer or payee would leave the payment authority unsupported or raise further concern about the forwarded note. If the original cannot settle the point, the same team should seek fresh verification from Ivyleaf Frames Ltd through independently held details, including whether [[ENT-08018]] was authorized to receive this payment on 2026-08-03.",
+    "follow_ups": [
+      {
+        "reason": "payee_authority",
+        "question": "AML Investigations: Is there an original bank record, or other independent verification, showing that Ivyleaf Frames Ltd authorized payment of BL-29358 to [[ENT-08018]] at [[ACCOUNT-2]] on 2026-08-03?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 7722,
+    "output_tokens": 1828
+  }
+}

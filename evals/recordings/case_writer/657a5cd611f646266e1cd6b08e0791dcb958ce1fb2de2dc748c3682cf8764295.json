@@ -1,0 +1,15 @@
+{
+  "key": "657a5cd611f646266e1cd6b08e0791dcb958ce1fb2de2dc748c3682cf8764295",
+  "parsed": {
+    "reasoning": "The recommendation to close rests mainly on the authority for where the money went. Invoice BL-25354 from Heronsgate Timbers asks for USD 100,000 into EXT-4624004, but the ledger shows the USD 100,000 wire going to EXT-4624005, held by Ivorybridge Receivables. That mismatch needs independent support, and the bank's own call-back note provides it. The note records a call to Heronsgate on a number held in the vendor register since 2019. In it, Heronsgate's credit manager, Bertrand Achor, confirmed that Ivorybridge collects this invoice on Heronsgate's behalf at EXT-4624005. The confirmation covers the invoice, the credited account and the payment date. The customer's note ties the payment to the same invoice, but it is the customer's own claim and does not show that the supplier authorised a different account. The different account on the invoice is therefore explained by later, bank-obtained evidence, which gives good confidence in closing.\n\nThe other findings do not point the other way. The traced path runs only from the customer to Ivorybridge and stops because the account is at another bank, so any later movement of the funds is unseen. No return of funds or link between the customer and Ivorybridge can be seen in the supplied records, which is narrower than proof that none exists. The account activity did not meet the counts for a collection pattern. Screening of Ivorybridge and of Celeste Drummle, its recorded owner and director, returned no hits against list EXR-1 dated 2026-07-15, and the news search found no articles. These results apply to those searches only.",
+    "innocent_explanation": "The most plausible explanation is that Gorseland Cabinets paid a genuine supplier bill through a collection agent that Heronsgate uses for this invoice. The call-back supports this directly: it names the agent, the invoice and the account, and was made through contact details already on file. The customer's note and the matching USD 100,000 amount are consistent with it, and the invoice describes goods as delivered and signed for, though no separate delivery record is among the documents. The main point against is that the invoice itself names a different account and, as read, does not mention Ivorybridge. The evidence also rests on the bank's record of a telephone call, with no written confirmation from Heronsgate among the documents. Neither point outweighs the call-back on the present evidence.",
+    "next_check": "No unresolved fact currently calls for a further check before closure. The reviewing analyst should reopen the authority question if the Payments Control Desk's records showed that the number used was not the long-held vendor register number, or that Mr Achor could not speak for Heronsgate on collection arrangements. Either result would remove the main support for payment to EXT-4624005.",
+    "follow_ups": []
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 7898,
+    "output_tokens": 1661
+  }
+}

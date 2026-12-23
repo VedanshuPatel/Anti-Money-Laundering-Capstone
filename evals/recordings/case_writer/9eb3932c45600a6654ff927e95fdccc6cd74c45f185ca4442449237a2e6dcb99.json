@@ -1,0 +1,20 @@
+{
+  "key": "9eb3932c45600a6654ff927e95fdccc6cd74c45f185ca4442449237a2e6dcb99",
+  "parsed": {
+    "reasoning": "The recommendation to escalate rests on a gap between the bill and the payment. The customer's note says the wire settles bill BL-25363 from Quernstone Waxworks Ltd. That bill asks for USD 100,000 to be paid into EXT-4624013. The ledger shows USD 100,000 going on 2026-08-03 to a different account, EXT-4624014, held by Redshank Receivables Ltd. The matching amount and bill reference support a link to the bill, but they do not show that Quernstone agreed to payment into this account.\n\nSupport for the change of account comes from the customer's explanation and an email dated 2026-07-30 from Redshank's collections team. The email says Redshank acts for Quernstone on this bill and that its account passed every test. These are claims, and the second comes from the party receiving the money. Nothing in the case shows the required authority or an independent confirmation from the supplier.\n\nScreening returned no hits for Redshank or for Lorcan Thwaite, its recorded owner and director, and the news search found no articles. The ownership results show no related-party link to the customer. These results lower some concerns but do not establish that Redshank was entitled to collect. The trace stops at the receiving account at another bank, so any onward movement of the money is unknown.\n\nConfidence that this needs escalation is high because the account mismatch is documented and the authority is missing. The evidence does not establish deception, intent or a loss to Quernstone.",
+    "innocent_explanation": "The strongest legitimate explanation is that Quernstone appointed Redshank to collect this bill, or assigned the debt to it, after naming its own account on the bill. The customer would then have paid the right party. The exact amount, the shared bill reference and Redshank's email sent before the payment are consistent with this. Paying suppliers also fits the customer's expected activity in general.\n\nThe main support is missing. No record from Quernstone shows an appointment or assignment, or approves EXT-4624014. Redshank's own assurance cannot settle the point, and the clear screening results say nothing about its authority. A diverted payment therefore remains possible, though it is not shown.",
+    "next_check": "AML Investigations should verify with Quernstone whether Redshank was authorised, on or before 2026-08-03, to collect BL-25363 into EXT-4624014. Use a bank-initiated call-back with contact details obtained independently of the Redshank email and the customer's note, and obtain any authority that meets section 4 of the policy. Valid authority covering this bill and account would substantially support the legitimate explanation. A denial, or a statement that the bill remains unpaid, would materially increase concern about a diverted payment.",
+    "follow_ups": [
+      {
+        "reason": "payee_authority",
+        "question": "AML Investigations: can Quernstone confirm, through an independently sourced call-back and suitable written authority, that Redshank could collect bill BL-25363 into EXT-4624014 on 2026-08-03?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 7455,
+    "output_tokens": 1877
+  }
+}

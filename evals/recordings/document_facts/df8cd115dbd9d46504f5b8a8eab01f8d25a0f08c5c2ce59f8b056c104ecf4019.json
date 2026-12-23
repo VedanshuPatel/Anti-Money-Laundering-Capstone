@@ -1,0 +1,94 @@
+{
+  "key": "df8cd115dbd9d46504f5b8a8eab01f8d25a0f08c5c2ce59f8b056c104ecf4019",
+  "parsed": {
+    "kind": {
+      "value": "callback_record",
+      "quote": "Call-back note, Northmarsh Bank, Payments Control Desk"
+    },
+    "made_by": {
+      "value": "bank",
+      "quote": "Call-back note, Northmarsh Bank, Payments Control Desk\nWritten 2026-07-31 by Rowan Achebe"
+    },
+    "supplied_by": {
+      "value": null,
+      "quote": null
+    },
+    "contact_source": {
+      "value": "details_on_file",
+      "quote": "I rang Teasel Wireworks Ltd on the telephone number our vendor register has carried since 2019."
+    },
+    "result": {
+      "value": "confirmed",
+      "quote": "Norbert Iveagh, their credit manager, confirmed that [[ENT-04034]] gathers in BL-90417 on their behalf at account [[ACCOUNT-2]]."
+    },
+    "confirmed_by": {
+      "value": "Norbert Iveagh",
+      "quote": "Norbert Iveagh, their credit manager, confirmed that"
+    },
+    "invoice_numbers": [
+      {
+        "value": "BL-90417",
+        "quote": "gathers in BL-90417 on their behalf"
+      }
+    ],
+    "account_numbers": [
+      {
+        "value": "[[ACCOUNT-2]]",
+        "quote": "on their behalf at account [[ACCOUNT-2]]."
+      }
+    ],
+    "made_on": {
+      "value": "2026-07-31",
+      "quote": "Written 2026-07-31 by Rowan Achebe"
+    },
+    "valid_from": {
+      "value": "2026-07-31",
+      "quote": "The confirmation covers payments from 2026-07-31"
+    },
+    "valid_until": {
+      "value": "2026-08-31",
+      "quote": "up to and including 2026-08-31."
+    },
+    "stated_purpose": {
+      "value": null,
+      "quote": null
+    },
+    "signed": {
+      "value": null,
+      "quote": null
+    },
+    "supplier_letterhead": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_amount": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_currency": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_accounts": [
+      {
+        "invoice_number": "BL-90417",
+        "account_number": "[[ACCOUNT-2]]",
+        "quote": "gathers in BL-90417 on their behalf at account [[ACCOUNT-2]]."
+      }
+    ],
+    "confirmed_by_role": {
+      "value": "supplier",
+      "quote": "I rang Teasel Wireworks Ltd on the telephone number our vendor register has carried since 2019. Norbert Iveagh, their credit manager, confirmed"
+    },
+    "unclear_validity": {
+      "value": null,
+      "quote": null
+    }
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 6843,
+    "output_tokens": 1095
+  }
+}

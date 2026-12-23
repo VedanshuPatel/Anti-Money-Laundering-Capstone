@@ -1,0 +1,20 @@
+{
+  "key": "7e301f847134aec6d5a040b0607e68d83cb42062c4657ec8dd4371fd70860586",
+  "parsed": {
+    "reasoning": "The recommendation to escalate rests on the pattern of money into and out of [[ACCOUNT-1]]. The findings count 8 credits totalling USD 80000 from 6 individuals between 2026-07-21 and 2026-07-31. On 2026-08-03, USD 64000, or 80 percent of that total, was wired to [[ACCOUNT-2]], held by [[ENT-07080]]. The engine treats the pattern as meeting its escalation rule.\n\nConfidence is limited because it is unclear whether this activity is inconsistent with the customer's profile. The KYC profile, dated 2026-02-10, describes music teaching, with dozens of families paying by transfer every month, a few each day. Several individual payers therefore fit the business. The profile gives no amounts. An average of USD 10000 per credit appears high for private lessons, but that is an inference, not a documented mismatch. The policy review also disputes that inconsistency has been established. It notes too that the ten-day window could be read differently, since 2026-07-21 to 2026-07-31 spans eleven calendar days counting both ends, which could affect whether the threshold is met.\n\nThe purpose of the wire is also unclear, with no invoice, other document or customer explanation in the case. The traced path stops at another bank, so later movement of the funds is unknown. No direct or related-party link between the customer and [[ENT-07080]] is recorded. Screening of [[ENT-07080]] and its director and owner [[ENT-07079]] was clear on list EXR-1 2026-07-15, and the media search found no articles. These results reduce concern about those two parties but do not explain the source of the credits or the reason for the wire.",
+    "innocent_explanation": "The strongest legitimate explanation is that families paid tuition or other music-related fees, perhaps in advance for a term or programme, and the customer then paid a genuine business cost to [[ENT-07080]], such as for premises, instruments or an event. The profile supports receipts from many families, and nothing found on the recipient or its owner points the other way. Support for the rest is missing: nothing shows what the individuals paid for, why the amounts were this large, or what the USD 64000 wire settled. The profile's description of dozens of payers also does not show that 6 individuals sending sums of this size is normal for this customer.",
+    "next_check": "AML Investigations should review the 8 credits for individual amounts, payment references and repeat senders, and compare them with earlier account history and usual fee levels. Regular term or programme fees at similar values would weaken the concern, while sums with no link to lessons or a sharp break from past activity would strengthen it. The team should also seek the business reason and supporting invoice or contract for the 2026-08-03 wire through the appropriate relationship owner. A document matching the recipient, account and amount would support a legitimate payment. A missing or conflicting one would add concern. The policy owner should confirm how the ten days are counted and how to treat activity whose consistency with the profile cannot be determined.",
+    "follow_ups": [
+      {
+        "reason": "funnel_activity",
+        "question": "AML Investigations: what did the 6 individuals pay for in the 8 credits, are those amounts consistent with the customer's music teaching, and what documented purpose explains the USD 64000 wire to [[ENT-07080]]?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 6398,
+    "output_tokens": 2188
+  }
+}

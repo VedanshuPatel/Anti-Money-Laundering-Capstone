@@ -1,0 +1,21 @@
+{
+  "key": "6fdb445adfc77cef1c7684310a11fdf983f6807ff3e57b4e375d161483338832",
+  "parsed": {
+    "checks": [
+      {
+        "index": 0,
+        "verdict": "supported"
+      },
+      {
+        "index": 1,
+        "verdict": "supported"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 1031,
+    "output_tokens": 88
+  }
+}

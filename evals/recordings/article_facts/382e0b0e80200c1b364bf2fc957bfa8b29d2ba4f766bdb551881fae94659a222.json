@@ -1,0 +1,57 @@
+{
+  "key": "382e0b0e80200c1b364bf2fc957bfa8b29d2ba4f766bdb551881fae94659a222",
+  "parsed": {
+    "subject_name": {
+      "value": "Leander Hollister",
+      "quote": "Leander Hollister, 48, a director"
+    },
+    "subject_kind": {
+      "value": "person",
+      "quote": "Leander Hollister, 48, a director of Copper Kettle Foods Ltd"
+    },
+    "age": {
+      "value": 48,
+      "quote": "Leander Hollister, 48,"
+    },
+    "nationality": {
+      "value": null,
+      "quote": null
+    },
+    "city": {
+      "value": "Calgary",
+      "quote": "in Calgary, his home city."
+    },
+    "jurisdiction": {
+      "value": null,
+      "quote": null
+    },
+    "registration_id": {
+      "value": null,
+      "quote": null
+    },
+    "named_associates": [
+      {
+        "value": "Copper Kettle Foods Ltd",
+        "quote": "a director of Copper Kettle Foods Ltd"
+      }
+    ],
+    "allegation": {
+      "value": "money laundering",
+      "quote": "was charged with money laundering"
+    },
+    "subject_role": {
+      "value": "accused",
+      "quote": "was charged with money laundering"
+    },
+    "status": {
+      "value": "charged",
+      "quote": "was charged with money laundering"
+    }
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 2959,
+    "output_tokens": 503
+  }
+}

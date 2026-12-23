@@ -1,0 +1,83 @@
+{
+  "key": "a30b1104215f30182f429fb94e617a8de23cdd235fb2106504a21b1ba66a16da",
+  "parsed": {
+    "kind": {
+      "value": "supplier_letter",
+      "quote": "Email from Kenelm Ashby at Larkspear Bows Ltd"
+    },
+    "made_by": {
+      "value": "supplier",
+      "quote": "Email from Kenelm Ashby at Larkspear Bows Ltd"
+    },
+    "supplied_by": {
+      "value": null,
+      "quote": null
+    },
+    "contact_source": {
+      "value": null,
+      "quote": null
+    },
+    "result": {
+      "value": null,
+      "quote": null
+    },
+    "confirmed_by": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_numbers": [
+      {
+        "value": "BL-29361",
+        "quote": "is looking after BL-29361 for us"
+      }
+    ],
+    "account_numbers": [],
+    "made_on": {
+      "value": "2026-07-30",
+      "quote": "Sent 2026-07-30 to Jessamy Crewe"
+    },
+    "valid_from": {
+      "value": null,
+      "quote": null
+    },
+    "valid_until": {
+      "value": null,
+      "quote": null
+    },
+    "stated_purpose": {
+      "value": null,
+      "quote": null
+    },
+    "signed": {
+      "value": null,
+      "quote": null
+    },
+    "supplier_letterhead": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_amount": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_currency": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_accounts": [],
+    "confirmed_by_role": {
+      "value": null,
+      "quote": null
+    },
+    "unclear_validity": {
+      "value": "this summer",
+      "quote": "BL-29361 for us this summer."
+    }
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 6620,
+    "output_tokens": 1279
+  }
+}

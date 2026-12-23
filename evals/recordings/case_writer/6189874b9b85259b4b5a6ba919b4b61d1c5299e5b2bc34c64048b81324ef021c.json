@@ -1,0 +1,20 @@
+{
+  "key": "6189874b9b85259b4b5a6ba919b4b61d1c5299e5b2bc34c64048b81324ef021c",
+  "parsed": {
+    "reasoning": "The recommendation to escalate rests on the adverse media about [[ENT-06001]], the recorded sole owner and a director of [[ENT-06002]]. [[ENT-06002]] received the customer's wire of USD 100,000 on 2026-08-03 into [[ACCOUNT-2]] at another bank. An article published on 2026-06-02, two months before the wire, reports that [[ENT-06001]] was charged with wire fraud. The match is well supported: name, a consistent age, city and the link to [[ENT-06002]] as director all line up. This is a reported charge, not a proven finding, and no acquittal or withdrawal is recorded. Nothing found shows that the alleged conduct involves this wire, this customer or the business of [[ENT-06002]]. Confidence is therefore stronger that the media concern meets policy than that the payment itself is improper.\n\nThe purpose of the payment is unclear. The case holds no invoice, contract or customer explanation. This gap does not show a problem with who was entitled to be paid, nor does it show that the payment was authorised. [[ENT-06002]] and [[ENT-06001]] returned no hits against the EXR-1 list dated 2026-07-15. The ownership records searched show no link between the customer and [[ENT-06002]], and the funnel activity thresholds were not met. These results weigh against a wider pattern but do not answer the media allegation.\n\nThe trace ends when the funds reach the other bank, so any onward movement or return through accounts outside the available records cannot be assessed. The customer's KYC record is dated 2026-02-10, before the article, so it cannot reflect anything that changed after that date.",
+    "innocent_explanation": "The most plausible legitimate explanation is that the wire was an ordinary payment to a supplier. The customer's expected activity includes payments to suppliers, and no related-party link to [[ENT-06002]] appears in the records searched. A charge against the owner of a supplier does not mean that the company's trade is not genuine or that the customer knew of the charge. However, nothing in the case shows that [[ENT-06002]] is a supplier or that goods or services were provided. There is no invoice, contract, delivery evidence or customer account of the payment, so this explanation remains unsupported.",
+    "next_check": "AML Investigations should establish what the USD 100,000 paid for, using an invoice or contract, evidence that goods or services were provided, and confirmation that [[ACCOUNT-2]] is the intended account for [[ENT-06002]]. They should also check whether there is a history of dealings between the customer and [[ENT-06002]]. Consistent documents and an established trading relationship would support the supplier explanation. Missing or conflicting documents, a different payee on an invoice, or no real trade would increase concern. If records from the receiving bank can be obtained through permitted channels, any return of funds to the customer or a related party would also matter.",
+    "follow_ups": [
+      {
+        "reason": "adverse_media",
+        "question": "AML Investigations: what is the current status of the wire fraud charge against [[ENT-06001]], has it ended in acquittal, withdrawal or conviction, and does the alleged conduct involve [[ENT-06002]] or funds such as this wire?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 6506,
+    "output_tokens": 1843
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "key": "0a2eaa09d509197f8b6b20c8fab71a10a598e952b1d5641321cbb2de0eb527f7",
+  "parsed": {
+    "kind": {
+      "value": "invoice",
+      "quote": "BILL FOR GOODS DELIVERED"
+    },
+    "made_by": {
+      "value": "supplier",
+      "quote": "Ivyleaf Frames Ltd\nBILL FOR GOODS DELIVERED"
+    },
+    "supplied_by": {
+      "value": null,
+      "quote": null
+    },
+    "contact_source": {
+      "value": null,
+      "quote": null
+    },
+    "result": {
+      "value": null,
+      "quote": null
+    },
+    "confirmed_by": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_numbers": [
+      {
+        "value": "BL-29358",
+        "quote": "Number: BL-29358"
+      }
+    ],
+    "account_numbers": [
+      {
+        "value": "EXT-4628008",
+        "quote": "Please pay into our account EXT-4628008"
+      }
+    ],
+    "made_on": {
+      "value": null,
+      "quote": null
+    },
+    "valid_from": {
+      "value": null,
+      "quote": null
+    },
+    "valid_until": {
+      "value": null,
+      "quote": null
+    },
+    "stated_purpose": {
+      "value": null,
+      "quote": null
+    },
+    "signed": {
+      "value": null,
+      "quote": null
+    },
+    "supplier_letterhead": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_amount": {
+      "value": "100,000",
+      "quote": "Total to pay: USD 100,000"
+    },
+    "invoice_currency": {
+      "value": "USD",
+      "quote": "Total to pay: USD 100,000"
+    },
+    "invoice_accounts": [
+      {
+        "invoice_number": "BL-29358",
+        "account_number": "EXT-4628008",
+        "quote": "Number: BL-29358\nCharged to: Honeysuckle Hives Inc\nFor: one consignment, delivered and signed for\nTotal to pay: USD 100,000\n\nPlease pay into our account EXT-4628008"
+      }
+    ],
+    "confirmed_by_role": {
+      "value": null,
+      "quote": null
+    },
+    "unclear_validity": {
+      "value": null,
+      "quote": null
+    }
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 6650,
+    "output_tokens": 903
+  }
+}

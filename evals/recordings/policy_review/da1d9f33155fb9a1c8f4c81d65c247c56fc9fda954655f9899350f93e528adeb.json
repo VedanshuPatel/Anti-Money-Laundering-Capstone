@@ -1,0 +1,62 @@
+{
+  "key": "da1d9f33155fb9a1c8f4c81d65c247c56fc9fda954655f9899350f93e528adeb",
+  "parsed": {
+    "checks": [
+      {
+        "code": "payee_authority",
+        "view": "agree",
+        "reason": "The customer says the wire settles supplier bill BL-25375, but the invoice names [[ACCOUNT-3]] while the funds went to [[ACCOUNT-2]], so section 4 authority is needed. DOC-244026 records a bank-initiated call to the supplier on a number held in the bank's vendor register. It covers BL-25375 and [[ACCOUNT-2]] for 2026-08-01 to 2026-08-31, which includes the 2026-08-03 payment date, although the note was written on 2026-08-05. The customer's explanation is not relied on as verification. The reason does not apply.",
+        "quote": "a bank-initiated callback to the supplier using contact details already held by the bank, covering the exact invoice and credited account, and valid on the payment date."
+      },
+      {
+        "code": "round_tripping",
+        "view": "agree",
+        "reason": "The complete flow path has two holders, the customer and [[ENT-04052]], and stops at another bank. The rule needs at least three holders and funds ending with the customer or a related party.",
+        "quote": "round_tripping: the flow path has three or more holders and the funds end with the customer or with a party related to the customer."
+      },
+      {
+        "code": "undisclosed_related_party",
+        "view": "agree",
+        "reason": "[[ENT-04052]] is the only other entity on the path. It is recorded as wholly owned by [[ENT-04050]], while the customer is wholly owned by [[ENT-04047]]. The ownership record shows no direct links or related parties, so there is no relationship that needed to be disclosed.",
+        "quote": "Two entities are related when they share a director, when the same person holds 25 percent or more effective ownership of both, or when they share a registered address."
+      },
+      {
+        "code": "funnel_activity",
+        "view": "agree",
+        "reason": "The ledger review records that the raw counts for funnel activity were not met. The rule's conditions are cumulative, so the reason does not apply.",
+        "quote": "funnel_activity: the account received eight or more credits from six or more unrelated individuals within ten days"
+      },
+      {
+        "code": "sanctions_exposure",
+        "view": "agree",
+        "reason": "[[ENT-04052]] and its director and owner [[ENT-04050]] both screened clear with no hits on list EXR-1 2026-07-15. Listed ownership of the flow-path entity is zero.",
+        "quote": "sanctions_exposure: a flow-path entity is itself a confirmed match, or listed persons with confirmed matches together hold 50 percent or more effective ownership of a flow-path entity."
+      },
+      {
+        "code": "listed_party_interest",
+        "view": "agree",
+        "reason": "Screening returned no hits for [[ENT-04050]], the director and owner of [[ENT-04052]], so no confirmed listed person holds an interest or directorship.",
+        "quote": "listed_party_interest: a confirmed listed person holds 10 percent or more effective ownership of, or is a director of, a flow-path entity, and sanctions_exposure does not apply."
+      },
+      {
+        "code": "adverse_media",
+        "view": "agree",
+        "reason": "Media checks were requested for [[ENT-04052]] and [[ENT-04050]], and the recorded outcome is none, with no articles found. No article meets the relevance test.",
+        "quote": "Outcomes: relevant (reason code adverse_media), discounted (articles reviewed, none relevant), none (no articles found)."
+      },
+      {
+        "code": "screening_unavailable",
+        "view": "agree",
+        "reason": "Screening for both [[ENT-04052]] and [[ENT-04050]] returned a result with HTTP 200 on the first attempt, so no service failure occurred.",
+        "quote": "unavailable: the screening service could not return a result for a screened party after the permitted attempts."
+      }
+    ],
+    "gaps": []
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 10643,
+    "output_tokens": 2115
+  }
+}

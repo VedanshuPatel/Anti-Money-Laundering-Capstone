@@ -18,10 +18,11 @@ import subprocess
 import sys
 import time
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from functools import partial
 from pathlib import Path
 
+import httpx
 from tests.evals._kit_service import BUILD_HALF, DEV, dev_labels, free_port, kit_service
 
 from aml_agent.adapters.bank.http import open_bank_gateway
@@ -84,14 +85,30 @@ async def run(
     runs: Path,
     model_breakers: Sequence[CircuitBreaker] = (),
 ) -> None:
-    """Work the alerts named in the settings. A missing entry is left for the checker to report."""
-    clock, breaker = SystemClock(), settings.breaker
+    """Work the alerts named in the settings from recordings, or with `live` for the answers that have none."""
     model = ReplayModelClient(recordings) if live is None else RecordMissing(recordings, live)
+    await work(settings, model=model, runs=runs, model_breakers=model_breakers)
+
+
+async def work(
+    settings: RunSettings,
+    *,
+    model: ModelClient,
+    runs: Path,
+    model_breakers: Sequence[CircuitBreaker] = (),
+    transport: httpx.AsyncBaseTransport | None = None,
+) -> None:
+    """The code of `aml-agent run` with this model. A missing entry is left for the checker to report.
+
+    `transport` stands between our HTTP client and the bank service, so an eval can break answers.
+    """
+    clock, breaker = SystemClock(), settings.breaker
     async with open_bank_gateway(
         settings.service.base_url,
         clock=clock,
         breaker_failures=breaker.failures,
         probe_seconds=breaker.probe_seconds,
+        transport=transport,
         traced=lambda gateway: TracingBankGateway(gateway, trace_sink(settings, runs), clock),
     ) as bank:
         with contextlib.suppress(SubmissionsIncomplete):
@@ -109,10 +126,16 @@ async def run(
 def score(folder: Path, alert_ids: list[str]) -> int:
     """The unmodified checker on these alerts. It prints its report and leaves the full one in the run folder."""
     labels = {alert_id: label for alert_id, label in dev_labels().items() if alert_id in alert_ids}
+    return check_submissions(folder, DEV, labels)
+
+
+def check_submissions(folder: Path, data: Path, labels: Mapping[str, object], *, quiet: bool = False) -> int:
+    """Run the unmodified checker on `folder`'s submissions. It writes `labels.json` and `report.json` there."""
     (folder / "labels.json").write_text(json.dumps(labels), encoding="utf-8")
-    command = [sys.executable, "tools/evaluate.py", "--data", str(DEV), "--labels", str(folder / "labels.json")]
+    command = [sys.executable, "tools/evaluate.py", "--data", str(data), "--labels", str(folder / "labels.json")]
     command += ["--submission", str(folder / "submissions.json"), "--report", str(folder / "report.json")]
-    return subprocess.run(command, cwd=ROOT, check=False).returncode
+    output = subprocess.DEVNULL if quiet else None
+    return subprocess.run(command, cwd=ROOT, check=False, stdout=output).returncode
 
 
 def explain(folder: Path) -> None:
@@ -123,6 +146,11 @@ def explain(folder: Path) -> None:
             failed = [name for name, passed in alert["checks"].items() if not passed]
             wrong = "no entry" if "submitted" in failed else ", ".join(failed)
             print(f"WRONG {alert['alert_id']}: {wrong}")
+    model_use(folder)
+
+
+def model_use(folder: Path) -> None:
+    """The model calls of a run: how many, which failed, and the tokens the real models used."""
     entries = [
         json.loads(line)
         for path in sorted((folder / "traces").glob("*.jsonl"))

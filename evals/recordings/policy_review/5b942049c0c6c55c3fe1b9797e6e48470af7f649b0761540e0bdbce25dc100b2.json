@@ -1,0 +1,62 @@
+{
+  "key": "5b942049c0c6c55c3fe1b9797e6e48470af7f649b0761540e0bdbce25dc100b2",
+  "parsed": {
+    "checks": [
+      {
+        "code": "payee_authority",
+        "view": "agree",
+        "reason": "The rule requires that the customer describe the payment as settling a supplier invoice. The case holds no documents or invoice and no such customer description, and the payment purpose is flagged unclear, so that condition is not established. This does not show that the payment to [[ACCOUNT-2]] was authorised or that its purpose is explained.",
+        "quote": "the customer describes the payment as settling a supplier invoice, the credited account is not named on that invoice"
+      },
+      {
+        "code": "round_tripping",
+        "view": "agree",
+        "reason": "The flow path has only two holders, ENT-08037 and ENT-08035, and stops at another bank. The three-holder condition is not met, and the recorded path does not return to the customer.",
+        "quote": "the flow path has three or more holders and the funds end with the customer or with a party related to the customer."
+      },
+      {
+        "code": "undisclosed_related_party",
+        "view": "agree",
+        "reason": "The only other entity on the path is ENT-08035. The ownership results record no related party and no direct link to the customer, so the relationship condition is not established. The empty KYC declaration matters only if a relationship exists. This finding is limited to the registry information recorded.",
+        "quote": "an entity on the flow path, other than the customer, is related to the customer and the relationship is not disclosed."
+      },
+      {
+        "code": "funnel_activity",
+        "view": "agree",
+        "reason": "The ledger review records that the raw funnel counts were not met. All conditions of the rule are required, so the reason does not apply.",
+        "quote": "the account received eight or more credits from six or more unrelated individuals within ten days"
+      },
+      {
+        "code": "sanctions_exposure",
+        "view": "agree",
+        "reason": "ENT-08035, the traced beneficiary on the flow path, has a confirmed screening hit on entry EXR-00016, with name, date of birth and nationality all agreeing. A flow-path entity that is itself a confirmed match meets the rule.",
+        "quote": "a flow-path entity is itself a confirmed match"
+      },
+      {
+        "code": "listed_party_interest",
+        "view": "agree",
+        "reason": "This reason is available only when sanctions_exposure does not apply. Sanctions_exposure applies through the confirmed match on ENT-08035, and no listed director or owner is recorded.",
+        "quote": "of, or is a director of, a flow-path entity, and sanctions_exposure does not apply."
+      },
+      {
+        "code": "adverse_media",
+        "view": "agree",
+        "reason": "The recorded media outcome is none, with no articles reviewed, so there is no relevant article to support the reason. This does not affect the confirmed sanctions match.",
+        "quote": "none (no articles found)"
+      },
+      {
+        "code": "screening_unavailable",
+        "view": "agree",
+        "reason": "The screening search for ENT-08035 returned a result on the first attempt (HTTP 200) with a confirmed match. No service failure is recorded.",
+        "quote": "If the service still fails, record screening as unavailable"
+      }
+    ],
+    "gaps": []
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 7650,
+    "output_tokens": 2047
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "key": "890b30b6461428a44484dcf63997ed81e359f8ae6bd493e65fa7f3212a7518be",
+  "parsed": {
+    "kind": {
+      "value": "callback_record",
+      "quote": "Call-back note, Northmarsh Bank, Payments Control Desk"
+    },
+    "made_by": {
+      "value": "bank",
+      "quote": "Call-back note, Northmarsh Bank, Payments Control Desk"
+    },
+    "supplied_by": {
+      "value": null,
+      "quote": null
+    },
+    "contact_source": {
+      "value": "details_on_file",
+      "quote": "I rang Wheatear Ovens Ltd on the telephone number our vendor register has carried since 2019."
+    },
+    "result": {
+      "value": "confirmed",
+      "quote": "Quincy Abara, their credit manager, confirmed that [[ENT-04040]] gathers in BL-25369 on their behalf at account EXT-4624021."
+    },
+    "confirmed_by": {
+      "value": "Quincy Abara",
+      "quote": "Quincy Abara, their credit manager, confirmed that [[ENT-04040]] gathers in BL-25369 on their behalf"
+    },
+    "invoice_numbers": [
+      {
+        "value": "BL-25369",
+        "quote": "[[ENT-04040]] gathers in BL-25369 on their behalf"
+      }
+    ],
+    "account_numbers": [
+      {
+        "value": "EXT-4624021",
+        "quote": "on their behalf at account EXT-4624021."
+      }
+    ],
+    "made_on": {
+      "value": "2026-07-31",
+      "quote": "Written 2026-07-31 by Rowan Achebe"
+    },
+    "valid_from": {
+      "value": "2026-07-31",
+      "quote": "The confirmation covers payments from 2026-07-31 up to and including 2026-08-31."
+    },
+    "valid_until": {
+      "value": "2026-08-31",
+      "quote": "The confirmation covers payments from 2026-07-31 up to and including 2026-08-31."
+    },
+    "stated_purpose": {
+      "value": null,
+      "quote": null
+    },
+    "signed": {
+      "value": null,
+      "quote": null
+    },
+    "supplier_letterhead": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_amount": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_currency": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_accounts": [
+      {
+        "invoice_number": "BL-25369",
+        "account_number": "EXT-4624021",
+        "quote": "gathers in BL-25369 on their behalf at account EXT-4624021."
+      }
+    ],
+    "confirmed_by_role": {
+      "value": "supplier",
+      "quote": "I rang Wheatear Ovens Ltd on the telephone number our vendor register has carried since 2019. Quincy Abara, their credit manager, confirmed"
+    },
+    "unclear_validity": {
+      "value": null,
+      "quote": null
+    }
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 6838,
+    "output_tokens": 1359
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "key": "955d7d39f859d66c0710ace170c193e7a809cc112ff4be397764e2bf3e237e1b",
+  "parsed": {
+    "checks": [
+      {
+        "code": "payee_authority",
+        "view": "agree",
+        "reason": "The rule requires the customer to describe the payment as settling a supplier invoice. The case has no documents or customer explanation saying so, and the alert narrative only says the rule fired on the 2026-08-03 wire. That condition is not shown, so the code does not apply on this record. The payment's purpose remains unclear, and this is not a finding that payee authority was verified.",
+        "quote": "the customer describes the payment as settling a supplier invoice, the credited account is not named on that invoice"
+      },
+      {
+        "code": "round_tripping",
+        "view": "agree",
+        "reason": "The flow path has two holders, ENT-07072 and ENT-07080, and stops at another bank. The rule needs three or more holders, with the funds ending at the customer or a related party.",
+        "quote": "the flow path has three or more holders and the funds end with the customer or with a party related to the customer."
+      },
+      {
+        "code": "undisclosed_related_party",
+        "view": "agree",
+        "reason": "The only other entity on the path is ENT-07080, wholly owned by ENT-07079, while the customer is wholly owned by ENT-07071. The ownership results record no direct link or related party. No shared director, common 25 percent owner or shared registered address is shown.",
+        "quote": "Two entities are related when they share a director, when the same person holds 25 percent or more effective ownership of both, or when they share a registered address."
+      },
+      {
+        "code": "funnel_activity",
+        "view": "dispute",
+        "reason": "The record shows 8 credits from 6 individuals between 2026-07-21 and 2026-07-31, and 80 percent of 80000 is recorded as leaving in time. The rule also requires inconsistency with the KYC profile, and the recorded judgment is unclear. The profile expects dozens of families paying by transfer monthly, a few each day, and states no amounts. The size of the credits and the 64000 onward wire merit analyst review, but the inconsistency condition is not established. The ten-day count also depends on how the window is measured.",
+        "quote": "the activity is inconsistent with the expected activity in the KYC profile, and at least 80 percent of the total left the account within three days of the last credit."
+      },
+      {
+        "code": "sanctions_exposure",
+        "view": "agree",
+        "reason": "ENT-07080 and its director and owner ENT-07079 were screened against EXR-1 2026-07-15 with no hits. There is no confirmed entity match, and listed ownership of ENT-07080 is 0.",
+        "quote": "a flow-path entity is itself a confirmed match, or listed persons with confirmed matches together hold 50 percent or more effective ownership of a flow-path entity."
+      },
+      {
+        "code": "listed_party_interest",
+        "view": "agree",
+        "reason": "ENT-07079, the director and owner of ENT-07080, returned no screening hit. No confirmed listed person therefore holds an interest or directorship.",
+        "quote": "a confirmed listed person holds 10 percent or more effective ownership of, or is a director of, a flow-path entity"
+      },
+      {
+        "code": "adverse_media",
+        "view": "agree",
+        "reason": "Media checks were requested for ENT-07080 and ENT-07079. The recorded outcome is none, with no articles found, so there is no relevant article.",
+        "quote": "Outcomes: relevant (reason code adverse_media), discounted (articles reviewed, none relevant), none (no articles found)."
+      },
+      {
+        "code": "screening_unavailable",
+        "view": "agree",
+        "reason": "Screening of both ENT-07080 and ENT-07079 returned HTTP 200 and a clear status on the first attempt. No service failure is recorded.",
+        "quote": "If the service still fails, record screening as unavailable, describe the attempts, apply reason code screening_unavailable"
+      }
+    ],
+    "gaps": [
+      {
+        "code": "funnel_activity",
+        "point": "How is 'within ten days' counted? Credits from 2026-07-21 to 2026-07-31 are ten days apart but span eleven calendar days counting both ends. The answer can change whether the credit threshold is met.",
+        "quote": "the account received eight or more credits from six or more unrelated individuals within ten days"
+      },
+      {
+        "code": "funnel_activity",
+        "point": "What standard decides inconsistency when the KYC profile describes payer numbers and frequency but no amounts, and how should the code be treated when consistency cannot be determined?",
+        "quote": "the activity is inconsistent with the expected activity in the KYC profile"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 8367,
+    "output_tokens": 3227
+  }
+}

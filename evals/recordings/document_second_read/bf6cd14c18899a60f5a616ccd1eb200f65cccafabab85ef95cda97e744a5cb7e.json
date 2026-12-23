@@ -1,0 +1,78 @@
+{
+  "key": "bf6cd14c18899a60f5a616ccd1eb200f65cccafabab85ef95cda97e744a5cb7e",
+  "parsed": {
+    "kind": {
+      "value": "customer_explanation",
+      "quote": "Note to Northmarsh Bank from [[ENT-04095]], owner of [[ENT-04096]]"
+    },
+    "made_by": {
+      "value": "customer",
+      "quote": "Note to Northmarsh Bank from [[ENT-04095]], owner of [[ENT-04096]]"
+    },
+    "supplied_by": {
+      "value": "customer",
+      "quote": "Note to Northmarsh Bank from [[ENT-04095]], owner of [[ENT-04096]]"
+    },
+    "contact_source": {
+      "value": null,
+      "quote": null
+    },
+    "result": {
+      "value": null,
+      "quote": null
+    },
+    "confirmed_by": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_numbers": [],
+    "account_numbers": [],
+    "made_on": {
+      "value": null,
+      "quote": null
+    },
+    "valid_from": {
+      "value": null,
+      "quote": null
+    },
+    "valid_until": {
+      "value": null,
+      "quote": null
+    },
+    "stated_purpose": {
+      "value": "other",
+      "quote": "The wire of 2026-08-03 pays back money that [[ENT-04098]] lent us in 2024. It has nothing to do with any purchase, so there is no bill to show you."
+    },
+    "signed": {
+      "value": null,
+      "quote": null
+    },
+    "supplier_letterhead": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_amount": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_currency": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_accounts": [],
+    "confirmed_by_role": {
+      "value": null,
+      "quote": null
+    },
+    "unclear_validity": {
+      "value": null,
+      "quote": null
+    }
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 6832,
+    "output_tokens": 849
+  }
+}

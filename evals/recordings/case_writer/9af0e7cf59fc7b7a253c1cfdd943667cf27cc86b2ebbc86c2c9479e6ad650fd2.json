@@ -1,0 +1,20 @@
+{
+  "key": "9af0e7cf59fc7b7a253c1cfdd943667cf27cc86b2ebbc86c2c9479e6ad650fd2",
+  "parsed": {
+    "reasoning": "The recommendation to escalate rests on the lack of verified authority to pay someone other than the account named on the supplier's bill. The ledger shows USD 100,000 going on 2026-08-03 to EXT-4628015, held by Pipistrelle Receivables Ltd. The customer's note says the payment settles bill BL-29364 from Oakapple Strings Ltd. That bill asks for USD 100,000 to be paid to EXT-4628014. The amount and bill reference fit the customer's account of the payment, but the receiving account does not, even though the two numbers differ only in the last digit.\n\nThe support for using the other account is an email from Pipistrelle, the payee, dated 2026-07-30. It claims that the supplier was reached on a trusted number and consented. This is the payee's own claim of verification, not independent confirmation, and the policy does not accept it. The quoted wording does not show who made the call or where the number came from. The customer's note gives a purpose for the payment but, in the text available, does not establish that the supplier approved the change of account.\n\nConfidence is high that the required authority is missing from the evidence reviewed. This does not show that the supplier refused consent, that the payment was diverted, or that anyone acted dishonestly.\n\nThe other findings do not add concerns. The records show no link between the customer and Pipistrelle or its recorded owner and director, Odo Hargreave. Screening of Pipistrelle and Hargreave against list EXR-1 dated 2026-07-15 returned no hits, and the news search found no articles. These results are limited to that list and those searches, and do not verify the payment instruction. The trace stops at the other bank, so where the money went afterwards is unknown. The funnel activity count conditions were not met.",
+    "innocent_explanation": "The strongest legitimate explanation is that Oakapple assigned this bill to Pipistrelle for financing or collection, or otherwise agreed that Pipistrelle should receive payment. Pipistrelle's name is consistent with a receivables business, although a name alone does not show its role. Its email refers to the same bill and predates the payment, and the wire matches the bill total. The customer's expected activity also includes payments to suppliers.\n\nAgainst this, the bill names a different account, and the evidence reviewed includes no assignment notice or direct authority from Oakapple. The claimed consent comes only through the party that received the money. The explanation is possible but remains unverified.",
+    "next_check": "AML Investigations should verify with Oakapple, through a bank-initiated callback using contact details obtained independently of the customer and Pipistrelle, whether it authorized payment of BL-29364 to EXT-4628015 before the wire on 2026-08-03. Any assignment or payment instruction from Oakapple should be checked in the same way, including its date and the account it covers. Independently verified authority would support the legitimate explanation and could change the assessment. A denial would point to possible payment diversion and materially increase concern. No answer would leave authority unverified.",
+    "follow_ups": [
+      {
+        "reason": "payee_authority",
+        "question": "AML Investigations: can Oakapple Strings Ltd independently confirm that, before 2026-08-03, it authorized payment of bill BL-29364 to Pipistrelle's account EXT-4628015 instead of EXT-4628014?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 7696,
+    "output_tokens": 1944
+  }
+}

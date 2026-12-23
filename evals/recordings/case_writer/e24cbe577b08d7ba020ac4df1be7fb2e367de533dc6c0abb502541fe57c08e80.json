@@ -1,0 +1,20 @@
+{
+  "key": "e24cbe577b08d7ba020ac4df1be7fb2e367de533dc6c0abb502541fe57c08e80",
+  "parsed": {
+    "reasoning": "The recommendation to escalate rests on one gap: nothing independent shows that the supplier authorised payment to the account that received the money. The ledger shows USD 100,000 going on 3 August 2026 to EXT-4624011, held by Owlpen Receivables Ltd. The Netherfield Hinges bill BL-25360, for the same amount, asks for payment to a different account, EXT-4624010. A letter dated 29 July 2026, on Netherfield letterhead and signed by its Credit Manager, redirects payment on that bill to EXT-4624011. This explains the difference, but it is a claim made in a document and does not independently verify itself, even if it refers to telephone verification. The customer's note ties the wire to the bill but does not establish the change of account. The case holds no qualifying bank-initiated callback to the supplier for this invoice and account that was valid on the payment date.\n\nConfidence is high that the required support is missing from the case. This does not show that the letter is false or that the money was misdirected. Several observations favour an ordinary supplier payment: the amount and bill number match, and paying suppliers fits the customer's expected activity. Searches on Owlpen and on Ingrid Sotheran, its recorded owner and director, returned no screening hits and no media articles. These results do not show who was entitled to receive the money. The records searched identify no link between the customer and Owlpen, and the funnel pattern counts were not met. The trace stops at the other bank, so where the funds went next is unknown.",
+    "innocent_explanation": "The strongest legitimate explanation is that Netherfield appointed Owlpen to collect its receivables, for example under a factoring arrangement, and the customer paid a genuine bill as instructed. The signed letter on supplier letterhead, the matching bill number and amount, the customer's note and Owlpen's name are consistent with this. The clean search results reveal no separate concern about Owlpen or its owner. Against relying on it, the bill names another account, and the case has no independent confirmation from Netherfield of the appointment or the new account. It also has no assignment or factoring agreement. A changed account supported only by a letter would also be consistent with payment diversion, although the case does not establish that this happened.",
+    "next_check": "AML Investigations should first check whether the bank already holds a callback record that meets policy. If not, it should arrange a bank-initiated callback to Netherfield, using contact details obtained independently of the 29 July letter. The callback should establish whether Netherfield issued the letter, appointed Owlpen and authorised EXT-4624011 for BL-25360, and whether that authority was in place on 3 August 2026. AML Investigations should also assess whether a confirmation obtained now can meet the policy requirement for that date. A denial would point to possible payment diversion and make recovery of the funds and the source of the letter urgent questions. A confirmation would support the legitimate explanation. It would also help to establish who supplied the letter to the bank and when, as the document reading does not record this.",
+    "follow_ups": [
+      {
+        "reason": "payee_authority",
+        "question": "AML Investigations: can a bank-initiated callback to Netherfield Hinges, using independently sourced contact details, confirm that EXT-4624011 was authorised to receive payment of BL-25360 on 3 August 2026?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 7753,
+    "output_tokens": 2115
+  }
+}

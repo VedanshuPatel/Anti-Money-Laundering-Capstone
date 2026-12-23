@@ -1,0 +1,20 @@
+{
+  "key": "922ba3467ad5dcdf29a12d1ccb41cbff8f0be7e21ccb0c831d69a84aa10bb0cd",
+  "parsed": {
+    "reasoning": "The recommendation to escalate rests on one issue: authority to pay someone other than the supplier's billed account is not independently verified. The ledger shows USD 100,000 going on 2026-08-03 from the customer to [[ACCOUNT-2]], held by [[ENT-04058]]. The customer's note says this settles bill BL-25378 from Goosander Canvas Ltd, but that bill asks for payment into [[ACCOUNT-3]].\n\nThe bank's call-back note records that a person described as Goosander's credit manager, [[PERSON-1]], confirmed that [[ENT-04058]] collects this bill at [[ACCOUNT-2]]. It covers the right bill and account, and its validity period includes the payment date. This is real evidence in the customer's favour. However, the number called came from the letter that asked for the change of payee. Whoever wrote that letter could have controlled who answered, so the confirmation does not show independently that Goosander agreed. The customer's note is the customer's own claim and does not fill this gap. The change-of-payee letter is not among the documents reviewed.\n\nConfidence is high that the verification requirement is not met on the present record. This does not establish that the payment was diverted or that anyone acted dishonestly.\n\nThe other findings do not add concerns that drive the recommendation. The traced path has two holders and stops at another bank, so where the money went afterwards is unknown. No relationship between the customer and [[ENT-04058]] was found in the ownership results. Screening of [[ENT-04058]] and [[ENT-04056]] returned no hits on the list version used, and the media search found no articles for them. These results do not show that [[ENT-04058]] was entitled to receive Goosander's money.",
+    "innocent_explanation": "The strongest legitimate explanation is that Goosander Canvas Ltd uses [[ENT-04058]] as a collection agent for this bill, and the customer paid a genuine debt as redirected. In support, the payment matches the bill total of USD 100,000, the customer names the same bill, and the call-back records a confirmation of this arrangement covering the payment date. Paying suppliers also fits the customer's expected activity. Against it, the bill itself names a different account, and the only supplier-side confirmation was obtained through a number supplied with the change request. No independent record of a collection arrangement, or of Goosander receiving or crediting the money, is in the material reviewed. The bill's statement that the consignment was delivered and signed for was not supported by a separate delivery record in that material.",
+    "next_check": "The Payments Control Desk should call Goosander Canvas Ltd using contact details the bank already held before the change request, not any taken from the letter or supplied by the customer. It should ask whether [[ENT-04058]] was authorised on 2026-08-03 to collect bill BL-25378 at [[ACCOUNT-2]]. A confirmation covering all of these points would support the legitimate explanation and could resolve the authority concern. A denial, or no knowledge of the arrangement, would point to possible payment diversion and need prompt attention by AML Investigations. If the bank holds no earlier contact details, record that authority remains unverified. The change-of-payee letter should also be retrieved to establish who sent it, how it arrived and whether its phone number matches any previously held for Goosander.",
+    "follow_ups": [
+      {
+        "reason": "payee_authority",
+        "question": "AML Investigations: is there a bank-initiated call-back to Goosander Canvas Ltd, using contact details already held by the bank, confirming that [[ENT-04058]] could collect BL-25378 at [[ACCOUNT-2]] on 2026-08-03?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 7873,
+    "output_tokens": 2008
+  }
+}

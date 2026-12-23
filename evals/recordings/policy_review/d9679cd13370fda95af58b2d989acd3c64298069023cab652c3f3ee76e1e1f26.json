@@ -1,0 +1,62 @@
+{
+  "key": "d9679cd13370fda95af58b2d989acd3c64298069023cab652c3f3ee76e1e1f26",
+  "parsed": {
+    "checks": [
+      {
+        "code": "payee_authority",
+        "view": "agree",
+        "reason": "The customer says the wire settles supplier invoice BL-25366, but that invoice (DOC-244015) names [[ACCOUNT-3]], while TX-5804006 paid [[ACCOUNT-2]], held by [[ENT-04034]]. The bank's call-back (DOC-244017) was valid on the 2026-08-03 payment date and covers [[ACCOUNT-2]], but only for invoice BL-90417, not BL-25366. The customer's note (DOC-244016) is not independent verification. The authority covers a different invoice, so the reason applies.",
+        "quote": "the customer describes the payment as settling a supplier invoice, the credited account is not named on that invoice, and section 4 authority is missing, expired, or covers a different invoice or account."
+      },
+      {
+        "code": "round_tripping",
+        "view": "agree",
+        "reason": "The flow path has two holders, [[ENT-04030]] and [[ENT-04034]], and stops at an account at another bank. The rule needs three or more holders with funds ending at the customer or a related party, so it does not apply.",
+        "quote": "round_tripping: the flow path has three or more holders and the funds end with the customer or with a party related to the customer."
+      },
+      {
+        "code": "undisclosed_related_party",
+        "view": "agree",
+        "reason": "The only other path entity is [[ENT-04034]], wholly owned by [[ENT-04032]], while the customer is wholly owned by [[ENT-04029]]. The ownership evidence records no related party or direct link, so there is no relationship that would need disclosure. The empty KYC declaration does not by itself trigger the reason.",
+        "quote": "Two entities are related when they share a director, when the same person holds 25 percent or more effective ownership of both, or when they share a registered address."
+      },
+      {
+        "code": "funnel_activity",
+        "view": "agree",
+        "reason": "The ledger check of [[ACCOUNT-1]] over 2026-07-08 to 2026-08-07 records that the raw counts for the funnel pattern were not met. All the listed conditions are required, so the reason does not apply.",
+        "quote": "funnel_activity: the account received eight or more credits from six or more unrelated individuals within ten days"
+      },
+      {
+        "code": "sanctions_exposure",
+        "view": "agree",
+        "reason": "[[ENT-04034]] and its director and owner [[ENT-04032]] were screened against list EXR-1 2026-07-15 with no hits. No path entity is a confirmed match, and listed ownership is zero.",
+        "quote": "sanctions_exposure: a flow-path entity is itself a confirmed match, or listed persons with confirmed matches together hold 50 percent or more effective ownership of a flow-path entity."
+      },
+      {
+        "code": "listed_party_interest",
+        "view": "agree",
+        "reason": "Screening of [[ENT-04032]], the director and 100 percent owner of [[ENT-04034]], returned no hits. There is therefore no confirmed listed owner or director.",
+        "quote": "listed_party_interest: a confirmed listed person holds 10 percent or more effective ownership of, or is a director of, a flow-path entity, and sanctions_exposure does not apply."
+      },
+      {
+        "code": "adverse_media",
+        "view": "agree",
+        "reason": "The recorded media outcome for the requested parties, [[ENT-04034]] and [[ENT-04032]], is none, with no articles found. No article meets the relevance test.",
+        "quote": "Outcomes: relevant (reason code adverse_media), discounted (articles reviewed, none relevant), none (no articles found)."
+      },
+      {
+        "code": "screening_unavailable",
+        "view": "agree",
+        "reason": "Both screened parties returned a result on the first attempt with HTTP status 200 and a clear status. No service failure is recorded.",
+        "quote": "If the service still fails, record screening as unavailable, describe the attempts, apply reason code screening_unavailable"
+      }
+    ],
+    "gaps": []
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 10623,
+    "output_tokens": 1858
+  }
+}
