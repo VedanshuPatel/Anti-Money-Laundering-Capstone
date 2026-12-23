@@ -28,7 +28,7 @@ def _key(name: str) -> str:
 def _name_pattern(spellings: list[str]) -> str:
     """One name, however its spaces fall. `spellings` differ only in capitals."""
     words = [re.escape(word) for word in spellings[0].split()]
-    if len(words) == 1:
+    if len(words) == 1 and "," not in words[0]:
         # A one-word name can also be an ordinary word, so only a recorded spelling or capitals count.
         forms = [form for name in spellings for form in (name.strip(), name.strip().upper())]
         return rf"(?<!\w)(?:{'|'.join(map(re.escape, dict.fromkeys(forms)))})(?!\w)"
@@ -44,8 +44,8 @@ class PiiTable:
     """What to hide for one alert.
 
     `parties` gives the names of each entity ID, the recorded name first. `searched` gives the spelling each was
-    screened under. `people` are names with no entity ID. A name that two parties share gets a neutral placeholder, so
-    it never points to the wrong one.
+    screened under. Each entry in `people` is a name or its spellings, recorded form first, with no entity ID.
+    A name shared by two parties gets a neutral placeholder to avoid pointing to the wrong party.
     """
 
     def __init__(
@@ -53,7 +53,7 @@ class PiiTable:
         parties: Mapping[str, Iterable[str]],
         *,
         searched: Mapping[str, str] | None = None,
-        people: Iterable[str] = (),
+        people: Iterable[str | tuple[str, ...]] = (),
         accounts: Iterable[str] = (),
     ) -> None:
         self.recorded: dict[str, str] = {}
@@ -75,10 +75,14 @@ class PiiTable:
                 self._spellings.setdefault(_key(name), []).append(name)
             else:
                 self._search_words.append(name)
-        for name in filter(str.strip, people):
-            if _key(name) not in self._names:
-                self._add(f"PERSON-{self._count('PERSON') + 1}", name)
-                self._spellings[_key(name)] = [name]
+        for person in people:
+            forms = (person,) if isinstance(person, str) else person
+            if not forms or not forms[0].strip() or _key(forms[0]) in self._names:
+                continue
+            label = f"PERSON-{self._count('PERSON') + 1}"
+            for name in filter(str.strip, forms):
+                self._add(label, name)
+                self._spellings.setdefault(_key(name), []).append(name)
         for account in accounts:
             key = account_key(account)
             if len(key) >= _SHORTEST_ACCOUNT and key not in self._accounts:

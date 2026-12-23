@@ -108,7 +108,7 @@ def case_table(
     return PiiTable(
         parties,
         searched={key: normalize_name(entity.name.text) for key, entity in entities.items()},
-        people=[name for name in confirmers if name and _is_person_name(name)],
+        people=[tuple(_person_names(name)) for name in confirmers if name and _is_person_name(name)],
         accounts=(
             *_ledger_accounts(alert, flow),
             *(item.value for reading in readings for item in reading.account_numbers),
@@ -118,6 +118,8 @@ def case_table(
 
 def _is_person_name(text: str) -> bool:
     """Whether a confirmer is a name and not a role, in any script. `María de la Cruz` is, `the supplier` isn't."""
+    if text.count(",") == 1 and all(side.strip() for side in text.split(",")):
+        text = text.replace(",", " ")
     words = text.split()
     if any(word.casefold() in _NOT_A_NAME for word in words):
         return False
@@ -136,12 +138,34 @@ def _names(entity: Entity, suffixes: CompanySuffixes) -> Iterable[str]:
     name = entity.name.text
     if not isinstance(entity, Person):
         return _company_names(name, suffixes)
-    words = name.split()
-    if len(words) < 2:
-        return (name,)
-    first, last = words[0], words[-1]
-    titles = (f"{title}{dot} {last}" for title in ("Mr", "Mrs", "Ms", "Dr") for dot in ("", "."))
-    return (name, f"{first} {last}", f"{last}, {first}", f"{first[0]}. {last}", f"Miss {last}", *titles)
+    return _person_names(name, titles=True)
+
+
+def _person_names(name: str, *, titles: bool = False) -> Iterator[str]:
+    """Keep the recorded spelling first. A comma explicitly places the family name first."""
+    yield name
+    family, comma, given = name.partition(",")
+    if comma:
+        family, given = family.strip(), given.strip()
+        if not family or not given or "," in given:
+            return
+    else:
+        parts = name.rsplit(maxsplit=1)
+        if len(parts) < 2:
+            return
+        given, family = parts
+    first = given.split()[0]
+    for words in dict.fromkeys((given, first)):
+        yield f"{words} {family}"
+        yield f"{family}, {words}"
+        yield f"{family},{words}"
+        yield f"{family} {words}"
+    if titles:
+        yield f"{first[0]}. {family}"
+        yield f"Miss {family}"
+        for title in ("Mr", "Mrs", "Ms", "Dr"):
+            yield f"{title} {family}"
+            yield f"{title}. {family}"
 
 
 def _company_names(name: str, suffixes: CompanySuffixes) -> Iterable[str]:
