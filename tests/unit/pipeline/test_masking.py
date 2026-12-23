@@ -400,6 +400,99 @@ def _company(entity_id, name):
     return Company.model_validate({"entity_id": entity_id, "type": "company", "name": name})
 
 
+def _customer_table(*others: Company) -> PiiTable:
+    facts = case()
+    customer = _company(facts.alert.customer_id, "Bridge Hill Traders Ltd")
+    parties = {party.entity_id: party for party in (customer, *others)}
+    return case_table(facts.alert, facts.flow, parties, SUFFIXES)
+
+
+async def _sent_document(table: PiiTable, text: str, prompt_id: str = "document_facts") -> str:
+    model = _model(prompt_id=prompt_id)
+    with masking_with(table):
+        await MaskingModelClient(model).complete(_call(text, "document_text", prompt_id))
+    return model.calls[0].data[0].content.text
+
+
+@pytest.mark.parametrize("prompt_id", ["document_facts", "document_second_read"])
+async def test_document_read_identifies_the_alert_customer_by_role(prompt_id: str):
+    table = _customer_table(_company("ENT-8", "Old Wharf Ltd"))
+    text = "Old Wharf Ltd sent the letter via Bridge Hill Traders Ltd."
+
+    sent = await _sent_document(table, text, prompt_id)
+
+    assert sent == "[[ENT-8]] sent the letter via [[CUSTOMER-1]]."
+
+
+async def test_document_read_restores_the_exact_customer_spelling_in_a_quote():
+    text = "Delivered by BRIDGE  HILL TRADERS."
+    call = _call(text, "document_text", "document_facts")
+    reply = ActivityJudgment(judgment="consistent", quote="Delivered by [[CUSTOMER-1#2]].")
+    client = MaskingModelClient(_model(reply, "document_facts"))
+
+    with masking_with(_customer_table()):
+        result = await client.complete(call)
+
+    assert result.parsed.quote == text
+
+
+async def test_document_read_keeps_a_shared_name_neutral():
+    table = _customer_table(_company("ENT-8", "Bridge Hill Traders LLC"))
+
+    sent = await _sent_document(table, "Delivered by Bridge Hill Traders.")
+
+    assert sent == "Delivered by [[NAME-1]]."
+
+
+async def test_document_read_protects_a_literal_customer_placeholder():
+    table = _customer_table()
+
+    sent = await _sent_document(table, "[[CUSTOMER-1]] signed for Bridge Hill Traders Ltd.")
+
+    assert sent == "[[TEXT-1]] signed for [[CUSTOMER-1]]."
+
+
+async def test_document_read_reserves_the_customer_token_for_the_alert_customer():
+    table = _customer_table(_company("CUSTOMER-1", "Old Wharf Ltd"))
+
+    sent = await _sent_document(table, "Old Wharf Ltd signed for Bridge Hill Traders Ltd.")
+
+    assert sent == "[[PARTY-2]] signed for [[CUSTOMER-1]]."
+
+
+async def test_document_read_restores_distinct_parties_when_a_fallback_label_is_taken():
+    table = _customer_table(_company("CUSTOMER-1", "Old Wharf Ltd"), _company("PARTY-2", "Gray Stone Inc"))
+    text = "Old Wharf Ltd and Gray Stone Inc signed for Bridge Hill Traders Ltd."
+    model = _model(prompt_id="document_facts")
+
+    with masking_with(table):
+        result = await MaskingModelClient(model).complete(_call(text, "document_text", "document_facts"))
+
+    assert result.parsed.quote == text
+
+
+async def test_document_read_rejects_a_customer_token_when_no_customer_name_was_sent():
+    reply = ActivityJudgment(judgment="consistent", quote="Delivered by [[CUSTOMER-1]].")
+    client = MaskingModelClient(_model(reply, "document_facts"))
+
+    with masking_with(_customer_table()), pytest.raises(ModelInvalidOutput):
+        await client.complete(_call("See attached.", "document_text", "document_facts"))
+
+
+@pytest.mark.parametrize("prompt_id", ["case_writer", "policy_review", "narrative_support"])
+async def test_structured_case_reviews_keep_the_customer_entity_link(prompt_id: str):
+    facts = case()
+    customer = _company(facts.alert.customer_id, "Bridge Hill Traders Ltd")
+    table = case_table(facts.alert, facts.flow, {customer.entity_id: customer}, SUFFIXES)
+    model = _model(prompt_id=prompt_id)
+    call = _call(customer.name.text, "case_facts" if prompt_id == "policy_review" else "findings", prompt_id)
+
+    with masking_with(table):
+        await MaskingModelClient(model).complete(call)
+
+    assert model.calls[0].data[0].content.text == f"[[{customer.entity_id}]]"
+
+
 def _masked(text, entities=(), documents=None, **more):
     facts = case("2026-08-09")
     table = case_table(
@@ -466,10 +559,10 @@ def test_case_table_does_not_take_a_one_word_stem_from_another_company():
     assert _masked("Tarnhollow Shipping Group", entities) == "Tarnhollow Shipping Group"
 
 
-def test_case_table_has_the_kyc_legal_name():
-    kyc = KycProfile.model_validate(
+def _kyc_profile(customer_id: str) -> KycProfile:
+    return KycProfile.model_validate(
         {
-            "customer_id": "ENT-5",
+            "customer_id": customer_id,
             "legal_name": "Old Quay Traders Ltd",
             "kyc_as_of": "2026-01-01",
             "declared_owners": [],
@@ -478,7 +571,20 @@ def test_case_table_has_the_kyc_legal_name():
         }
     )
 
+
+def test_case_table_has_the_kyc_legal_name():
+    kyc = _kyc_profile("ENT-5")
+
     assert _masked("Old Quay Traders Ltd", kyc=kyc) == "[[ENT-5]]"
+
+
+async def test_document_read_recognises_the_customer_from_kyc_alone():
+    facts = case()
+    table = case_table(facts.alert, facts.flow, {}, SUFFIXES, kyc=_kyc_profile(facts.alert.customer_id))
+
+    sent = await _sent_document(table, "Delivered by Old Quay Traders Ltd.")
+
+    assert sent == "Delivered by [[CUSTOMER-1]]."
 
 
 def test_case_table_has_every_account_on_the_path():
