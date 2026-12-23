@@ -4,8 +4,10 @@ One runbook per signal on the operations page. The signals, watch levels and fir
 
 **Before you start**
 
-- The operations page is `runs/<run name>/operations.html`. It is regenerated after every alert.
-- The trace for one alert is `runs/<run name>/traces/<alert_id>.jsonl`.
+- The operations page is `runs/<run name>/operations.html`. It is written after every alert and every 30 seconds between alerts, and an open page reloads itself. If its "Written" time is minutes old, the run has stopped.
+- Alerts that need a person are in the first table, "Needs an operator". Each row names its runbook.
+- The trace for one alert is `runs/<run name>/traces/<alert_id>.jsonl`. Polls, preflight and probes are in `none.jsonl`.
+- On dev and fixtures, `python -m evals.audit_match runs/<run name> --state <state file>` checks that every call the service saw is in our trace.
 - On dev and fixtures we hold the service's state file, so `python tools/runtime.py pending`, `audit` and `stats` work. On the holdout the assessors hold it. There we rely on our receipts and traces, and we ask the assessors.
 - After the freeze only settings change. No runbook step changes code or a prompt during a run.
 - Stopping the run is safe at any time. A restart with the same run name resumes every unfinished alert from its last finished step and never posts a draft twice.
@@ -31,13 +33,13 @@ One runbook per signal on the operations page. The signals, watch levels and fir
 
 ## 2. Completion time is high
 
-**Watch level:** the 95th percentile is over 10 minutes.
+**Watch level:** the 95th percentile of working time is over 10 minutes, or the queue time is over 45 minutes.
 
-**What it means.** Alerts take too long from first seen to a confirmed pending draft.
+**What it means.** Working time is from `started` to a confirmed pending draft. Completion time also counts the wait before it, and has no watch level (OP-40).
 
-1. Look at pickup time. If waiting is most of it, check `run.workers` and whether a breaker was open.
-2. Otherwise open the slowest alert's trace and sort the entries by duration. Look for one slow step, repeated tries, or a call that went to the fallback after four timeouts.
-3. Compare with the queue time target of 45 minutes. A slow alert matters only if the queue will miss it.
+1. Working time is high: look at "Work by agent" for the slow one. Then open the slowest alert's trace and sort the entries by duration. Look for repeated tries, or a call that went to the fallback after four timeouts.
+2. Working time is fine and the queue time is high: look at pickup time. If waiting is most of it, check `run.workers` and whether a breaker was open.
+3. A slow alert matters only if the queue will miss its 45 minutes.
 
 **Stop the run if** nothing. Raise `run.workers`, up to 4, only between runs.
 
@@ -60,10 +62,10 @@ One runbook per signal on the operations page. The signals, watch levels and fir
 
 ## 4. An alert has waited too long
 
-**Watch level:** the oldest waiting alert is over 30 minutes old.
+**Watch level:** the oldest unfinished alert was first seen over 30 minutes ago. It may be waiting for a worker or in progress.
 
 1. Check for an open breaker (runbook 1).
-2. Check that workers are running: the page shows alerts in progress and their current step.
+2. Check that workers are running: the page shows the alerts in progress and the last step each one finished.
 3. Open the trace of the alert that has been in progress longest and find the step it is on.
 
 **Stop the run if** no alert has finished a step in 10 minutes [Assumed] and no breaker is open. Restart with the same run name.
@@ -101,7 +103,7 @@ One runbook per signal on the operations page. The signals, watch levels and fir
 
 ## 7. The escalation rate for a reason code has jumped
 
-**Watch level:** a reason's rate doubles against the run so far.
+**Watch level:** a reason's rate in the last 20 alerts is at least double its rate before them. It is judged from the 40th finished alert, and only when 3 or more of the last 20 carry the reason.
 
 1. Check the edition check's result in the traces: a changed or unexpected edition changes which rules run.
 2. Check the policy text warning (runbook 11).
@@ -113,11 +115,12 @@ One runbook per signal on the operations page. The signals, watch levels and fir
 
 ## 8. Cost per alert is high
 
-**Watch level:** a rolling average over USD 0.40.
+**Watch level:** the average of the last 20 alerts is over USD 0.40.
 
-1. Compare tokens and tries by step across recent traces.
+1. Look at "Work by agent" for the costly one, then compare its tokens and tries across recent traces.
 2. Look for repeated tries, both reads running on alerts that then escalate, or one very large document.
-3. Check the fallback's share of calls: the two platforms may price differently.
+3. Check the fallback's share of calls: the two platforms price differently.
+4. "Not known" means that no call has a price. Check that `[prices]` in `config/run.toml` names the models in use.
 
 **Stop the run if** nothing. Cost is reported, and it is a business number for the client. It never justifies skipping a check.
 
@@ -141,12 +144,18 @@ One runbook per signal on the operations page. The signals, watch levels and fir
 
 **Watch level:** any.
 
-**What it means.** An alert could not be investigated in the normal way. The only cause known so far is a review date before 2025-01-01.
+**What it means.** An alert could not be investigated in the normal way. Its row under "Needs an operator" gives the reason:
+
+| Reason | What happened | Then |
+| --- | --- | --- |
+| `review_date_out_of_range` | The review date is before 2025-01-01, so no procedure is in force (client, Q1) | Confirm the date. What its entry in `submissions.json` holds is OP-49 |
+| `queue_row_unreadable` | The service listed an alert whose row can't be read. The row names the fields | Compare the row with `docs/API.md`. On the holdout, tell the assessors |
+| `alert_failed` | The work on the alert ended in an error. The row names its type | Read the alert's trace. Restart with the same run name to try it again from its last finished step |
 
 1. Read the log entry and the alert's trace.
-2. Confirm the cause is the review date. Any other cause is a defect: record it and tell the team.
+2. `alert_failed` with the same error after a restart is a defect: record it and tell the team.
 
-The row this alert gets on the operations page is OP-38, and its entry in `submissions.json` is OP-49.
+An alert that failed once and finished after a restart leaves the table.
 
 ---
 

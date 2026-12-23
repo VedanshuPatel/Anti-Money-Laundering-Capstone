@@ -28,9 +28,9 @@ BRIEF §4 asks us to report cost, latency, escalation rate and check failures. E
 
 | Measure | How it is measured | Target |
 | --- | --- | --- |
-| Completion time | `first_seen` to `receipt_confirmed`, per alert | 95% of alerts within 10 minutes [Assumed, plan §9.2] |
-| Queue time | First poll to the last `receipt_confirmed` | A full queue in 45 minutes (plan §11). The holdout deadline is 75 minutes |
-| Cost per alert | The sum of model-call costs in the alert's trace | A rolling average of USD 0.40 or less [Assumed, plan §9.3] |
+| Working time | `started` to `receipt_confirmed`, per alert (OP-40) | 95% of alerts within 10 minutes [Assumed, plan §9.2] |
+| Queue time | The first `first_seen` to the last `receipt_confirmed` | A full queue in 45 minutes (plan §11). The holdout deadline is 75 minutes |
+| Cost per alert | The sum of model-call costs in the alert's trace, averaged over the last 20 alerts | USD 0.40 or less [Assumed, plan §9.3] |
 | Check failures | The share of alerts whose note was code-built | 5% or less (plan §9.3) |
 | Screening unavailable | The share of the last 20 alerts with `screening_result = unavailable` | 10% or less (plan §9.3). Dev has 1 in 52 |
 
@@ -38,18 +38,29 @@ Shown with no target, because they explain the others or depend on the mix of al
 
 | Measure | Why it is shown |
 | --- | --- |
+| Completion time, `first_seen` to `receipt_confirmed` | It is what the bank sees for one alert, waiting included |
 | Pickup time, `first_seen` to `started` | It says how much of the completion time was waiting |
 | Time with a breaker open | It separates an outage from a slow step |
 | Escalation rate, by reason code | A rate that doubles against the run so far points to a policy or data change |
 | Share of model calls answered by the fallback | It shows the primary's health |
 | Reviewer rejections, by check | They show where notes fail |
 
-**Three limits on these numbers**
+**How the page works them out**
 
-- The completion-time target counts time waiting in the queue, because it starts at `first_seen`. Whether it should is open (OP-40). With a full queue at startup, alerts at the back wait longer than 10 minutes whatever the system does, so this target can't be judged until OP-40 is answered.
+- The figures are about finished alerts, those with a confirmed receipt. A stopped alert has a row under "Needs an operator" instead (OP-38). "The last 20" are the last 20 to finish.
+- A percentile is the nearest rank: the smallest time that at least 95% of the alerts do not exceed.
+- A reason's rate in the last 20 alerts is compared with its rate in all alerts before them. It is flagged when it has doubled, when at least 3 of the last 20 carry the reason, and when at least 20 alerts came before [Assumed]. One alert is then never a jump.
+- A note counts as code-built when code wrote the text that passed the review. That includes a writer whose own call failed.
+- Cost is tokens times the price in `[prices]` of `config/run.toml`. A failed call has no known tokens, so it has no known cost. The page says how many calls that leaves out. A replayed call has the cost of the call that was recorded.
+- The page is written after every alert, and every 30 seconds between alerts [Assumed]. In an outage no alert ends, and that is when the page is needed.
+
+**Limits on these numbers**
+
+- The 10 minutes start at `started`, so waiting in the queue is not in them (OP-40). The time an alert spends held back by an open breaker after it started is. So is the time between a stop and a restart, because the first `started` is kept.
 - The USD 0.40 level is twice an estimate that rests on assumed token counts and leaves out the policy review call. The first live run replaces it with a measured number.
 - Model cost does not matter while building. It is measured in the live and deployed tiers because it is a business number for the client.
-- There is no cost or time budget per step yet. BP-13 sets one per agent from the first live run's traces, so a slow or costly step can be named.
+- There is no cost or time budget per agent yet. The page already shows each agent's time and cost per alert. BP-13 sets the budgets from the first live run's traces, so a slow or costly agent can be named.
+- The Bedrock price in `config/run.toml` is not confirmed with AWS.
 
 **When a level is missed**
 

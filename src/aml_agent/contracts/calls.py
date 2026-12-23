@@ -9,6 +9,7 @@ from pydantic import AwareDatetime, Field, JsonValue
 from pydantic.json_schema import SkipJsonSchema
 
 from aml_agent.contracts.base import Contract, JsonScalar, ModelOutput, NonEmpty, UntrustedText
+from aml_agent.contracts.draft import Draft
 from aml_agent.contracts.version import CONTRACT_VERSION
 
 NO_ALERT: Final = "none"
@@ -143,3 +144,35 @@ class Progress(Contract):
     last_step: Step | None
     findings: Mapping[Step, JsonValue]
     graph_snapshot: JsonValue
+
+
+class AlertState(Contract):
+    """How far one alert has come, with the time of each mark (plan §9.3). A time is None until it is reached."""
+
+    alert_id: str
+    first_seen: AwareDatetime
+    started: AwareDatetime | None
+    last_step: Step | None
+    last_step_at: AwareDatetime | None
+    post_started: AwareDatetime | None
+    receipt_confirmed: AwareDatetime | None
+    held_at: AwareDatetime | None
+    held_why: str | None
+    draft: Draft | None
+    """The draft that was posted. It has an entry in `submissions.json` from `post_started` on."""
+
+
+class RecordedException(Contract):
+    """One operational exception. `alert_id` may name a queue row that could not be read, or no alert at all."""
+
+    alert_id: str
+    kind: str
+    detail: str
+    at: AwareDatetime
+
+
+class RunState(Contract):
+    """What the operations page is built from. Alerts are in the order first seen, exceptions as recorded."""
+
+    alerts: tuple[AlertState, ...]
+    exceptions: tuple[RecordedException, ...]

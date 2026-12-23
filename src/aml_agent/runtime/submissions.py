@@ -1,12 +1,11 @@
 """The `submissions.json` writer (plan §3.2 step 10, docs/OUTPUT_CONTRACT.md)."""
 
 import json
-import os
-import tempfile
 from collections.abc import Collection, Sequence
 from pathlib import Path
 
 from aml_agent.contracts import AmlAgentError, Draft
+from aml_agent.runtime.files import replace_file
 
 
 class SubmissionsIncomplete(AmlAgentError):  # noqa: N818
@@ -16,12 +15,7 @@ class SubmissionsIncomplete(AmlAgentError):  # noqa: N818
 def write_submissions(path: Path, drafts: Sequence[Draft]) -> None:
     """Write the whole file again from the posted drafts. A reader sees the old file or the new one, never half."""
     text = json.dumps([draft.model_dump(mode="json") for draft in drafts], indent=1, ensure_ascii=False)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, delete=False) as file:
-        file.write(text + "\n")
-        file.flush()
-        os.fsync(file.fileno())
-    os.replace(file.name, path)
+    replace_file(path, text + "\n")
 
 
 def finish_submissions(path: Path, drafts: Sequence[Draft], seen: Collection[str]) -> None:

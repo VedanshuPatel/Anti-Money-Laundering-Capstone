@@ -5,6 +5,7 @@ back and never run again. Nothing is kept here between alerts.
 """
 
 import asyncio
+import datetime as dt
 from collections.abc import Awaitable, Callable, Coroutine, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -40,6 +41,7 @@ from aml_agent.contracts import (
     PolicyReview,
     ReviewCheck,
     ReviewFailure,
+    ReviewResult,
     ScreeningFindings,
     SecondRead,
     Step,
@@ -49,6 +51,7 @@ from aml_agent.contracts import (
 from aml_agent.contracts.base import Contract
 from aml_agent.graph import CaseGraph
 from aml_agent.guardrails.draft_text import conduct_failures
+from aml_agent.observability.summary import CODE_NOTE, REVIEWER, STEP_SAVED, WRITER_NOTE
 from aml_agent.pipeline.parts import Parts
 from aml_agent.pipeline.posting import Outcome, post_once
 from aml_agent.pipeline.tracing import tracing_step
@@ -183,7 +186,7 @@ class AlertPipeline:
                 alert_id=case.alert.alert_id,
                 step=step,
                 agent=COMPONENT,
-                input_source="step",
+                input_source=STEP_SAVED,
                 output=findings,
                 started_at=started_at,
                 duration_ms=round((self._clock.monotonic() - start) * 1000),
@@ -385,17 +388,26 @@ class AlertPipeline:
         def fallback() -> Draft:
             return prepare_draft(self._parts.code_note(facts, decision, review, sources), facts, sources)
 
+        async def review_of(draft: Draft, note: str) -> ReviewResult:
+            started_at, start = self._clock.now(), self._clock.monotonic()
+            result = await self._parts.reviewer(draft, facts, sources, parameters)
+            self._trace_review(facts, note, result, started_at, start)
+            return result
+
         failures: tuple[ReviewFailure, ...] = ()
         repairing_evidence = False
         use_code = False
         try:
             for attempt in range(REPAIRS + 2):
                 if use_code:
-                    draft = fallback()
+                    draft, note = fallback(), CODE_NOTE
                 else:
                     proposed = await self._parts.case_writer(facts, decision, review, sources, failures)
                     draft = prepare_draft(proposed, facts, sources)
-                result = await self._parts.reviewer(draft, facts, sources, parameters)
+                    # A writer whose call fails returns the note code writes.
+                    built = self._parts.code_note(facts, decision, review, sources)
+                    note = CODE_NOTE if proposed.narrative == built.narrative else WRITER_NOTE
+                result = await review_of(draft, note)
                 if result.passed:
                     return draft
                 failures = result.failures
@@ -405,7 +417,7 @@ class AlertPipeline:
                     revised = repair_citations(draft.citations, failures)
                     if revised != draft.citations:
                         candidate = draft.model_copy(update={"citations": revised})
-                        if (await self._parts.reviewer(candidate, facts, sources, parameters)).passed:
+                        if (await review_of(candidate, note)).passed:
                             return candidate
                     break
                 if use_code:
@@ -418,9 +430,28 @@ class AlertPipeline:
         except (ModelUnavailable, ModelInvalidOutput, ModelRefused, ModelTruncated):
             # The writer and fallback share code-selected citations. An outage cannot undo a rejection.
             final = fallback()
-            if not repairing_evidence and code_review(final, facts, sources, parameters).passed:
+            started_at, start = self._clock.now(), self._clock.monotonic()
+            if not repairing_evidence and (result := code_review(final, facts, sources, parameters)).passed:
+                self._trace_review(facts, CODE_NOTE, result, started_at, start)
                 return final
         raise GuardrailViolation(f"no draft for {facts.alert.alert_id} passed the review")
+
+    def _trace_review(
+        self, facts: CaseFacts, note: str, result: ReviewResult, started_at: dt.datetime, start: float
+    ) -> None:
+        """Who wrote the note and what the reviewer said of it, for the operations page (plan §9.3)."""
+        self._trace.write(
+            TraceEntry(
+                alert_id=facts.alert.alert_id,
+                step=Step.DRAFT,
+                agent=REVIEWER,
+                input_source=note,
+                output=result.model_dump(mode="json"),
+                started_at=started_at,
+                duration_ms=round((self._clock.monotonic() - start) * 1000),
+                retries=0,
+            )
+        )
 
     def _article_reader(
         self, editions: SavedEditions, on_article: Callable[[Article], None] | None = None

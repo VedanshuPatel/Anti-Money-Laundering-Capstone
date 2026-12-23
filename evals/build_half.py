@@ -17,6 +17,7 @@ import subprocess
 import sys
 import time
 from collections import Counter
+from collections.abc import Sequence
 from functools import partial
 from pathlib import Path
 
@@ -25,9 +26,11 @@ from tests.evals._kit_service import BUILD_HALF, DEV, dev_labels, free_port, kit
 from aml_agent.adapters.bank.http import open_bank_gateway
 from aml_agent.adapters.clock import SystemClock
 from aml_agent.adapters.model.replay import ReplayModelClient
-from aml_agent.app import connect, work_queue
+from aml_agent.app import connect, trace_sink, work_queue
 from aml_agent.contracts import ModelCall, ModelOutput, ModelResult, RecordingMissing
+from aml_agent.pipeline.tracing import TracingBankGateway
 from aml_agent.ports import ModelClient
+from aml_agent.resilience.breaker import CircuitBreaker
 from aml_agent.runtime.config import RunSettings, load_run_settings
 from aml_agent.runtime.poller import until_healthy
 from aml_agent.runtime.submissions import SubmissionsIncomplete
@@ -62,7 +65,14 @@ def settings_for(name: str, url: str, alert_ids: list[str], workers: int) -> Run
     return load_run_settings(ROOT / "config" / "run.toml", environ)
 
 
-async def run(settings: RunSettings, *, live: ModelClient | None, recordings: Path, runs: Path) -> None:
+async def run(
+    settings: RunSettings,
+    *,
+    live: ModelClient | None,
+    recordings: Path,
+    runs: Path,
+    model_breakers: Sequence[CircuitBreaker] = (),
+) -> None:
     """Work the alerts named in the settings. A missing entry is left for the checker to report."""
     clock, breaker = SystemClock(), settings.breaker
     model = ReplayModelClient(recordings) if live is None else RecordMissing(recordings, live)
@@ -71,6 +81,7 @@ async def run(settings: RunSettings, *, live: ModelClient | None, recordings: Pa
         clock=clock,
         breaker_failures=breaker.failures,
         probe_seconds=breaker.probe_seconds,
+        traced=lambda gateway: TracingBankGateway(gateway, trace_sink(settings, runs), clock),
     ) as bank:
         with contextlib.suppress(SubmissionsIncomplete):
             await work_queue(
@@ -79,6 +90,7 @@ async def run(settings: RunSettings, *, live: ModelClient | None, recordings: Pa
                 model=model,
                 clock=clock,
                 ready=partial(until_healthy, bank.breakers, ()),
+                breakers=(*bank.breakers, *model_breakers),
                 runs=runs,
             )
 
@@ -120,7 +132,7 @@ def explain(folder: Path) -> None:
 
 async def _record(settings: RunSettings) -> None:
     async with connect(settings, os.environ) as to:
-        await run(settings, live=to.model, recordings=RECORDINGS, runs=RUNS)
+        await run(settings, live=to.model, recordings=RECORDINGS, runs=RUNS, model_breakers=to.model.breakers)
 
 
 def main() -> int:

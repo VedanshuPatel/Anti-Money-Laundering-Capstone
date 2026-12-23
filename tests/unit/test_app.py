@@ -1,9 +1,14 @@
 """The composition root: the `run` and `preflight` commands load configuration first and stop on a bad one."""
 
+from types import SimpleNamespace
+
 import pytest
 
-from aml_agent.app import main
-from aml_agent.contracts import RunMismatch
+from aml_agent.adapters.fakes import FakeBankGateway, FakeClock
+from aml_agent.app import Connections, check, main, trace_sink
+from aml_agent.contracts import NO_ALERT, RunMismatch
+from aml_agent.runtime.config import load_run_settings
+from tests.unit.pipeline._cases import world
 from tests.unit.runtime.test_config import COMPLETE
 
 
@@ -84,3 +89,14 @@ def test_unknown_command_exits_with_usage_error():
         main(["approve"], environ={})
 
     assert caught.value.code == 2
+
+
+# ---------- calls outside an alert are traced too (plan §9.3) ----------
+async def test_preflight_leaves_its_bank_calls_in_the_trace_of_the_run(tmp_path):
+    settings = load_run_settings(_config(tmp_path), environ={})
+    to = Connections(FakeBankGateway(world()), SimpleNamespace(platforms=()), FakeClock())
+
+    await check(to, settings, runs=tmp_path)
+
+    traced = [entry.input_source.split()[0] for entry in trace_sink(settings, tmp_path).entries(NO_ALERT)]
+    assert set(traced) == {"health", "list_policies", "get_policy"}

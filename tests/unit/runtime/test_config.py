@@ -1,11 +1,14 @@
 """Run settings (plan §7, architecture §7): loaded once, typed, and stopped with ConfigInvalid before anything runs."""
 
 import re
+from decimal import Decimal
 
 import pytest
 
 from aml_agent.contracts import ConfigInvalid
+from aml_agent.observability.cost import Price
 from aml_agent.runtime.config import LlmPlatform, RunSettings, load_run_settings
+from tests.contract._docs import REPO_ROOT
 
 COMPLETE = """
 [service]
@@ -194,3 +197,43 @@ def test_committed_run_file_needs_only_a_run_name_and_the_models(tmp_path):
 def test_run_name_that_can_not_name_a_folder_is_refused(tmp_path, name):
     with pytest.raises(ConfigInvalid):
         load_run_settings(_write(tmp_path), environ={"AML_RUN__NAME": name})
+
+
+# ---------- prices ----------
+PRICED = (
+    COMPLETE
+    + """
+[prices."model-a"]
+input_usd = 2.20
+output_usd = 11
+"""
+)
+
+
+def test_price_of_a_model_loads_as_an_exact_amount(tmp_path):
+    settings = load_run_settings(_write(tmp_path, PRICED), environ={})
+
+    assert settings.prices["model-a"].input_usd == Decimal("2.20")
+
+
+def test_prices_by_platform_leave_out_a_model_with_no_price(tmp_path):
+    settings = load_run_settings(_write(tmp_path, PRICED), environ={})
+
+    assert settings.price_by_platform() == {"bedrock": Price(Decimal("2.20"), Decimal("11"))}
+
+
+def test_model_changed_from_the_environment_does_not_keep_the_old_price(tmp_path):
+    settings = load_run_settings(_write(tmp_path, PRICED), environ={"AML_LLM__PRIMARY__MODEL": "model-c"})
+
+    assert settings.price_by_platform() == {}
+
+
+def test_negative_price_is_refused(tmp_path):
+    with pytest.raises(ConfigInvalid):
+        load_run_settings(_write(tmp_path, PRICED.replace("2.20", "-1")), environ={})
+
+
+def test_every_model_in_the_teams_run_settings_has_a_price():
+    settings = load_run_settings(REPO_ROOT / "config" / "run.toml", environ={"AML_RUN__NAME": "x"})
+
+    assert set(settings.price_by_platform()) == {"foundry", "bedrock"}

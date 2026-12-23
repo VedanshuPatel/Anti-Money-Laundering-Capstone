@@ -1,21 +1,27 @@
 """A journal held in memory. It keeps what the sqlite journal keeps, and nothing outlives the object."""
 
+import datetime as dt
 import json
 
 from pydantic import JsonValue
 
+from aml_agent.adapters.fakes.clock import FakeClock
 from aml_agent.contracts import (
+    AlertState,
     AlertSummary,
     Attempt,
     Draft,
     JournalCorrupt,
     Progress,
+    RecordedException,
     RunInfo,
     RunMismatch,
+    RunState,
     ScreeningSearch,
     SeenStatus,
     Step,
 )
+from aml_agent.ports import Clock
 
 
 def _copy(value: JsonValue) -> JsonValue:
@@ -27,10 +33,11 @@ def _copy(value: JsonValue) -> JsonValue:
 class MemoryJournal:
     """Also exposes `exceptions` and `held`, so a test can see what was recorded for the operator."""
 
-    def __init__(self) -> None:
+    def __init__(self, clock: Clock | None = None) -> None:
+        self._clock = clock or FakeClock()
+        self._times: dict[tuple[str, str], dt.datetime] = {}
         self._run: RunInfo | None = None
         self._seen: dict[str, AlertSummary] = {}
-        self._started: set[str] = set()
         self._findings: dict[str, dict[Step, JsonValue]] = {}
         self._graphs: dict[str, JsonValue] = {}
         self._attempts: dict[tuple[str, str], int] = {}
@@ -40,6 +47,11 @@ class MemoryJournal:
         self._confirmed: set[str] = set()
         self.held: dict[str, str] = {}
         self.exceptions: list[tuple[str, str, str]] = []
+        self._exception_times: list[dt.datetime] = []
+
+    def _mark(self, alert_id: str, mark: str) -> None:
+        """Keep the time of the first mark."""
+        self._times.setdefault((alert_id, mark), self._clock.now())
 
     async def open_run(self, run: RunInfo) -> None:
         if self._run is None:
@@ -53,6 +65,7 @@ class MemoryJournal:
         first = self._seen.get(row.alert_id)
         if first is None:
             self._seen[row.alert_id] = row
+            self._mark(row.alert_id, "first_seen")
             return SeenStatus.NEW
         return SeenStatus.UNCHANGED if first == row else SeenStatus.CHANGED
 
@@ -60,10 +73,11 @@ class MemoryJournal:
         return tuple(self._seen)
 
     async def mark_started(self, alert_id: str) -> None:
-        self._started.add(alert_id)
+        self._mark(alert_id, "started")
 
     async def save_step(self, alert_id: str, step: Step, payload: JsonValue, graph_snapshot: JsonValue) -> None:
         self._findings.setdefault(alert_id, {})[step] = _copy(payload)
+        self._mark(alert_id, step)
         self._graphs[alert_id] = _copy(graph_snapshot)
 
     async def load_progress(self, alert_id: str) -> Progress:
@@ -102,18 +116,22 @@ class MemoryJournal:
 
     async def mark_post_started(self, alert_id: str, draft: Draft, draft_hash: str) -> None:
         self._posts[alert_id] = (draft, draft_hash)
+        self._mark(alert_id, "post_started")
 
     async def save_receipt(self, alert_id: str, review_id: str, draft_hash: str) -> None:
         self._receipts[alert_id] = (review_id, draft_hash)
 
     async def mark_receipt_confirmed(self, alert_id: str) -> None:
         self._confirmed.add(alert_id)
+        self._mark(alert_id, "receipt_confirmed")
 
     async def hold_for_operator(self, alert_id: str, why: str) -> None:
         self.held[alert_id] = why
+        self._mark(alert_id, "held")
 
     async def record_exception(self, alert_id: str, kind: str, detail: str) -> None:
         self.exceptions.append((alert_id, kind, detail))
+        self._exception_times.append(self._clock.now())
 
     async def posted_drafts(self) -> tuple[Draft, ...]:
         return tuple(draft for draft, _ in self._posts.values())
@@ -121,4 +139,29 @@ class MemoryJournal:
     async def unfinished_alerts(self) -> tuple[str, ...]:
         return tuple(
             alert_id for alert_id in self._seen if alert_id not in self._confirmed and alert_id not in self.held
+        )
+
+    async def run_state(self) -> RunState:
+        return RunState(
+            alerts=tuple(self._state(alert_id) for alert_id in self._seen),
+            exceptions=tuple(
+                RecordedException(alert_id=alert_id, kind=kind, detail=detail, at=at)
+                for (alert_id, kind, detail), at in zip(self.exceptions, self._exception_times, strict=True)
+            ),
+        )
+
+    def _state(self, alert_id: str) -> AlertState:
+        last_step = next(reversed(self._findings.get(alert_id, {})), None)
+        draft, _ = self._posts.get(alert_id, (None, ""))
+        return AlertState(
+            alert_id=alert_id,
+            first_seen=self._times[alert_id, "first_seen"],
+            started=self._times.get((alert_id, "started")),
+            last_step=last_step,
+            last_step_at=None if last_step is None else self._times[alert_id, last_step],
+            post_started=self._times.get((alert_id, "post_started")),
+            receipt_confirmed=self._times.get((alert_id, "receipt_confirmed")),
+            held_at=self._times.get((alert_id, "held")),
+            held_why=self.held.get(alert_id),
+            draft=draft,
         )

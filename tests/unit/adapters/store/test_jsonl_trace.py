@@ -40,3 +40,25 @@ def test_trace_write_alert_id_that_looks_like_a_path_stays_in_the_folder(tmp_pat
     JsonlTraceSink(folder).write(trace_entry(alert_id=alert_id))
 
     assert [path.parent for path in tmp_path.rglob("*") if path.is_file()] == [folder]
+
+
+# ---------- reading back ----------
+def test_trace_entries_come_back_as_written(tmp_path):
+    sink = JsonlTraceSink(tmp_path)
+    sink.write(trace_entry(step="flow"))
+    sink.write(trace_entry(step="ownership"))
+
+    assert [entry.step for entry in sink.entries("ALR-W001")] == ["flow", "ownership"]
+
+
+def test_trace_entries_of_an_alert_never_written_are_none(tmp_path):
+    assert JsonlTraceSink(tmp_path).entries("ALR-W404") == ()
+
+
+def test_trace_line_cut_off_by_a_stopped_run_is_left_out(tmp_path):
+    sink = JsonlTraceSink(tmp_path)
+    sink.write(trace_entry(step="flow"))
+    with (tmp_path / "ALR-W001.jsonl").open("ab") as file:
+        file.write(b'{"alert_id": "ALR-W0')
+
+    assert [entry.step for entry in sink.entries("ALR-W001")] == ["flow"]
