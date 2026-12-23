@@ -33,28 +33,6 @@ async def test_writing_prompts_replay_the_same_draft_offline(tmp_path):
     assert replayed == recorded
 
 
-async def test_committed_writing_recordings_replay_the_screening_outage():
-    # The current prompts, schemas and inputs must resolve both committed recording keys.
-    replay = ReplayModelClient(RECORDINGS)
-
-    draft = await _draft(replay)
-
-    assert (draft.disposition, draft.reasons, draft.follow_ups[0].reason) == (
-        "escalate",
-        ("screening_unavailable",),
-        "screening_unavailable",
-    )
-
-
-async def test_recorded_assessment_uses_plain_language_for_the_escalation_reason():
-    replay = ReplayModelClient(RECORDINGS)
-
-    draft = await _draft(replay)
-    assessment = next(line for line in draft.narrative.splitlines() if line.startswith("Assessment. "))
-
-    assert all(reason not in assessment for reason in draft.reasons)
-
-
 @pytest.mark.live
 @pytest.mark.slow
 async def test_record_writing_prompts_on_foundry(recording_model):

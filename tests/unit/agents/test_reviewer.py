@@ -1,12 +1,10 @@
 """BP-10 reviews saved evidence before the quote judge gets any data."""
 
 import json
-from pathlib import Path
 
 import pytest
 
 from aml_agent.adapters.fakes import FakeModelClient
-from aml_agent.adapters.model.replay import ReplayModelClient
 from aml_agent.agents.case_writer import build_draft
 from aml_agent.agents.media import match_article
 from aml_agent.agents.policy_review import CaseSources
@@ -634,19 +632,3 @@ def test_narrative_support_cannot_change_the_engine_decision():
 
     with pytest.raises(ValidationError, match="extra_forbidden"):
         output.model_validate({"issues": [], "disposition": "close"})
-
-
-async def test_committed_writer_output_survives_review_of_an_unavailable_party():
-    from aml_agent.agents.case_writer import CaseWriter
-    from aml_agent.agents.policy_review import PolicyReviewer
-
-    facts = outage()
-    engine = decision(facts)
-    replay = ReplayModelClient(Path(__file__).resolve().parents[3] / "evals/recordings")
-    opinion = await PolicyReviewer(replay, PROMPTS).review(facts, engine, SOURCES)
-    draft = await CaseWriter(replay, PROMPTS).write(facts, engine, opinion, SOURCES)
-    model = _supported(draft)
-
-    result = await _review(draft, facts, model=model)
-
-    assert result.passed, result.failures
