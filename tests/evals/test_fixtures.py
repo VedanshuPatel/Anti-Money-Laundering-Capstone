@@ -1,0 +1,167 @@
+"""BP-14: the fixture alerts, their labels and the harness that scores them."""
+
+import json
+import tomllib
+
+import pytest
+from evals.fixtures.__main__ import main
+from evals.fixtures.harness import fixture_book, run_fixtures, score, write_world
+from repo_checks.dev_wording import dev_runs
+
+from tests.contract._docs import REPO_ROOT
+from tests.evals._silent_model import SilentModel
+
+BOOK = fixture_book()
+WORLD = BOOK.world.build()
+LABELS = {item.alert_id: item.label for item in BOOK.fixtures}
+DEV = json.loads((REPO_ROOT / "data" / "dev" / "dataset.json").read_text(encoding="utf-8"))
+REASON_CODES = {
+    "payee_authority",
+    "round_tripping",
+    "undisclosed_related_party",
+    "funnel_activity",
+    "sanctions_exposure",
+    "listed_party_interest",
+    "adverse_media",
+    "screening_unavailable",
+}
+EACH = [pytest.param(item, id=item.fixture_id) for item in BOOK.fixtures]
+
+
+def _texts(world):
+    """Everything a writer could have copied: documents, articles and alert narratives."""
+    articles = [article[field] for article in world["media"].values() for field in ("headline", "text")]
+    return [*world["documents"].values(), *articles, *(alert["narrative"] for alert in world["alerts"])]
+
+
+def _names(world):
+    return {entity["name"].casefold() for entity in world["entities"].values()}
+
+
+def _entry(alert_id, label):
+    """An entry that gives the expected answer. Each citation quotes the title line of a policy."""
+    quotes = {policy_id: text.splitlines()[0] for policy_id, text in WORLD["policies"].items()}
+    return {
+        **{field: label[field] for field in label if field != "evidence_groups"},
+        "alert_id": alert_id,
+        "citations": [
+            {"source_id": group[0], "claim": "The procedure applies.", "quote": quotes[group[0]]}
+            for group in label["evidence_groups"]
+        ],
+        "follow_ups": [
+            {"reason": reason, "question": "Can the team check this reason?"} for reason in label["reasons"]
+        ],
+        "narrative": "The analyst reads this note. " * 10,
+    }
+
+
+def _scored(tmp_path, entries):
+    """What the harness says of these entries, by fixture."""
+    folder = tmp_path / "run"
+    data = write_world(BOOK, folder)
+    (folder / "submissions.json").write_text(json.dumps(entries), encoding="utf-8")
+    return {result.fixture.alert_id: result for result in score(data, BOOK.fixtures, folder)}
+
+
+# ---------- the labels and the world ----------
+def test_fixture_ids_are_unique():
+    ids = [item.fixture_id for item in (*BOOK.fixtures, *BOOK.on_hold)]
+
+    assert len(ids) == len(set(ids))
+
+
+@pytest.mark.parametrize("fixture", EACH)
+def test_label_uses_only_the_contract_reason_codes(fixture):
+    assert set(fixture.label["reasons"]) <= REASON_CODES
+
+
+@pytest.mark.parametrize("fixture", EACH)
+def test_label_escalates_exactly_when_it_has_a_reason(fixture):
+    assert fixture.label["disposition"] == ("escalate" if fixture.label["reasons"] else "close")
+
+
+@pytest.mark.parametrize("fixture", EACH)
+def test_fixture_names_only_settings_that_exist(fixture):
+    table = tomllib.loads((REPO_ROOT / "config" / "settings_table.toml").read_text(encoding="utf-8"))
+    known = {name for policy in ("POL-ALERT-2026", "POL-SCREEN-2026") for name in table["editions"][policy]["values"]}
+
+    assert set(fixture.settings) <= known
+
+
+def test_world_repeats_no_five_words_of_a_dev_document():
+    policies = WORLD["policies"].values()
+
+    assert dev_runs(_texts(WORLD), policies) & dev_runs(_texts(DEV), policies) == set()
+
+
+def test_world_shares_no_name_with_dev():
+    assert _names(WORLD) & _names(DEV) == set()
+
+
+def test_world_gives_every_alert_its_own_customer():
+    customers = [alert["customer_id"] for alert in WORLD["alerts"]]
+
+    assert len(customers) == len(set(customers))
+
+
+# ---------- the harness tells right from wrong ----------
+def test_score_passes_every_expected_answer(tmp_path):
+    results = _scored(tmp_path, [_entry(alert_id, label) for alert_id, label in LABELS.items()])
+
+    assert [result.wrong for result in results.values()] == [()] * len(LABELS)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("disposition", "close"),
+        ("reasons", ["sanctions_exposure"]),
+        ("flow_path", ["ENT-00001"]),
+        ("beneficial_owners", ["ENT-00001"]),
+        ("screening_result", "clear"),
+    ],
+    ids=["disposition", "reasons", "flow-path", "owners", "screening"],
+)
+def test_score_fails_an_alert_with_one_wrong_field(tmp_path, field, value):
+    fixture = next(item for item in BOOK.fixtures if item.fixture_id == "S-07b")
+    entry = {**_entry(fixture.alert_id, fixture.label), field: value}
+
+    result = _scored(tmp_path, [entry])[fixture.alert_id]
+
+    assert result.wrong[0] == f"{field}: expected {fixture.label[field]}, got {value}"
+
+
+def test_score_fails_an_alert_with_no_entry(tmp_path):
+    results = _scored(tmp_path, [])
+
+    assert {result.wrong for result in results.values()} == {("no entry",)}
+
+
+# ---------- the command ----------
+def test_list_shows_a_case_on_hold_with_its_open_point(capsys):
+    main(["--list"])
+
+    assert "HOLD  U-03c  A funnel account that also has ordinary business receipts: waits for OP-39" in (
+        capsys.readouterr().out
+    )
+
+
+def test_list_shows_the_expected_answer(capsys):
+    main(["--list", "--only", "S-07b"])
+
+    assert "Expected: escalate listed_party_interest" in capsys.readouterr().out
+
+
+def test_only_with_an_unknown_id_exits_with_code_2():
+    with pytest.raises(SystemExit) as stopped:
+        main(["--only", "Z-99"])
+
+    assert stopped.value.code == 2
+
+
+# ---------- the whole agent ----------
+@pytest.mark.slow
+async def test_real_run_passes_every_fixture(tmp_path):
+    results = await run_fixtures(BOOK, BOOK.fixtures, model=SilentModel(), folder=tmp_path / "run")
+
+    assert {result.fixture.fixture_id: result.wrong for result in results if not result.passed} == {}

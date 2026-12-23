@@ -94,7 +94,7 @@ Failures the service can't produce (timeouts, 5xx, bad JSON on any endpoint) are
 
 ## 6. Fixtures, the dev set and the blind set
 
-**Fixtures.** There are 108, in 13 groups. About 40 are full alerts run end to end. The rest are small inputs to one function. Each is defined once, with the world builder from BP-01. A rule ticket uses it as the input to one function. BP-14 serves the full alerts through the service and scores them with the checker.
+**Fixtures.** There are 108, in 13 groups. About 40 are full alerts run end to end. The rest are small inputs to one function. Each is defined once, with the world builder from BP-01. A rule ticket uses it as the input to one function. BP-14 serves the full alerts through the service and scores them with the checker. The full alerts and their labels are in `evals/fixtures/`. `uv run python -m evals.fixtures` runs them, `--only S-07` runs one case, and `--list` also shows what is on hold. The model there is a stand-in that states nothing, so for now it holds only the cases that code decides.
 
 | Group | Count | Covers | Built in |
 | --- | --- | --- | --- |

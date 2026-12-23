@@ -18,7 +18,7 @@ import subprocess
 import sys
 import time
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from functools import partial
 from pathlib import Path
 
@@ -84,9 +84,16 @@ async def run(
     runs: Path,
     model_breakers: Sequence[CircuitBreaker] = (),
 ) -> None:
-    """Work the alerts named in the settings. A missing entry is left for the checker to report."""
-    clock, breaker = SystemClock(), settings.breaker
+    """Work the alerts named in the settings from recordings, or with `live` for the answers that have none."""
     model = ReplayModelClient(recordings) if live is None else RecordMissing(recordings, live)
+    await work(settings, model=model, runs=runs, model_breakers=model_breakers)
+
+
+async def work(
+    settings: RunSettings, *, model: ModelClient, runs: Path, model_breakers: Sequence[CircuitBreaker] = ()
+) -> None:
+    """The code of `aml-agent run` with this model. A missing entry is left for the checker to report."""
+    clock, breaker = SystemClock(), settings.breaker
     async with open_bank_gateway(
         settings.service.base_url,
         clock=clock,
@@ -109,10 +116,16 @@ async def run(
 def score(folder: Path, alert_ids: list[str]) -> int:
     """The unmodified checker on these alerts. It prints its report and leaves the full one in the run folder."""
     labels = {alert_id: label for alert_id, label in dev_labels().items() if alert_id in alert_ids}
+    return check_submissions(folder, DEV, labels)
+
+
+def check_submissions(folder: Path, data: Path, labels: Mapping[str, object], *, quiet: bool = False) -> int:
+    """Run the unmodified checker on `folder`'s submissions. It writes `labels.json` and `report.json` there."""
     (folder / "labels.json").write_text(json.dumps(labels), encoding="utf-8")
-    command = [sys.executable, "tools/evaluate.py", "--data", str(DEV), "--labels", str(folder / "labels.json")]
+    command = [sys.executable, "tools/evaluate.py", "--data", str(data), "--labels", str(folder / "labels.json")]
     command += ["--submission", str(folder / "submissions.json"), "--report", str(folder / "report.json")]
-    return subprocess.run(command, cwd=ROOT, check=False).returncode
+    output = subprocess.DEVNULL if quiet else None
+    return subprocess.run(command, cwd=ROOT, check=False, stdout=output).returncode
 
 
 def explain(folder: Path) -> None:
