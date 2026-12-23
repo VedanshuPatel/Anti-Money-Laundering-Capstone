@@ -18,6 +18,12 @@ def _key(text: str) -> str:
 
 class CompanySuffixes(Contract):
     suffixes: tuple[Written, ...]
+    common_words: frozenset[Written] = frozenset()
+
+    @field_validator("common_words")
+    @classmethod
+    def _common_words(cls, values: frozenset[str]) -> frozenset[str]:
+        return frozenset(word.casefold() for word in values)
 
     @field_validator("suffixes")
     @classmethod
@@ -54,7 +60,9 @@ class CompanySuffixes(Contract):
         if start is None:
             return None
         stem = re.sub(r"[\s,]+$", "", name[:start])
-        return stem if len(stem) >= 3 else None
+        if len(stem) < 3 or stem.casefold().strip(".") in self.common_words:
+            return None
+        return stem
 
 
 def load_company_suffixes(path: Path | str = _DEFAULT) -> CompanySuffixes:

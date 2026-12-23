@@ -130,22 +130,25 @@ def _amounts(facts: CaseFacts, decision: Decision) -> Iterator[Decimal]:
             yield Decimal(format(Fraction(str(total)), ".2f"))
 
 
-def _percentages(facts: CaseFacts, decision: Decision) -> Iterator[Decimal]:
-    """The writer renders these exact ratios to two places in the analyst's note."""
+def _percentages(facts: CaseFacts, decision: Decision) -> Iterator[Fraction]:
+    """Keep exact values until we know the precision used in the draft."""
+    # The first hop's ratio is fixed at one. Only onward transfers have a measured ratio.
+    for hop in facts.flow.hops[1:]:
+        yield hop.ratio * 100
     for group in facts.ownership.owners_by_entity.values():
         for owner in group:
-            yield Decimal(format(owner.pct, ".2f"))
+            yield owner.pct
     for link in facts.ownership.direct_links:
         if link.pct is not None:
-            yield Decimal(format(link.pct, ".2f"))
+            yield link.pct
     for diff in facts.ownership.kyc_differences:
         for pct in (diff.registry_pct, diff.kyc_pct):
             if pct is not None:
-                yield Decimal(format(pct, ".2f"))
+                yield pct
     for verdict in decision.verdicts:
         for key in ("combined_pct", "outflow_pct"):
             if (value := verdict.inputs.get(key)) is not None:
-                yield Decimal(format(Fraction(str(value)), ".2f"))
+                yield Fraction(str(value))
 
 
 def _fields(draft: Draft) -> Iterator[tuple[str, str]]:
@@ -201,7 +204,8 @@ class TextEvidence:
     def _unsupported_percentage(self, undated: str) -> str | None:
         for match in _PCT.finditer(undated):
             value = _number(match[1])
-            if value in self.percentages:
+            places = len(match[1].partition(".")[2])
+            if any(round(pct, places) == value for pct in self.percentages):
                 continue
             # An alert threshold can explain the trigger without becoming an ownership or outflow finding.
             prefix = re.split(r"[.!?;\n]", undated[: match.start()])[-1]
@@ -209,7 +213,7 @@ class TextEvidence:
                 return f"Percentage absent from the case findings: {match[0]}."
         return None
 
-    def _unsupported(self, text: str, *, check_percentages: bool = True) -> str | None:
+    def _unsupported(self, text: str) -> str | None:
         for value in _DATE.findall(text):
             if _day(value) not in self.dates:
                 return f"Date absent from this case: {value}."
@@ -217,7 +221,7 @@ class TextEvidence:
         for identifier in _ID.findall(undated):
             if identifier not in self.ids:
                 return f"Identifier absent from this case: {identifier}."
-        if check_percentages and (detail := self._unsupported_percentage(undated)):
+        if detail := self._unsupported_percentage(undated):
             return detail
         rest = _ID.sub("#", undated)
         for match in _USD.finditer(rest):
@@ -234,12 +238,11 @@ class TextEvidence:
                     return f"Name absent from this case: {name}."
         return None
 
-    def failures(self, draft: Draft, *, code_only: bool) -> Iterator[ReviewFailure]:
+    def failures(self, draft: Draft) -> Iterator[ReviewFailure]:
         for field, text in _fields(draft):
             if field == "narrative":
                 text = _without_excerpts(text, self.library)
-            # Narrative review can distinguish policy thresholds and rounded ratios from observed shares.
-            if detail := self._unsupported(text, check_percentages=code_only or field.startswith("citations[")):
+            if detail := self._unsupported(text):
                 yield ReviewFailure(check=ReviewCheck.FACTS, field=field, detail=detail)
 
     def for_note(self, review: PolicyReview) -> PolicyReview:

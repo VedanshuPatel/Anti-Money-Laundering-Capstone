@@ -135,9 +135,7 @@ def _questions(draft: Draft) -> Iterator[ReviewFailure]:
             )
 
 
-def _facts(
-    draft: Draft, facts: CaseFacts, expected: Decision, evidence: TextEvidence, *, code_only: bool
-) -> Iterator[ReviewFailure]:
+def _facts(draft: Draft, facts: CaseFacts, expected: Decision, evidence: TextEvidence) -> Iterator[ReviewFailure]:
     for field, saved in (
         ("alert_id", facts.alert.alert_id),
         ("policy_ids", expected.policy_ids),
@@ -149,12 +147,10 @@ def _facts(
         if getattr(draft, field) != saved:
             yield _failure(ReviewCheck.FACTS, field, "Use the value in the saved case.")
     yield from conduct_failures(draft, facts, evidence.library)
-    yield from evidence.failures(draft, code_only=code_only)
+    yield from evidence.failures(draft)
 
 
-def _verify(
-    draft: Draft, facts: CaseFacts, sources: CaseSources, parameters: Parameters, *, code_only: bool = False
-) -> Decision | ReviewResult:
+def _verify(draft: Draft, facts: CaseFacts, sources: CaseSources, parameters: Parameters) -> Decision | ReviewResult:
     """Stop at the first failed stage or return the independently recomputed decision."""
     if error := _contract(draft):
         return ReviewResult(passed=False, failures=(error,))
@@ -165,7 +161,7 @@ def _verify(
         failures = tuple(_reasons(draft, facts, expected)) or tuple(_questions(draft))
         if not failures:
             evidence = TextEvidence(facts, expected, library, sources.related_alert_ids(facts))
-            failures = tuple(_facts(draft, facts, expected, evidence, code_only=code_only))
+            failures = tuple(_facts(draft, facts, expected, evidence))
         if not failures:
             return expected
     return ReviewResult(passed=False, failures=failures)
@@ -173,7 +169,7 @@ def _verify(
 
 def code_review(draft: Draft, facts: CaseFacts, sources: CaseSources, parameters: Parameters) -> ReviewResult:
     """The deterministic checks also apply during a model outage."""
-    result = _verify(draft, facts, sources, parameters, code_only=True)
+    result = _verify(draft, facts, sources, parameters)
     return result if isinstance(result, ReviewResult) else ReviewResult(passed=True, failures=())
 
 

@@ -6,6 +6,16 @@
 # https://www.asic.gov.au/for-business-and-companies/companies/register-a-company/rules-for-acceptable-company-names
 # https://www.acra.gov.sg/register/business/registering-different-business-structures/local-company/choosing-a-company-type/
 #
+# The bank searches substrings. Skip an extra query if stripping a legal ending leaves
+# only one of these common words. Always search the full name.
+common_words = [
+    "the", "and", "for", "from", "with", "our", "your", "all", "one", "new",
+    "first", "second", "third", "last", "next", "best", "general", "united",
+    "national", "international", "global", "public", "private", "central", "local",
+    "north", "south", "east", "west", "bank", "trust", "group", "holdings", "fund",
+    "company", "business", "services", "financial", "capital", "investment", "trade",
+]
+
 # Add a literal ending once. Case, periods, commas and spaces in initials are ignored.
 # The longest whole ending wins. Keep descriptive words like Group, Holdings, Fund and Trust.
 suffixes = [

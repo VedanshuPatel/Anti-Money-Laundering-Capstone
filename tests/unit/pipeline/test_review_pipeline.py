@@ -184,6 +184,21 @@ async def test_prohibited_paraphrase_gets_one_repair_before_a_reviewed_code_note
     ]
 
 
+async def test_code_note_after_conduct_repairs_keeps_the_supported_citations():
+    claim = "We phoned the customer."
+    # Only the corrected citations pass. A conduct repair must never resubmit the originals.
+    pipeline, journal, _ = _run(
+        [claim] * 2,
+        [_verdict("insufficient"), _verdict("supported")],
+        narratives=[_finding(claim, "prohibited")] * 2 + [_grounded],
+    )
+
+    await pipeline.run(ALERT)
+    (posted,) = await journal.posted_drafts()
+
+    assert {item.claim for item in posted.citations} == {"The source contains this statement."}
+
+
 async def test_code_note_prohibited_claim_stops_submission():
     pipeline, _, _ = _run(
         [BAD] * 2, [_verdict("supported")], narratives=[_finding("The recorded findings", "prohibited")]
