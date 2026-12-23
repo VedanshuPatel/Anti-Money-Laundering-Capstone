@@ -15,6 +15,9 @@ from aml_agent.contracts import (
 from aml_agent.guardrails.document_evidence import has_quote, named_role
 from aml_agent.policy.authority import readable_documents
 
+NEUTRAL_CLAIM = "The source contains this statement."
+"""A claim that code can check: the quote is in the source."""
+
 
 def repair_citations(items: tuple[Citation, ...], failures: tuple[ReviewFailure, ...]) -> tuple[Citation, ...]:
     """Keep supported evidence in order. Preserve one exact passage per otherwise uncovered source."""
@@ -26,7 +29,7 @@ def repair_citations(items: tuple[Citation, ...], failures: tuple[ReviewFailure,
         if ok:
             result.append(item)
         elif item.source_id not in covered:
-            result.append(item.model_copy(update={"claim": "The source contains this statement."}))
+            result.append(item.model_copy(update={"claim": NEUTRAL_CLAIM}))
             covered.add(item.source_id)
     return tuple(result)
 

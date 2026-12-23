@@ -123,8 +123,9 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 - `aml-agent run` runs preflight, works the queue and finishes `submissions.json`. The same run name resumes a stopped run. A run name can hold only letters, digits, dots, dashes and underscores (BP-12).
 - `aml-agent run` no longer needs `--allow-unsafe-closures`: every alert with a failed check escalates (BP-17).
 - An alert that fails is tried once more from its last saved step. If it fails again it ends with a draft that code writes from the saved steps, so it has its entry. Before, it had none (OP-36, BP-17).
-- `run.deadline_minutes` works. At the deadline all work stops and every unfinished alert gets that draft (OP-36, BP-17).
-- An alert whose queue row can't be read is now worked from its own record (BP-17).
+- That draft holds nothing a judge refused. Its citations claim only that the source holds the quote, and a refused citation is left out (OP-36, BP-17).
+- `run.deadline_minutes` works. At the deadline all work stops, also a read of the queue that gets no answer, and every unfinished alert gets that draft (OP-36, BP-17).
+- An alert whose queue row can't be read is now worked from its own record, also with `queue.only` (BP-17).
 - A policy review that fails after its retries no longer fails the alert. The engine's decision stands and the note says so (OP-42, BP-17).
 - OP-34 and OP-49 answered with no new code: neither case is expected (BP-17).
 - An alert with a failed check now escalates with the code of that check, when no other reason applies. Before, the engine recommended closure, the reviewer refused it and the alert ended with no entry. The note's first line says what was not checked and that the code is not a finding. Code writes this note, so the writer is not called (BP-17).

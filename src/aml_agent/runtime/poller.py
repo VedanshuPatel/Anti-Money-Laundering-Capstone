@@ -10,7 +10,15 @@ import asyncio
 import logging
 from collections.abc import Awaitable, Callable, Sequence
 
-from aml_agent.contracts import AlertSummary, BankError, CallContext, InvalidRecord, RecordingMissing, SeenStatus
+from aml_agent.contracts import (
+    AlertQueue,
+    AlertSummary,
+    BankError,
+    CallContext,
+    InvalidRecord,
+    RecordingMissing,
+    SeenStatus,
+)
 from aml_agent.ports import BankGateway, Clock, Journal
 from aml_agent.resilience.breaker import CircuitBreaker
 from aml_agent.runtime.config import QueueSettings
@@ -127,9 +135,11 @@ class Poller:
     async def _poll(self) -> bool:
         """Read the queue and record each alert. False when it could not be read, which never ends a run."""
         try:
-            found = await self._bank.list_alerts(CallContext.outside_alert("poller"))
+            found = await self._list_until_the_deadline()
         except BankError as error:
             _log.warning("the queue could not be read: %s", type(error).__name__)
+            return False
+        if found is None:
             return False
         self._queue_was_filled = self._queue_was_filled or bool(found.alerts or found.invalid)
         for record in found.invalid:
@@ -140,10 +150,30 @@ class Poller:
                 await self._record(row)
         return True
 
+    async def _list_until_the_deadline(self) -> AlertQueue | None:
+        """The queue, or None when the deadline came first. A read can wait for minutes while the bank is down."""
+        reading = asyncio.ensure_future(self._bank.list_alerts(CallContext.outside_alert("poller")))
+        if self._deadline is None:
+            return await reading
+        deadline: asyncio.Future[None] | None = None
+        try:
+            await asyncio.wait([reading], timeout=0)
+            if not reading.done():
+                left = max(0.0, self._deadline - self._clock.monotonic())
+                deadline = asyncio.ensure_future(self._clock.sleep(left))
+                await asyncio.wait((reading, deadline), return_when=asyncio.FIRST_COMPLETED)
+            return await reading if reading.done() else None
+        finally:
+            reading.cancel()
+            if deadline is not None:
+                deadline.cancel()
+            await asyncio.gather(reading, return_exceptions=True)
+
     async def _record_unreadable(self, record: InvalidRecord) -> None:
         """An alert whose row can't be read is worked like any other. If its own record is bad too, it is given up."""
         await self._report(record.record_id or "none", "queue_row_unreadable", ", ".join(record.fields))
-        if record.record_id is not None and record.record_id not in self.seen:
+        # `seen` also holds the IDs of `queue.only`, which are expected and not yet recorded.
+        if record.record_id is not None and record.record_id not in await self._journal.seen_alerts():
             await self._record(self._unknown_row(record.record_id))
 
     def _unknown_row(self, alert_id: str) -> AlertSummary:

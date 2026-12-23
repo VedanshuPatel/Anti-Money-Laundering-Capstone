@@ -1,9 +1,20 @@
 """OP-36 and OP-42: an alert that can't be finished still ends with a draft. The note and the rules are real."""
 
+import json
+
 import pytest
 
 from aml_agent.adapters.fakes import FakeBankGateway, FakeClock, FakeModelClient, MemoryJournal, MemoryTraceSink
-from aml_agent.contracts import ModelInvalidOutput, ModelUnavailable, RecordingMissing, RecordInvalid, Step
+from aml_agent.agents.citations import NEUTRAL_CLAIM
+from aml_agent.contracts import (
+    GuardrailViolation,
+    ModelInvalidOutput,
+    ModelUnavailable,
+    QuoteSupport,
+    RecordingMissing,
+    RecordInvalid,
+    Step,
+)
 from aml_agent.pipeline.alert import AlertPipeline
 from aml_agent.pipeline.posting import Outcome
 from aml_agent.prompts.registry import PromptRegistry
@@ -15,16 +26,18 @@ from tests.unit.policy._config import RULINGS, TABLE
 ROW = alert_row(ALERT).model_copy(update={"customer_id": "CUST"})
 BEFORE_THE_DRAFT = [step for step in Step if step is not Step.DRAFT]
 LISTED = "PAYEEHOUSE Ltd"
+MANY = 30
+"""More answers than two tries ask for."""
 
 
-def _pipeline(journal, *, bank=None, opinion=_opinion):
+def _pipeline(journal, *, bank=None, opinion=_opinion, verdict=None, narrative=_grounded):
     model = FakeModelClient(
         {
             **answers(),
             "policy_review": [opinion] * 2,
-            "case_writer": [_prose(GOOD)],
-            "quote_support": [_verdict("supported")],
-            "narrative_support": [_grounded],
+            "case_writer": [_prose(GOOD)] * MANY,
+            "quote_support": [verdict or _verdict("supported")] * MANY,
+            "narrative_support": [narrative] * MANY,
         }
     )
     return AlertPipeline(
@@ -184,3 +197,76 @@ async def test_run_with_a_failed_policy_review_says_so_near_the_top(error):
 async def test_run_with_no_recording_of_the_policy_review_fails():
     with pytest.raises(RecordingMissing):
         await _pipeline(MemoryJournal(), opinion=RecordingMissing("none")).run(ALERT)
+
+
+# ---------- a judge refused the draft before the alert was given up ----------
+class Judge:
+    """Gives one verdict to every pair it accepts, and keeps the pairs it was asked about."""
+
+    def __init__(self, refuses):
+        self._refuses = refuses
+        self.refused = set()
+
+    def __call__(self, call):
+        pairs = json.loads(call.data[0].content.text)
+        self.refused |= {(pair["claim"], pair["quote"]) for pair in pairs if self._refuses(pair)}
+        verdicts = {True: "insufficient", False: "supported"}
+        checks = [{"index": pair["index"], "verdict": verdicts[self._refuses(pair)]} for pair in pairs]
+        return QuoteSupport.model_validate({"checks": checks})
+
+
+def _every_pair(pair):
+    return True
+
+
+async def _failed_twice(**answers):
+    """The draft of an alert that no draft passed the review for, twice."""
+    journal = MemoryJournal()
+    pipeline = _pipeline(journal, **answers)
+    for _ in range(2):
+        with pytest.raises(GuardrailViolation):
+            await pipeline.run(ALERT)
+    await pipeline.give_up(ROW, "alert_failed")
+    (draft,) = await journal.posted_drafts()
+    return draft
+
+
+async def test_give_up_after_every_citation_was_refused_submits_none_of_them():
+    judge = Judge(_every_pair)
+
+    draft = await _failed_twice(verdict=judge)
+
+    assert judge.refused & {(item.claim, item.quote) for item in draft.citations} == set()
+
+
+async def test_give_up_after_every_citation_was_refused_says_that_citations_are_missing():
+    draft = await _failed_twice(verdict=Judge(_every_pair))
+
+    assert "did not support every citation" in draft.narrative
+
+
+async def test_give_up_after_every_citation_was_refused_keeps_the_findings():
+    draft = await _failed_twice(verdict=Judge(_every_pair))
+
+    assert len(draft.flow_path) > 1
+
+
+@pytest.mark.parametrize("step", BEFORE_THE_DRAFT)
+async def test_give_up_claims_no_more_than_that_the_source_holds_the_quote(step):
+    _, draft, _ = await _given_up(step)
+
+    assert {item.claim for item in draft.citations} == {NEUTRAL_CLAIM}
+
+
+# ---------- the narrative judge found a prohibited statement in the code-built note ----------
+def _prohibited(call):
+    note = next(item.content.text for item in call.data if item.label == "narrative")
+    excerpt = json.loads(note).splitlines()[-1]
+    issue = {"kind": "prohibited", "excerpt": excerpt, "detail": "It is a conclusion on conduct."}
+    return call.output_model.model_validate({"issues": [issue]})
+
+
+async def test_give_up_after_the_code_note_was_refused_keeps_only_its_first_line():
+    draft = await _failed_twice(narrative=_prohibited)
+
+    assert draft.narrative.splitlines()[1:] == ["The review refused the full note, so only its first line is here."]

@@ -19,6 +19,10 @@ def _queue(*alert_ids, **changes):
     return AlertQueue(alerts=tuple(alert_row(alert_id, **changes) for alert_id in alert_ids))
 
 
+NO_ANSWER = object()
+"""The bank holds the request open."""
+
+
 class Queue:
     """Gives each answer once, then repeats the last. An error is raised instead of returned."""
 
@@ -31,6 +35,8 @@ class Queue:
         answer = self._answers.pop(0) if len(self._answers) > 1 else self._answers[0]
         if isinstance(answer, Exception):
             raise answer
+        if answer is NO_ANSWER:
+            await asyncio.Event().wait()
         return answer
 
 
@@ -202,6 +208,21 @@ async def test_poller_expects_an_entry_for_a_row_it_can_not_read():
     assert run.poller.seen == {A, B}
 
 
+async def test_poller_with_only_set_works_an_alert_whose_row_it_can_not_read():
+    row = InvalidRecord(record_type="AlertSummary", record_id=B, fields=("review_date",))
+    run = await Run(AlertQueue(alerts=(), invalid=(row,)), only=(B,)).to_the_end()
+
+    assert run.work.started == [B]
+
+
+async def test_poller_after_a_restart_does_not_report_an_unreadable_row_as_changed():
+    row = InvalidRecord(record_type="AlertSummary", record_id=A, fields=("review_date",))
+    first = await Run(_queue(A)).to_the_end()
+    run = await Run(AlertQueue(alerts=(), invalid=(row,)), journal=first.journal).to_the_end()
+
+    assert [kind for _, kind, _ in run.journal.exceptions] == ["queue_row_unreadable"]
+
+
 async def test_poller_works_an_alert_whose_row_it_can_not_read():
     row = InvalidRecord(record_type="AlertSummary", record_id=B, fields=("review_date",))
     run = await Run(AlertQueue(alerts=(), invalid=(row,))).to_the_end()
@@ -332,6 +353,18 @@ async def test_poller_at_the_deadline_ends_a_run_that_waits_for_a_breaker():
     run = await Run(_queue(A), ready=never, deadline=25).to_the_end()
 
     assert run.reasons == [(A, "deadline_reached")]
+
+
+async def test_poller_at_the_deadline_ends_a_poll_that_gets_no_answer():
+    run = await Run(_queue(A), NO_ANSWER, deadline=25, turns=10_000).to_the_end()
+
+    assert run.reasons == [(A, "deadline_reached")]
+
+
+async def test_poller_at_the_deadline_ends_a_first_poll_that_gets_no_answer():
+    run = await Run(NO_ANSWER, deadline=25).to_the_end()
+
+    assert run.clock.monotonic() == 25
 
 
 async def test_poller_at_the_deadline_updates_the_output():

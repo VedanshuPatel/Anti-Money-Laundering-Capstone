@@ -55,7 +55,7 @@ from aml_agent.pipeline.parts import Parts
 from aml_agent.pipeline.posting import Outcome, post_once
 from aml_agent.pipeline.saved import SavedDocuments, SavedEditions, SavedScreening, SecondReads
 from aml_agent.pipeline.tracing import tracing_step
-from aml_agent.pipeline.unfinished import bare_draft, unfinished_case
+from aml_agent.pipeline.unfinished import Refused, bare_draft, unfinished_case, with_neutral_claims, without_refused
 from aml_agent.policy import (
     Parameters,
     Rulings,
@@ -116,6 +116,7 @@ class AlertPipeline:
         self._bank, self._model, self._journal, self._trace, self._clock = bank, model, journal, trace, clock
         self._prompts, self._table, self._rulings = prompts, settings_table, rulings
         self._suffixes = load_company_suffixes()
+        self._refused: dict[str, Refused] = {}
         self._parts = parts or Parts.from_agents(model, prompts)
         # Shared, so that searches for one name run one at a time across alerts. Attempts are counted per alert (OP-17).
         self._screening = ScreeningSession(bank, journal, clock)
@@ -137,6 +138,7 @@ class AlertPipeline:
             await self._journal.record_exception(alert_id, "review_date_out_of_range", "No procedure is in force")
             return Outcome.STOPPED
         draft = await self._investigate(case, editions, parameters)
+        self._refused.pop(alert_id, None)
         with tracing_step("post"):
             return await post_once(case.ctx, draft, bank=self._bank, journal=self._journal)
 
@@ -161,6 +163,7 @@ class AlertPipeline:
         if draft is None:
             await self._journal.record_exception(alert_id, "review_date_out_of_range", "No procedure is in force")
             return Outcome.STOPPED
+        self._refused.pop(alert_id, None)
         with tracing_step("post"):
             return await post_once(ctx, draft, bank=self._bank, journal=self._journal)
 
@@ -185,13 +188,15 @@ class AlertPipeline:
         decision = decide(facts, parameters)
         reviewed = saved.get(Step.POLICY_REVIEW)
         review = NOT_REVIEWED if reviewed is None else PolicyReview.model_validate(reviewed)
-        draft = prepare_draft(self._parts.code_note(facts, decision, review, sources), facts, sources)
+        draft = with_neutral_claims(
+            prepare_draft(self._parts.code_note(facts, decision, review, sources), facts, sources)
+        )
         started_at, start = self._clock.now(), self._clock.monotonic()
         result = code_review(draft, facts, sources, parameters)
         self._trace_review(facts, CODE_NOTE, result, started_at, start)
         if not result.passed:
             raise GuardrailViolation(f"the unfinished draft for {alert_id} did not pass the review")
-        return draft
+        return without_refused(draft, self._refused.get(alert_id, Refused()))
 
     async def _open(self, alert_id: str) -> _Case:
         progress = await self._journal.load_progress(alert_id)
@@ -433,6 +438,7 @@ class AlertPipeline:
             started_at, start = self._clock.now(), self._clock.monotonic()
             result = await reviewer(draft, facts, sources, parameters, review)
             self._trace_review(facts, note, result, started_at, start)
+            self._refused.setdefault(draft.alert_id, Refused()).add(draft, result, code_note=note == CODE_NOTE)
             return result
 
         def checked_fallback() -> Draft:

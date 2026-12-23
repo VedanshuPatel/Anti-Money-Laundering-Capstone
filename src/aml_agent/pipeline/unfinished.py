@@ -1,14 +1,17 @@
 """What an alert carries when it can't be finished (OP-36). Code writes it from the steps that were saved."""
 
 from collections.abc import Mapping
+from dataclasses import dataclass, field
 
 from pydantic import JsonValue
 
+from aml_agent.agents.citations import NEUTRAL_CLAIM
 from aml_agent.agents.policy_review import CaseSources
 from aml_agent.contracts import (
     AdverseMedia,
     AlertSummary,
     CaseFacts,
+    Citation,
     Disposition,
     DocFacts,
     DocumentFindings,
@@ -20,6 +23,8 @@ from aml_agent.contracts import (
     OwnershipFindings,
     Policy,
     ReasonCode,
+    ReviewCheck,
+    ReviewResult,
     ScreeningFindings,
     ScreeningResult,
     Step,
@@ -109,6 +114,37 @@ def _no_screening(customer_id: str) -> ScreeningFindings:
         media_outcome=AdverseMedia.NONE,
         flags=(Flag(code="screening_unfinished", subject_id=customer_id),),
     )
+
+
+@dataclass
+class Refused:
+    """What the judges refused in one alert's drafts. Kept until it ends: a given-up alert is not judged again."""
+
+    citations: set[Citation] = field(default_factory=set)
+    code_note: bool = False
+    """The judge found a prohibited statement in the note that code wrote."""
+
+    def add(self, draft: Draft, result: ReviewResult, *, code_note: bool) -> None:
+        refused = {failure.field for failure in result.failures if failure.check is ReviewCheck.QUOTE_SUPPORT}
+        self.citations.update(c for i, c in enumerate(draft.citations) if f"citations[{i}].claim" in refused)
+        self.code_note |= code_note and any(failure.check is ReviewCheck.CONDUCT for failure in result.failures)
+
+
+def with_neutral_claims(draft: Draft) -> Draft:
+    """Claim only what code can check: that each source holds its quote. No judge has read these citations."""
+    neutral = (item.model_copy(update={"claim": NEUTRAL_CLAIM}) for item in draft.citations)
+    return draft.model_copy(update={"citations": tuple(dict.fromkeys(neutral))})
+
+
+def without_refused(draft: Draft, refused: Refused) -> Draft:
+    """Leave out what a judge refused, and say so. The rest has passed the code checks."""
+    narrative = draft.narrative
+    if refused.code_note:
+        narrative = f"{narrative.splitlines()[0]}\nThe review refused the full note, so only its first line is here."
+    kept = tuple(item for item in draft.citations if item not in refused.citations)
+    if len(kept) < len(draft.citations):
+        narrative += "\nThe review did not support every citation. Those are left out, so check the sources by hand."
+    return draft.model_copy(update={"citations": kept, "narrative": narrative})
 
 
 def bare_draft(row: AlertSummary, why: str) -> Draft:
