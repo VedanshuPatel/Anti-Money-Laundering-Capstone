@@ -8,7 +8,7 @@ import asyncio
 import datetime as dt
 from collections.abc import Awaitable, Callable, Coroutine, Mapping, Sequence
 from contextlib import AbstractContextManager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from pydantic import BaseModel, JsonValue
@@ -87,6 +87,7 @@ class _Case:
     ctx: CallContext
     graph: CaseGraph
     saved: Mapping[Step, JsonValue]
+    checkpoint: asyncio.Lock = field(default_factory=asyncio.Lock)
 
 
 async def _both[A, B](first: Coroutine[Any, Any, A], second: Coroutine[Any, Any, B]) -> tuple[A, B]:
@@ -217,7 +218,17 @@ class AlertPipeline:
         started_at, start = self._clock.now(), self._clock.monotonic()
         with tracing_step(step):
             findings = (await work()).model_dump(mode="json")
-        await self._journal.save_step(case.alert.alert_id, step, findings, case.graph.snapshot())
+        # Screening and the funnel run concurrently. Only serialize their checkpoints.
+        async with case.checkpoint:
+            try:
+                await self._journal.save_step(case.alert.alert_id, step, findings, case.graph.snapshot())
+            except (Exception, asyncio.CancelledError):
+                if step is Step.SCREENING:
+                    # The funnel may still save. Use the last committed graph, even if the
+                    # interruption happened just after the screening transaction committed.
+                    progress = await self._journal.load_progress(case.alert.alert_id)
+                    case.graph = CaseGraph.restore(case.alert.alert_id, progress.graph_snapshot)
+                raise
         self._trace.write(
             TraceEntry(
                 alert_id=case.alert.alert_id,
@@ -370,6 +381,7 @@ class AlertPipeline:
             rulings=self._rulings.screening,
             owners_by_entity=owners.owners_by_entity,
             reader=self._article_reader(editions, originals.append),
+            graph=case.graph,
         )
         if findings is None:
             raise GuardrailViolation("Screening refused a review date that has procedures in force")
