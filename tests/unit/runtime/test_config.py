@@ -50,13 +50,14 @@ def test_defaults_are_those_of_plan_section_7(tmp_path):
 
     assert (
         settings.run.workers,
+        settings.run.deadline_minutes,
         settings.run.preflight,
         settings.queue.poll_seconds,
         settings.queue.stop_when_empty,
         settings.queue.only,
         settings.breaker.failures,
         settings.breaker.probe_seconds,
-    ) == (1, True, 10, False, None, 5, 30)
+    ) == (1, None, True, 10, False, None, 5, 30)
 
 
 def test_model_platforms_load_as_their_enum(tmp_path):
@@ -110,9 +111,9 @@ def test_unknown_setting_raises_config_invalid(tmp_path):
         load_run_settings(_write(tmp_path, COMPLETE.replace("[run]\n", "[run]\nwokers = 2\n")), environ={})
 
 
-def test_run_deadline_raises_config_invalid_while_nothing_enforces_it(tmp_path):
+def test_run_deadline_of_zero_raises_config_invalid(tmp_path):
     with pytest.raises(ConfigInvalid, match=r"run.deadline_minutes"):
-        load_run_settings(_write(tmp_path), environ={"AML_RUN__DEADLINE_MINUTES": "75"})
+        load_run_settings(_write(tmp_path), environ={"AML_RUN__DEADLINE_MINUTES": "0"})
 
 
 @pytest.mark.parametrize("workers", [0, 5])

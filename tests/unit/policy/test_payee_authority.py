@@ -122,7 +122,10 @@ def _customer(purpose="supplier_invoice"):
             id="A-12-unrelated-invoice",
         ),
         pytest.param(
-            [_customer(), DocFacts(doc_id="UNKNOWN", reading=None)], set(), "document_unreadable", id="OP-27-unreadable"
+            [_customer(), DocFacts(doc_id="UNKNOWN", reading=None)],
+            {"payee_authority"},
+            "document_unreadable",
+            id="OP-27-unreadable",
         ),
     ],
 )

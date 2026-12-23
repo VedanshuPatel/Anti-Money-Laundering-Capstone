@@ -253,7 +253,7 @@ def test_news_note_distinguishes_insufficient_identification_from_resolved_charg
     assert ("unresolved lead" in note.lower()) == expected
 
 
-def test_second_read_conflicts_name_the_possible_codes_without_adding_them():
+def test_second_read_conflicts_escalate_with_the_codes_they_leave_open():
     from aml_agent.contracts import Disagreement
 
     facts = case(disagreements=[Disagreement(source_id="DOC-X", fields=("valid_until",))])
@@ -262,7 +262,7 @@ def test_second_read_conflicts_name_the_possible_codes_without_adding_them():
 
     draft = _draft(facts)
 
-    assert (draft.reasons, "payee_authority" in draft.narrative, "adverse_media" in draft.narrative) == ((), True, True)
+    assert draft.reasons == ("payee_authority", "adverse_media")
 
 
 @pytest.mark.parametrize(

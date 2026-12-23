@@ -5,7 +5,6 @@ a setting changes.
 """
 
 from collections.abc import Iterator
-from typing import Final
 
 from aml_agent.contracts import (
     CaseFacts,
@@ -13,40 +12,49 @@ from aml_agent.contracts import (
     Disposition,
     EditionStatus,
     Flag,
+    ReasonCode,
     ScreeningResult,
     StopReason,
     VerdictStatus,
 )
 from aml_agent.policy.authority import authority_flags, readable_documents, unreadable_documents
 from aml_agent.policy.editions import Parameters
+from aml_agent.policy.fail_safe import OWNERSHIP_GAPS, SCREENING_UNFINISHED, UNFINISHED, fail_safe_reasons
 from aml_agent.policy.funnel import recount
 from aml_agent.policy.rules import RULES, failed_service_attempts, numbers, related_on_path
 from aml_agent.policy.settings_table import Alert2026Parameters
 
-OWNERSHIP_GAPS: Final = frozenset({"entity_unreadable", "relationships_unreadable", "owner_share_missing"})
-"""Ownership's flags for a missing record or share, so an owner, a director or a related party may be unseen."""
+NEWS_GAPS = frozenset({"media_search_incomplete", "article_unreadable"})
+"""Screening's flags for news that was not fully read."""
 
 
 def decide(facts: CaseFacts, parameters: Parameters) -> Decision:
     """Run every rule of the editions in force. Any reason means escalate, and nothing stops at the first one.
 
-    `failed_checks` names what a rule needed and did not have. What a failed check does to the draft is BP-17's.
+    `failed_checks` names what a rule needed and did not have. An alert with one never closes: when no rule applies,
+    the reasons are the codes of the failed checks.
     """
     table = {**RULES[parameters.alert_rules], **RULES[parameters.screening_rules]}
     verdicts = tuple(rule(facts, parameters) for rule in table.values())
     reasons = tuple(verdict.code for verdict in verdicts if verdict.status is VerdictStatus.APPLIES)
+    failed_checks = tuple(dict.fromkeys(_failed_checks(facts, parameters)))
+    if reasons and SCREENING_UNFINISHED in {flag.code for flag in failed_checks}:
+        reasons += (ReasonCode.SCREENING_UNAVAILABLE,)
+    reasons = reasons or fail_safe_reasons(failed_checks)
     return Decision(
         policy_ids=facts.editions.policy_ids,
         verdicts=verdicts,
         reasons=reasons,
         disposition=Disposition.ESCALATE if reasons else Disposition.CLOSE,
-        failed_checks=tuple(_failed_checks(facts, parameters)),
+        failed_checks=failed_checks,
         flags=(*_flags(facts, parameters), *authority_flags(facts, verdicts)),
         required_citations=_required_citations(facts),
     )
 
 
 def _failed_checks(facts: CaseFacts, parameters: Parameters) -> Iterator[Flag]:
+    found = (*facts.flow.flags, *facts.ownership.flags, *facts.screening.flags)
+    yield from (flag for flag in found if flag.code in UNFINISHED)
     yield from unreadable_documents(facts)
     if facts.flow.stop_reason is StopReason.INCOMPLETE:
         yield Flag(code="flow_incomplete", subject_id=facts.flow.path[-1])
@@ -61,7 +69,21 @@ def _failed_checks(facts: CaseFacts, parameters: Parameters) -> Iterator[Flag]:
         ):
             yield Flag(code="party_not_screened", subject_id=result.entity_id)
     yield from (flag for flag in facts.ownership.flags if flag.code in OWNERSHIP_GAPS)
+    yield from (flag for flag in facts.ownership.flags if flag.code == "kyc_unreadable")
     yield from _failed_funnel_checks(facts, parameters)
+    yield from (flag for flag in facts.screening.flags if flag.code in NEWS_GAPS)
+    yield from _disagreements(facts)
+
+
+def _disagreements(facts: CaseFacts) -> Iterator[Flag]:
+    articles = {article.article_id for article in facts.screening.articles}
+    documents = [item.source_id for item in facts.documents.disagreements]
+    news = [item.source_id for item in facts.screening.disagreements]
+    for read in facts.second_reads:
+        if not read.agrees:
+            (news if read.source_id in articles else documents).append(read.source_id)
+    yield from (Flag(code="document_reads_disagree", subject_id=item) for item in documents)
+    yield from (Flag(code="article_reads_disagree", subject_id=item) for item in news)
 
 
 def _failed_funnel_checks(facts: CaseFacts, parameters: Parameters) -> Iterator[Flag]:

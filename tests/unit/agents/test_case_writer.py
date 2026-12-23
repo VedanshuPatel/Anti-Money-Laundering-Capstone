@@ -15,6 +15,7 @@ from aml_agent.contracts import (
     ModelUnavailable,
     PolicyGap,
     ReasonCode,
+    VerdictStatus,
 )
 from tests.unit.agents._articles import story
 from tests.unit.agents._writing import PROMPTS, TIMEOUT, outage, prose_for_outage, review_for
@@ -102,8 +103,16 @@ def test_op25_every_reason_has_a_routed_question(day, reason, team):
     from aml_agent.agents.case_writer import build_draft
 
     facts = case(day)
-    answer = decision(facts).model_copy(
-        update={"reasons": (ReasonCode(reason),), "disposition": decision(outage()).disposition}
+    plain = decision(facts)
+    verdicts = tuple(
+        v.model_copy(update={"status": VerdictStatus.APPLIES}) if v.code == reason else v for v in plain.verdicts
+    )
+    answer = plain.model_copy(
+        update={
+            "reasons": (ReasonCode(reason),),
+            "disposition": decision(outage()).disposition,
+            "verdicts": verdicts,
+        }
     )
 
     draft = build_draft(facts, answer, review_for(answer), SOURCES)

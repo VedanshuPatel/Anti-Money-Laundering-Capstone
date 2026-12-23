@@ -2,7 +2,20 @@
 
 import pytest
 
-from tests.unit.policy._facts import case, codes, decision, flow, funnel, party, reasons, related, rulings, verdict
+from aml_agent.contracts import Flag
+from tests.unit.policy._facts import (
+    case,
+    codes,
+    decision,
+    flow,
+    funnel,
+    party,
+    reasons,
+    related,
+    rulings,
+    shown,
+    verdict,
+)
 
 PEOPLE = [f"P{n}" for n in range(6)]
 DAYS = (0, 1, 2, 3, 4, 5, 6, 7)
@@ -102,7 +115,7 @@ def test_funnel_span_ending_before_a_later_credit_counts():
 def test_funnel_sender_of_unknown_type_that_would_decide_it_is_a_failed_check():
     facts = _case(unknown=["P0"])
 
-    assert (reasons(facts), codes(decision(facts).failed_checks)[-1]) == (set(), "funnel_sender_unknown")
+    assert (shown(facts), codes(decision(facts).failed_checks)[-1]) == (set(), "funnel_sender_unknown")
 
 
 # ---------- U-02, OP-01: related senders ----------
@@ -117,7 +130,7 @@ def test_funnel_related_sender_is_not_a_failed_check():
 def test_funnel_sender_that_may_be_related_and_would_decide_it_is_a_failed_check():
     facts = _case(related_to={"P0": None})
 
-    assert (reasons(facts), codes(decision(facts).failed_checks)[-1]) == (set(), "funnel_sender_unknown")
+    assert (shown(facts), codes(decision(facts).failed_checks)[-1]) == (set(), "funnel_sender_unknown")
 
 
 def test_funnel_related_sender_of_unknown_type_is_left_out():
@@ -149,8 +162,20 @@ def test_funnel_unclear_activity_follows_the_ruling():
     assert reasons(_case(activity="unclear"), with_rulings=changed) == set()
 
 
-def test_funnel_comparison_not_made_adds_no_code():
-    assert reasons(_case(activity=None)) == set()
+def test_funnel_comparison_not_made_is_not_shown():
+    assert shown(_case(activity=None)) == set()
+
+
+# ---------- OP-03: a comparison that can't be made ----------
+def test_funnel_comparison_not_made_gives_its_code():
+    assert reasons(_case(activity=None)) == {"funnel_activity"}
+
+
+def test_funnel_comparison_not_made_because_the_profile_is_unread_gives_one_code():
+    facts = _case(activity=None)
+    unread = facts.ownership.model_copy(update={"flags": (Flag(code="kyc_unreadable", subject_id="CUST"),)})
+
+    assert reasons(facts.model_copy(update={"ownership": unread})) == {"funnel_activity"}
 
 
 def test_funnel_comparison_not_made_is_a_failed_check():

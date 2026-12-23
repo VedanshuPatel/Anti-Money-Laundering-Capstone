@@ -148,9 +148,11 @@ One runbook per signal on the operations page. The signals, watch levels and fir
 
 | Reason | What happened | Then |
 | --- | --- | --- |
-| `review_date_out_of_range` | The review date is before 2025-01-01, so no procedure is in force (client, Q1) | Confirm the date. What its entry in `submissions.json` holds is OP-49 |
-| `queue_row_unreadable` | The service listed an alert whose row can't be read. The row names the fields | Compare the row with `docs/API.md`. On the holdout, tell the assessors |
-| `alert_failed` | The work on the alert ended in an error. The row names its type | Read the alert's trace. Restart with the same run name to try it again from its last finished step |
+| `review_date_out_of_range` | The review date is before 2025-01-01, so no procedure is in force (client, Q1) | Confirm the date. It has no entry in `submissions.json` (OP-49) |
+| `queue_row_unreadable` | The service listed an alert whose row can't be read. The row names the fields | The alert is worked from its own record. Compare the row with `docs/API.md`. On the holdout, tell the assessors |
+| `alert_failed` | The work on the alert ended in an error. The row names its type | It is tried once more. If it fails again it gets a draft that says it was not finished. Read the alert's trace |
+| `bare_draft` | The alert's record or its saved steps could not be used, so its draft holds only the queue row | Investigate the alert by hand |
+| `draft_failed` | Not even that draft could be posted | Restart with the same run name |
 
 1. Read the log entry and the alert's trace.
 2. `alert_failed` with the same error after a restart is a defect: record it and tell the team.
@@ -165,7 +167,7 @@ An alert that failed once and finished after a restart leaves the table.
 
 1. Read which policy and which sentence. The warning quotes both versions.
 2. If only spacing or other wording changed and every parameter sentence is still there, continue. The page keeps the flag.
-3. If a parameter sentence changed or is gone, the edition check reports that edition as new or changed, and the alerts it governs are affected. What they do is OP-34.
+3. If a parameter sentence changed or is gone, the edition check reports that edition as new or changed, and the alerts it governs are affected. They are worked with the reviewed numbers and flagged (OP-34).
 
 **Stop the run if** this appears at preflight for an edition that governs most of the queue. The team decides before the first alert starts.
 

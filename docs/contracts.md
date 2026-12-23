@@ -240,7 +240,7 @@ An ambiguous validity boundary stays unset in the ISO date field under OP-22. Pr
 | Output | `PolicyReview` |
 | May call | Nothing |
 | Must never | Output a disposition or a reason code. Change a verdict |
-| On failure | The retries in `docs/reliability-slo.md` apply. Past them: OP-42 |
+| On failure | The retries in `docs/reliability-slo.md` apply. Past them the engine's decision stands (OP-42) |
 | Model calls | `policy_review` |
 | Open points | OP-42, OP-45, OP-46 |
 
@@ -286,7 +286,7 @@ The judge checks factual claims and distinguishes attributed statements and hypo
 
 Before review, the pipeline removes broken Unicode and restores punctuation and spacing from a single source passage on a separate candidate. The reviewer leaves that candidate unchanged. It returns the first failed check with the affected fields and repair details. When repairs run out, the pipeline checks a code-built note.
 
-No draft skips review. Fail-safe drafts and code-built notes pass the same code checks. During a judge outage the pipeline may use a code-built note after those checks only if neither judge has rejected a candidate. After a rejection, a fresh successful review is required.
+No draft skips review. Fail-safe drafts and code-built notes pass the same code checks. During a judge outage the pipeline may use a code-built note after those checks only if neither judge has rejected a candidate. After a rejection, a fresh successful review is required. An alert that is given up (OP-36) is the exception, because no model is called for it. Its citations claim only that the source holds the quote, which code checks. A citation a judge refused is left out. If the judge found a prohibited statement in the code-built note, only the note's first line is kept.
 
 ### 3.8 Edition check and policy engine (code, not agents), BP-06, BP-16, BP-17
 

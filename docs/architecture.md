@@ -168,7 +168,7 @@ The model is plan §4's, unchanged:
 | --- | --- | --- |
 | `config/settings_table.toml` | One set of numbers per policy edition. Each value sits beside the exact policy sentence it came from (plan §5), and each edition names the rule set in `policy/rules.py` that covers it | By hand, in a reviewed PR |
 | `config/rulings.toml` | Client and team rulings, such as the tie-break for equal transfers. Each names its source: a client answer, or an open point with its answer. The policy review agent receives the client's settled answers from here | In a reviewed PR |
-| `config/run.toml` | Run settings from plan §7: service URL, run name, workers, poll interval, breaker numbers, the primary and fallback model, and each model's price | Per run, in the file or from the environment |
+| `config/run.toml` | Run settings from plan §7: service URL, run name, workers, deadline, poll interval, breaker numbers, the primary and fallback model, and each model's price | Per run, in the file or from the environment |
 | `config/prompts/` | One file per prompt | In a reviewed PR with a version bump |
 
 Rules:

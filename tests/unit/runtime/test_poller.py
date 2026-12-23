@@ -5,7 +5,7 @@ import asyncio
 import pytest
 
 from aml_agent.adapters.fakes import FakeClock, MemoryJournal
-from aml_agent.contracts import AlertQueue, InvalidRecord, JournalCorrupt, ServiceUnavailable
+from aml_agent.contracts import AlertQueue, InvalidRecord, JournalCorrupt, RecordingMissing, ServiceUnavailable
 from aml_agent.resilience.breaker import CircuitBreaker
 from aml_agent.resilience.failure import RequestFailed
 from aml_agent.runtime.config import QueueSettings
@@ -17,6 +17,10 @@ A, B, C = "ALR-W001", "ALR-W002", "ALR-W003"
 
 def _queue(*alert_ids, **changes):
     return AlertQueue(alerts=tuple(alert_row(alert_id, **changes) for alert_id in alert_ids))
+
+
+NO_ANSWER = object()
+"""The bank holds the request open."""
 
 
 class Queue:
@@ -31,14 +35,17 @@ class Queue:
         answer = self._answers.pop(0) if len(self._answers) > 1 else self._answers[0]
         if isinstance(answer, Exception):
             raise answer
+        if answer is NO_ANSWER:
+            await asyncio.Event().wait()
         return answer
 
 
 class Work:
     """Finishes each alert, as the pipeline would, and records the most that ran at once."""
 
-    def __init__(self, journal, *, fails=(), turns=1):
+    def __init__(self, journal, *, fails=(), fails_once=(), error=None, turns=1):
         self._journal, self._fails, self._turns = journal, fails, turns
+        self._fails_once, self._error = list(fails_once), error or ServiceUnavailable("secret text")
         self.started, self.running, self.most = [], 0, 0
 
     async def __call__(self, alert_id):
@@ -49,7 +56,10 @@ class Work:
             await asyncio.sleep(0)
         self.running -= 1
         if alert_id in self._fails:
-            raise ServiceUnavailable("secret text")
+            raise self._error
+        if alert_id in self._fails_once:
+            self._fails_once.remove(alert_id)
+            raise self._error
         await self._journal.mark_receipt_confirmed(alert_id)
 
 
@@ -57,21 +67,55 @@ async def _nothing():
     return None
 
 
+class GivenUp:
+    """Ends an alert as the pipeline would, and records the row and why. It fails for the alerts named."""
+
+    def __init__(self, journal, fails=()):
+        self._journal, self._fails = journal, fails
+        self.calls = []
+
+    async def __call__(self, row, why):
+        self.calls.append((row, why))
+        if row.alert_id in self._fails:
+            raise ServiceUnavailable("secret text")
+        await self._journal.mark_receipt_confirmed(row.alert_id)
+
+
 class Run:
-    def __init__(self, *answers, journal=None, workers=1, only=None, stop=True, after=_nothing, ready=_nothing, **work):
+    def __init__(
+        self,
+        *answers,
+        journal=None,
+        workers=1,
+        only=None,
+        stop=True,
+        after=_nothing,
+        ready=_nothing,
+        deadline=None,
+        never_drafted=(),
+        **work,
+    ):
         self.queue = Queue(*answers)
         self.journal = journal or MemoryJournal()
         self.work = Work(self.journal, **work)
+        self.clock = FakeClock()
+        self.given_up = GivenUp(self.journal, never_drafted)
         self.poller = Poller(
             bank=self.queue,
             journal=self.journal,
-            clock=FakeClock(),
+            clock=self.clock,
             queue=QueueSettings(stop_when_empty=stop, only=only),
             workers=workers,
             work=self.work,
             after_alert=after,
             ready=ready,
+            give_up=self.given_up,
+            deadline_seconds=deadline,
         )
+
+    @property
+    def reasons(self):
+        return [(row.alert_id, why) for row, why in self.given_up.calls]
 
     async def to_the_end(self):
         await asyncio.wait_for(self.poller.run(), 5)
@@ -164,6 +208,28 @@ async def test_poller_expects_an_entry_for_a_row_it_can_not_read():
     assert run.poller.seen == {A, B}
 
 
+async def test_poller_with_only_set_works_an_alert_whose_row_it_can_not_read():
+    row = InvalidRecord(record_type="AlertSummary", record_id=B, fields=("review_date",))
+    run = await Run(AlertQueue(alerts=(), invalid=(row,)), only=(B,)).to_the_end()
+
+    assert run.work.started == [B]
+
+
+async def test_poller_after_a_restart_does_not_report_an_unreadable_row_as_changed():
+    row = InvalidRecord(record_type="AlertSummary", record_id=A, fields=("review_date",))
+    first = await Run(_queue(A)).to_the_end()
+    run = await Run(AlertQueue(alerts=(), invalid=(row,)), journal=first.journal).to_the_end()
+
+    assert [kind for _, kind, _ in run.journal.exceptions] == ["queue_row_unreadable"]
+
+
+async def test_poller_works_an_alert_whose_row_it_can_not_read():
+    row = InvalidRecord(record_type="AlertSummary", record_id=B, fields=("review_date",))
+    run = await Run(AlertQueue(alerts=(), invalid=(row,))).to_the_end()
+
+    assert run.work.started == [B]
+
+
 # ---------- when a run ends (G-01) ----------
 async def test_poller_with_nothing_left_ends_after_three_polls():
     journal = MemoryJournal()
@@ -221,13 +287,101 @@ async def test_poller_runs_no_more_alerts_at_once_than_it_has_workers(workers):
 async def test_poller_goes_on_when_one_alert_fails():
     run = await Run(_queue(A, B), fails=(A,)).to_the_end()
 
-    assert run.work.started == [A, B]
+    assert B in run.work.started
 
 
 async def test_poller_records_a_failed_alert_with_no_case_text():
-    run = await Run(_queue(A), fails=(A,)).to_the_end()
+    run = await Run(_queue(A), fails_once=(A,)).to_the_end()
 
     assert run.journal.exceptions == [(A, "alert_failed", "ServiceUnavailable")]
+
+
+# ---------- OP-36: an alert that fails ----------
+async def test_poller_tries_a_failed_alert_once_more():
+    run = await Run(_queue(A), fails=(A,)).to_the_end()
+
+    assert run.work.started == [A, A]
+
+
+async def test_poller_does_not_give_up_an_alert_that_failed_once():
+    run = await Run(_queue(A), fails_once=(A,)).to_the_end()
+
+    assert run.reasons == []
+
+
+async def test_poller_gives_up_an_alert_that_failed_twice():
+    run = await Run(_queue(A, B), fails=(A,)).to_the_end()
+
+    assert run.reasons == [(A, "alert_failed")]
+
+
+async def test_poller_gives_up_with_the_queue_row():
+    run = await Run(_queue(A), fails=(A,)).to_the_end()
+
+    assert run.given_up.calls[0][0] == alert_row(A)
+
+
+async def test_poller_never_gives_up_an_alert_whose_recording_is_missing():
+    run = await Run(_queue(A), fails=(A,), error=RecordingMissing("none")).to_the_end()
+
+    assert (run.work.started, run.reasons) == ([A], [])
+
+
+async def test_poller_records_an_alert_it_could_not_give_up():
+    run = await Run(_queue(A), fails=(A,), never_drafted=(A,)).to_the_end()
+
+    assert run.journal.exceptions[-1] == (A, "draft_failed", "ServiceUnavailable")
+
+
+# ---------- OP-36: the deadline ----------
+async def test_poller_at_the_deadline_gives_up_every_unfinished_alert():
+    run = await Run(_queue(A, B), deadline=25, turns=10_000).to_the_end()
+
+    assert run.reasons == [(A, "deadline_reached"), (B, "deadline_reached")]
+
+
+async def test_poller_at_the_deadline_leaves_a_finished_alert_alone():
+    run = await Run(_queue(A), stop=False, deadline=100).to_the_end()
+
+    assert run.reasons == []
+
+
+async def test_poller_at_the_deadline_ends_a_run_that_waits_for_a_breaker():
+    async def never():
+        await asyncio.Event().wait()
+
+    run = await Run(_queue(A), ready=never, deadline=25).to_the_end()
+
+    assert run.reasons == [(A, "deadline_reached")]
+
+
+async def test_poller_at_the_deadline_ends_a_poll_that_gets_no_answer():
+    run = await Run(_queue(A), NO_ANSWER, deadline=25, turns=10_000).to_the_end()
+
+    assert run.reasons == [(A, "deadline_reached")]
+
+
+async def test_poller_at_the_deadline_ends_a_first_poll_that_gets_no_answer():
+    run = await Run(NO_ANSWER, deadline=25).to_the_end()
+
+    assert run.clock.monotonic() == 25
+
+
+async def test_poller_at_the_deadline_updates_the_output():
+    updates = []
+
+    async def after():
+        updates.append(1)
+
+    await Run(_queue(A), after=after, deadline=25, turns=10_000).to_the_end()
+
+    assert updates == [1]
+
+
+async def test_poller_with_a_deadline_never_sleeps_past_it():
+    run = await Run(_queue(A), stop=False, deadline=25).to_the_end()
+
+    assert run.clock.monotonic() == 25
 
 
 async def test_poller_updates_the_output_after_every_alert():

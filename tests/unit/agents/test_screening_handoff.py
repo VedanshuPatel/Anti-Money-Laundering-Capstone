@@ -5,7 +5,7 @@ import pytest
 from aml_agent.adapters.fakes import FakeBankGateway, FakeClock, MemoryJournal, WorldBuilder
 from aml_agent.contracts import Attempt, RecordInvalid, ScreeningNotSent, ScreeningTimeout
 from tests.unit.agents._screening import company, exercise, party, person
-from tests.unit.policy._facts import case, decision, reasons
+from tests.unit.policy._facts import case, decision, reasons, shown
 
 
 def _policy_reasons(findings, request):
@@ -61,7 +61,7 @@ async def test_retry_after_exhaustion_preserves_the_outage_verdict():
         pytest.param(lambda: RecordInvalid("ScreeningSearch", None, ("hits",)), id="unreadable-answer"),
     ],
 )
-async def test_incomplete_search_without_exhaustion_adds_no_outage_code(error):
+async def test_incomplete_search_without_exhaustion_is_not_shown_as_an_outage(error):
     entity = company("X", "Vale Ltd")
     request = party(entity)
     world = WorldBuilder()
@@ -70,5 +70,6 @@ async def test_incomplete_search_without_exhaustion_adds_no_outage_code(error):
     bank.fail_next("search_screening", error(), times=3 if error is ScreeningNotSent else 1)
 
     findings = await exercise(world, [request], [entity], bank=bank)
+    facts = case(parties=findings.parties, outcome=findings.outcome, party_requests=[request])
 
-    assert _policy_reasons(findings, request) == set()
+    assert shown(facts) == set()

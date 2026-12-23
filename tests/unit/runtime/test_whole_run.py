@@ -74,6 +74,7 @@ async def _run(url, folder, workers=2):
             work=pipeline.run,
             after_alert=after,
             ready=ready,
+            give_up=pipeline.give_up,
         )
         await poller.run()
         finish_submissions(output, await journal.posted_drafts(), poller.seen)

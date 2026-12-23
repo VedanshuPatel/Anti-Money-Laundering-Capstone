@@ -22,7 +22,7 @@ from aml_agent.contracts import (
 )
 from aml_agent.guardrails.document_evidence import has_quote
 from aml_agent.guardrails.draft_text import TextEvidence, conduct_failures
-from aml_agent.guardrails.policy_evidence import check_review, restore_quote
+from aml_agent.guardrails.policy_evidence import restore_quote, review_for_note
 from aml_agent.policy import Parameters, decide
 from aml_agent.policy.authority import readable_documents
 
@@ -109,14 +109,7 @@ def _reasons(draft: Draft, facts: CaseFacts, expected: Decision) -> Iterator[Rev
     missing = required.difference(read.source_id for read in facts.second_reads)
     if missing:
         yield _failure(ReviewCheck.REASONS, "disposition", f"Missing second read for {', '.join(sorted(missing))}.")
-    if (
-        expected.failed_checks
-        or any(f.code in {"media_search_incomplete", "article_unreadable"} for f in facts.screening.flags)
-        or any(f.code == "kyc_unreadable" for f in facts.ownership.flags)
-        or facts.documents.disagreements
-        or facts.screening.disagreements
-        or any(not r.agrees for r in facts.second_reads)
-    ):
+    if expected.failed_checks:
         yield _failure(ReviewCheck.REASONS, "disposition", "Closure requires completed checks and agreeing reads.")
 
 
@@ -215,7 +208,7 @@ class Reviewer:
         failures = await self._check_citations(draft)
         if not failures:
             policies = sources.policy_texts(facts, expected)
-            checked = check_review(opinion, expected, policies)
+            checked = review_for_note(opinion, expected, policies)
             failures = await self.narrative.check(
                 draft, facts, expected, checked, policies=policies, related_alerts=sources.related_alert_ids(facts)
             )

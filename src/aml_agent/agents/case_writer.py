@@ -25,7 +25,8 @@ from aml_agent.contracts import (
     View,
 )
 from aml_agent.guardrails.draft_text import TextEvidence
-from aml_agent.guardrails.policy_evidence import check_review
+from aml_agent.guardrails.policy_evidence import review_for_note
+from aml_agent.policy import is_fail_safe
 from aml_agent.ports import ModelClient
 from aml_agent.prompts.assembly import assemble_call
 from aml_agent.prompts.registry import PromptRegistry
@@ -42,11 +43,26 @@ _QUESTIONS = {
 }
 
 
+_UNFINISHED = {
+    ReasonCode.PAYEE_AUTHORITY: "read the documents named above and verify whether they support this payment",
+    ReasonCode.UNDISCLOSED_RELATED_PARTY: "read the KYC profile and verify which related parties it discloses",
+    ReasonCode.FUNNEL_ACTIVITY: "compare the receipts with the customer's expected activity",
+    ReasonCode.ADVERSE_MEDIA: "finish the news review named above",
+    ReasonCode.SCREENING_UNAVAILABLE: "identify and screen every party that was not searched",
+}
+"""What to ask when the code names a check to finish."""
+
+
 def _fallback(decision: Decision) -> CaseProse:
+    unfinished = is_fail_safe(decision)
+    questions = _UNFINISHED if unfinished else _QUESTIONS
     follow_ups = tuple(
-        FollowUp(reason=code, question=f"Can {team(code)} {_QUESTIONS[code]}?") for code in decision.reasons
+        FollowUp(reason=code, question=f"Can {team(code)} {questions[code]}?") for code in decision.reasons
     )
-    if follow_ups:
+    if unfinished:
+        assessment = "The records establish no escalation reason, but a required check was not finished."
+        next_check = f"{follow_ups[0].question} Reassess the recommendation when the check is finished."
+    elif follow_ups:
         assessment = "The findings meet the escalation conditions above. An analyst should verify the evidence."
         next_check = (
             f"{follow_ups[0].question} Reassess the recommendation if verification removes the applicable grounds."
@@ -94,7 +110,7 @@ def build_draft(
 ) -> Draft:
     """Also used without prose after writer failure or exhausted reviewer repairs."""
     policies = sources.policy_texts(facts, decision)
-    checked = check_review(review, decision, policies)
+    checked = review_for_note(review, decision, policies)
     if checked.gaps or any(c.view == View.DISPUTE for c in checked.checks):
         evidence = TextEvidence(facts, decision, sources.passages(facts), sources.related_alert_ids(facts))
         checked = evidence.for_note(checked)
@@ -156,7 +172,10 @@ class CaseWriter:
         failures: Sequence[ReviewFailure] = (),
     ) -> Draft:
         policies = sources.policy_texts(facts, decision)
-        checked = check_review(review, decision, policies)
+        checked = review_for_note(review, decision, policies)
+        if is_fail_safe(decision):
+            # A model could write the code up as a finding. Code says what was not checked.
+            return build_draft(facts, decision, checked, sources)
         definition = self.prompts.load("case_writer")
         if definition.output_model is not CaseProse:
             raise ConfigInvalid("Expected CaseProse")
