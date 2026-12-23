@@ -1,0 +1,94 @@
+{
+  "key": "62f3fe0adab59e852d7512c7cf81f8e6c07e1def1b7beebd47d9b19824af9956",
+  "parsed": {
+    "kind": {
+      "value": "supplier_letter",
+      "quote": "Dear customer, please note that Quarrybank Collections LLC now collects our receivables."
+    },
+    "made_by": {
+      "value": "supplier",
+      "quote": "who says this came from Vellmore Display Works LLC."
+    },
+    "supplied_by": {
+      "value": "customer",
+      "quote": "Forwarded to Northmarsh Bank by Vera Abernethy of Larkspur Display Works Ltd"
+    },
+    "contact_source": {
+      "value": null,
+      "quote": null
+    },
+    "result": {
+      "value": "confirmed",
+      "quote": "please note that Quarrybank Collections LLC now collects our receivables. Kindly settle INV-5574-40 to account EXT-8553820."
+    },
+    "confirmed_by": {
+      "value": "Vellmore Display Works LLC",
+      "quote": "who says this came from Vellmore Display Works LLC."
+    },
+    "invoice_numbers": [
+      {
+        "value": "INV-5574-40",
+        "quote": "Subject: Updated remittance for INV-5574-40"
+      }
+    ],
+    "account_numbers": [
+      {
+        "value": "EXT-8553820",
+        "quote": "Kindly settle INV-5574-40 to account EXT-8553820."
+      }
+    ],
+    "made_on": {
+      "value": "2026-07-20",
+      "quote": "Date: 2026-07-20"
+    },
+    "valid_from": {
+      "value": null,
+      "quote": null
+    },
+    "valid_until": {
+      "value": null,
+      "quote": null
+    },
+    "stated_purpose": {
+      "value": null,
+      "quote": null
+    },
+    "signed": {
+      "value": null,
+      "quote": null
+    },
+    "supplier_letterhead": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_amount": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_currency": {
+      "value": null,
+      "quote": null
+    },
+    "invoice_accounts": [
+      {
+        "invoice_number": "INV-5574-40",
+        "account_number": "EXT-8553820",
+        "quote": "Kindly settle INV-5574-40 to account EXT-8553820."
+      }
+    ],
+    "confirmed_by_role": {
+      "value": "supplier",
+      "quote": "who says this came from Vellmore Display Works LLC."
+    },
+    "unclear_validity": {
+      "value": null,
+      "quote": null
+    }
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 6752,
+    "output_tokens": 1476
+  }
+}

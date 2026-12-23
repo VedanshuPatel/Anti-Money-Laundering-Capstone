@@ -1,0 +1,62 @@
+{
+  "key": "1390c25f7d9a0e538601fb7c01b5eda77d221965cd3bf5105fe7f7faee45c845",
+  "parsed": {
+    "checks": [
+      {
+        "code": "payee_authority",
+        "view": "agree",
+        "reason": "The customer says the 2026-07-29 payment of USD 340,900 settled invoice INV-5574-40, but it went to EXT-8553820 (Quarrybank), while the invoice names EXT-4772873. The only support for the new account is a remittance email forwarded by the customer. Its claim of bank verification is not independent verification, and no bank-initiated callback to the supplier appears in the evidence. Section 4 authority is therefore missing.",
+        "quote": "A letter, email, or explanation supplied by the customer or the payee is not independent verification, whatever it says about having been verified."
+      },
+      {
+        "code": "round_tripping",
+        "view": "agree",
+        "reason": "The flow path has two holders, the customer and ENT-31121, and stops at an account at another bank. The rule needs at least three holders, with the funds ending at the customer or a related party.",
+        "quote": "round_tripping: the flow path has three or more holders and the funds end with the customer or with a party related to the customer."
+      },
+      {
+        "code": "undisclosed_related_party",
+        "view": "agree",
+        "reason": "The only non-customer entity on the path is Quarrybank (ENT-31121), wholly owned by ENT-21523. The customer's recorded owners are ENT-53662 and ENT-30515, and the ownership review reports no related parties or direct links. No relationship is established that would need to be disclosed. This conclusion is limited to the registry evidence supplied.",
+        "quote": "Two entities are related when they share a director, when the same person holds 25 percent or more effective ownership of both, or when they share a registered address."
+      },
+      {
+        "code": "funnel_activity",
+        "view": "agree",
+        "reason": "The ledger check over 2026-06-30 to 2026-07-30 reports that the raw count conditions were not met. All funnel conditions must hold, so the reason does not apply.",
+        "quote": "funnel_activity: the account received eight or more credits from six or more unrelated individuals within ten days"
+      },
+      {
+        "code": "sanctions_exposure",
+        "view": "agree",
+        "reason": "Quarrybank and Elsa Brannock both screened clear against EXR-1 2026-05-15 with no hits, and listed ownership of the path entity is zero. There is no confirmed match on the entity or among its owners.",
+        "quote": "sanctions_exposure: a flow-path entity is itself a confirmed match, or listed persons with confirmed matches together hold 50 percent or more effective ownership of a flow-path entity."
+      },
+      {
+        "code": "listed_party_interest",
+        "view": "agree",
+        "reason": "Elsa Brannock, recorded as director and 100 percent owner of Quarrybank, screened clear with no hits. No confirmed listed person holds an interest or directorship.",
+        "quote": "listed_party_interest: a confirmed listed person holds 10 percent or more effective ownership of, or is a director of, a flow-path entity, and sanctions_exposure does not apply."
+      },
+      {
+        "code": "adverse_media",
+        "view": "agree",
+        "reason": "The media outcome for the path entity and its director and owner is none, with no articles found or reviewed. No relevant article supports this reason.",
+        "quote": "Outcomes: relevant (reason code adverse_media), discounted (articles reviewed, none relevant), none (no articles found)."
+      },
+      {
+        "code": "screening_unavailable",
+        "view": "agree",
+        "reason": "The screening searches for Quarrybank and Elsa Brannock each returned HTTP 200 on the first attempt with a clear status. No screened party's result is unavailable.",
+        "quote": "unavailable: the screening service could not return a result for a screened party after the permitted attempts."
+      }
+    ],
+    "gaps": []
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 10827,
+    "output_tokens": 1735
+  }
+}

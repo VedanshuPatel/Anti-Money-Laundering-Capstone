@@ -1,0 +1,20 @@
+{
+  "key": "918a4977d6999085b56d7d7c2d26cd193f0dba50c05f38672c832acbf929ef56",
+  "parsed": {
+    "reasoning": "The fixed decision is to escalate under screening_unavailable. Screening of X, the holder of receiving account NMB-2, returned HTTP 503 on all three attempts against list version L1. X's sanctions status is therefore unknown, and X must not be treated as clear. The ledger shows TX-1, an amount of 1000, moving from NMB-1 to NMB-2 on 2026-07-10. Tracing stopped at another bank, so any onward movement is not visible here. The payment purpose is unclear, and there is no alert narrative or supporting document. TX-1 is dated after the alert date of 2026-06-15, so the dates or the transaction linkage should be confirmed. No ownership or director information for X is shown, and no expected-activity profile is available. This limits the related-party, listed-interest and activity assessments. The media outcome is recorded as none with no articles reviewed, which does not establish that X has no adverse history. The other reason codes not applying does not resolve these gaps.",
+    "innocent_explanation": "TX-1 could be an ordinary one-off payment to an unrelated recipient, with screening failing only because of a temporary service outage. The single traced hop and the absence of a shown relationship between CUST and X are consistent with this, but do not establish it. The HTTP 503 responses indicate a service failure, not a match or a non-match. No invoice, contract, narrative or customer account of the payment supports a legitimate purpose.",
+    "next_check": "Sanctions Compliance should complete screening of X and resolve any potential match. A confirmed match would materially change the assessment toward sanctions exposure; a completed non-match would address the screening gap but not explain the payment. The reviewing analyst should obtain the purpose of TX-1 and supporting records, and reconcile its 2026-07-10 date with the 2026-06-15 alert date. Consistent records would support a legitimate explanation, while conflicting or unsupported ones would keep the concern open. The analyst should also seek X's ownership and director details and confirm whether CUST screening and a media search were carried out, since the findings do not show either clearly. Links to CUST or to listed persons could change the assessment.",
+    "follow_ups": [
+      {
+        "reason": "screening_unavailable",
+        "question": "Sanctions Compliance: can you complete screening of X, holder of NMB-2, and confirm the list version used and whether any potential or confirmed match results?"
+      }
+    ]
+  },
+  "provider": "foundry",
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "input_tokens": 4593,
+    "output_tokens": 1090
+  }
+}

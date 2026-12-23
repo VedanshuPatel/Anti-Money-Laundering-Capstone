@@ -26,7 +26,7 @@ def dev_labels():
 @asynccontextmanager
 async def dev_bank(tmp_path):
     """Our own gateway to the kit serving the dev set. The clock is fake, so a retry never waits."""
-    with kit_service(DEV, tmp_path / "state.sqlite", _free_port()) as base_url:
+    with kit_service(DEV, tmp_path / "state.sqlite", free_port()) as base_url:
         async with open_bank_gateway(base_url, clock=FakeClock(), breaker_failures=5, probe_seconds=30) as bank:
             yield bank
 
@@ -41,7 +41,7 @@ def gates(entries, tmp_path):
     return json.loads((tmp_path / "report.json").read_text(encoding="utf-8"))["gates"]
 
 
-def _free_port():
+def free_port():
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         return probe.getsockname()[1]

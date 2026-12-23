@@ -185,3 +185,12 @@ def test_committed_run_file_needs_only_a_run_name_and_the_models(tmp_path):
     settings = load_run_settings(REPO_ROOT / "config" / "run.toml", environ=environ)
 
     assert settings.service.base_url == "http://127.0.0.1:8765"
+
+
+# ---------- the run name ----------
+@pytest.mark.parametrize(
+    "name", ["../other", "a/b", "", ".hidden", "two words"], ids=["up", "slash", "empty", "dot", "space"]
+)
+def test_run_name_that_can_not_name_a_folder_is_refused(tmp_path, name):
+    with pytest.raises(ConfigInvalid):
+        load_run_settings(_write(tmp_path), environ={"AML_RUN__NAME": name})

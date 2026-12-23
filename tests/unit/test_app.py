@@ -3,6 +3,7 @@
 import pytest
 
 from aml_agent.app import main
+from aml_agent.contracts import RunMismatch
 from tests.unit.runtime.test_config import COMPLETE
 
 
@@ -54,10 +55,22 @@ def test_environment_given_to_main_overrides_the_file(tmp_path):
     assert seen == ["holdout-1"]
 
 
-def test_run_command_says_what_is_not_built_and_fails(tmp_path, capsys):
+def test_run_command_with_no_credentials_names_the_variable_and_stops(tmp_path, capsys):
     code = main(["run", "--config", _config(tmp_path)], environ={})
 
-    assert (code, "batch runner" in capsys.readouterr().err) == (1, True)
+    assert (code, "is not set" in capsys.readouterr().err) == (2, True)
+
+
+def test_command_that_ends_in_one_of_our_errors_tells_it_and_fails(tmp_path, capsys):
+    def runner(command, settings):
+        raise RunMismatch("run dev-1 belongs to another service_url")
+
+    code = main(["run", "--config", _config(tmp_path)], environ={}, runner=runner)
+
+    assert (code, capsys.readouterr().err) == (
+        1,
+        "aml-agent run: RunMismatch: run dev-1 belongs to another service_url\n",
+    )
 
 
 def test_preflight_command_with_no_credentials_names_the_variable_and_stops(tmp_path, capsys):
