@@ -1,7 +1,7 @@
 """Resolve a run's party requests against the active screening procedure."""
 
 import unicodedata
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date
 from fractions import Fraction
@@ -12,6 +12,7 @@ from aml_agent.contracts import (
     AdverseMedia,
     Article,
     ArticleFacts,
+    ArticleReading,
     CallContext,
     ConfigInvalid,
     EffectiveOwner,
@@ -30,7 +31,7 @@ from aml_agent.contracts import (
     SourceSystem,
 )
 from aml_agent.graph import CaseGraph, Provenance
-from aml_agent.policy.rulings import ScreeningRulings
+from aml_agent.policy.rulings import MediaRulings, ScreeningRulings
 from aml_agent.ports import Clock
 from aml_agent.resilience.screening import ScreeningSession, Search, normalize_name
 
@@ -48,6 +49,7 @@ class ScreeningParameters:
 
     policy_id: str
     max_attempts: int
+    media_min_identifiers: int = 2
 
 
 # Client Q1 fixes the screening edition independently of the alert procedure.
@@ -213,12 +215,14 @@ async def run(
     registry: Mapping[str, Entity],
     parameters: ScreeningParameters | None = None,
     rulings: ScreeningRulings | None = None,
+    media_rulings: MediaRulings | None = None,
     owners_by_entity: Mapping[str, Sequence[EffectiveOwner]] | None = None,
     directors_by_company: Mapping[str, Sequence[str]] | None = None,
     reader: ArticleReader | None = None,
     previous: ScreeningFindings | None = None,
     second_read_ids: Sequence[str] = (),
     graph: CaseGraph | None = None,
+    on_second_read: Callable[[str, Article | None, ArticleReading | None], None] | None = None,
 ) -> ScreeningFindings | None:
     """Return None only when Q1 stops this alert before screening. No draft is due in that case."""
     if graph is not None and graph.alert_id != alert_id:
@@ -226,8 +230,12 @@ async def run(
     if review_date < date(2025, 1, 1):
         await session.journal.record_exception(alert_id, "review_date_out_of_range", "Review date precedes 2025-01-01")
         return None
-    if parameters is not None and parameters != _IN_SCOPE:
-        raise ConfigInvalid("All in-scope reviews require POL-SCREEN-2026 with three attempts")
+    if parameters is not None and (
+        not parameters.policy_id.startswith("POL-SCREEN-")
+        or parameters.policy_id == "POL-SCREEN-2024"
+        or parameters.max_attempts < _IN_SCOPE.max_attempts
+    ):
+        raise ConfigInvalid("All in-scope reviews require POL-SCREEN-2026 or newer with at least three attempts")
     if second_read_ids and previous is None:
         raise GuardrailViolation("Second reads require the original screening findings")
     ctx = CallContext(alert_id=alert_id, component="screening")
@@ -236,8 +244,10 @@ async def run(
             return previous
         if reader is None:
             raise ConfigInvalid("Second reads require an article reader")
-        return await reread_articles(ctx, session.bank, reader, previous, second_read_ids)
-    parameters = _IN_SCOPE
+        return await reread_articles(
+            ctx, session.bank, reader, previous, second_read_ids, on_second_read=on_second_read
+        )
+    parameters = parameters or _IN_SCOPE
     evidence = _ScreeningEvidence(graph, session.clock) if graph is not None else None
     parties: list[PartyResult] = []
     flags: list[Flag] = []
@@ -262,7 +272,17 @@ async def run(
         if evidence is not None:
             reader = evidence.observe(reader)
         articles, media_outcome = await review_news(
-            ctx, session.bank, reader, queries, requests, registry, flags, rulings, directors_by_company
+            ctx,
+            session.bank,
+            reader,
+            queries,
+            requests,
+            registry,
+            flags,
+            rulings,
+            directors_by_company,
+            min_identifiers=parameters.media_min_identifiers,
+            age_tolerance=media_rulings.age_tolerance.value if media_rulings is not None else 0,
         )
     findings = ScreeningFindings(
         parties=tuple(parties),

@@ -381,6 +381,30 @@ def test_document_note_explains_the_limits_of_the_record(empty_reading, text, fi
     assert expected in draft.narrative
 
 
+def test_document_note_uses_supplier_payment_wording_when_no_invoice_is_mentioned(empty_reading):
+    text = "Following our supplier's email with replacement bank details, we transferred funds to EXT-2."
+
+    draft = _document_draft(empty_reading, text, kind="customer_explanation", stated_purpose="supplier_invoice")
+
+    assert "The stated purpose is a supplier payment." in draft.narrative
+
+
+def test_document_note_omits_reported_invoice_from_payee_authority_reason_when_none_is_cited(empty_reading):
+    text = "Following our supplier's email with replacement bank details, we transferred funds to EXT-2."
+
+    draft = _document_draft(empty_reading, text, kind="customer_explanation", stated_purpose="supplier_invoice")
+
+    assert "for the reported invoice." not in draft.narrative
+
+
+def test_document_citations_use_supplier_payment_claim_when_no_invoice_is_mentioned(empty_reading):
+    text = "Following our supplier's email with replacement bank details, we transferred funds to EXT-2."
+
+    citations = _document_citations(empty_reading, text, kind="customer_explanation", stated_purpose="supplier_invoice")
+
+    assert any(c.claim == "The stated purpose is a supplier payment." for c in citations)
+
+
 @pytest.mark.parametrize(
     ("text", "details", "expected"),
     [

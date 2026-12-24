@@ -27,7 +27,13 @@ def _key(name: str) -> str:
 
 
 def _identifiers(
-    entity: Entity, published: date, reading: ArticleReading, associates: Set[str], threshold: float
+    entity: Entity,
+    published: date,
+    reading: ArticleReading,
+    associates: Set[str],
+    threshold: float,
+    *,
+    age_tolerance: int = 0,
 ) -> tuple[list[Identifier], int | None]:
     """Return the matches and the age used for comparison, keeping the birth date local."""
     if entity.type != reading.subject_kind.value or not names_agree(
@@ -40,7 +46,7 @@ def _identifiers(
         dob = entity.date_of_birth
         if reading.age.value is not None and dob is not None and dob <= published:
             expected_age = published.year - dob.year - ((published.month, published.day) < (dob.month, dob.day))
-            if expected_age == reading.age.value:
+            if abs(expected_age - reading.age.value) <= age_tolerance:
                 ids.append(Identifier.AGE)
         if entity.city and _key(entity.city) == _key(reading.city.value or ""):
             ids.append(Identifier.CITY)
@@ -63,12 +69,12 @@ def _identifiers(
     return ids, expected_age
 
 
-def _identified(ids: Sequence[Identifier], reading: ArticleReading) -> bool:
+def _identified(ids: Sequence[Identifier], reading: ArticleReading, *, min_identifiers: int = 2) -> bool:
     if reading.subject_kind.value == SubjectKind.COMPANY:
-        return Identifier.NAME in ids and len(ids) >= 2
+        return Identifier.NAME in ids and len(ids) >= min_identifiers
     # Section 7 counts city or nationality as one category.
     location = Identifier.CITY in ids or Identifier.NATIONALITY in ids
-    return sum((Identifier.AGE in ids, location, Identifier.NAMED_ASSOCIATE in ids)) >= 2
+    return sum((Identifier.AGE in ids, location, Identifier.NAMED_ASSOCIATE in ids)) >= min_identifiers
 
 
 def unmatched_age(article: ArticleFacts) -> bool:
@@ -83,7 +89,7 @@ def unmatched_age(article: ArticleFacts) -> bool:
     )
 
 
-def unresolved_lead(article: ArticleFacts) -> bool:
+def unresolved_lead(article: ArticleFacts, *, min_identifiers: int = 2) -> bool:
     """Distinguish a thin report from conflicting identifiers or a resolved allegation."""
     reading = article.reading
     if not reading or article.relevance != Relevance.DISCOUNTED or Identifier.NAME not in article.matched_identifiers:
@@ -105,7 +111,7 @@ def unresolved_lead(article: ArticleFacts) -> bool:
         available.append(Identifier.CITY)
     if reading.named_associates:
         available.append(Identifier.NAMED_ASSOCIATE)
-    return not _identified(available, reading)
+    return not _identified(available, reading, min_identifiers=min_identifiers)
 
 
 _OFFENCES = {
@@ -158,11 +164,15 @@ def match_article(
     associates: Set[str],
     *,
     threshold: float = DEFAULT_NAME_THRESHOLD,
+    min_identifiers: int = 2,
+    age_tolerance: int = 0,
 ) -> ArticleFacts:
     """Check the reading before comparing it to trusted registry facts for this subject."""
     checked = check_article(reading, article)
-    ids, expected_age = _identifiers(entity, article.published, checked, associates, threshold)
-    relevant = _identified(ids, checked) and _active_allegation(checked)
+    ids, expected_age = _identifiers(
+        entity, article.published, checked, associates, threshold, age_tolerance=age_tolerance
+    )
+    relevant = _identified(ids, checked, min_identifiers=min_identifiers) and _active_allegation(checked)
     return ArticleFacts(
         article_id=article.article_id,
         subject_id=entity.entity_id,
@@ -216,7 +226,7 @@ def _charges(reading: ArticleReading) -> set[str]:
     return charges
 
 
-def resolve_articles(articles: Sequence[ArticleFacts]) -> tuple[ArticleFacts, ...]:
+def resolve_articles(articles: Sequence[ArticleFacts], *, min_identifiers: int = 2) -> tuple[ArticleFacts, ...]:
     """Resolve charges by subject and offence, independent of search order or the review date."""
     closed: dict[tuple[str, str], date] = {}
     for article in articles:
@@ -226,7 +236,7 @@ def resolve_articles(articles: Sequence[ArticleFacts]) -> tuple[ArticleFacts, ..
             and article.published
             and reading.status.value in {AllegationStatus.CLEARED, AllegationStatus.WITHDRAWN}
             and reading.subject_role.value == SubjectRole.ACCUSED
-            and _identified(article.matched_identifiers, reading)
+            and _identified(article.matched_identifiers, reading, min_identifiers=min_identifiers)
         ):
             for kind in _charges(reading):
                 key = (article.subject_id, kind)

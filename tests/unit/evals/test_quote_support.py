@@ -89,9 +89,9 @@ async def test_calibration_rejects_an_answer_from_a_different_model(tmp_path):
 
 
 async def test_report_is_saved_without_sending_labels(tmp_path):
-    from evals.quote_support import run_sample
+    from evals.quote_support import judge_model, run_sample
 
-    model = _RecordingClient("claude-sonnet-5-6")
+    model = _RecordingClient(judge_model())
     sample = _sample(tmp_path)
 
     saved = await run_sample(sample, model=model)

@@ -58,7 +58,7 @@ def _model(**given):
     )
 
 
-def _pipeline(model, journal, *reviews, bank=None, trace=None):
+def _pipeline(model, journal, *reviews, bank=None, trace=None, queue=None):
     prompts = PromptRegistry(PROMPTS)
     return AlertPipeline(
         bank=bank or FakeBankGateway(world()),
@@ -69,6 +69,7 @@ def _pipeline(model, journal, *reviews, bank=None, trace=None):
         prompts=prompts,
         settings_table=TABLE,
         rulings=RULINGS,
+        queue=queue,
         parts=Parts(
             policy_review=PolicyReviewer(model, prompts).review,
             case_writer=CaseWriter(model, prompts).write,
@@ -205,3 +206,23 @@ async def test_rejected_citation_after_a_failed_repair_cannot_start_another_repa
 
     with pytest.raises(GuardrailViolation, match="no draft"):
         await pipeline.run(ALERT)
+
+
+async def test_pipeline_lists_other_queued_alerts_for_the_same_customer():
+    from aml_agent.contracts import AlertQueue, AlertSummary
+
+    data = world()
+    queued = AlertQueue(
+        alerts=(
+            AlertSummary.model_validate(data["alerts"][0]),
+            AlertSummary.model_validate({**data["alerts"][0], "alert_id": "ALR-0002"}),
+            AlertSummary.model_validate({**data["alerts"][0], "alert_id": "ALR-0003", "customer_id": "OTHER"}),
+        ),
+        invalid=(),
+    )
+    journal = StoppingJournal()
+
+    await _pipeline(_model(), journal, queue=lambda: queued).run(ALERT)
+    (draft,) = await journal.posted_drafts()
+
+    assert "Other queued alerts for CUST include ALR-0002." in draft.narrative

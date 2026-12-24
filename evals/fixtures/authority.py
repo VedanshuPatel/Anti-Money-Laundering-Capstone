@@ -381,6 +381,7 @@ def add_authority(book: Book) -> None:
     for case in CASES:
         add_case(book, case)
     _loan(book)
+    _changed_bank_details_without_invoice(book)
 
 
 def add_case(book: Book, case: Case) -> None:
@@ -465,5 +466,31 @@ def _loan(book: Book) -> None:
         debit=book.pay(account, book.outside(payee)),
         path=[customer, payee],
         owners=[lender],
+        documents=[book.document(note)],
+    )
+
+
+def _changed_bank_details_without_invoice(book: Book) -> None:
+    """A-12a: the customer paid a replacement account after a supplier's change notice, with no invoice attached."""
+    customer, _ = book.customer("Bramley Ceramics Inc", "Gideon Marshfield")
+    collector = book.person("Cressida Aldridge")
+    payee = book.company("Meadowbrook Remittance Ltd", [(collector, 100)], [collector])
+    account = book.inside(customer)
+    note = (
+        "Note to Northmarsh Bank from Gideon Marshfield, owner of Bramley Ceramics Inc\n\n"
+        "Regarding our wire of 2026-08-03 to Meadowbrook Remittance Ltd: Thornbury Kilns Ltd wrote to us last week "
+        "asking that we remit payment to their changed bank account instead, so we transferred the funds using the "
+        "replacement account details provided."
+    )
+    book.add(
+        "A-12a",
+        "The customer paid a supplier's changed bank account with no invoice attached",
+        basis="OP-21: a payment following a supplier account-change request without an invoice or authority escalates",
+        customer=customer,
+        account=account,
+        debit=book.pay(account, book.outside(payee)),
+        path=[customer, payee],
+        owners=[collector],
+        reasons=["payee_authority"],
         documents=[book.document(note)],
     )

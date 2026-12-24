@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from aml_agent.agents.case_note import KYC_REFRESH, narrative, permitted, team
+from aml_agent.agents.case_note import KYC_REFRESH_PREFIX, kyc_refresh_policy, narrative, permitted, team
 from aml_agent.agents.citations import citations
 from aml_agent.agents.policy_review import CaseSources, findings, labelled
 from aml_agent.agents.writer_fields import WRITER_FIELDS, only
@@ -33,7 +33,7 @@ from aml_agent.prompts.assembly import assemble_call
 from aml_agent.prompts.registry import PromptRegistry
 
 _QUESTIONS = {
-    ReasonCode.PAYEE_AUTHORITY: "verify who authorised the credited account for this invoice on the payment date",
+    ReasonCode.PAYEE_AUTHORITY: "verify who authorised the credited account for this payment on the payment date",
     ReasonCode.ROUND_TRIPPING: "identify the economic purpose for the funds returning through the traced holders",
     ReasonCode.UNDISCLOSED_RELATED_PARTY: "verify why the registry relationship is absent from the customer's KYC file",
     ReasonCode.FUNNEL_ACTIVITY: "reconcile the sender count and rapid outflows with the customer's expected activity",
@@ -87,7 +87,7 @@ def _valid(prose: CaseProse, decision: Decision, *, refresh_active: bool) -> boo
     sections = (prose.reasoning, prose.innocent_explanation, prose.next_check, *(q.question for q in prose.follow_ups))
     if not refresh_active:
         text = " ".join(" ".join(sections).upper().split())
-        if KYC_REFRESH in text or "KYC REFRESH" in text:
+        if KYC_REFRESH_PREFIX in text or "KYC REFRESH" in text:
             return False
     if not all(permitted(s) for s in sections):
         return False
@@ -100,10 +100,10 @@ def _valid(prose: CaseProse, decision: Decision, *, refresh_active: bool) -> boo
     return True
 
 
-def _routed(item: FollowUp) -> FollowUp:
+def _routed(item: FollowUp, refresh_policy: str) -> FollowUp:
     if item.reason != ReasonCode.UNDISCLOSED_RELATED_PARTY or "kyc refresh" in item.question.casefold():
         return item
-    return FollowUp(reason=item.reason, question=item.question + f" Request a KYC refresh under {KYC_REFRESH}.")
+    return FollowUp(reason=item.reason, question=item.question + f" Request a KYC refresh under {refresh_policy}.")
 
 
 def build_draft(
@@ -115,7 +115,8 @@ def build_draft(
     if checked.gaps or any(c.view == View.DISPUTE for c in checked.checks):
         evidence = TextEvidence(facts, decision, sources.passages(facts), sources.related_alert_ids(facts))
         checked = evidence.for_note(checked)
-    refresh_active = KYC_REFRESH in policies
+    refresh_policy = kyc_refresh_policy(policies)
+    refresh_active = refresh_policy is not None
     if prose is None or not _valid(prose, decision, refresh_active=refresh_active):
         prose = _fallback(decision)
     return Draft(
@@ -128,7 +129,9 @@ def build_draft(
         screening_result=facts.screening.outcome,
         adverse_media=facts.screening.media_outcome,
         citations=citations(facts, decision, sources, policies),
-        follow_ups=tuple(map(_routed, prose.follow_ups)) if refresh_active else prose.follow_ups,
+        follow_ups=tuple(_routed(item, refresh_policy) for item in prose.follow_ups)
+        if refresh_policy is not None
+        else prose.follow_ups,
         narrative=narrative(
             facts,
             decision,
@@ -136,6 +139,7 @@ def build_draft(
             prose,
             policies=policies,
             refresh_active=refresh_active,
+            refresh_policy=refresh_policy,
             related_alerts=sources.related_alert_ids(facts),
         ),
     )
@@ -202,6 +206,6 @@ class CaseWriter:
                 continue
             if not isinstance(prose, CaseProse):
                 raise ConfigInvalid("Unexpected case writer output")
-            if _valid(prose, decision, refresh_active=KYC_REFRESH in policies):
+            if _valid(prose, decision, refresh_active=kyc_refresh_policy(policies) is not None):
                 return build_draft(facts, decision, checked, sources, prose=prose)
         return build_draft(facts, decision, checked, sources)

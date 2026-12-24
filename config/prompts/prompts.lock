@@ -1,11 +1,11 @@
 # SHA-256 covers the complete UTF-8 TOML file with LF line endings.
 [prompts.document_facts]
-version = "0.8.0"
-sha256 = "532eefaa7ff4be118ac289ce080c70e77a6e7d11adfac2d7de9667e74b6c827f"
+version = "0.9.0"
+sha256 = "8ead92153371be6c504a3f0b1d232480104a0f1dd4c575be8d3f236b959d60fd"
 
 [prompts.document_second_read]
-version = "0.6.0"
-sha256 = "06418d19f9cf6c426d2e5c7a57ddb6191acc7cc1e9c3b4a9dc18a819f1ba6653"
+version = "0.7.0"
+sha256 = "edf4b3961d99fb0ab98a7a4698f1dc5c7d8f07873cc5a574fd4e52c3b8746c4d"
 
 [prompts.funnel_activity]
 version = "0.3.0"

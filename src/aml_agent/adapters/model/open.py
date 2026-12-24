@@ -24,6 +24,8 @@ async def open_model_client(
     clock: Clock,
     breaker_failures: int,
     probe_seconds: float,
+    primary_effort: str | None = None,
+    fallback_effort: str | None = None,
 ) -> AsyncIterator[FailoverModelClient]:
     """`primary` and `fallback` are each a platform and a model. Closes both and stops their probes at the end."""
 
@@ -35,12 +37,13 @@ async def open_model_client(
 
     async with AsyncExitStack() as stack:
 
-        def build(platform: str, model: str) -> PlatformModelClient:
+        def build(platform: str, model: str, effort: str | None) -> PlatformModelClient:
             shared: dict[str, Any] = {
                 "probe_call": probe_call,
                 "clock": clock,
                 "breaker_failures": breaker_failures,
                 "probe_seconds": probe_seconds,
+                "default_effort": effort,
             }
             client: PlatformModelClient
             if platform == "foundry":
@@ -58,4 +61,4 @@ async def open_model_client(
             stack.push_async_callback(client.breaker.aclose)
             return client
 
-        yield FailoverModelClient(build(*primary), build(*fallback), clock=clock)
+        yield FailoverModelClient(build(*primary, primary_effort), build(*fallback, fallback_effort), clock=clock)

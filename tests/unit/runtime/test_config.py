@@ -185,6 +185,30 @@ def test_committed_run_file_sets_four_workers():
     assert settings.run.workers == 4
 
 
+def test_committed_run_file_configures_sonnet_medium_primary_and_sol_fallback():
+    settings = load_run_settings(REPO_ROOT / "config" / "run.toml", environ={"AML_RUN__NAME": "test"})
+
+    assert (
+        settings.llm.primary.platform,
+        settings.llm.primary.model,
+        settings.llm.primary.effort,
+        settings.llm.fallback.platform,
+        settings.llm.fallback.model,
+        settings.llm.fallback.effort,
+    ) == ("foundry", "claude-sonnet-5-6", "medium", "bedrock", "us.openai.gpt-6.2-sol", None)
+
+
+def test_llm_effort_can_be_overridden_from_the_environment(tmp_path):
+    settings = load_run_settings(_write(tmp_path), environ={"AML_LLM__PRIMARY__EFFORT": "xhigh"})
+
+    assert settings.llm.primary.effort == "xhigh"
+
+
+def test_unknown_llm_effort_is_refused(tmp_path):
+    with pytest.raises(ConfigInvalid, match="effort"):
+        load_run_settings(_write(tmp_path), environ={"AML_LLM__PRIMARY__EFFORT": "turbo"})
+
+
 def test_committed_run_file_needs_only_a_run_name_and_the_models(tmp_path):
     from tests.contract._docs import REPO_ROOT
 

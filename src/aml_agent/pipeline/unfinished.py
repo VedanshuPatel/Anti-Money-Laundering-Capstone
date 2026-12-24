@@ -9,6 +9,7 @@ from aml_agent.agents.citations import NEUTRAL_CLAIM
 from aml_agent.agents.policy_review import CaseSources
 from aml_agent.contracts import (
     AdverseMedia,
+    AlertQueue,
     AlertSummary,
     CaseFacts,
     Citation,
@@ -35,7 +36,12 @@ from aml_agent.policy import with_unseen_parties
 
 
 def unfinished_case(
-    editions: SavedEditions, saved: Mapping[Step, JsonValue], kyc: KycProfile | None, why: str
+    editions: SavedEditions,
+    saved: Mapping[Step, JsonValue],
+    kyc: KycProfile | None,
+    why: str,
+    *,
+    queue: AlertQueue | None = None,
 ) -> tuple[CaseFacts, CaseSources]:
     """The facts so far and their sources. A step that never ended is marked as a check that failed."""
     alert = editions.alert
@@ -75,6 +81,7 @@ def unfinished_case(
         documents=documents.originals if documents else (),
         articles=screening.originals if screening else (),
         kyc=kyc,
+        queue=queue,
     )
     return with_unseen_parties(facts), sources
 

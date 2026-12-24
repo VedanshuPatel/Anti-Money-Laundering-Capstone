@@ -1,5 +1,6 @@
 """Document and profile agent, plan sections 6.5 and 6.6."""
 
+import re
 from collections.abc import Callable
 from datetime import date
 from typing import Any
@@ -13,6 +14,7 @@ from aml_agent.contracts import (
     Contract,
     Disagreement,
     DocFacts,
+    DocKind,
     DocReading,
     Document,
     DocumentFindings,
@@ -28,6 +30,7 @@ from aml_agent.contracts import (
     ServiceUnavailable,
     Source,
     SourceSystem,
+    Stated,
     Step,
     UntrustedText,
 )
@@ -63,6 +66,7 @@ async def _read[Output: ModelOutput](
     call = assemble_call(definition, data, context)
     # Keep verified facts from the first reading and fill only missing fields from a retry.
     answer: ModelOutput | None = None
+    first_raw: DocReading | None = None
     account = data["credited_account"].text if account_present else ""
     for attempt in range(2):
         try:
@@ -75,7 +79,12 @@ async def _read[Output: ModelOutput](
             answer = result.parsed
             break
         checked = check_reading(result.parsed, data["document_text"].text)
-        answer = _fill_missing(answer, checked) if isinstance(answer, DocReading) else checked
+        if isinstance(answer, DocReading):
+            assert first_raw is not None
+            answer = _fill_missing(answer, checked, first_raw=first_raw, retry_raw=result.parsed)
+        else:
+            first_raw = result.parsed
+            answer = checked
         missed_account = account_present and not answer.names_account(account)
         if attempt == 0 and (missed_account or _missing_values(result.parsed, checked)):
             continue
@@ -85,10 +94,50 @@ async def _read[Output: ModelOutput](
     return answer
 
 
-def _fill_missing(first: DocReading, retry: DocReading) -> DocReading:
+_APPROVAL_FIELDS = (
+    "kind",
+    "made_by",
+    "supplied_by",
+    "contact_source",
+    "result",
+    "confirmed_by",
+    "confirmed_by_role",
+    "made_on",
+    "valid_from",
+    "valid_until",
+    "signed",
+    "supplier_letterhead",
+    "unclear_validity",
+)
+
+
+_HONORIFICS = re.compile(r"^(?:mr|mrs|ms|miss|mx|dr|prof|sir|dame)\.?\s+", re.IGNORECASE)
+
+
+def _normalized_confirmer(value: str) -> str:
+    cleaned = " ".join(value.replace(",", " ").replace(".", " ").split())
+    return _HONORIFICS.sub("", cleaned).casefold()
+
+
+def _values_conflict(name: str, left: object, right: object) -> bool:
+    if left is None or right is None:
+        return False
+    if name == "confirmed_by" and isinstance(left, str) and isinstance(right, str):
+        return _normalized_confirmer(left) != _normalized_confirmer(right)
+    return left != right
+
+
+def _fill_missing(
+    first: DocReading,
+    retry: DocReading,
+    *,
+    first_raw: DocReading,
+    retry_raw: DocReading,
+) -> DocReading:
     """Keep verified facts from the first reading and fill only missing fields from the retry.
 
-    Never keep `confirmed` when the two readings disagree on the supplier's answer.
+    Never keep `confirmed` when the two original readings contradict each other on any fact approval depends on,
+    or when a rejected boundary date from the first reading is not recovered by the retry.
     """
     updates: dict[str, Any] = {}
     for name in DocReading.model_fields:
@@ -111,23 +160,59 @@ def _fill_missing(first: DocReading, retry: DocReading) -> DocReading:
             name == "result" and left.value == AuthorityResult.CONFIRMED and right.value != AuthorityResult.CONFIRMED
         ):
             updates[name] = right
+    contradiction = any(
+        _values_conflict(name, getattr(first_raw, name).value, getattr(retry_raw, name).value)
+        for name in _APPROVAL_FIELDS
+    )
+    rejected_boundaries = {
+        name
+        for name in ("valid_from", "valid_until")
+        if getattr(first_raw, name).value is not None and getattr(first, name).value is None
+    }
+    unrecovered_boundary = bool(rejected_boundaries) and not (rejected_boundaries <= updates.keys())
+    merged_result = updates.get("result", first.result)
+    if (contradiction or unrecovered_boundary) and merged_result.value == AuthorityResult.CONFIRMED:
+        updates["result"] = Stated[AuthorityResult](value=None, quote=None)
     if (
-        ("valid_from" in updates or "valid_until" in updates)
+        rejected_boundaries
+        and first_raw.unclear_validity.value is None
         and first.unclear_validity.value is not None
         and retry.unclear_validity.value is None
+        and rejected_boundaries <= updates.keys()
     ):
         updates["unclear_validity"] = retry.unclear_validity
     return first.model_copy(update=updates) if updates else first
 
 
+_OTHER_COMPARE_FIELDS = (
+    "kind",
+    "made_by",
+    "supplied_by",
+    "invoice_numbers",
+    "account_numbers",
+    "invoice_accounts",
+    "stated_purpose",
+)
+
+
 def _values(reading: DocReading, name: str) -> set[object]:
     """Compare claims independently of the length or formatting of the supporting quote."""
     if name == "invoice_accounts":
-        return {(p.invoice_number, p.account_number) for p in reading.invoice_accounts}
+        if reading.invoice_accounts:
+            return {(p.invoice_number, account_key(p.account_number)) for p in reading.invoice_accounts}
+        invoices = {item.value for item in reading.invoice_numbers}
+        accounts = {account_key(item.value) for item in reading.account_numbers}
+        if len(invoices) == 1 and len(accounts) == 1:
+            return {(next(iter(invoices)), next(iter(accounts)))}
+        return set()
     fact = getattr(reading, name)
     if isinstance(fact, tuple):
         return {item.value for item in fact}
-    return {fact.value} if fact.value is not None else set()
+    if fact.value is None:
+        return set()
+    if name == "confirmed_by" and isinstance(fact.value, str):
+        return {_normalized_confirmer(fact.value)}
+    return {fact.value}
 
 
 def _missing_values(first: DocReading, second: DocReading) -> set[str]:
@@ -137,7 +222,12 @@ def _missing_values(first: DocReading, second: DocReading) -> set[str]:
 def _differences(first: DocReading | None, second: DocReading | None) -> tuple[str, ...]:
     if first is None or second is None:
         return ("reading",)
-    return tuple(name for name in DocReading.model_fields if _values(first, name) != _values(second, name))
+    fields = (
+        _OTHER_COMPARE_FIELDS
+        if first.kind.value == DocKind.OTHER and second.kind.value == DocKind.OTHER
+        else tuple(DocReading.model_fields)
+    )
+    return tuple(name for name in fields if _values(first, name) != _values(second, name))
 
 
 async def _compare_activity(
@@ -179,6 +269,7 @@ async def run(
     second_read_ids: tuple[str, ...] = (),
     comparison: FunnelComparison | None = None,
     on_document: Callable[[Document], None] | None = None,
+    on_second_read: Callable[[DocFacts], None] | None = None,
 ) -> DocumentFindings:
     """Read the manifest at step 4b. Pass the saved findings for later steps.
 
@@ -236,6 +327,8 @@ async def run(
         originals = {doc.doc_id: doc.reading for doc in previous.documents}
         changes = {item.source_id: item for item in previous.disagreements}
         for doc in documents:
+            if on_second_read is not None:
+                on_second_read(doc)
             fields = _differences(originals[doc.doc_id], doc.reading)
             if fields:
                 changes[doc.doc_id] = Disagreement(source_id=doc.doc_id, fields=fields)

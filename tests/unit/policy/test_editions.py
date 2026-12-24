@@ -146,3 +146,31 @@ def test_unknown_alert_edition_is_identified_in_the_case_flags():
     answer = decision(facts.model_copy(update={"editions": editions}))
 
     assert ("edition_new", NEW_ALERT_EDITION.policy_id) in [(flag.code, flag.subject_id) for flag in answer.flags]
+
+
+def test_check_editions_honors_configured_in_scope_screening_policy():
+    from aml_agent.policy.editions import check_editions
+
+    new_screening = policy("POL-SCREEN-2027", "Effective 2027-01-01.\n## 1. Scope\n")
+    result = check_editions(
+        dt.date(2026, 8, 9),
+        "RM-07",
+        [*live_policies(), new_screening],
+        TABLE,
+        screening_policy="POL-SCREEN-2027",
+    )
+
+    assert "POL-SCREEN-2027" in result.policy_ids
+
+
+def test_policies_in_force_honors_configured_in_scope_screening_policy():
+    from aml_agent.policy.editions import policies_in_force
+
+    new_screening = policy("POL-SCREEN-2027", "Effective 2027-01-01.\n## 1. Scope\n")
+    active = policies_in_force(
+        [*live_policies(), new_screening],
+        dt.date(2026, 8, 9),
+        screening_policy="POL-SCREEN-2027",
+    )
+
+    assert "POL-SCREEN-2027" in active

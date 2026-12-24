@@ -6,7 +6,14 @@ import pytest
 
 from aml_agent.adapters.fakes import FakeBankGateway, FakeClock, FakeModelClient
 from aml_agent.adapters.store.sqlite_journal import open_journal
-from aml_agent.contracts import GuardrailViolation, ServiceUnavailable, Step
+from aml_agent.contracts import (
+    Disposition,
+    GuardrailViolation,
+    ModelUnavailable,
+    ServiceUnavailable,
+    Step,
+    SubjectRole,
+)
 from aml_agent.observability.summary import CODE_NOTE, REVIEWER, WRITER_NOTE
 from aml_agent.pipeline.posting import Outcome
 from tests.contract.suites.samples import alert_row
@@ -97,7 +104,9 @@ async def test_run_with_too_few_credits_asks_for_no_comparison():
 
 
 async def test_run_tells_the_writer_when_the_second_read_differs():
-    run = Run(model=FakeModelClient(answers(second=reading(kind="customer_explanation"))))
+    run = Run(
+        model=FakeModelClient(answers(second=reading(kind="customer_explanation", stated_purpose="supplier_invoice")))
+    )
 
     await run.start()
 
@@ -106,6 +115,72 @@ async def test_run_tells_the_writer_when_the_second_read_differs():
         ("DOC-000001", False, ("stated_purpose",)),
         ("MED-00001", True, ()),
     ]
+
+
+async def test_run_escalates_when_second_document_read_changes_decision_to_escalate():
+    run = Run(
+        model=FakeModelClient(answers(second=reading(kind="customer_explanation", stated_purpose="supplier_invoice")))
+    )
+
+    await run.start()
+
+    assert [draft.disposition for draft in await run.journal.posted_drafts()] == [Disposition.ESCALATE]
+
+
+async def test_run_closes_when_second_document_read_differs_but_both_reads_close():
+    run = Run(model=FakeModelClient(answers(second=reading(kind="customer_explanation"))))
+
+    await run.start()
+
+    assert [draft.disposition for draft in await run.journal.posted_drafts()] == [Disposition.CLOSE]
+
+
+async def test_run_marks_harmless_second_document_read_difference_as_agreeing():
+    run = Run(model=FakeModelClient(answers(second=reading(kind="customer_explanation"))))
+
+    await run.start()
+
+    facts, _ = run.writer.given[0]
+    assert [(item.source_id, item.agrees, item.fields) for item in facts.second_reads] == [
+        ("DOC-000001", True, ()),
+        ("MED-00001", True, ()),
+    ]
+
+
+async def test_run_escalates_when_second_document_read_fails():
+    run = Run(model=FakeModelClient(answers(second=ModelUnavailable("down"))))
+
+    await run.start()
+
+    assert [draft.disposition for draft in await run.journal.posted_drafts()] == [Disposition.ESCALATE]
+
+
+async def test_run_closes_when_second_article_read_differs_but_both_reads_close():
+    from tests.unit.pipeline._cases import ARTICLE_OF
+
+    harmless_second = ARTICLE_OF["MED-00001"].model_copy(
+        update={"jurisdiction": ARTICLE_OF["MED-00001"].jurisdiction.model_copy(update={"value": None, "quote": None})}
+    )
+    replies = {**answers(), "article_second_read": [harmless_second]}
+    run = Run(model=FakeModelClient(replies))
+
+    await run.start()
+
+    assert [draft.disposition for draft in await run.journal.posted_drafts()] == [Disposition.CLOSE]
+
+
+async def test_run_escalates_when_second_article_read_changes_decision_to_escalate():
+    from tests.unit.pipeline._cases import ARTICLE_OF
+
+    accused_second = ARTICLE_OF["MED-00001"].model_copy(
+        update={"subject_role": ARTICLE_OF["MED-00001"].subject_role.model_copy(update={"value": SubjectRole.ACCUSED})}
+    )
+    replies = {**answers(), "article_second_read": [accused_second]}
+    run = Run(model=FakeModelClient(replies))
+
+    await run.start()
+
+    assert [draft.disposition for draft in await run.journal.posted_drafts()] == [Disposition.ESCALATE]
 
 
 @pytest.mark.parametrize(

@@ -79,6 +79,11 @@ class Poller:
         self.seen: set[str] = set(queue.only or ())
         """Every alert that must have an entry in `submissions.json`."""
 
+    @property
+    def current_queue(self) -> AlertQueue:
+        """Queue summaries seen in this run, for B-09 cross-references without extra bank reads."""
+        return AlertQueue(alerts=tuple(self._rows.values()), invalid=())
+
     async def run(self) -> None:
         """Poll until stopped, or with `stop_when_empty` until the queue is done."""
         quiet = 0

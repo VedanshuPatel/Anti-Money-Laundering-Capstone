@@ -16,7 +16,7 @@ _EMAIL = r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)*"
 _LABEL = re.compile(r"[\w-]+")
 _CUSTOMER = "CUSTOMER-1"
 _SHORTEST_ACCOUNT = 4
-_ENTITY_ID = re.compile(r"ENT-[0-9]+")
+_ENTITY_ID = re.compile(r"ENT-[A-Za-z0-9]+")
 _ENTITY_FIELDS = frozenset(
     {
         "customer_id",

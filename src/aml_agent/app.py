@@ -48,12 +48,13 @@ from aml_agent.runtime.submissions import finish_submissions, write_submissions
 type Runner = Callable[[str, RunSettings], int]
 """Runs a command with the loaded settings and returns the exit code."""
 
-DEFAULT_CONFIG = "config/run.toml"
+_CONFIG = Path(__file__).resolve().parents[2] / "config"
+DEFAULT_CONFIG = str(_CONFIG / "run.toml")
 EXIT_CONFIG_INVALID = 2
 EXIT_FAILED = 1
-PROMPTS = Path("config/prompts")
-SETTINGS_TABLE = Path("config/settings_table.toml")
-RULINGS = Path("config/rulings.toml")
+PROMPTS = _CONFIG / "prompts"
+SETTINGS_TABLE = _CONFIG / "settings_table.toml"
+RULINGS = _CONFIG / "rulings.toml"
 RUNS = Path("runs")
 
 _log = logging.getLogger("aml_agent.app")
@@ -76,6 +77,8 @@ async def connect(settings: RunSettings, environ: Mapping[str, str]) -> AsyncIte
         open_model_client(
             (settings.llm.primary.platform, settings.llm.primary.model),
             (settings.llm.fallback.platform, settings.llm.fallback.model),
+            primary_effort=settings.llm.primary.effort,
+            fallback_effort=settings.llm.fallback.effort,
             environ=environ,
             probe_call=_probe(),
             clock=clock,
@@ -147,6 +150,7 @@ async def work_queue(
             breakers=breakers,
             clock=clock,
         )
+        poller_ref: list[Poller] = []
         pipeline = AlertPipeline(
             bank=traced_bank,
             model=TracingModelClient(
@@ -162,6 +166,7 @@ async def work_queue(
             prompts=PromptRegistry(PROMPTS),
             settings_table=load_settings_table(SETTINGS_TABLE),
             rulings=load_rulings(RULINGS),
+            queue=lambda: poller_ref[0].current_queue if poller_ref else None,
         )
 
         async def after_alert() -> None:
@@ -182,6 +187,7 @@ async def work_queue(
             give_up=pipeline.give_up,
             deadline_seconds=None if settings.run.deadline_minutes is None else 60 * settings.run.deadline_minutes,
         )
+        poller_ref.append(poller)
         await page.refresh()
         refreshing = asyncio.create_task(page.keep_fresh(), name="operations-page")
         try:

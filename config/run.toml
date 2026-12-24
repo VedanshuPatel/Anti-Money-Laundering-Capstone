@@ -27,14 +27,20 @@ workers = 4             # Override with AML_RUN__WORKERS (1 to 4).
 [llm.primary]
 platform = "foundry"
 model = "claude-sonnet-5-6"
+effort = "medium"
 
 [llm.fallback]
 platform = "bedrock"
 model = "us.openai.gpt-6.2-sol"
 
 # US dollars per million tokens, by model name. The page works out the cost per alert from them. A model that is not
-# here has no known cost, and the page says so. Looked up on 2026-12-22.
+# here has no known cost, and the page says so. Looked up on 2026-12-24.
 #
+# Amazon Bedrock Global Cross-Region Inference standard tier for Kimi K3.1 Pro.
+[prices."global.moonshotai.kimi-k3.1"]
+input_usd = 4.00
+output_usd = 20.00
+
 # https://platform.claude.com/docs/en/about-claude/pricing, which says Foundry charges the same.
 # A "US Data Zone Standard" deployment costs 1.1 times this.
 [prices."claude-sonnet-5-6"]

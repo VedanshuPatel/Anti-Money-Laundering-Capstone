@@ -275,3 +275,37 @@ def test_article_distinguishes_missing_from_conflicting_identifiers(subject, det
     result = match_article(subject, article, reading, set())
 
     assert unresolved_lead(result) is unresolved
+
+
+# ---------- configured thresholds ----------
+def test_match_article_honors_configured_age_tolerance():
+    from aml_agent.agents.media import match_article
+
+    subject = person("P", "Mira Holt")
+    article, reading = story(age=44, city="Dublin", published="2026-05-15")
+
+    result = match_article(subject, article, reading, set(), age_tolerance=1)
+
+    assert result.relevance == "relevant"
+
+
+def test_match_article_honors_configured_min_identifiers_for_person():
+    from aml_agent.agents.media import match_article
+
+    subject = person("P", "Mira Holt")
+    article, reading = story(age=43, city="Dublin", associate=None, published="2026-05-15")
+
+    result = match_article(subject, article, reading, set(), min_identifiers=3)
+
+    assert result.relevance == "discounted"
+
+
+def test_match_article_honors_configured_min_identifiers_for_company():
+    from aml_agent.agents.media import match_article
+
+    subject = company("C", "Tern Power")
+    article, reading = story(kind="company", name="Tern Power", region="Ireland")
+
+    result = match_article(subject, article, reading, set(), min_identifiers=3)
+
+    assert result.relevance == "discounted"

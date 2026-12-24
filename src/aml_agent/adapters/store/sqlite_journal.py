@@ -347,9 +347,11 @@ class SqliteJournal:
     async def unfinished_alerts(self) -> tuple[str, ...]:
         def job(database: sqlite3.Connection) -> tuple[str, ...]:
             rows = database.execute(
-                "SELECT alert_id FROM seen WHERE alert_id NOT IN (SELECT alert_id FROM marks WHERE mark IN (?, ?)) "
+                "SELECT alert_id FROM seen "
+                "WHERE alert_id NOT IN (SELECT alert_id FROM marks WHERE mark IN (?, ?)) "
+                "AND alert_id NOT IN (SELECT alert_id FROM exceptions WHERE kind = ?) "
                 "ORDER BY position",
-                (_CONFIRMED, _HELD),
+                (_CONFIRMED, _HELD, "review_date_out_of_range"),
             )
             return tuple(alert_id for (alert_id,) in rows)
 

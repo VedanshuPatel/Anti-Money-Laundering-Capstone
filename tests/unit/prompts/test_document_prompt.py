@@ -44,6 +44,42 @@ def test_document_prompt_requires_a_verbatim_confirmer(prompt_id: str):
     assert "Copy confirmed_by verbatim from its own quote" in " ".join(prompt.instructions.split())
 
 
+@pytest.mark.parametrize("prompt_id", ["document_facts", "document_second_read"], ids=["first", "second"])
+def test_document_prompt_restricts_stated_purpose_to_outgoing_payment(prompt_id: str):
+    registry = PromptRegistry(PROMPT_DIR)
+
+    instructions = " ".join(registry.load(prompt_id).prompt.instructions.split())
+
+    assert all(term in instructions for term in ("outgoing payment", "incoming receipt"))
+
+
+@pytest.mark.parametrize("prompt_id", ["document_facts", "document_second_read"], ids=["first", "second"])
+def test_document_prompt_restricts_other_purpose_to_explicit_non_invoice_purpose(prompt_id: str):
+    registry = PromptRegistry(PROMPT_DIR)
+
+    instructions = " ".join(registry.load(prompt_id).prompt.instructions.split())
+
+    assert all(term in instructions for term in ("specific non-invoice purpose", "Leave stated_purpose unstated"))
+
+
+@pytest.mark.parametrize("prompt_id", ["document_facts", "document_second_read"], ids=["first", "second"])
+def test_document_prompt_treats_supplier_bank_detail_change_as_supplier_invoice(prompt_id: str):
+    registry = PromptRegistry(PROMPT_DIR)
+
+    instructions = " ".join(registry.load(prompt_id).prompt.instructions.split())
+
+    assert ("changed bank account" in instructions, "updated bank details" in instructions) == (True, False)
+
+
+@pytest.mark.parametrize("prompt_id", ["document_facts", "document_second_read"], ids=["first", "second"])
+def test_document_prompt_leaves_authority_result_unstated_for_other_documents(prompt_id: str):
+    registry = PromptRegistry(PROMPT_DIR)
+
+    instructions = " ".join(registry.load(prompt_id).prompt.instructions.split())
+
+    assert "callback_record or supplier_letter" in instructions
+
+
 def test_document_second_read_appends_an_independent_check_to_the_full_extraction_rules():
     registry = PromptRegistry(PROMPT_DIR)
     first = registry.load("document_facts").prompt.instructions

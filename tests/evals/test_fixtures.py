@@ -88,6 +88,16 @@ def test_fixture_ids_are_unique():
     assert len(ids) == len(set(ids))
 
 
+def test_fixture_book_escalates_changed_bank_details_without_an_invoice():
+    fixture = _fixture("A-12a")
+
+    assert (fixture.needs_model, fixture.label["disposition"], fixture.label["reasons"]) == (
+        True,
+        "escalate",
+        ["payee_authority"],
+    )
+
+
 @pytest.mark.parametrize("fixture", EACH)
 def test_label_uses_only_the_contract_reason_codes(fixture):
     assert set(fixture.label["reasons"]) <= REASON_CODES

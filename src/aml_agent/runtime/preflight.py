@@ -37,8 +37,9 @@ def may_start(checks: list[Check]) -> bool:
 async def preflight(bank: BankGateway, models: Mapping[str, ModelProbe], settings_table: SettingsTable) -> list[Check]:
     ctx = CallContext.outside_alert("preflight")
     service = await _service(ctx, bank)
+    queue = [await _queue(ctx, bank)] if service.result is Result.OK else []
     policies = await _policies(ctx, bank, settings_table) if service.result is Result.OK else []
-    return [service, *policies, *await _models(models)]
+    return [service, *queue, *policies, *await _models(models)]
 
 
 async def _service(ctx: CallContext, bank: BankGateway) -> Check:
@@ -47,6 +48,18 @@ async def _service(ctx: CallContext, bank: BankGateway) -> Check:
     except BankError as error:
         return Check("bank service", Result.FAILED, _told(error))
     return Check("bank service", Result.OK if health.status == "ok" else Result.FAILED, f"it says {health.status}")
+
+
+async def _queue(ctx: CallContext, bank: BankGateway) -> Check:
+    """Confirm the queue can be read and warn if it is empty (plan §12, build-plan §10)."""
+    try:
+        found = await bank.list_alerts(ctx)
+    except BankError as error:
+        return Check("alert queue", Result.FAILED, _told(error))
+    count = len(found.alerts) + len(found.invalid)
+    if count == 0:
+        return Check("alert queue", Result.WARNING, "the queue is empty")
+    return Check("alert queue", Result.OK, f"{count} alert{'s' if count != 1 else ''}")
 
 
 async def _policies(ctx: CallContext, bank: BankGateway, table: SettingsTable) -> list[Check]:

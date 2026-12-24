@@ -146,6 +146,16 @@ async def test_parent_company_on_the_path_is_a_direct_link():
     assert _links(await case.run("X")) == [("X", "owns_customer", 60)]
 
 
+async def test_unread_parent_company_is_not_classified_as_person_related_owner_in_2025():
+    case = _payee(owners=(("X", 60), ("OWN", 40)))
+    # Simulate an unreadable entity lookup for parent company X so ownership cannot treat it as a person.
+    bank = PatchyBank(case.data(), NotFound("X"), ("get_entity", "X"))
+
+    findings = await case.run("X", on=ON_2025, bank=bank)
+
+    assert bases(findings) == {}
+
+
 async def test_subsidiary_on_the_path_is_a_direct_link():
     assert _links(await _payee([("CUST", 100)]).run("X")) == [("X", "owned_by_customer", 100)]
 
