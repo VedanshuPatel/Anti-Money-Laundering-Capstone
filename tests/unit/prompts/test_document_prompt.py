@@ -63,6 +63,15 @@ def test_document_prompt_restricts_other_purpose_to_explicit_non_invoice_purpose
 
 
 @pytest.mark.parametrize("prompt_id", ["document_facts", "document_second_read"], ids=["first", "second"])
+def test_document_prompt_treats_supplier_bank_detail_change_as_supplier_invoice(prompt_id: str):
+    registry = PromptRegistry(PROMPT_DIR)
+
+    instructions = " ".join(registry.load(prompt_id).prompt.instructions.split())
+
+    assert ("changed bank account" in instructions, "updated bank details" in instructions) == (True, False)
+
+
+@pytest.mark.parametrize("prompt_id", ["document_facts", "document_second_read"], ids=["first", "second"])
 def test_document_prompt_leaves_authority_result_unstated_for_other_documents(prompt_id: str):
     registry = PromptRegistry(PROMPT_DIR)
 
