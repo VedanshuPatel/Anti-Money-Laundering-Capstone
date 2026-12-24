@@ -195,7 +195,7 @@ def test_only_with_an_unknown_id_exits_with_code_2():
     assert stopped.value.code == 2
 
 
-@pytest.mark.parametrize("option", ["--record", "--stability"])
+@pytest.mark.parametrize("option", ["--live", "--stability"])
 def test_live_option_with_no_case_that_needs_a_model_exits_with_code_2(option):
     with pytest.raises(SystemExit) as stopped:
         main([option, "--only", "T-02"])
@@ -211,14 +211,6 @@ def test_default_offline_selection_runs_only_code_decided_fixtures():
     assert chosen == CODE_ONLY
 
 
-def test_replay_selection_includes_model_fixtures():
-    from evals.fixtures.__main__ import select_fixtures
-
-    chosen = select_fixtures(BOOK, replay=True)
-
-    assert chosen == BOOK.fixtures
-
-
 def test_only_selection_keeps_explicit_model_fixture():
     from evals.fixtures.__main__ import select_fixtures
 
@@ -227,10 +219,10 @@ def test_only_selection_keeps_explicit_model_fixture():
     assert [item.fixture_id for item in chosen] == ["A-01a"]
 
 
-def test_record_selection_runs_only_model_fixtures():
+def test_live_selection_runs_only_model_fixtures():
     from evals.fixtures.__main__ import select_fixtures
 
-    chosen = select_fixtures(BOOK, record=True)
+    chosen = select_fixtures(BOOK, live=True)
 
     assert chosen == [item for item in BOOK.fixtures if item.needs_model]
 

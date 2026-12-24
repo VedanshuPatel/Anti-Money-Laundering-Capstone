@@ -1,7 +1,10 @@
 """The eval report: the seven evals of docs/test-strategy.md section 8, each with its target and its result.
 
-    uv run python -m evals.report                 run the fixtures from local recordings and write the report
-    uv run python -m evals.report --judge FOLDER  also score the quote judge on the 60 labelled pairs in FOLDER
+    uv run python -m evals.report                 run the code-decided fixtures offline and write the report
+    uv run --env-file .env python -m evals.report --live
+                                                  run all fixtures live against the real models with no cache
+    uv run --env-file .env python -m evals.report --judge FOLDER
+                                                  also score the quote judge live on the 60 labelled pairs in FOLDER
 
 An eval that was not measured says so and says why. It never counts as passed.
 """
@@ -9,6 +12,7 @@ An eval that was not measured says so and says why. It never counts as passed.
 import argparse
 import asyncio
 import json
+import os
 import re
 import sqlite3
 import statistics
@@ -21,11 +25,11 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-from aml_agent.adapters.model.replay import ReplayModelClient
+from aml_agent.app import connect
 from aml_agent.contracts import TraceEntry
 from aml_agent.observability.summary import summarize
-from evals.build_half import RECORDINGS, ROOT, RUNS, eval_settings
-from evals.fixtures.harness import Result, fixture_book, replay_summary, run_fixtures
+from evals.build_half import ROOT, RUNS, eval_settings
+from evals.fixtures.harness import NoModel, Result, fixture_book, replay_summary, run_fixtures, run_live_fixtures
 from evals.fixtures.stability import RUNS_COMPARED, Dispositions, is_stable, load_stability
 from evals.quote_support import run_sample
 
@@ -245,17 +249,29 @@ def write_report(evals: Sequence[Eval], results: Sequence[Result], held: Sequenc
     return "\n".join(lines) + "\n"
 
 
+async def _judge_live(folder: Path) -> dict[str, object]:
+    settings = eval_settings({"AML_RUN__NAME": "quote-eval"})
+    async with connect(settings, os.environ) as to:
+        return await run_sample(folder, model=to.model)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m evals.report", description="Run the evals and write the report.")
+    parser.add_argument("--live", action="store_true", help="call the real models directly with no cache")
     parser.add_argument("--judge", type=Path, metavar="FOLDER", help="the 60 labelled pairs for the quote judge")
     args = parser.parse_args(argv)
     # First, because a mistake in the labelled pairs should stop the command before the fixtures run.
-    judge = asyncio.run(run_sample(args.judge)) if args.judge else None
+    judge = asyncio.run(_judge_live(args.judge)) if args.judge else None
     book = fixture_book()
     folder = RUNS / f"report-{time.strftime('%Y%m%d-%H%M%S')}"
     folder.mkdir(parents=True)
-    reader = ReplayModelClient(RECORDINGS)
-    results = asyncio.run(run_fixtures(book, book.fixtures, folder=folder, reader=reader))
+    if args.live:
+        results = asyncio.run(run_live_fixtures(book, book.fixtures, folder=folder))
+        if not results:
+            print("Nothing was run: a check before the run failed.")
+            return 1
+    else:
+        results = asyncio.run(run_fixtures(book, book.fixtures, folder=folder, reader=NoModel()))
     read = {item.fixture.alert_id for item in results if item.fixture.needs_model and item.recorded}
     summaries = [summarize(entries) for alert_id, entries in traces_of(folder).items() if alert_id in read]
     costs = [float(item.cost_usd) for item in summaries if not item.unpriced_calls]

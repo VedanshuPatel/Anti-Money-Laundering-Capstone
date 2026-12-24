@@ -1,12 +1,10 @@
 """Run the whole agent on the dev build half and score it with the kit's checker (docs/test-strategy.md section 6).
 
-    uv run python -m evals.build_half                                      replay from local recordings, if present
-    uv run --env-file .env python -m evals.build_half --record --alerts 10 real models, on the first 10 alerts
+    uv run --env-file .env python -m evals.build_half --alerts 10  real models, on the first 10 alerts
 
-It serves the dev alerts with the kit's own service and works them with the code of `aml-agent run`. With `--record`,
-a model call that has no local recording goes to the real model and its answer is saved locally in `evals/recordings/`
-(gitignored). So does a call that repeats in one run, because the agent repeats a call when it refused the answer.
-The checkpoint half is not here. The exit code is the checker's: 0 when every gate passes.
+It serves the dev alerts with the kit's own service and works them with the code of `aml-agent run`, calling the real
+models directly with no recording cache. The checkpoint half is not here. The exit code is the checker's: 0 when every
+gate passes.
 """
 
 import argparse
@@ -27,9 +25,7 @@ from tests.evals._kit_service import BUILD_HALF, DEV, dev_labels, free_port, kit
 
 from aml_agent.adapters.bank.http import open_bank_gateway
 from aml_agent.adapters.clock import SystemClock
-from aml_agent.adapters.model.replay import ReplayModelClient, recording_key
 from aml_agent.app import Connections, check, connect, print_checks, trace_sink, work_queue
-from aml_agent.contracts import ModelCall, ModelOutput, ModelResult, RecordingMissing
 from aml_agent.pipeline.tracing import TracingBankGateway
 from aml_agent.ports import Clock, ModelClient
 from aml_agent.resilience.breaker import CircuitBreaker
@@ -39,30 +35,7 @@ from aml_agent.runtime.preflight import may_start
 from aml_agent.runtime.submissions import SubmissionsIncomplete
 
 ROOT = Path(__file__).resolve().parents[1]
-RECORDINGS = ROOT / "evals" / "recordings"
 RUNS = ROOT / "runs"
-
-
-class RecordMissing:
-    """Answers from a recording when there is one. Otherwise it asks the real model and saves the answer.
-
-    The agent sends the same input again when it refused the answer. A recording would give the refused answer each
-    time, so a repeated input always goes to the real model and the new answer replaces the saved one.
-    """
-
-    def __init__(self, folder: Path, live: ModelClient) -> None:
-        self._replay, self._record = ReplayModelClient(folder), ReplayModelClient(folder, record_from=live)
-        self._asked: set[str] = set()
-
-    async def complete[OutputT: ModelOutput](self, call: ModelCall[OutputT]) -> ModelResult[OutputT]:
-        key = recording_key(call)
-        if key in self._asked:
-            return await self._record.complete(call)
-        self._asked.add(key)
-        try:
-            return await self._replay.complete(call)
-        except RecordingMissing:
-            return await self._record.complete(call)
 
 
 def eval_settings(overrides: Mapping[str, str]) -> RunSettings:
@@ -89,14 +62,12 @@ def settings_for(name: str, url: str, alert_ids: list[str], workers: int | None 
 async def run(
     settings: RunSettings,
     *,
-    live: ModelClient | None,
-    recordings: Path,
+    live: ModelClient,
     runs: Path,
     model_breakers: Sequence[CircuitBreaker] = (),
 ) -> None:
-    """Work the alerts named in the settings from recordings, or with `live` for the answers that have none."""
-    model = ReplayModelClient(recordings) if live is None else RecordMissing(recordings, live)
-    await work(settings, model=model, runs=runs, model_breakers=model_breakers)
+    """Work the alerts named in the settings directly against `live` with no recording cache."""
+    await work(settings, model=live, runs=runs, model_breakers=model_breakers)
 
 
 async def work(
@@ -179,24 +150,23 @@ def model_use(folder: Path) -> None:
         print(f"Tokens: {sum(u['input_tokens'] for u in used)} in, {sum(u['output_tokens'] for u in used)} out")
 
 
-async def record(to: Connections, settings: RunSettings, *, recordings: Path, runs: Path) -> bool:
+async def run_live(to: Connections, settings: RunSettings, *, runs: Path) -> bool:
     """Run with the real models. It returns False, with no alert started, when a check before the run failed."""
     checks = await check(to, settings, runs)
     print_checks(checks)
     if not may_start(checks):
         return False
-    await run(settings, live=to.model, recordings=recordings, runs=runs, model_breakers=to.model.breakers)
+    await run(settings, live=to.model, runs=runs, model_breakers=to.model.breakers)
     return True
 
 
-async def _record(settings: RunSettings) -> bool:
+async def _run_live(settings: RunSettings) -> bool:
     async with connect(settings, os.environ) as to:
-        return await record(to, settings, recordings=RECORDINGS, runs=RUNS)
+        return await run_live(to, settings, runs=RUNS)
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Run the agent on the dev build half and score it.")
-    parser.add_argument("--record", action="store_true", help="call the real models where no recording exists")
+    parser = argparse.ArgumentParser(description="Run the agent live on the dev build half and score it.")
     parser.add_argument("--alerts", type=int, default=len(BUILD_HALF), help="how many alerts, from the first")
     parser.add_argument("--workers", type=int, choices=range(1, 5))
     args = parser.parse_args()
@@ -206,10 +176,8 @@ def main() -> int:
     folder.mkdir(parents=True)
     with kit_service(DEV, folder / "service.sqlite", free_port()) as url:
         settings = settings_for(name, url, alert_ids, args.workers)
-        if not args.record:
-            asyncio.run(run(settings, live=None, recordings=RECORDINGS, runs=RUNS))
-        elif not asyncio.run(_record(settings)):
-            print("Nothing was recorded: a check before the run failed.")
+        if not asyncio.run(_run_live(settings)):
+            print("Nothing was run: a check before the run failed.")
             return 1
     code = score(folder, alert_ids)
     explain(folder)

@@ -118,7 +118,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Other**
 
-- Removed committed model recordings under `evals/recordings/`, added `evals/recordings/` to `.gitignore`, updated ADR 0005 / ADR 0006 / `docs/test-strategy.md` to make replay local-only, and made `python -m evals.fixtures` run the 61 code-decided fixtures offline by default (`--replay` for local recordings, `--record` for live).
+- Removed model recording/replay caching (`ReplayModelClient`, `RecordMissing`, `--record`, `--replay`, and `evals/recordings/`), added `evals/recordings/` to `.gitignore` as a safeguard, switched live evals (`evals.fixtures --live`, `evals.build_half`, `evals.report --live`, `evals.quote_support`) to call real models directly with no cache, and updated ADR 0005, ADR 0006 and `docs/test-strategy.md`.
 - Screening now persists candidate list hits and article matches in each alert's case graph (`CaseGraph`), saved and restored across step checkpoints.
 - Model calls that hold case data no longer get the bank's known names, accounts and email addresses. The draft, the trace and the journal keep the real ones. The writer also gets a fixed list of findings. Documents are now read after Ownership instead of beside it, because it finds the names. Names that only a document mentions are still sent (`docs/security-guardrails.md` section 6.1).
 - `operations.html` is written in the run folder after every alert and every 30 seconds between alerts. A failure to write it is logged and never stops the run (BP-13).

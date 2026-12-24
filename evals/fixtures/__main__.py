@@ -6,11 +6,17 @@ import sys
 import time
 from collections.abc import Sequence
 
-from aml_agent.adapters.model.replay import ReplayModelClient
 from evals import build_half
-from evals.build_half import RECORDINGS, ROOT, RUNS
+from evals.build_half import ROOT, RUNS
 from evals.fixtures.book import Book, Fixture
-from evals.fixtures.harness import Result, fixture_book, record_fixtures, replay_summary, run_fixtures
+from evals.fixtures.harness import (
+    NoModel,
+    Result,
+    fixture_book,
+    replay_summary,
+    run_fixtures,
+    run_live_fixtures,
+)
 from evals.fixtures.stability import RUNS_COMPARED, is_stable, save_stability
 
 
@@ -19,17 +25,16 @@ def select_fixtures(
     *,
     only: Sequence[str] | None = None,
     list_only: bool = False,
-    replay: bool = False,
-    record: bool = False,
+    live: bool = False,
     stability: bool = False,
 ) -> list[Fixture]:
     """Select fixtures for the requested mode. Offline runs default to code-decided cases."""
     chosen = [item for item in book.fixtures if not only or item.fixture_id.startswith(tuple(only))]
     if list_only:
         return chosen
-    if record or stability:
+    if live or stability:
         return [item for item in chosen if item.needs_model]
-    if replay or only:
+    if only:
         return chosen
     return [item for item in chosen if not item.needs_model]
 
@@ -38,8 +43,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m evals.fixtures", description="Run our own test alerts.")
     parser.add_argument("--list", action="store_true", help="show the fixtures without running them")
     parser.add_argument("--only", nargs="+", metavar="ID", help="run the fixtures whose ID starts like this: S-07")
-    parser.add_argument("--replay", action="store_true", help="include model fixtures using local recordings")
-    parser.add_argument("--record", action="store_true", help="ask the real models where no local answer is saved")
+    parser.add_argument("--live", action="store_true", help="call the real models directly with no cache")
     parser.add_argument(
         "--stability",
         action="store_true",
@@ -51,8 +55,7 @@ def main(argv: list[str] | None = None) -> int:
         book,
         only=args.only,
         list_only=args.list,
-        replay=args.replay,
-        record=args.record,
+        live=args.live,
         stability=args.stability,
     )
     held = [f"HOLD  {item.fixture_id:6} {item.title}: waits for {item.open_point}" for item in book.on_hold]
@@ -62,33 +65,31 @@ def main(argv: list[str] | None = None) -> int:
         print("\n".join(held))
         return 0
     if not chosen:
-        parser.error("no fixture has that ID, or with --record and --stability none of them needs a real model")
+        parser.error("no fixture has that ID, or with --live and --stability none of them needs a real model")
     if args.stability:
         return _stability(book, chosen)
     folder = RUNS / f"fixtures-{time.strftime('%Y%m%d-%H%M%S')}"
     folder.mkdir(parents=True)
-    if args.record:
-        results = asyncio.run(record_fixtures(book, chosen, folder=folder, recordings=RECORDINGS))
+    if args.live:
+        results = asyncio.run(run_live_fixtures(book, chosen, folder=folder))
         if not results:
-            print("Nothing was recorded: a check before the run failed.")
+            print("Nothing was run: a check before the run failed.")
             return 1
     else:
-        results = asyncio.run(run_fixtures(book, chosen, folder=folder, reader=ReplayModelClient(RECORDINGS)))
+        results = asyncio.run(run_fixtures(book, chosen, folder=folder, reader=NoModel()))
     _show(results)
-    if args.record:
+    if args.live:
         build_half.model_use(folder)
     else:
         print(replay_summary(results))
     skipped_model = (
-        sum(item.needs_model for item in book.fixtures)
-        if not (args.only or args.replay or args.record or args.stability)
-        else 0
+        sum(item.needs_model for item in book.fixtures) if not (args.only or args.live or args.stability) else 0
     )
     print("\n".join(held))
     passed = sum(result.passed for result in results)
     missing = sum(not result.recorded for result in results)
-    waiting = f", {missing} not recorded" if missing else ""
-    skipped = f", {skipped_model} model fixtures skipped (use --record or --replay)" if skipped_model else ""
+    waiting = f", {missing} need --live" if missing else ""
+    skipped = f", {skipped_model} model fixtures skipped (use --live)" if skipped_model else ""
     print(
         f"{passed} of {len(results)} passed{waiting}{skipped}, {len(held)} on hold. "
         f"Run folder: {folder.relative_to(ROOT)}"
@@ -102,7 +103,7 @@ def _stability(book: Book, chosen: Sequence[Fixture]) -> int:
     for number in range(1, RUNS_COMPARED + 1):
         folder = RUNS / f"stability-{time.strftime('%Y%m%d-%H%M%S')}"
         folder.mkdir(parents=True)
-        results = asyncio.run(record_fixtures(book, chosen, folder=folder, recordings=None))
+        results = asyncio.run(run_live_fixtures(book, chosen, folder=folder))
         if not results:
             print("Nothing was compared: a check before the run failed.")
             return 1
@@ -121,7 +122,7 @@ def _show(results: Sequence[Result]) -> None:
         item = result.fixture
         status = "PASS" if result.passed else "FAIL" if result.recorded else "TODO"
         print(f"{status}  {item.fixture_id:6} {item.alert_id}  {item.title}")
-        for line in result.wrong if result.recorded else ("no saved answer of the real model. Run it with --record",):
+        for line in result.wrong if result.recorded else ("requires a live model. Run it with --live",):
             print(f"        {line}")
 
 

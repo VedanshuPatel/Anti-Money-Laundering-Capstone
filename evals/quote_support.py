@@ -1,23 +1,23 @@
-"""Score the BP-10 judge on 60 independently labelled claim/quote pairs.
+"""Score the BP-10 judge live on 60 independently labelled claim/quote pairs.
 
 In a private folder, put pairs.json (a list of objects with id, claim and quote)
 and first.json and second.json (each {"reviewer": "name", "labels": {"pair-id": true, ...}}).
-True means supported. Resolve disagreements before running the judge. Record with
-AML_QUOTE_SAMPLE set to that folder and the live quote support test, then replay
-offline with python -m evals.quote_support FOLDER. The report excludes the source text.
+True means supported. Resolve disagreements before running the judge with
+`uv run --env-file .env python -m evals.quote_support FOLDER`. The report excludes the source text.
 """
 
 import argparse
 import asyncio
 import json
+import os
 from itertools import batched
 from pathlib import Path
 from typing import Annotated
 
 from pydantic import StrictBool, StringConstraints, TypeAdapter
 
-from aml_agent.adapters.model.replay import ReplayModelClient
 from aml_agent.agents.quote_support import QuoteJudge
+from aml_agent.app import connect
 from aml_agent.contracts import Citation, Contract
 from aml_agent.ports import ModelClient
 from aml_agent.prompts.registry import PromptRegistry
@@ -27,7 +27,7 @@ CONFIG = Path(__file__).resolve().parents[1] / "config"
 
 
 def judge_model() -> str:
-    """Use the deployment named by the runtime configuration, including when replaying."""
+    """Use the deployment named by the runtime configuration."""
     settings = load_run_settings(CONFIG / "run.toml", {"AML_RUN__NAME": "quote-eval"})
     return settings.llm.primary.model
 
@@ -91,19 +91,24 @@ async def evaluate(folder: Path, judge: QuoteJudge) -> dict[str, object]:
     }
 
 
-async def run_sample(folder: Path, *, record_from: ModelClient | None = None) -> dict[str, object]:
+async def run_sample(folder: Path, *, model: ModelClient) -> dict[str, object]:
     prompts = PromptRegistry(CONFIG / "prompts")
-    replay = ReplayModelClient(folder / "recordings", record_from=record_from)
-    model = judge_model()
-    report = await evaluate(folder, QuoteJudge(replay, prompts, expected_model=model))
-    report["model"] = model
+    deployment = judge_model()
+    report = await evaluate(folder, QuoteJudge(model, prompts, expected_model=deployment))
+    report["model"] = deployment
     (folder / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return report
 
 
+async def _run_live(folder: Path) -> dict[str, object]:
+    settings = load_run_settings(CONFIG / "run.toml", {"AML_RUN__NAME": "quote-eval"})
+    async with connect(settings, os.environ) as to:
+        return await run_sample(folder, model=to.model)
+
+
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Replay the 60-pair quote-support evaluation offline.")
+    parser = argparse.ArgumentParser(description="Run the 60-pair quote-support evaluation live.")
     parser.add_argument("folder", type=Path)
-    result = asyncio.run(run_sample(parser.parse_args().folder))
+    result = asyncio.run(_run_live(parser.parse_args().folder))
     print(json.dumps(result, indent=2))
     raise SystemExit(0 if result["passed"] else 1)

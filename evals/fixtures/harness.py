@@ -89,13 +89,20 @@ class Result:
 
 
 def replay_summary(results: Sequence[Result]) -> str:
-    """An unavailable recording is reported separately from a completed model replay."""
-    recorded = [r for r in results if r.fixture.needs_model and r.recorded]
+    """An unrun model alert is reported separately from a completed live model run."""
+    live = [r for r in results if r.fixture.needs_model and r.recorded]
     stand_ins = [r for r in results if not r.fixture.needs_model]
     return (
-        f"{sum(r.passed for r in recorded)} of {len(recorded)} passed with recorded model responses. "
+        f"{sum(r.passed for r in live)} of {len(live)} passed with live model responses. "
         f"{sum(r.passed for r in stand_ins)} of {len(stand_ins)} passed with a test double."
     )
+
+
+class NoModel:
+    """Refuses model calls when running offline without `--live`."""
+
+    async def complete[OutputT: ModelOutput](self, call: ModelCall[OutputT]) -> ModelResult[OutputT]:
+        raise RecordingMissing("live model required: run with --live")
 
 
 class FixtureClock(SystemClock):
@@ -153,10 +160,8 @@ async def run_fixtures(book: Book, fixtures: Sequence[Fixture], *, folder: Path,
         return await _worked(fixtures, _settings(folder, url, fixtures), folder, reader)
 
 
-async def record_fixtures(
-    book: Book, fixtures: Sequence[Fixture], *, folder: Path, recordings: Path | None
-) -> list[Result]:
-    """The same with the real models, and save each answer that `recordings` lacks. None asks for every answer again.
+async def run_live_fixtures(book: Book, fixtures: Sequence[Fixture], *, folder: Path) -> list[Result]:
+    """Run fixtures directly against the real models with no recording cache.
 
     No alert is started, and the list is empty, when neither model platform answers.
     """
@@ -167,8 +172,7 @@ async def record_fixtures(
             print_checks(checks)
             if not may_start(checks):
                 return []
-            reader = to.model if recordings is None else build_half.RecordMissing(recordings, to.model)
-            return await _worked(fixtures, settings, folder, reader, to.model.breakers)
+            return await _worked(fixtures, settings, folder, to.model, to.model.breakers)
 
 
 def _settings(folder: Path, url: str, fixtures: Sequence[Fixture]) -> RunSettings:

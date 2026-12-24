@@ -336,12 +336,12 @@ def test_write_report_names_the_alerts_that_were_not_run():
     assert "Waiting for a real model: A-01a" in text
 
 
-def test_write_report_separates_model_replays_from_stand_ins():
+def test_write_report_separates_live_model_runs_from_stand_ins():
     results = [_right("A-01a"), _wrong("U-01a", "reasons"), _right("T-01a"), _not_run("M-02")]
 
     text = write_report([], results, [])
 
-    assert "1 of 2 passed with recorded model responses. 1 of 1 passed with a test double." in text
+    assert "1 of 2 passed with live model responses. 1 of 1 passed with a test double." in text
 
 
 def test_write_report_shows_the_target_and_the_result():

@@ -1,1 +1,1 @@
-"""The model platforms, failover, and record and replay (docs/contracts.md section 5.1)."""
+"""The model platforms and failover router (docs/contracts.md section 5.1)."""
