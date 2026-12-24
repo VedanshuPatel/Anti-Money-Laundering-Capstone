@@ -3,7 +3,7 @@
 In a private folder, put pairs.json (a list of objects with id, claim and quote)
 and first.json and second.json (each {"reviewer": "name", "labels": {"pair-id": true, ...}}).
 True means supported. Resolve disagreements before running the judge with
-`uv run --env-file .env python -m evals.quote_support FOLDER`. The report excludes the source text.
+`uv run --env-file .env python -m evals.quote_support --live FOLDER`. The report excludes the source text.
 """
 
 import argparse
@@ -106,9 +106,17 @@ async def _run_live(folder: Path) -> dict[str, object]:
         return await run_sample(folder, model=to.model)
 
 
-if __name__ == "__main__":
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run the 60-pair quote-support evaluation live.")
+    parser.add_argument("--live", action="store_true", help="call the real model directly with no cache")
     parser.add_argument("folder", type=Path)
-    result = asyncio.run(_run_live(parser.parse_args().folder))
+    args = parser.parse_args(argv)
+    if not args.live:
+        parser.error("pass --live to call the real model on the quote-support sample")
+    result = asyncio.run(_run_live(args.folder))
     print(json.dumps(result, indent=2))
-    raise SystemExit(0 if result["passed"] else 1)
+    return 0 if result["passed"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

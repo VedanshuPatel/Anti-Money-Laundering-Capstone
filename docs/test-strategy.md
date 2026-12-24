@@ -185,7 +185,7 @@ The seven gates are BRIEF §5's, scored by the unmodified checker. Its exit code
 | Evidence coverage | 0.85 |
 
 - **On every pull request:** unit tests, contract tests, code-decided fixtures and the repo checks in section 7.
-- **In the live tier (after prompt changes and before release):** the 42 model-backed fixtures (`--live`) and the build half (`python -m evals.build_half`), called directly against the real models with no cache.
+- **In the live tier (after prompt changes and before release):** the 42 model-backed fixtures (`--live`) and the build half (`python -m evals.build_half --live`), called directly against the real models with no cache.
 - **At each checkpoint:** the checkpoint half, live.
 - **Twice:** the blind set.
 

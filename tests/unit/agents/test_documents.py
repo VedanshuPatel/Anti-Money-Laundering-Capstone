@@ -286,6 +286,63 @@ async def test_run_quote_retry_keeps_first_paid_account_when_retry_drops_it(empt
     assert findings.documents[0].reading == expected
 
 
+async def test_run_account_retry_replaces_first_confirmation_when_retry_finds_withdrawal(empty_reading: DocReading):
+    text = f"Earlier note confirmed authority, then supplier withdrew approval for account {ACCOUNT}."
+    first = DocReading.model_validate(
+        {**empty_reading.model_dump(), "result": {"value": "confirmed", "quote": "Earlier note confirmed authority,"}}
+    )
+    retry = DocReading.model_validate(
+        {
+            **empty_reading.model_dump(),
+            "result": {"value": "withdrawn", "quote": f"supplier withdrew approval for account {ACCOUNT}."},
+            "account_numbers": [{"value": ACCOUNT, "quote": f"supplier withdrew approval for account {ACCOUNT}."}],
+        }
+    )
+    case = await _case(FakeModelClient({"document_facts": [first, retry]}), text)
+
+    findings = await case.read()
+
+    assert findings.documents[0].reading == retry
+
+
+async def test_run_account_retry_clears_first_confirmation_when_retry_does_not_confirm(empty_reading: DocReading):
+    text = f"Earlier note confirmed authority, but no confirmation covers account {ACCOUNT}."
+    first = DocReading.model_validate(
+        {**empty_reading.model_dump(), "result": {"value": "confirmed", "quote": "Earlier note confirmed authority,"}}
+    )
+    retry = DocReading.model_validate(
+        {
+            **empty_reading.model_dump(),
+            "account_numbers": [{"value": ACCOUNT, "quote": f"no confirmation covers account {ACCOUNT}."}],
+        }
+    )
+    case = await _case(FakeModelClient({"document_facts": [first, retry]}), text)
+
+    findings = await case.read()
+
+    assert findings.documents[0].reading == retry
+
+
+async def test_run_account_retry_keeps_first_withdrawal_when_retry_confirms(empty_reading: DocReading):
+    text = f"Supplier withdrew prior approval, though an email confirmed account {ACCOUNT}."
+    first = DocReading.model_validate(
+        {**empty_reading.model_dump(), "result": {"value": "withdrawn", "quote": "Supplier withdrew prior approval,"}}
+    )
+    retry = DocReading.model_validate(
+        {
+            **empty_reading.model_dump(),
+            "result": {"value": "confirmed", "quote": f"an email confirmed account {ACCOUNT}."},
+            "account_numbers": [{"value": ACCOUNT, "quote": f"an email confirmed account {ACCOUNT}."}],
+        }
+    )
+    expected = first.model_copy(update={"account_numbers": retry.account_numbers})
+    case = await _case(FakeModelClient({"document_facts": [first, retry]}), text)
+
+    findings = await case.read()
+
+    assert findings.documents[0].reading == expected
+
+
 @pytest.mark.parametrize("error", [ModelInvalidOutput, ModelRefused, ModelTruncated])
 async def test_run_exhausted_read_fails_only_one_document(empty_reading: DocReading, error):
     model = FakeModelClient({"document_facts": [error(), error(), empty_reading]})

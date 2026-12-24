@@ -7,6 +7,7 @@ from typing import Any
 from aml_agent.contracts import (
     ActivityJudgment,
     AlertDetail,
+    AuthorityResult,
     CallContext,
     ConfigInvalid,
     Contract,
@@ -85,7 +86,10 @@ async def _read[Output: ModelOutput](
 
 
 def _fill_missing(first: DocReading, retry: DocReading) -> DocReading:
-    """Keep verified facts from the first reading and fill only missing fields from the retry."""
+    """Keep verified facts from the first reading and fill only missing fields from the retry.
+
+    Never keep `confirmed` when the two readings disagree on the supplier's answer.
+    """
     updates: dict[str, Any] = {}
     for name in DocReading.model_fields:
         left, right = getattr(first, name), getattr(retry, name)
@@ -103,7 +107,9 @@ def _fill_missing(first: DocReading, retry: DocReading) -> DocReading:
             )
             if extra:
                 updates[name] = (*left, *extra)
-        elif left.value is None and right.value is not None:
+        elif (left.value is None and right.value is not None) or (
+            name == "result" and left.value == AuthorityResult.CONFIRMED and right.value != AuthorityResult.CONFIRMED
+        ):
             updates[name] = right
     return first.model_copy(update=updates) if updates else first
 

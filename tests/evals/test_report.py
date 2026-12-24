@@ -258,6 +258,24 @@ def test_fixture_settings_honour_the_worker_override(monkeypatch, override, expe
     assert settings.run.workers == expected
 
 
+def test_fixture_settings_honour_llm_overrides_without_inheriting_service_url(monkeypatch):
+    monkeypatch.setenv("AML_LLM__PRIMARY__PLATFORM", "bedrock")
+    monkeypatch.setenv("AML_LLM__PRIMARY__MODEL", "zai.glm-5.4")
+    monkeypatch.setenv("AML_LLM__FALLBACK__PLATFORM", "foundry")
+    monkeypatch.setenv("AML_LLM__FALLBACK__MODEL", "claude-sonnet-5-6")
+    monkeypatch.setenv("AML_SERVICE__BASE_URL", "http://wrong-host:9999")
+
+    settings = settings_for("test", "http://127.0.0.1:9", ["ALR-1"])
+
+    assert (
+        settings.llm.primary.platform.value,
+        settings.llm.primary.model,
+        settings.llm.fallback.platform.value,
+        settings.llm.fallback.model,
+        settings.service.base_url,
+    ) == ("bedrock", "zai.glm-5.4", "foundry", "claude-sonnet-5-6", "http://127.0.0.1:9")
+
+
 @pytest.mark.parametrize(
     ("workers", "expected"),
     [
@@ -348,6 +366,13 @@ def test_write_report_shows_the_target_and_the_result():
     text = write_report([Eval("Speed", "Fast", Status.FAILED, "Slow")], [], [])
 
     assert "| Speed | Fast | FAIL | Slow |" in text
+
+
+def test_report_judge_without_live_exits_with_code_2(tmp_path):
+    with pytest.raises(SystemExit) as stopped:
+        main(["--judge", str(tmp_path)])
+
+    assert stopped.value.code == 2
 
 
 @pytest.mark.slow

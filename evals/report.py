@@ -3,7 +3,7 @@
     uv run python -m evals.report                 run the code-decided fixtures offline and write the report
     uv run --env-file .env python -m evals.report --live
                                                   run all fixtures live against the real models with no cache
-    uv run --env-file .env python -m evals.report --judge FOLDER
+    uv run --env-file .env python -m evals.report --live --judge FOLDER
                                                   also score the quote judge live on the 60 labelled pairs in FOLDER
 
 An eval that was not measured says so and says why. It never counts as passed.
@@ -260,6 +260,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--live", action="store_true", help="call the real models directly with no cache")
     parser.add_argument("--judge", type=Path, metavar="FOLDER", help="the 60 labelled pairs for the quote judge")
     args = parser.parse_args(argv)
+    if args.judge and not args.live:
+        parser.error("pass --live to run --judge against the real model")
     # First, because a mistake in the labelled pairs should stop the command before the fixtures run.
     judge = asyncio.run(_judge_live(args.judge)) if args.judge else None
     book = fixture_book()

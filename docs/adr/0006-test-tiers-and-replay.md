@@ -20,6 +20,6 @@ Model answers are **never cached or replayed** (`ReplayModelClient`, `--record`,
 ## Consequences
 
 - Pull-request CI runs with no credentials and no recordings: it verifies unit tests, contract tests, code-decided fixtures, prompt locks, types, linting, repo checks and the container image.
-- Model-backed fixtures and dev halves always call the real models fresh in the live tier (`python -m evals.fixtures --live`, `python -m evals.build_half`, `python -m evals.report --live`), surfacing real model variance on every run.
+- Model-backed fixtures and dev halves always call the real models fresh in the live tier (`python -m evals.fixtures --live`, `python -m evals.build_half --live`, `python -m evals.report --live`), surfacing real model variance on every run.
 - `evals/recordings/` is never written and remains ignored in `.gitignore` as a safeguard.
 - Cost and latency per alert are measured directly from live and deployed runs.

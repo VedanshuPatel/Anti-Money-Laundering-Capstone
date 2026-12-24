@@ -1,10 +1,10 @@
 """Run the whole agent on the dev build half and score it with the kit's checker (docs/test-strategy.md section 6).
 
-    uv run --env-file .env python -m evals.build_half --alerts 10  real models, on the first 10 alerts
+    uv run --env-file .env python -m evals.build_half --live --alerts 10  real models, on the first 10 alerts
 
 It serves the dev alerts with the kit's own service and works them with the code of `aml-agent run`, calling the real
-models directly with no recording cache. The checkpoint half is not here. The exit code is the checker's: 0 when every
-gate passes.
+models directly with no recording cache. Pass `--live` to run against the real models. The checkpoint half is not here.
+The exit code is the checker's: 0 when every gate passes.
 """
 
 import argparse
@@ -39,10 +39,11 @@ RUNS = ROOT / "runs"
 
 
 def eval_settings(overrides: Mapping[str, str]) -> RunSettings:
-    """Share the run's worker setting without inheriting a service URL or queue from the shell."""
+    """Share worker and LLM settings without inheriting a service URL or queue filter from the shell."""
     environ = dict(overrides)
-    if "AML_RUN__WORKERS" in os.environ:
-        environ.setdefault("AML_RUN__WORKERS", os.environ["AML_RUN__WORKERS"])
+    for name, value in os.environ.items():
+        if name == "AML_RUN__WORKERS" or name.startswith("AML_LLM__"):
+            environ.setdefault(name, value)
     return load_run_settings(ROOT / "config" / "run.toml", environ)
 
 
@@ -165,11 +166,14 @@ async def _run_live(settings: RunSettings) -> bool:
         return await run_live(to, settings, runs=RUNS)
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description="Run the agent live on the dev build half and score it.")
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Run the agent on the dev build half and score it.")
+    parser.add_argument("--live", action="store_true", help="call the real models directly with no cache")
     parser.add_argument("--alerts", type=int, default=len(BUILD_HALF), help="how many alerts, from the first")
     parser.add_argument("--workers", type=int, choices=range(1, 5))
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+    if not args.live:
+        parser.error("pass --live to call the real models on the dev build half")
     alert_ids = BUILD_HALF[: args.alerts]
     name = f"build-half-{time.strftime('%Y%m%d-%H%M%S')}"
     folder = RUNS / name

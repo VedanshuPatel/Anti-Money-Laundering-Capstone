@@ -28,6 +28,13 @@ def _connections_with_no_model():
 
 
 # ---------- the checks before a live run ----------
+def test_build_half_main_without_live_exits_with_code_2():
+    with pytest.raises(SystemExit) as stopped:
+        build_half.main([])
+
+    assert stopped.value.code == 2
+
+
 async def test_live_run_with_no_model_platform_starts_no_alert(tmp_path):
     settings = build_half.settings_for("down", "http://127.0.0.1:9", ONE, workers=1)
 
