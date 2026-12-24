@@ -37,7 +37,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Prompts**
 
-- `document_facts` 0.8.0 to 0.9.0 and `document_second_read` 0.6.0 to 0.7.0 restrict `stated_purpose` to the outgoing payment (distinguishing explicit non-invoice `other` purposes from unstated), limit `result`/`confirmed_by`/`confirmed_by_role` to `callback_record` and `supplier_letter`, and clarify multi-line `invoice_accounts` quoting.
+- `document_facts` 0.8.0 to 0.9.0 and `document_second_read` 0.6.0 to 0.7.0 restrict `stated_purpose` to the outgoing payment (treating supplier bank-detail change requests as `supplier_invoice` and distinguishing explicit non-invoice `other` purposes from unstated), limit `result`/`confirmed_by`/`confirmed_by_role` to `callback_record` and `supplier_letter`, and clarify multi-line `invoice_accounts` quoting. Added fixture `A-12a` for a supplier account-change payment with no invoice attached.
 - `case_writer` 0.4.0 to 0.5.0 targets 150 words across the assessment, innocent explanation and next check. The note groups repeated facts and retains each dated transfer.
 - `document_facts` 0.7.0 to 0.8.0 and `document_second_read` 0.5.0 to 0.6.0 require `confirmed_by` to copy the name or stated role verbatim from its quote, without adding an inferred affiliation.
 - `funnel_activity` 0.2.0 to 0.3.0 clarifies that the counts cover individuals unrelated to the customer over at most ten days and compares payer type and frequency with the KYC profile.
@@ -59,7 +59,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Settings and rulings**
 
-- `config/run.toml` adds optional per-model `effort` (`low`, `medium`, `high`, `xhigh`, `max`, overridable via `AML_LLM__PRIMARY__EFFORT` / `AML_LLM__FALLBACK__EFFORT`), sets primary to Bedrock `global.moonshotai.kimi-k3.1` (`effort = "max"`, priced at `4.00` in / `20.00` out per million tokens) and fallback to Foundry `claude-sonnet-5-6` (`effort = "xhigh"`). Prompt-level `effort` overrides the model default.
+- `config/run.toml` adds optional per-model `effort` (`low`, `medium`, `high`, `xhigh`, `max`, overridable via `AML_LLM__PRIMARY__EFFORT` / `AML_LLM__FALLBACK__EFFORT`), sets `effort = "xhigh"` on primary Foundry `claude-sonnet-5-6` while keeping Bedrock `us.openai.gpt-6.2-sol` as fallback, and records optional pricing for Bedrock `global.moonshotai.kimi-k3.1` (`4.00` in / `20.00` out per million tokens). Prompt-level `effort` overrides the model default; Kimi on Bedrock passes `additionalModelRequestFields.reasoning_effort`.
 - `[prices]` added in `config/run.toml`, in US dollars per million tokens by model name. `claude-sonnet-5-6` is 2.00 in and 10.00 out, from Anthropic's price page. `us.openai.gpt-6.2-sol` is 2.20 in and 11.00 out, from a third party and not confirmed with AWS (BP-13).
 - BP-09 sets `writing.routing_2025` to `use_2026_routes` (OP-25) and `writing.review_scope` to `all_in_force` (OP-45).
 - BP-16 adds the `payee_authority` verdict to both alert editions. The seven authority rulings in `config/rulings.toml` link each decision to its fixture.
@@ -120,7 +120,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Other**
 
-- Document retries now compare raw pre-check answers on all approval-critical facts so contradictions never retain `confirmed`, and only clear `unclear_validity` when every rejected boundary date is recovered. Second-read comparisons align single-invoice/single-account `invoice_accounts` with `DocReading.invoices_for()` and ignore callback/letter-only fields when both readings classify a document as `other`.
+- Document retries now compare raw pre-check answers on all approval-critical facts (with honorific/case-insensitive comparison for `confirmed_by`) so contradictions or unrecovered rejected boundary dates never retain `confirmed`, and only clear `unclear_validity` when every rejected boundary date is recovered. Second-read comparisons align single-invoice/single-account `invoice_accounts` with `DocReading.invoices_for()` and ignore callback/letter-only fields when both readings classify a document as `other`.
 - Holdout hardening: accept alphanumeric `ENT-*` IDs in `PiiTable`, use `_is_person()` in `ownership.py` so unreadable parent companies are not treated as person owners, exclude `review_date_out_of_range` stopped alerts from `Journal.unfinished_alerts()`, remove hardcoded 2026 policy ID checks across editions/screening/notes, wire B-09 `CaseSources.queue` from `Poller.current_queue`, check the alert queue during preflight, and anchor default config paths to the repository `config/` directory.
 - Removed model recording/replay caching (`ReplayModelClient`, `RecordMissing`, `--record`, `--replay`, and `evals/recordings/`), added `evals/recordings/` to `.gitignore` as a safeguard, switched live evals (`evals.fixtures --live`, `evals.build_half --live`, `evals.report --live`, `evals.quote_support --live`) to require `--live` and call real models directly with no cache, and updated ADR 0005, ADR 0006 and `docs/test-strategy.md`.
 - Screening now persists candidate list hits and article matches in each alert's case graph (`CaseGraph`), saved and restored across step checkpoints.

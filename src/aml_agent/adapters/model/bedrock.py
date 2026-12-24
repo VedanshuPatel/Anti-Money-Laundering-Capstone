@@ -64,7 +64,8 @@ class BedrockModelClient(PlatformModelClient):
         schema = {"name": call.output_model.__name__, "schema": json.dumps(answer_schema(call.output_model))}
         output: dict[str, Any] = {"textFormat": {"type": "json_schema", "structure": {"jsonSchema": schema}}}
         effort = parameters.effort if parameters.effort is not None else self.default_effort
-        if effort is not None:
+        uses_kimi_reasoning = "kimi" in self.model.casefold() or "moonshotai" in self.model.casefold()
+        if effort is not None and not uses_kimi_reasoning:
             output["effort"] = effort
         body: dict[str, Any] = {
             "modelId": self.model,
@@ -73,6 +74,8 @@ class BedrockModelClient(PlatformModelClient):
             "inferenceConfig": {"maxTokens": parameters.max_tokens},
             "outputConfig": output,
         }
+        if effort is not None and uses_kimi_reasoning:
+            body["additionalModelRequestFields"] = {"reasoning_effort": effort}
         try:
             # The AWS SDK blocks, so it runs in a thread and the other alerts carry on.
             reply = await asyncio.to_thread(self._sdk.converse, **body)

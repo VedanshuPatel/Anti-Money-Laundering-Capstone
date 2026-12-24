@@ -25,14 +25,13 @@ workers = 4             # Override with AML_RUN__WORKERS (1 to 4).
 
 # BD-01. A Foundry model is its deployment name. A Bedrock model is its inference profile ID.
 [llm.primary]
-platform = "bedrock"
-model = "global.moonshotai.kimi-k3.1"
-effort = "max"
-
-[llm.fallback]
 platform = "foundry"
 model = "claude-sonnet-5-6"
 effort = "xhigh"
+
+[llm.fallback]
+platform = "bedrock"
+model = "us.openai.gpt-6.2-sol"
 
 # US dollars per million tokens, by model name. The page works out the cost per alert from them. A model that is not
 # here has no known cost, and the page says so. Looked up on 2026-12-24.
