@@ -79,4 +79,4 @@ async def test_live_platform_fixture_forwards_configured_efforts(monkeypatch):
     await anext(gen)
     await gen.aclose()
 
-    assert (captured["primary_effort"], captured["fallback_effort"]) == ("xhigh", None)
+    assert (captured["primary_effort"], captured["fallback_effort"]) == ("medium", None)

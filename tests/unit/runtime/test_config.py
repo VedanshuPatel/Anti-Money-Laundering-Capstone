@@ -185,7 +185,7 @@ def test_committed_run_file_sets_four_workers():
     assert settings.run.workers == 4
 
 
-def test_committed_run_file_configures_sonnet_xhigh_primary_and_sol_fallback():
+def test_committed_run_file_configures_sonnet_medium_primary_and_sol_fallback():
     settings = load_run_settings(REPO_ROOT / "config" / "run.toml", environ={"AML_RUN__NAME": "test"})
 
     assert (
@@ -195,7 +195,7 @@ def test_committed_run_file_configures_sonnet_xhigh_primary_and_sol_fallback():
         settings.llm.fallback.platform,
         settings.llm.fallback.model,
         settings.llm.fallback.effort,
-    ) == ("foundry", "claude-sonnet-5-6", "xhigh", "bedrock", "us.openai.gpt-6.2-sol", None)
+    ) == ("foundry", "claude-sonnet-5-6", "medium", "bedrock", "us.openai.gpt-6.2-sol", None)
 
 
 def test_llm_effort_can_be_overridden_from_the_environment(tmp_path):
