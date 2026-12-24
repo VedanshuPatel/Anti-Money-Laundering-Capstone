@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from datetime import date
+from typing import Any
 
 from aml_agent.contracts import (
     ActivityJudgment,
@@ -29,6 +30,7 @@ from aml_agent.contracts import (
     Step,
     UntrustedText,
 )
+from aml_agent.contracts.documents import account_key
 from aml_agent.guardrails.document_evidence import check_reading, contains_account, has_quote
 from aml_agent.ports import BankGateway, Clock, ModelClient
 from aml_agent.prompts.assembly import assemble_call
@@ -58,10 +60,8 @@ async def _read[Output: ModelOutput](
     if definition.output_model is not expected:
         raise ConfigInvalid(f"Unexpected output model for {prompt_id}")
     call = assemble_call(definition, data, context)
-    # A failed retry must not discard the facts already checked against the document.
+    # Keep verified facts from the first reading and fill only missing fields from a retry.
     answer: ModelOutput | None = None
-    missed_account = False
-    dropped: set[str] = set()
     account = data["credited_account"].text if account_present else ""
     for attempt in range(2):
         try:
@@ -74,22 +74,38 @@ async def _read[Output: ModelOutput](
             answer = result.parsed
             break
         checked = check_reading(result.parsed, data["document_text"].text)
-        # Keep one coherent reading: adopt a retry when it recovers what triggered it or keeps all verified facts.
-        if not isinstance(answer, DocReading):
-            answer = checked
-        else:
-            recovered_account = missed_account and checked.names_account(account)
-            recovered_dropped = any(_values(checked, name) - _values(answer, name) for name in dropped)
-            if recovered_account or recovered_dropped or not _missing_values(answer, checked):
-                answer = checked
-        missed_account = account_present and not checked.names_account(account)
-        dropped = _missing_values(result.parsed, checked)
-        if attempt == 0 and (missed_account or dropped):
+        answer = _fill_missing(answer, checked) if isinstance(answer, DocReading) else checked
+        missed_account = account_present and not answer.names_account(account)
+        if attempt == 0 and (missed_account or _missing_values(result.parsed, checked)):
             continue
         break
     if answer is not None and not isinstance(answer, expected):
         raise ConfigInvalid(f"Unexpected output for {prompt_id}")
     return answer
+
+
+def _fill_missing(first: DocReading, retry: DocReading) -> DocReading:
+    """Keep verified facts from the first reading and fill only missing fields from the retry."""
+    updates: dict[str, Any] = {}
+    for name in DocReading.model_fields:
+        left, right = getattr(first, name), getattr(retry, name)
+        if name == "invoice_accounts":
+            seen_links = {(link.invoice_number, link.account_number) for link in left}
+            extra_links = tuple(link for link in right if (link.invoice_number, link.account_number) not in seen_links)
+            if extra_links:
+                updates[name] = (*left, *extra_links)
+        elif isinstance(left, tuple):
+            seen = {account_key(item.value) if name == "account_numbers" else item.value for item in left}
+            extra = tuple(
+                item
+                for item in right
+                if (account_key(item.value) if name == "account_numbers" else item.value) not in seen
+            )
+            if extra:
+                updates[name] = (*left, *extra)
+        elif left.value is None and right.value is not None:
+            updates[name] = right
+    return first.model_copy(update=updates) if updates else first
 
 
 def _values(reading: DocReading, name: str) -> set[object]:

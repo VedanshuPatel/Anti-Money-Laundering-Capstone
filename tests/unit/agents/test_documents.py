@@ -206,11 +206,12 @@ async def test_run_account_retry_keeps_recovered_withdrawal_when_an_earlier_fact
             "account_numbers": [{"value": ACCOUNT, "quote": withdrawn}],
         }
     )
+    expected = retry.model_copy(update={"made_on": first.made_on})
     case = await _case(FakeModelClient({"document_facts": [first, retry]}), f"{dated} {withdrawn}")
 
     findings = await case.read()
 
-    assert findings.documents[0].reading == retry
+    assert findings.documents[0].reading == expected
 
 
 async def test_run_quote_retry_keeps_recovered_fact_when_another_fact_is_omitted(empty_reading: DocReading):
@@ -225,11 +226,64 @@ async def test_run_quote_retry_keeps_recovered_fact_when_another_fact_is_omitted
     retry = DocReading.model_validate(
         {**empty_reading.model_dump(), "result": {"value": "withdrawn", "quote": withdrawn}}
     )
+    expected = retry.model_copy(update={"kind": first.kind})
     case = await _case(FakeModelClient({"document_facts": [first, retry]}), f"{ISSUED} {withdrawn}")
 
     findings = await case.read()
 
-    assert findings.documents[0].reading == retry
+    assert findings.documents[0].reading == expected
+
+
+async def test_run_quote_retry_keeps_first_withdrawal_when_retry_drops_it(empty_reading: DocReading):
+    dated = "Callback note logged on 2026-08-12."
+    withdrawn = f"Supplier withdrew authority for account {ACCOUNT}."
+    first = DocReading.model_validate(
+        {
+            **empty_reading.model_dump(),
+            "result": {"value": "withdrawn", "quote": withdrawn},
+            "account_numbers": [{"value": ACCOUNT, "quote": withdrawn}],
+            "made_on": {"value": "2026-08-12", "quote": "Logged elsewhere on 2026-08-12."},
+        }
+    )
+    retry = DocReading.model_validate(
+        {
+            **empty_reading.model_dump(),
+            "account_numbers": [{"value": ACCOUNT, "quote": withdrawn}],
+            "made_on": {"value": "2026-08-12", "quote": dated},
+        }
+    )
+    expected = first.model_copy(update={"made_on": retry.made_on})
+    case = await _case(FakeModelClient({"document_facts": [first, retry]}), f"{dated} {withdrawn}")
+
+    findings = await case.read()
+
+    assert findings.documents[0].reading == expected
+
+
+async def test_run_quote_retry_keeps_first_paid_account_when_retry_drops_it(empty_reading: DocReading):
+    dated = "Callback note logged on 2026-08-12."
+    withdrawn = f"Supplier withdrew authority for account {ACCOUNT}."
+    first = DocReading.model_validate(
+        {
+            **empty_reading.model_dump(),
+            "result": {"value": "withdrawn", "quote": withdrawn},
+            "account_numbers": [{"value": ACCOUNT, "quote": withdrawn}],
+            "made_on": {"value": "2026-08-12", "quote": "Logged elsewhere on 2026-08-12."},
+        }
+    )
+    retry = DocReading.model_validate(
+        {
+            **empty_reading.model_dump(),
+            "result": {"value": "withdrawn", "quote": withdrawn},
+            "made_on": {"value": "2026-08-12", "quote": dated},
+        }
+    )
+    expected = first.model_copy(update={"made_on": retry.made_on})
+    case = await _case(FakeModelClient({"document_facts": [first, retry]}), f"{dated} {withdrawn}")
+
+    findings = await case.read()
+
+    assert findings.documents[0].reading == expected
 
 
 @pytest.mark.parametrize("error", [ModelInvalidOutput, ModelRefused, ModelTruncated])
