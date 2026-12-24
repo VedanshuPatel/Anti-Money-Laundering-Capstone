@@ -509,6 +509,78 @@ async def test_run_retry_keeps_unclear_validity_when_only_start_date_is_recovere
     assert findings.documents[0].reading.unclear_validity.value == confirmed
 
 
+async def test_run_retry_drops_confirmation_when_fabricated_end_date_quote_is_omitted_on_retry(
+    empty_reading: DocReading,
+):
+    letter = (
+        f"Peak Supply Ltd\nLetter of appointment dated 2026-06-01.\n"
+        f"Peak Supply Ltd confirms collection at account {ACCOUNT}. Signed by director."
+    )
+    base = {
+        **empty_reading.model_dump(),
+        "kind": {"value": "supplier_letter", "quote": "Letter of appointment dated 2026-06-01."},
+        "made_by": {"value": "supplier", "quote": "Peak Supply Ltd\nLetter of appointment dated 2026-06-01."},
+        "made_on": {"value": "2026-06-01", "quote": "Letter of appointment dated 2026-06-01."},
+        "signed": {"value": True, "quote": f"collection at account {ACCOUNT}. Signed by director."},
+        "supplier_letterhead": {"value": True, "quote": "Peak Supply Ltd\nLetter of appointment"},
+        "account_numbers": [{"value": ACCOUNT, "quote": f"collection at account {ACCOUNT}."}],
+        "result": {"value": "confirmed", "quote": f"Peak Supply Ltd confirms collection at account {ACCOUNT}."},
+    }
+    first = DocReading.model_validate(
+        {**base, "valid_until": {"value": "2026-06-10", "quote": "This letter expires on 2026-06-10."}}
+    )
+    retry = DocReading.model_validate(base)
+    case = await _case(FakeModelClient({"document_facts": [first, retry]}), letter)
+
+    findings = await case.read()
+
+    assert findings.documents[0].reading.result.value is None
+
+
+async def test_run_retry_keeps_confirmation_when_confirmed_by_differs_only_by_honorific(empty_reading: DocReading):
+    confirm = "Ms. Ann Lee confirmed supplier collection authority."
+    acct = f"Collection confirmed for account {ACCOUNT}."
+    base = {
+        **empty_reading.model_dump(),
+        "result": {"value": "confirmed", "quote": confirm},
+    }
+    first = DocReading.model_validate({**base, "confirmed_by": {"value": "Ann Lee", "quote": confirm}})
+    retry = DocReading.model_validate(
+        {
+            **base,
+            "confirmed_by": {"value": "Ms. Ann Lee", "quote": confirm},
+            "account_numbers": [{"value": ACCOUNT, "quote": acct}],
+        }
+    )
+    case = await _case(FakeModelClient({"document_facts": [first, retry]}), f"{confirm} {acct}")
+
+    findings = await case.read()
+
+    assert findings.documents[0].reading.result.value == "confirmed"
+
+
+async def test_run_retry_drops_confirmation_when_confirmed_by_names_a_different_person(empty_reading: DocReading):
+    first_text = "Ann Lee confirmed supplier collection authority."
+    retry_text = f"Ben Hart confirmed collection for account {ACCOUNT}."
+    base = {
+        **empty_reading.model_dump(),
+        "result": {"value": "confirmed", "quote": first_text},
+    }
+    first = DocReading.model_validate({**base, "confirmed_by": {"value": "Ann Lee", "quote": first_text}})
+    retry = DocReading.model_validate(
+        {
+            **base,
+            "confirmed_by": {"value": "Ben Hart", "quote": retry_text},
+            "account_numbers": [{"value": ACCOUNT, "quote": retry_text}],
+        }
+    )
+    case = await _case(FakeModelClient({"document_facts": [first, retry]}), f"{first_text} {retry_text}")
+
+    findings = await case.read()
+
+    assert findings.documents[0].reading.result.value is None
+
+
 @pytest.mark.parametrize("error", [ModelInvalidOutput, ModelRefused, ModelTruncated])
 async def test_run_exhausted_read_fails_only_one_document(empty_reading: DocReading, error):
     model = FakeModelClient({"document_facts": [error(), error(), empty_reading]})
