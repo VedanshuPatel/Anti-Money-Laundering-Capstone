@@ -1,5 +1,6 @@
 """Document and profile agent, plan sections 6.5 and 6.6."""
 
+import re
 from collections.abc import Callable
 from datetime import date
 from typing import Any
@@ -110,6 +111,22 @@ _APPROVAL_FIELDS = (
 )
 
 
+_HONORIFICS = re.compile(r"^(?:mr|mrs|ms|miss|mx|dr|prof|sir|dame)\.?\s+", re.IGNORECASE)
+
+
+def _normalized_confirmer(value: str) -> str:
+    cleaned = " ".join(value.replace(",", " ").replace(".", " ").split())
+    return _HONORIFICS.sub("", cleaned).casefold()
+
+
+def _values_conflict(name: str, left: object, right: object) -> bool:
+    if left is None or right is None:
+        return False
+    if name == "confirmed_by" and isinstance(left, str) and isinstance(right, str):
+        return _normalized_confirmer(left) != _normalized_confirmer(right)
+    return left != right
+
+
 def _fill_missing(
     first: DocReading,
     retry: DocReading,
@@ -119,7 +136,8 @@ def _fill_missing(
 ) -> DocReading:
     """Keep verified facts from the first reading and fill only missing fields from the retry.
 
-    Never keep `confirmed` when the two original readings contradict each other on any fact approval depends on.
+    Never keep `confirmed` when the two original readings contradict each other on any fact approval depends on,
+    or when a rejected boundary date from the first reading is not recovered by the retry.
     """
     updates: dict[str, Any] = {}
     for name in DocReading.model_fields:
@@ -143,19 +161,18 @@ def _fill_missing(
         ):
             updates[name] = right
     contradiction = any(
-        (left_val := getattr(first_raw, name).value) is not None
-        and (right_val := getattr(retry_raw, name).value) is not None
-        and left_val != right_val
+        _values_conflict(name, getattr(first_raw, name).value, getattr(retry_raw, name).value)
         for name in _APPROVAL_FIELDS
     )
-    merged_result = updates.get("result", first.result)
-    if contradiction and merged_result.value == AuthorityResult.CONFIRMED:
-        updates["result"] = Stated[AuthorityResult](value=None, quote=None)
     rejected_boundaries = {
         name
         for name in ("valid_from", "valid_until")
         if getattr(first_raw, name).value is not None and getattr(first, name).value is None
     }
+    unrecovered_boundary = bool(rejected_boundaries) and not (rejected_boundaries <= updates.keys())
+    merged_result = updates.get("result", first.result)
+    if (contradiction or unrecovered_boundary) and merged_result.value == AuthorityResult.CONFIRMED:
+        updates["result"] = Stated[AuthorityResult](value=None, quote=None)
     if (
         rejected_boundaries
         and first_raw.unclear_validity.value is None
