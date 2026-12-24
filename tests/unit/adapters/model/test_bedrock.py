@@ -165,7 +165,7 @@ async def test_bedrock_sends_the_configured_effort_with_the_output_schema(client
     assert json.loads(service.requests[0].body)["outputConfig"]["effort"] == "low"
 
 
-async def test_bedrock_uses_default_effort_when_prompt_omits_effort(service, monkeypatch):
+async def test_bedrock_kimi_uses_reasoning_effort_in_additional_fields_by_default(service, monkeypatch):
     monkeypatch.setenv("AWS_ACCESS_KEY_ID", "id-for-test")
     monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "key-for-test")
     monkeypatch.delenv("AWS_BEARER_TOKEN_BEDROCK", raising=False)
@@ -186,10 +186,14 @@ async def test_bedrock_uses_default_effort_when_prompt_omits_effort(service, mon
         await model.breaker.aclose()
         sdk.close()
 
-    assert json.loads(service.requests[0].body)["outputConfig"]["effort"] == "max"
+    body = json.loads(service.requests[0].body)
+    assert (body.get("additionalModelRequestFields"), "effort" in body["outputConfig"]) == (
+        {"reasoning_effort": "max"},
+        False,
+    )
 
 
-async def test_bedrock_prompt_effort_overrides_default_effort(service, monkeypatch):
+async def test_bedrock_kimi_prompt_effort_overrides_default_reasoning_effort(service, monkeypatch):
     monkeypatch.setenv("AWS_ACCESS_KEY_ID", "id-for-test")
     monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "key-for-test")
     monkeypatch.delenv("AWS_BEARER_TOKEN_BEDROCK", raising=False)
@@ -212,4 +216,29 @@ async def test_bedrock_prompt_effort_overrides_default_effort(service, monkeypat
         await model.breaker.aclose()
         sdk.close()
 
-    assert json.loads(service.requests[0].body)["outputConfig"]["effort"] == "low"
+    assert json.loads(service.requests[0].body)["additionalModelRequestFields"] == {"reasoning_effort": "low"}
+
+
+async def test_bedrock_non_kimi_model_sends_default_effort_in_output_config(service, monkeypatch):
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "id-for-test")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "key-for-test")
+    monkeypatch.delenv("AWS_BEARER_TOKEN_BEDROCK", raising=False)
+    sdk = bedrock_runtime("us-east-1")
+    sdk.meta.events.register("before-send.bedrock-runtime.Converse", service)
+    model = BedrockModelClient(
+        sdk,
+        "us.openai.gpt-6.2-sol",
+        probe_call=PROBE,
+        clock=FakeClock(),
+        breaker_failures=5,
+        probe_seconds=30,
+        default_effort="high",
+    )
+    try:
+        await model.complete(activity_call())
+    finally:
+        await model.breaker.aclose()
+        sdk.close()
+
+    body = json.loads(service.requests[0].body)
+    assert (body["outputConfig"].get("effort"), "additionalModelRequestFields" in body) == ("high", False)
