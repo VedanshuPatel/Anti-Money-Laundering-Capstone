@@ -955,6 +955,43 @@ async def test_reread_still_flags_supplier_letterhead_disagreement_on_supplier_l
     assert [change.fields for change in result.disagreements] == [("supplier_letterhead",)]
 
 
+async def test_reread_ignores_honorific_and_punctuation_differences_in_confirmed_by(empty_reading: DocReading):
+    text = f"Bank callback on 2026-08-12: Ms. Ann Lee confirmed payment to account {ACCOUNT}."
+    base = {
+        **empty_reading.model_dump(),
+        "kind": {"value": "callback_record", "quote": "Bank callback on 2026-08-12:"},
+        "result": {"value": "confirmed", "quote": f"confirmed payment to account {ACCOUNT}."},
+        "account_numbers": [{"value": ACCOUNT, "quote": f"account {ACCOUNT}."}],
+    }
+    first = DocReading.model_validate({**base, "confirmed_by": {"value": "Ann Lee", "quote": "Ms. Ann Lee confirmed"}})
+    second = DocReading.model_validate(
+        {**base, "confirmed_by": {"value": "Ms. Ann Lee", "quote": "Ms. Ann Lee confirmed"}}
+    )
+    case = await _case(FakeModelClient({"document_facts": [first], "document_second_read": [second]}), text)
+    previous = await case.read()
+
+    result = await case.read(previous=previous, second_read_ids=case.alert.documents)
+
+    assert result.disagreements == ()
+
+
+async def test_reread_flags_different_confirmed_by_people(empty_reading: DocReading):
+    text = f"Bank callback on 2026-08-12: Ann Lee and Bob Ray discussed account {ACCOUNT}."
+    base = {
+        **empty_reading.model_dump(),
+        "kind": {"value": "callback_record", "quote": "Bank callback on 2026-08-12:"},
+        "account_numbers": [{"value": ACCOUNT, "quote": f"account {ACCOUNT}."}],
+    }
+    first = DocReading.model_validate({**base, "confirmed_by": {"value": "Ann Lee", "quote": "Ann Lee and Bob Ray"}})
+    second = DocReading.model_validate({**base, "confirmed_by": {"value": "Bob Ray", "quote": "Ann Lee and Bob Ray"}})
+    case = await _case(FakeModelClient({"document_facts": [first], "document_second_read": [second]}), text)
+    previous = await case.read()
+
+    result = await case.read(previous=previous, second_read_ids=case.alert.documents)
+
+    assert [change.fields for change in result.disagreements] == [("confirmed_by",)]
+
+
 @pytest.mark.parametrize("prompt_id", ["document_facts", "document_second_read"])
 def test_both_readings_request_the_evidence_needed_to_verify_authority(prompt_id):
     prompts = PromptRegistry(PROMPTS)
