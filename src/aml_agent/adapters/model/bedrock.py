@@ -44,6 +44,7 @@ class BedrockModelClient(PlatformModelClient):
         clock: Clock,
         breaker_failures: int,
         probe_seconds: float,
+        default_effort: str | None = None,
         random: Callable[[], float] | None = None,
     ) -> None:
         super().__init__(
@@ -53,6 +54,7 @@ class BedrockModelClient(PlatformModelClient):
             clock=clock,
             breaker_failures=breaker_failures,
             probe_seconds=probe_seconds,
+            default_effort=default_effort,
             random=random,
         )
         self._sdk = sdk
@@ -61,8 +63,9 @@ class BedrockModelClient(PlatformModelClient):
         parameters = call_parameters(call)
         schema = {"name": call.output_model.__name__, "schema": json.dumps(answer_schema(call.output_model))}
         output: dict[str, Any] = {"textFormat": {"type": "json_schema", "structure": {"jsonSchema": schema}}}
-        if parameters.effort is not None:
-            output["effort"] = parameters.effort
+        effort = parameters.effort if parameters.effort is not None else self.default_effort
+        if effort is not None:
+            output["effort"] = effort
         body: dict[str, Any] = {
             "modelId": self.model,
             "system": [{"text": call.prompt.instructions}],

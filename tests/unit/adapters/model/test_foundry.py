@@ -171,3 +171,47 @@ async def test_foundry_sends_the_configured_effort_with_the_output_schema(client
     await client.complete(call.model_copy(update={"prompt": prompt}))
 
     assert json.loads(service.requests[0].content)["output_config"]["effort"] == "low"
+
+
+async def test_foundry_uses_default_effort_when_prompt_omits_effort(service, clock):
+    http = httpx2.AsyncClient(transport=httpx2.MockTransport(service))
+    sdk = AsyncAnthropicFoundry(resource="test", api_key="key-for-test", http_client=http)
+    model = FoundryModelClient(
+        sdk,
+        "claude-test",
+        probe_call=PROBE,
+        clock=clock,
+        breaker_failures=5,
+        probe_seconds=30,
+        default_effort="xhigh",
+    )
+    try:
+        await model.complete(activity_call())
+    finally:
+        await model.breaker.aclose()
+        await sdk.close()
+
+    assert json.loads(service.requests[0].content)["output_config"]["effort"] == "xhigh"
+
+
+async def test_foundry_prompt_effort_overrides_default_effort(service, clock):
+    http = httpx2.AsyncClient(transport=httpx2.MockTransport(service))
+    sdk = AsyncAnthropicFoundry(resource="test", api_key="key-for-test", http_client=http)
+    model = FoundryModelClient(
+        sdk,
+        "claude-test",
+        probe_call=PROBE,
+        clock=clock,
+        breaker_failures=5,
+        probe_seconds=30,
+        default_effort="xhigh",
+    )
+    call = activity_call()
+    prompt = call.prompt.model_copy(update={"parameters": {"effort": "low"}})
+    try:
+        await model.complete(call.model_copy(update={"prompt": prompt}))
+    finally:
+        await model.breaker.aclose()
+        await sdk.close()
+
+    assert json.loads(service.requests[0].content)["output_config"]["effort"] == "low"

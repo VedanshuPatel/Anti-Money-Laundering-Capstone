@@ -30,6 +30,7 @@ class FoundryModelClient(PlatformModelClient):
         clock: Clock,
         breaker_failures: int,
         probe_seconds: float,
+        default_effort: str | None = None,
         random: Callable[[], float] | None = None,
     ) -> None:
         super().__init__(
@@ -39,6 +40,7 @@ class FoundryModelClient(PlatformModelClient):
             clock=clock,
             breaker_failures=breaker_failures,
             probe_seconds=probe_seconds,
+            default_effort=default_effort,
             random=random,
         )
         self._sdk = sdk.with_options(max_retries=0, timeout=CALL_SECONDS)
@@ -46,8 +48,9 @@ class FoundryModelClient(PlatformModelClient):
     async def send(self, call: ModelCall[Any]) -> PlatformReply:
         parameters = call_parameters(call)
         output: dict[str, Any] = {"format": {"type": "json_schema", "schema": answer_schema(call.output_model)}}
-        if parameters.effort is not None:
-            output["effort"] = parameters.effort
+        effort = parameters.effort if parameters.effort is not None else self.default_effort
+        if effort is not None:
+            output["effort"] = effort
         body: dict[str, Any] = {
             "model": self.model,
             "max_tokens": parameters.max_tokens,

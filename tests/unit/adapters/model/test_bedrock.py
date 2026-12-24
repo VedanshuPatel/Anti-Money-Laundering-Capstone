@@ -163,3 +163,53 @@ async def test_bedrock_sends_the_configured_effort_with_the_output_schema(client
     await client.complete(call.model_copy(update={"prompt": prompt}))
 
     assert json.loads(service.requests[0].body)["outputConfig"]["effort"] == "low"
+
+
+async def test_bedrock_uses_default_effort_when_prompt_omits_effort(service, monkeypatch):
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "id-for-test")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "key-for-test")
+    monkeypatch.delenv("AWS_BEARER_TOKEN_BEDROCK", raising=False)
+    sdk = bedrock_runtime("us-east-1")
+    sdk.meta.events.register("before-send.bedrock-runtime.Converse", service)
+    model = BedrockModelClient(
+        sdk,
+        "global.moonshotai.kimi-k3.1",
+        probe_call=PROBE,
+        clock=FakeClock(),
+        breaker_failures=5,
+        probe_seconds=30,
+        default_effort="max",
+    )
+    try:
+        await model.complete(activity_call())
+    finally:
+        await model.breaker.aclose()
+        sdk.close()
+
+    assert json.loads(service.requests[0].body)["outputConfig"]["effort"] == "max"
+
+
+async def test_bedrock_prompt_effort_overrides_default_effort(service, monkeypatch):
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "id-for-test")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "key-for-test")
+    monkeypatch.delenv("AWS_BEARER_TOKEN_BEDROCK", raising=False)
+    sdk = bedrock_runtime("us-east-1")
+    sdk.meta.events.register("before-send.bedrock-runtime.Converse", service)
+    model = BedrockModelClient(
+        sdk,
+        "global.moonshotai.kimi-k3.1",
+        probe_call=PROBE,
+        clock=FakeClock(),
+        breaker_failures=5,
+        probe_seconds=30,
+        default_effort="max",
+    )
+    call = activity_call()
+    prompt = call.prompt.model_copy(update={"parameters": {"effort": "low"}})
+    try:
+        await model.complete(call.model_copy(update={"prompt": prompt}))
+    finally:
+        await model.breaker.aclose()
+        sdk.close()
+
+    assert json.loads(service.requests[0].body)["outputConfig"]["effort"] == "low"

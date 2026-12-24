@@ -141,10 +141,12 @@ class PlatformModelClient(ABC):
         clock: Clock,
         breaker_failures: int,
         probe_seconds: float,
+        default_effort: str | None = None,
         random: Callable[[], float] | None = None,
     ) -> None:
         self.provider = provider
         self.model = model
+        self.default_effort = default_effort
         self._probe_call = probe_call
         self._clock = clock
         self._random = random or _random.random

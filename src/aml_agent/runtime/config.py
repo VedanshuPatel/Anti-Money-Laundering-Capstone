@@ -63,9 +63,18 @@ class LlmPlatform(StrEnum):
     FOUNDRY = "foundry"
 
 
+class EffortLevel(StrEnum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    XHIGH = "xhigh"
+    MAX = "max"
+
+
 class ModelChoice(Settings):
     platform: LlmPlatform
     model: NonEmpty
+    effort: EffortLevel | None = None
 
 
 class LlmSettings(Settings):

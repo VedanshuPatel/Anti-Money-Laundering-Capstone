@@ -37,3 +37,20 @@ async def test_open_unknown_platform_is_an_error():
     with pytest.raises(ConfigInvalid, match="elsewhere"):
         async with _open(FOUNDRY | AWS, primary=("elsewhere", "m")):
             pass
+
+
+async def test_open_passes_default_effort_to_primary_and_fallback_clients():
+    async with open_model_client(
+        ("bedrock", "global.moonshotai.kimi-k3.1"),
+        ("foundry", "claude-sonnet-5-6"),
+        primary_effort="max",
+        fallback_effort="xhigh",
+        environ=FOUNDRY | AWS,
+        probe_call=PROBE,
+        clock=FakeClock(),
+        breaker_failures=5,
+        probe_seconds=30,
+    ) as client:
+        efforts = [platform.default_effort for platform in client.platforms]
+
+    assert efforts == ["max", "xhigh"]

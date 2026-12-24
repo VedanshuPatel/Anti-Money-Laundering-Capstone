@@ -101,7 +101,7 @@ async def test_preflight_leaves_its_bank_calls_in_the_trace_of_the_run(tmp_path)
     await check(to, settings, runs=tmp_path)
 
     traced = [entry.input_source.split()[0] for entry in trace_sink(settings, tmp_path).entries(NO_ALERT)]
-    assert set(traced) == {"health", "list_policies", "get_policy"}
+    assert set(traced) == {"health", "list_alerts", "list_policies", "get_policy"}
 
 
 # ---------- the run deadline (OP-36) ----------
@@ -238,3 +238,32 @@ def test_interrupted_run_reports_the_name_needed_to_resume(offline_command, tmp_
     code = main(["run", "--config", _config(tmp_path)], environ={})
 
     assert (code, "resumes it: dev-2026-12-21" in capsys.readouterr().err) == (1, True)
+
+
+def test_default_config_paths_are_absolute_and_independent_of_working_directory(tmp_path, monkeypatch):
+    from aml_agent import app
+
+    monkeypatch.chdir(tmp_path)
+
+    assert all(path.is_absolute() and path.exists() for path in (app.PROMPTS, app.SETTINGS_TABLE, app.RULINGS))
+
+
+async def test_work_queue_notes_other_queued_alerts_for_the_same_customer(tmp_path):
+    from tests.unit.pipeline._cases import ALERT
+
+    data = world()
+    data["alerts"].append({**data["alerts"][0], "alert_id": "ALR-0002"})
+    settings = load_run_settings(_config(tmp_path), environ={"AML_RUN__DEADLINE_MINUTES": "1"})
+
+    output = await work_queue(
+        settings,
+        bank=FakeBankGateway(data),
+        model=NeverAnswers(),
+        clock=FakeClock(),
+        ready=_ready,
+        breakers=(),
+        runs=tmp_path,
+    )
+    entries = {entry["alert_id"]: entry["narrative"] for entry in json.loads(output.read_text(encoding="utf-8"))}
+
+    assert "Other queued alerts for CUST include ALR-0002." in entries[ALERT]
