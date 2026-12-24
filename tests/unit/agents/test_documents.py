@@ -343,6 +343,38 @@ async def test_run_account_retry_keeps_first_withdrawal_when_retry_confirms(empt
     assert findings.documents[0].reading == expected
 
 
+async def test_run_quote_retry_clears_unclear_validity_when_end_date_is_recovered(empty_reading: DocReading):
+    other = "Supplier confirmed collection by callback."
+    expiry = "This approval runs through 2026-08-31."
+    first = DocReading.model_validate(
+        {**empty_reading.model_dump(), "valid_until": {"value": "2026-08-31", "quote": other}}
+    )
+    retry = DocReading.model_validate(
+        {**empty_reading.model_dump(), "valid_until": {"value": "2026-08-31", "quote": expiry}}
+    )
+    case = await _case(FakeModelClient({"document_facts": [first, retry]}), f"{other} {expiry}")
+
+    findings = await case.read()
+
+    assert findings.documents[0].reading == retry
+
+
+async def test_run_empty_retry_keeps_unclear_validity_from_first_reading(empty_reading: DocReading):
+    other = "Supplier confirmed collection by callback."
+    expiry = "This approval runs through 2026-08-31."
+    first = DocReading.model_validate(
+        {**empty_reading.model_dump(), "valid_until": {"value": "2026-08-31", "quote": other}}
+    )
+    expected = DocReading.model_validate(
+        {**empty_reading.model_dump(), "unclear_validity": {"value": other, "quote": other}}
+    )
+    case = await _case(FakeModelClient({"document_facts": [first, empty_reading]}), f"{other} {expiry}")
+
+    findings = await case.read()
+
+    assert findings.documents[0].reading == expected
+
+
 @pytest.mark.parametrize("error", [ModelInvalidOutput, ModelRefused, ModelTruncated])
 async def test_run_exhausted_read_fails_only_one_document(empty_reading: DocReading, error):
     model = FakeModelClient({"document_facts": [error(), error(), empty_reading]})

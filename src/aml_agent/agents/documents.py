@@ -111,6 +111,12 @@ def _fill_missing(first: DocReading, retry: DocReading) -> DocReading:
             name == "result" and left.value == AuthorityResult.CONFIRMED and right.value != AuthorityResult.CONFIRMED
         ):
             updates[name] = right
+    if (
+        ("valid_from" in updates or "valid_until" in updates)
+        and first.unclear_validity.value is not None
+        and retry.unclear_validity.value is None
+    ):
+        updates["unclear_validity"] = retry.unclear_validity
     return first.model_copy(update=updates) if updates else first
 
 
