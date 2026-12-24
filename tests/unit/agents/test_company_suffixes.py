@@ -154,3 +154,14 @@ def test_media_search_rejects_unsafe_suffix_configuration(tmp_path, bad):
 
     with pytest.raises(ConfigInvalid):
         load_company_suffixes(path)
+
+
+@pytest.mark.parametrize("values", ["[]", '["Ltd", "L.T.D."]'], ids=["empty", "same-normalised-ending"])
+def test_suffix_file_needs_a_nonempty_set_of_distinct_endings(tmp_path, values):
+    from aml_agent.policy.company_suffixes import load_company_suffixes
+
+    path = tmp_path / "company_suffixes.toml"
+    path.write_text(f"suffixes = {values}\n")
+
+    with pytest.raises(ConfigInvalid):
+        load_company_suffixes(path)

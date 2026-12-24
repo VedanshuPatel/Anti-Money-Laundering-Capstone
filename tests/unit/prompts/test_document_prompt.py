@@ -5,8 +5,26 @@ import pytest
 
 from aml_agent.contracts import ConfigInvalid, DocReading
 from aml_agent.prompts.registry import PromptRegistry
+from tests.unit.policy._config import TABLE
 
 PROMPT_DIR = Path(__file__).resolve().parents[3] / "config" / "prompts"
+
+
+def test_funnel_activity_explains_which_senders_were_counted():
+    registry = PromptRegistry(PROMPT_DIR)
+
+    prompt = registry.load("funnel_activity").prompt
+
+    assert "individuals unrelated to the customer" in " ".join(prompt.instructions.split())
+
+
+def test_funnel_activity_states_the_reviewed_time_limit():
+    days = TABLE.editions["POL-ALERT-2026"].values["funnel_span_days"].value
+    registry = PromptRegistry(PROMPT_DIR)
+
+    prompt = registry.load("funnel_activity").prompt
+
+    assert f"at most {days} days" in " ".join(prompt.instructions.split())
 
 
 def test_document_facts_returns_doc_reading():
@@ -15,6 +33,15 @@ def test_document_facts_returns_doc_reading():
     definition = registry.load("document_facts")
 
     assert definition.output_model is DocReading
+
+
+@pytest.mark.parametrize("prompt_id", ["document_facts", "document_second_read"], ids=["first", "second"])
+def test_document_prompt_requires_a_verbatim_confirmer(prompt_id: str):
+    registry = PromptRegistry(PROMPT_DIR)
+
+    prompt = registry.load(prompt_id).prompt
+
+    assert "Copy confirmed_by verbatim from its own quote" in " ".join(prompt.instructions.split())
 
 
 def test_document_second_read_appends_an_independent_check_to_the_full_extraction_rules():

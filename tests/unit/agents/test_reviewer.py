@@ -15,7 +15,9 @@ from aml_agent.contracts import (
     DocFacts,
     Document,
     Flag,
+    FollowUp,
     QuoteSupport,
+    ReasonCode,
     SecondRead,
 )
 from aml_agent.policy import parameters_in_force
@@ -23,7 +25,7 @@ from tests.unit.agents._articles import story
 from tests.unit.agents._screening import person
 from tests.unit.agents._writing import PROMPTS, outage, review_for
 from tests.unit.policy._config import RULINGS, TABLE, policy
-from tests.unit.policy._facts import POLICIES, case, decision, flow, owner, party, related, request
+from tests.unit.policy._facts import POLICIES, case, decision, flow, link, owner, party, related, request
 
 SOURCES = CaseSources(POLICIES)
 
@@ -84,6 +86,39 @@ async def test_c01_revalidates_the_untrusted_candidate_before_review(updates):
     assert result.failures[0].check == "contract"
 
 
+def test_preparation_leaves_contract_errors_for_the_reviewer():
+    from aml_agent.agents.reviewer import prepare_draft
+
+    facts = case()
+    malformed = _draft(facts).model_copy(update={"narrative": None})
+
+    prepared = prepare_draft(malformed, facts, SOURCES)
+
+    assert prepared is malformed
+
+
+async def test_reviewer_rejects_a_blank_claim_even_with_an_exact_quote():
+    facts = case()
+    draft = _draft(facts)
+    blank = draft.citations[0].model_copy(update={"claim": " "})
+    proposed = draft.model_copy(update={"citations": (blank, *draft.citations[1:])})
+
+    result = await _review(proposed, facts)
+
+    assert result.failures[0].field == "citations[0].claim"
+
+
+async def test_reviewer_rejects_a_question_about_an_inapplicable_reason():
+    facts = outage()
+    draft = _draft(facts)
+    extra = FollowUp(reason=ReasonCode.ADVERSE_MEDIA, question="Can AML Investigations check news reports?")
+    proposed = draft.model_copy(update={"follow_ups": (*draft.follow_ups, extra)})
+
+    result = await _review(proposed, facts)
+
+    assert result.failures[0].field == "follow_ups[1].reason"
+
+
 async def test_c01_a_nested_dictionary_cannot_bypass_the_citation_type():
     facts = outage()
     draft = _draft(facts)
@@ -100,6 +135,19 @@ def _document_case(empty_reading, doc_id="DOC-A", **findings):
     facts = case(documents=(DocFacts(doc_id=doc_id, reading=empty_reading),), **findings)
     facts = facts.model_copy(update={"alert": facts.alert.model_copy(update={"documents": (doc_id,)})})
     return facts, CaseSources(POLICIES, documents=[doc])
+
+
+async def test_reviewer_accepts_an_agreeing_read_of_a_document_too_short_to_quote(empty_reading):
+    facts, _ = _document_case(empty_reading)
+    second = SecondRead(source_id="DOC-A", agrees=True, fields=())
+    facts = facts.model_copy(update={"second_reads": (second,)})
+    doc = Document.model_validate({"doc_id": "DOC-A", "text": "See attached."})
+    sources = CaseSources(POLICIES, documents=[doc])
+    draft = _draft(facts, sources)
+
+    result = await _review(draft, facts, sources, model=_supported(draft))
+
+    assert result.passed
 
 
 def _quote(draft, quote, source="DOC-A"):
@@ -632,3 +680,48 @@ def test_narrative_support_cannot_change_the_engine_decision():
 
     with pytest.raises(ValidationError, match="extra_forbidden"):
         output.model_validate({"issues": [], "disposition": "close"})
+
+
+# ---------- Evidence in compact notes ----------
+async def test_reviewer_accepts_shares_from_both_sides_of_a_kyc_discrepancy():
+    facts = case(
+        kyc_differences=[
+            {"subject_id": "X", "relation": "owner", "kind": "pct_differs", "kyc_pct": "51/2", "registry_pct": "101/4"}
+        ]
+    )
+    draft = _draft(facts)
+
+    result = await _review(draft, facts, model=_supported(draft))
+
+    assert result.passed
+
+
+async def test_reviewer_accepts_a_direct_share_without_requiring_a_beneficial_owner():
+    facts = case(direct_links=[link("X", pct=17)])
+    draft = _draft(facts)
+    proposed = draft.model_copy(update={"narrative": draft.narrative + " The customer owns 17% of X."})
+
+    result = await _review(proposed, facts, model=_supported(proposed))
+
+    assert result.passed
+
+
+async def test_reviewer_rejects_an_impossible_calendar_date():
+    facts = case()
+    draft = _draft(facts)
+    proposed = draft.model_copy(update={"narrative": draft.narrative + " The payment date was 31 June 2026."})
+
+    result = await _review(proposed, facts)
+
+    assert "31 June 2026" in result.failures[0].detail
+
+
+async def test_missing_ownership_shares_do_not_justify_a_percentage_in_the_note():
+    missing = {"subject_id": "X", "relation": "owner", "kind": "registry_only", "kyc_pct": None, "registry_pct": None}
+    facts = case(direct_links=[link("X", relation="directs_customer", pct=None)], kyc_differences=[missing])
+    draft = _draft(facts)
+    proposed = draft.model_copy(update={"narrative": draft.narrative + " The payee owns 73% of the customer."})
+
+    result = await _review(proposed, facts)
+
+    assert "73%" in result.failures[0].detail

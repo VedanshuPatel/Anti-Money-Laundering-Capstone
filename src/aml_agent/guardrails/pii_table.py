@@ -6,7 +6,7 @@ what the table knows. A person or an account that only free text mentions is not
 
 import json
 import re
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from typing import Any
 
 from aml_agent.contracts.documents import account_key
@@ -14,7 +14,40 @@ from aml_agent.contracts.documents import account_key
 _PLACEHOLDER = r"\[\[[^\[\]]*\]\]"
 _EMAIL = r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)*"
 _LABEL = re.compile(r"[\w-]+")
+_CUSTOMER = "CUSTOMER-1"
 _SHORTEST_ACCOUNT = 4
+_ENTITY_ID = re.compile(r"ENT-[0-9]+")
+_ENTITY_FIELDS = frozenset(
+    {
+        "customer_id",
+        "entity_id",
+        "holder_id",
+        "owner_id",
+        "sender_id",
+        "subject_id",
+        "beneficial_owners",
+        "chains",
+        "declared_related_parties",
+        "found_through",
+        "path",
+    }
+)
+
+
+def _entity_references(value: object, field: str = "") -> Iterator[str]:
+    """Read whole ID fields in the case facts. Never search prose or parse JSON embedded in it."""
+    if isinstance(value, dict):
+        if field in {"owners_by_entity", "listed_ownership_by_entity"}:
+            yield from value.keys()
+        if value.get("system") == "registry" and isinstance(record_id := value.get("record_id"), str):
+            yield record_id
+        for key, child in value.items():
+            yield from _entity_references(child, key)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _entity_references(item, field)
+    elif isinstance(value, str) and field in _ENTITY_FIELDS:
+        yield value
 
 
 class UnknownPlaceholder(ValueError):  # noqa: N818
@@ -28,7 +61,7 @@ def _key(name: str) -> str:
 def _name_pattern(spellings: list[str]) -> str:
     """One name, however its spaces fall. `spellings` differ only in capitals."""
     words = [re.escape(word) for word in spellings[0].split()]
-    if len(words) == 1:
+    if len(words) == 1 and "," not in words[0]:
         # A one-word name can also be an ordinary word, so only a recorded spelling or capitals count.
         forms = [form for name in spellings for form in (name.strip(), name.strip().upper())]
         return rf"(?<!\w)(?:{'|'.join(map(re.escape, dict.fromkeys(forms)))})(?!\w)"
@@ -44,16 +77,17 @@ class PiiTable:
     """What to hide for one alert.
 
     `parties` gives the names of each entity ID, the recorded name first. `searched` gives the spelling each was
-    screened under. `people` are names with no entity ID. A name that two parties share gets a neutral placeholder, so
-    it never points to the wrong one.
+    screened under. Each entry in `people` is a name or its spellings, recorded form first, with no entity ID.
+    A name shared by two parties gets a neutral placeholder to avoid pointing to the wrong party.
     """
 
     def __init__(
         self,
         parties: Mapping[str, Iterable[str]],
         *,
+        customer_id: str | None = None,
         searched: Mapping[str, str] | None = None,
-        people: Iterable[str] = (),
+        people: Iterable[str | tuple[str, ...]] = (),
         accounts: Iterable[str] = (),
     ) -> None:
         self.recorded: dict[str, str] = {}
@@ -63,9 +97,18 @@ class PiiTable:
         self._spellings: dict[str, list[str]] = {}
         self._search_words: list[str] = []
         labels = {key: key if _LABEL.fullmatch(key) else f"PARTY-{n}" for n, key in enumerate(parties, 1)}
-        for entity_id, names in parties.items():
+        self._document_labels: dict[str, str] = {}
+        for n, (entity_id, names) in enumerate(parties.items(), 1):
+            label = labels[entity_id]
+            if entity_id == customer_id:
+                self._document_labels[label] = _CUSTOMER
+            elif label == _CUSTOMER:
+                # An unrelated registry ID can look like the role or its replacement.
+                while f"PARTY-{n}" in labels.values():
+                    n += 1
+                self._document_labels[label] = f"PARTY-{n}"
             for name in filter(str.strip, names):
-                self._add(labels[entity_id], name)
+                self._add(label, name)
                 self._spellings.setdefault(_key(name), []).append(name)
         for entity_id, name in (searched or {}).items():
             if not name.strip() or entity_id not in labels:
@@ -75,10 +118,14 @@ class PiiTable:
                 self._spellings.setdefault(_key(name), []).append(name)
             else:
                 self._search_words.append(name)
-        for name in filter(str.strip, people):
-            if _key(name) not in self._names:
-                self._add(f"PERSON-{self._count('PERSON') + 1}", name)
-                self._spellings[_key(name)] = [name]
+        for person in people:
+            forms = (person,) if isinstance(person, str) else person
+            if not forms or not forms[0].strip() or _key(forms[0]) in self._names:
+                continue
+            label = f"PERSON-{self._count('PERSON') + 1}"
+            for name in filter(str.strip, forms):
+                self._add(label, name)
+                self._spellings.setdefault(_key(name), []).append(name)
         for account in accounts:
             key = account_key(account)
             if len(key) >= _SHORTEST_ACCOUNT and key not in self._accounts:
@@ -110,29 +157,36 @@ class PiiTable:
     def label_of(self, found: str) -> str | None:
         return self._names.get(_key(found)) or self._accounts.get(account_key(found))
 
-    def masker(self) -> "Masker":
-        """A new one for each model call."""
-        return Masker(self, self._pattern)
+    def masker(self, *, document: bool = False) -> "Masker":
+        """Document readers need the customer's role. Other calls link names to structured entity IDs."""
+        return Masker(self, self._pattern, self._document_labels if document else {})
 
 
 class Masker:
     """Masks one call and restores its answer. Each spelling has its own placeholder, so a quote comes back exactly."""
 
-    def __init__(self, table: PiiTable, pattern: re.Pattern[str]) -> None:
+    def __init__(self, table: PiiTable, pattern: re.Pattern[str], labels: Mapping[str, str]) -> None:
         self._table, self._pattern = table, pattern
+        self._labels = labels
         self._originals: dict[str, str] = {}
+        self._entity_ids: set[str] = set()
         self._placeholders: dict[str, str] = {}
         self._used: dict[str, int] = {}
 
-    def mask(self, text: str) -> str:
+    def mask(self, text: str, *, case_facts: bool = False) -> str:
         """Our own JSON is masked value by value, because a name can be written differently inside it."""
         try:
             data = json.loads(text)
         except ValueError:
             data = None
         # A bank document that happens to be JSON must keep its own layout, or its quotes would no longer match.
-        if isinstance(data, dict | list) and json.dumps(data, ensure_ascii=False) == text:
-            return json.dumps(on_strings(data, self._mask), ensure_ascii=False)
+        if isinstance(data, dict | list | str) and json.dumps(data, ensure_ascii=False) == text:
+            masked = on_strings(data, self._mask)
+            if case_facts and isinstance(masked, dict):
+                for section in ("alert", "flow", "ownership", "screening", "kyc"):
+                    refs = _entity_references(masked.get(section))
+                    self._entity_ids.update(ref for ref in refs if _ENTITY_ID.fullmatch(ref))
+            return json.dumps(masked, ensure_ascii=False)
         return self._mask(text)
 
     def restore(self, value: Any) -> Any:
@@ -158,6 +212,7 @@ class Masker:
         if label is None:
             return self._next("TEXT")
         recorded = self._table.recorded[label]
+        label = self._labels.get(label, label)
         self._originals.setdefault(f"[[{label}]]", recorded)
         if found == recorded:
             return f"[[{label}]]"
@@ -169,9 +224,13 @@ class Masker:
         return f"[[{kind}-{self._used[kind]}]]"
 
     def _original(self, match: re.Match[str]) -> str:
-        if match[0] not in self._originals:
-            raise UnknownPlaceholder("The answer holds a placeholder that is not in its call")
-        return self._originals[match[0]]
+        if match[0] in self._originals:
+            return self._originals[match[0]]
+        # A model may bracket a bare ID like a masked name. It can only get the same ID back.
+        entity_id = match[0][2:-2]
+        if entity_id in self._entity_ids:
+            return entity_id
+        raise UnknownPlaceholder("The answer holds a placeholder that is not in its call")
 
 
 def on_strings(value: Any, change: Callable[[str], str]) -> Any:

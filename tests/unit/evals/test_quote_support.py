@@ -85,23 +85,31 @@ async def test_calibration_rejects_an_answer_from_a_different_model(tmp_path):
     wrong = _RecordingClient("claude-opus-5-5")
 
     with pytest.raises(ConfigInvalid, match="model"):
-        await run_sample(sample, record_from=wrong)
+        await run_sample(sample, model=wrong)
 
 
-async def test_report_can_be_reproduced_from_recordings_without_sending_labels(tmp_path):
+async def test_report_is_saved_without_sending_labels(tmp_path):
     from evals.quote_support import run_sample
 
     model = _RecordingClient("claude-sonnet-5-6")
     sample = _sample(tmp_path)
-    recorded = await run_sample(sample, record_from=model)
 
-    replayed = await run_sample(sample)
+    saved = await run_sample(sample, model=model)
     report = json.loads((sample / "report.json").read_text())
     fields = {key for call in model.calls for pair in json.loads(call.data[0].content.text) for key in pair}
 
-    assert (recorded == replayed == report, report["model"], report["false_positives"], fields) == (
+    assert (saved == report, report["model"], report["false_positives"], fields) == (
         True,
         model.model,
         50,
         {"index", "claim", "quote"},
     )
+
+
+def test_quote_support_main_without_live_exits_with_code_2(tmp_path):
+    from evals.quote_support import main
+
+    with pytest.raises(SystemExit) as stopped:
+        main([str(tmp_path)])
+
+    assert stopped.value.code == 2

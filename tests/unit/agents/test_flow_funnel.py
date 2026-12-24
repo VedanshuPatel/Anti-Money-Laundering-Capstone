@@ -149,3 +149,15 @@ async def test_funnel_non_positive_credit_is_flagged():
 
 def test_fixture_dates_put_the_credits_inside_the_lookback():
     assert PAID <= day(11) <= ALERTED
+
+
+async def test_funnel_does_not_treat_a_customer_account_outside_the_bank_as_no_activity():
+    from aml_agent.adapters.fakes import FakeBankGateway
+
+    case = funnel_case(EIGHT_IN_TEN_DAYS)
+    world = case.world.build()
+    world["accounts"]["NMB-C"]["in_bank"] = False
+
+    findings = await case.run(EDITION_2026, bank=FakeBankGateway(world))
+
+    assert Flag(code="funnel_ledger_unreadable", subject_id="NMB-C") in findings.flags

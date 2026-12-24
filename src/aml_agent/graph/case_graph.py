@@ -9,10 +9,12 @@ from pydantic import JsonValue
 
 from aml_agent.contracts import (
     Account,
+    ArticleFacts,
     Company,
     DateSpan,
     Entity,
     GuardrailViolation,
+    HitComparison,
     InvalidRecord,
     KycProfile,
     Relationships,
@@ -252,6 +254,49 @@ class CaseGraph:
                 invalid = tuple(InvalidRecord.model_validate(record) for record in read["invalid"])
                 return invalid, Provenance.model_validate(read["provenance"]).source
         return None
+
+    # ---------- screening and news ----------
+    def add_candidate_hit(
+        self,
+        entity_id: str,
+        hit: HitComparison,
+        provenance: Provenance,
+        *,
+        list_version: str,
+        search_id: str,
+        time_basis: str,
+    ) -> None:
+        """Store the comparison, never the list's name, aliases or raw identifiers."""
+        entry: Node = (NodeKind.LIST_ENTRY, hit.entry_id)
+        if self._node(entry) is None:
+            self._add_node(entry, list_version=list_version)
+        self.add_edge(
+            EdgeKind.CANDIDATE_HIT,
+            (NodeKind.ENTITY, entity_id),
+            entry,
+            provenance,
+            list_version=list_version,
+            search_id=search_id,
+            time_basis=time_basis,
+            score=hit.score,
+            identifiers={name.value: result.value for name, result in hit.identifiers.items()},
+            confirmed=hit.confirmed,
+            unresolved=hit.unresolved,
+        )
+
+    def add_mention(self, article: ArticleFacts, provenance: Provenance) -> None:
+        """One article may be relevant to one subject and discounted for another."""
+        target: Node = (NodeKind.ARTICLE, article.article_id)
+        if self._node(target) is None:
+            self._add_node(target, published=article.published.isoformat() if article.published else None)
+        self.add_edge(
+            EdgeKind.MENTIONED_IN,
+            (NodeKind.ENTITY, article.subject_id),
+            target,
+            provenance,
+            relevance=article.relevance.value,
+            matched_identifiers=[identifier.value for identifier in article.matched_identifiers],
+        )
 
     # ---------- snapshot and restore ----------
     def snapshot(self) -> dict[str, JsonValue]:

@@ -43,8 +43,35 @@ POLICY_LABELS = frozenset({"policies", "policy_reference"})
 
 _PARTICLE = re.compile("a[flpv]|bint?|d[aeiou]|das|del|della|de[nr]|dos|el?|ibn|l[ae]|l[ao]s|of|te[nr]|van|von|y|zu")
 """The lower-case words inside a name, such as `van` and `de la`."""
-_NOT_A_NAME = frozenset({"the", *RecordParty})
-"""A confirmer given as `The Supplier` is a role. Hiding it would hide the word everywhere."""
+_NOT_A_NAME = frozenset(
+    {
+        "the",
+        *RecordParty,
+        "accounts",
+        "billing",
+        "compliance",
+        "controller",
+        "department",
+        "dept",
+        "desk",
+        "director",
+        "finance",
+        "manager",
+        "office",
+        "officer",
+        "operations",
+        "payable",
+        "receivable",
+        "representative",
+        "secretary",
+        "signatory",
+        "support",
+        "team",
+        "treasurer",
+        "treasury",
+    }
+)
+"""Role and department words such as `The Supplier` or `Accounts Receivable` are not person names."""
 
 _table: ContextVar[PiiTable | None] = ContextVar("pii_table", default=None)
 
@@ -71,16 +98,14 @@ class MaskingModelClient:
         table = _table.get()
         if table is None:
             raise GuardrailViolation(f"no lookup table for {call.prompt.prompt_id}: the call was not sent")
-        masker = table.masker()
-        blocks = tuple(
-            block
-            if block.label in POLICY_LABELS
-            else block.model_copy(
-                update={"content": block.content.model_copy(update={"text": masker.mask(block.content.text)})}
-            )
-            for block in call.data
-        )
-        result = await self._model.complete(call.model_copy(update={"data": blocks}))
+        masker = table.masker(document=call.prompt.prompt_id in {"document_facts", "document_second_read"})
+        blocks = []
+        for block in call.data:
+            if block.label not in POLICY_LABELS:
+                text = masker.mask(block.content.text, case_facts=block.label in {"case_facts", "findings"})
+                block = block.model_copy(update={"content": block.content.model_copy(update={"text": text})})
+            blocks.append(block)
+        result = await self._model.complete(call.model_copy(update={"data": tuple(blocks)}))
         try:
             answer = call.output_model.model_validate(masker.restore(result.parsed.model_dump(mode="json")))
         except (UnknownPlaceholder, ValidationError):
@@ -107,8 +132,9 @@ def case_table(
     confirmers = (reading.confirmed_by.value for reading in readings)
     return PiiTable(
         parties,
+        customer_id=alert.customer_id,
         searched={key: normalize_name(entity.name.text) for key, entity in entities.items()},
-        people=[name for name in confirmers if name and _is_person_name(name)],
+        people=[tuple(_person_names(name)) for name in confirmers if name and _is_person_name(name)],
         accounts=(
             *_ledger_accounts(alert, flow),
             *(item.value for reading in readings for item in reading.account_numbers),
@@ -118,6 +144,15 @@ def case_table(
 
 def _is_person_name(text: str) -> bool:
     """Whether a confirmer is a name and not a role, in any script. `María de la Cruz` is, `the supplier` isn't."""
+    if "," in text:
+        parts = [side.strip() for side in text.split(",")]
+        if len(parts) != 2 or not all(parts):
+            return False
+        # Surname-first names have one main family-name word (optionally with particles) before the comma.
+        surname_words = [word for word in parts[0].split() if not _PARTICLE.fullmatch(word)]
+        if len(surname_words) != 1:
+            return False
+        text = f"{parts[0]} {parts[1]}"
     words = text.split()
     if any(word.casefold() in _NOT_A_NAME for word in words):
         return False
@@ -136,12 +171,34 @@ def _names(entity: Entity, suffixes: CompanySuffixes) -> Iterable[str]:
     name = entity.name.text
     if not isinstance(entity, Person):
         return _company_names(name, suffixes)
-    words = name.split()
-    if len(words) < 2:
-        return (name,)
-    first, last = words[0], words[-1]
-    titles = (f"{title}{dot} {last}" for title in ("Mr", "Mrs", "Ms", "Dr") for dot in ("", "."))
-    return (name, f"{first} {last}", f"{last}, {first}", f"{first[0]}. {last}", f"Miss {last}", *titles)
+    return _person_names(name, titles=True)
+
+
+def _person_names(name: str, *, titles: bool = False) -> Iterator[str]:
+    """Keep the recorded spelling first. A comma explicitly places the family name first."""
+    yield name
+    family, comma, given = name.partition(",")
+    if comma:
+        family, given = family.strip(), given.strip()
+        if not family or not given or "," in given:
+            return
+    else:
+        parts = name.rsplit(maxsplit=1)
+        if len(parts) < 2:
+            return
+        given, family = parts
+    first = given.split()[0]
+    for words in dict.fromkeys((given, first)):
+        yield f"{words} {family}"
+        yield f"{family}, {words}"
+        yield f"{family},{words}"
+        yield f"{family} {words}"
+    if titles:
+        yield f"{first[0]}. {family}"
+        yield f"Miss {family}"
+        for title in ("Mr", "Mrs", "Ms", "Dr"):
+            yield f"{title} {family}"
+            yield f"{title}. {family}"
 
 
 def _company_names(name: str, suffixes: CompanySuffixes) -> Iterable[str]:

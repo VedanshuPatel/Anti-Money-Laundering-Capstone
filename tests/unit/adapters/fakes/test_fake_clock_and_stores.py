@@ -2,6 +2,8 @@
 
 from datetime import UTC, datetime, timedelta
 
+import pytest
+
 from aml_agent.adapters.fakes import FakeClock, MemoryJournal
 from tests.contract.suites.samples import RUN, alert_row
 
@@ -9,6 +11,18 @@ START = datetime(2026, 7, 1, 9, 0, tzinfo=UTC)
 
 
 # ---------- FakeClock ----------
+def test_fake_clock_refuses_a_start_without_a_time_zone():
+    with pytest.raises(ValueError, match="time zone"):
+        FakeClock(START.replace(tzinfo=None))
+
+
+def test_fake_clock_refuses_to_go_backwards():
+    clock = FakeClock()
+
+    with pytest.raises(ValueError, match="backwards"):
+        clock.advance(-1)
+
+
 def test_fake_clock_starts_at_the_time_given():
     assert FakeClock(START).now() == START
 

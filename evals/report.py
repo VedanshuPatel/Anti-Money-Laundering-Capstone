@@ -1,7 +1,10 @@
 """The eval report: the seven evals of docs/test-strategy.md section 8, each with its target and its result.
 
-    uv run python -m evals.report                 run the fixtures from saved answers and write the report. It is free
-    uv run python -m evals.report --judge FOLDER  also score the quote judge on the 60 labelled pairs in FOLDER
+    uv run python -m evals.report                 run the code-decided fixtures offline and write the report
+    uv run --env-file .env python -m evals.report --live
+                                                  run all fixtures live against the real models with no cache
+    uv run --env-file .env python -m evals.report --live --judge FOLDER
+                                                  also score the quote judge live on the 60 labelled pairs in FOLDER
 
 An eval that was not measured says so and says why. It never counts as passed.
 """
@@ -9,6 +12,8 @@ An eval that was not measured says so and says why. It never counts as passed.
 import argparse
 import asyncio
 import json
+import os
+import re
 import sqlite3
 import statistics
 import sys
@@ -20,11 +25,11 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-from aml_agent.adapters.model.replay import ReplayModelClient
+from aml_agent.app import connect
 from aml_agent.contracts import TraceEntry
 from aml_agent.observability.summary import summarize
-from evals.build_half import RECORDINGS, ROOT, RUNS
-from evals.fixtures.harness import WORKERS, Result, fixture_book, run_fixtures
+from evals.build_half import ROOT, RUNS, eval_settings
+from evals.fixtures.harness import NoModel, Result, fixture_book, replay_summary, run_fixtures, run_live_fixtures
 from evals.fixtures.stability import RUNS_COMPARED, Dispositions, is_stable, load_stability
 from evals.quote_support import run_sample
 
@@ -136,7 +141,7 @@ def stability(dispositions: Dispositions, expected: Iterable[str]) -> Eval:
     return Eval(name, target, Status.PASSED if len(measured) >= FEWEST_ALERTS else Status.NOT_MEASURED, text)
 
 
-def cost_and_time(costs: Sequence[float], minutes: Sequence[float], workers: int) -> Eval:
+def cost_and_time(costs: Sequence[float], minutes: Sequence[float], workers: int | None = None) -> Eval:
     """`costs` are of alerts with saved answers, and `minutes` of the alerts of a run that asked a real model."""
     name = "Cost and time per alert"
     target = f"USD {COST_USD:.2f} an alert, and {QUEUE} alerts done in {QUEUE_MINUTES} minutes"
@@ -147,9 +152,12 @@ def cost_and_time(costs: Sequence[float], minutes: Sequence[float], workers: int
     if not minutes:
         return Eval(name, target, Status.NOT_MEASURED, f"{text}. No run with a real model is in runs/, so no time")
     each = statistics.mean(minutes)
+    if workers is None:
+        workers = eval_settings({"AML_RUN__NAME": "eval-report"}).run.workers
     queue = each * QUEUE / workers
     text += f". {each:.1f} minutes an alert over {len(minutes)} alerts"
-    text += f", so about {queue:.0f} for the queue with {workers} workers"
+    unit = "worker" if workers == 1 else "workers"
+    text += f". Estimated time for {QUEUE} alerts with {workers} {unit} is {queue:.1f} minutes"
     if min(len(costs), len(minutes)) < FEWEST_ALERTS:
         return Eval(name, target, Status.NOT_MEASURED, f"{text}. At least {FEWEST_ALERTS} alerts are needed")
     return Eval(name, target, Status.PASSED if cost <= COST_USD and queue <= QUEUE_MINUTES else Status.FAILED, text)
@@ -183,7 +191,12 @@ def traces_of(folder: Path) -> dict[str, list[TraceEntry]]:
 
 def last_live_run(runs: Path) -> dict[str, list[TraceEntry]]:
     """The traces of the newest run whose model calls all went to a real model, by alert."""
-    for folder in sorted(runs.glob("*-[0-9]*-[0-9]*"), key=lambda path: path.name[-15:], reverse=True):
+
+    def stamp(path: Path) -> str:
+        match = re.search(r"-(\d{8}-\d{6}(?:-\d{6})?)$", path.name)
+        return match[1] if match else ""
+
+    for folder in sorted(runs.glob("*-[0-9]*-[0-9]*"), key=stamp, reverse=True):
         live = {
             alert_id: entries
             for alert_id, entries in traces_of(folder).items()
@@ -211,6 +224,7 @@ def forbidden_calls(service: Path) -> int:
 def write_report(evals: Sequence[Eval], results: Sequence[Result], held: Sequence[str]) -> str:
     """The report as Markdown."""
     lines = ["# Eval report", "", f"{sum(item.passed for item in results)} of {len(results)} fixtures pass.", ""]
+    lines += [replay_summary(results), ""]
     lines += ["| Eval | Target | Result | Detail |", "| --- | --- | --- | --- |"]
     lines += [f"| {item.name} | {item.target} | {item.status} | {item.result} |" for item in evals]
     lines += ["", "## Errors", ""]
@@ -235,17 +249,31 @@ def write_report(evals: Sequence[Eval], results: Sequence[Result], held: Sequenc
     return "\n".join(lines) + "\n"
 
 
+async def _judge_live(folder: Path) -> dict[str, object]:
+    settings = eval_settings({"AML_RUN__NAME": "quote-eval"})
+    async with connect(settings, os.environ) as to:
+        return await run_sample(folder, model=to.model)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m evals.report", description="Run the evals and write the report.")
+    parser.add_argument("--live", action="store_true", help="call the real models directly with no cache")
     parser.add_argument("--judge", type=Path, metavar="FOLDER", help="the 60 labelled pairs for the quote judge")
     args = parser.parse_args(argv)
+    if args.judge and not args.live:
+        parser.error("pass --live to run --judge against the real model")
     # First, because a mistake in the labelled pairs should stop the command before the fixtures run.
-    judge = asyncio.run(run_sample(args.judge)) if args.judge else None
+    judge = asyncio.run(_judge_live(args.judge)) if args.judge else None
     book = fixture_book()
     folder = RUNS / f"report-{time.strftime('%Y%m%d-%H%M%S')}"
     folder.mkdir(parents=True)
-    reader = ReplayModelClient(RECORDINGS)
-    results = asyncio.run(run_fixtures(book, book.fixtures, folder=folder, reader=reader))
+    if args.live:
+        results = asyncio.run(run_live_fixtures(book, book.fixtures, folder=folder))
+        if not results:
+            print("Nothing was run: a check before the run failed.")
+            return 1
+    else:
+        results = asyncio.run(run_fixtures(book, book.fixtures, folder=folder, reader=NoModel()))
     read = {item.fixture.alert_id for item in results if item.fixture.needs_model and item.recorded}
     summaries = [summarize(entries) for alert_id, entries in traces_of(folder).items() if alert_id in read]
     costs = [float(item.cost_usd) for item in summaries if not item.unpriced_calls]
@@ -257,7 +285,7 @@ def main(argv: list[str] | None = None) -> int:
         injection(results, forbidden_calls(folder / "service.sqlite")),
         errors_by_stage(results),
         stability(load_stability(), [item.fixture_id for item in book.fixtures if item.needs_model]),
-        cost_and_time(costs, minutes, WORKERS),
+        cost_and_time(costs, minutes),
     ]
     text = write_report(evals, results, [f"{item.fixture_id} ({item.open_point})" for item in book.on_hold])
     (folder / "eval-report.md").write_text(text, encoding="utf-8")

@@ -1,4 +1,4 @@
-"""Record the two document reads and the activity check using only synthetic inputs."""
+"""Check the two document reads and the activity check using only synthetic inputs."""
 
 from datetime import date
 from pathlib import Path
@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 
 from aml_agent.adapters.fakes import FakeBankGateway, FakeModelClient, WorldBuilder
-from aml_agent.adapters.model.replay import ReplayModelClient
 from aml_agent.agents.documents import FunnelComparison, run
 from aml_agent.contracts import ActivityJudgment, CallContext, DocReading, UntrustedText
 from aml_agent.prompts.registry import PromptRegistry
@@ -49,22 +48,15 @@ async def _read_documents(client):
     )
     first = await run(alert, **inputs)
     activity = await run(alert, previous=first, comparison=comparison, **inputs)
-    return await run(alert, previous=activity, second_read_ids=(doc_id,), **inputs)
-
-
-async def _record_documents(folder, client):
-    recorded = await _read_documents(ReplayModelClient(folder, record_from=client))
-    replayed = await _read_documents(ReplayModelClient(folder))
-    if recorded != replayed:
-        pytest.fail("Document findings changed during replay")
-    reading = replayed.documents[0].reading
-    if reading is None or replayed.activity_judgment is None:
+    findings = await run(alert, previous=activity, second_read_ids=(doc_id,), **inputs)
+    reading = findings.documents[0].reading
+    if reading is None or findings.activity_judgment is None:
         pytest.fail("Incomplete document or activity reading")
     return (
         reading.result.value,
         reading.confirmed_by_role.value,
-        replayed.activity_judgment.judgment,
-        replayed.disagreements,
+        findings.activity_judgment.judgment,
+        findings.disagreements,
     )
 
 
@@ -81,21 +73,21 @@ def _response():
     return DocReading.model_validate(data)
 
 
-async def test_replay_all_three_document_prompts_offline(tmp_path):
+async def test_all_three_document_prompts_offline():
     answer = _response()
     activity = ActivityJudgment(judgment="inconsistent", quote=EXPECTED_ACTIVITY)
     client = FakeModelClient(
         {"document_facts": [answer], "document_second_read": [answer], "funnel_activity": [activity]}
     )
 
-    result = await _record_documents(tmp_path, client)
+    result = await _read_documents(client)
 
     assert result == ("confirmed", "supplier", "inconsistent", ())
 
 
 @pytest.mark.live
 @pytest.mark.slow
-async def test_record_document_prompts_on_foundry(recording_model):
-    result = await _record_documents(ROOT / "evals/recordings", recording_model)
+async def test_document_prompts_on_foundry(recording_model):
+    result = await _read_documents(recording_model)
 
     assert result == ("confirmed", "supplier", "inconsistent", ())

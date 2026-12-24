@@ -209,3 +209,57 @@ async def test_run_verifies_named_associates_from_the_ownership_links(target, re
     result = await exercise(_world(source), requests, [director, firm], reader=reader)
 
     assert result.media_outcome == expected
+
+
+async def test_failed_independent_article_read_records_a_disagreement():
+    article, first = story()
+    world = _world(article)
+    previous = await _review(world, FakeModelClient({"article_facts": [first]}))
+    model = FakeModelClient({"article_second_read": [ModelUnavailable()]})
+
+    result = await _review(world, model, previous=previous, second_read_ids=("N",))
+
+    assert result.disagreements == (Disagreement(source_id="N", fields=("reading",)),)
+
+
+async def test_rereading_an_article_absent_from_the_original_findings_is_refused():
+    from aml_agent.contracts import GuardrailViolation
+
+    world = _world()
+    previous = await _review(world, FakeModelClient({}))
+
+    with pytest.raises(GuardrailViolation, match="original findings"):
+        await _review(world, FakeModelClient({}), previous=previous, second_read_ids=("UNKNOWN",))
+
+
+async def test_news_refuses_an_article_that_does_not_match_the_requested_id():
+    from aml_agent.contracts import GuardrailViolation
+
+    article, first = story()
+    world = _world(article)
+    previous = await _review(world, FakeModelClient({"article_facts": [first]}))
+    data = world.build()
+    data["media"]["N"]["article_id"] = "OTHER"
+    bank = FakeBankGateway(data)
+
+    with pytest.raises(GuardrailViolation, match="does not match"):
+        await _review(world, FakeModelClient({}), bank=bank, previous=previous, second_read_ids=("N",))
+
+
+async def test_unavailable_subject_registry_record_leaves_a_news_gap():
+    request = party(person("P", "Mira Holt"), checks=("media",))
+
+    result = await exercise(_world(), [request], [], reader=_reader(FakeModelClient({})))
+
+    assert ("media_search_incomplete", "P") in _flags(result)
+
+
+async def test_missing_related_company_cannot_confirm_a_named_associate():
+    article, reading = story(age=None, associate="Unverified Ltd")
+    subject = person("P", "Mira Holt")
+    request = party(subject, through=("ABSENT",), checks=("media",), role="director")
+    reader = _reader(FakeModelClient({"article_facts": [reading]}))
+
+    result = await exercise(_world(article), [request], [subject], reader=reader)
+
+    assert result.media_outcome == "discounted"

@@ -243,3 +243,85 @@ async def test_company_conflict_notes_explain_only_conflicting_matches(registrat
     notes = company_conflict_notes(saved)
 
     assert notes == expected
+
+
+# ---------- Screening handoff ----------
+async def test_screening_refuses_an_attempt_budget_from_another_procedure():
+    from aml_agent.agents.screening_media import ScreeningParameters
+    from aml_agent.contracts import ConfigInvalid
+
+    parameters = ScreeningParameters("POL-SCREEN-2026", 2)
+
+    with pytest.raises(ConfigInvalid, match="three attempts"):
+        await exercise(WorldBuilder(), [], [], parameters=parameters)
+
+
+async def test_screening_requires_original_findings_before_a_second_read():
+    from aml_agent.contracts import GuardrailViolation
+
+    with pytest.raises(GuardrailViolation, match="original screening"):
+        await exercise(WorldBuilder(), [], [], second_read_ids=("N",))
+
+
+async def test_screening_with_saved_findings_requires_no_second_search():
+    world, requests, entities = _scenario("confirmed")
+    original = await exercise(world, requests, entities)
+
+    resumed = await exercise(WorldBuilder(), requests, entities, previous=original)
+
+    assert resumed == original
+
+
+async def test_screening_requires_a_reader_to_revisit_saved_articles():
+    from aml_agent.contracts import ConfigInvalid
+
+    previous = await exercise(WorldBuilder(), [], [])
+
+    with pytest.raises(ConfigInvalid, match="article reader"):
+        await exercise(WorldBuilder(), [], [], previous=previous, second_read_ids=("N",))
+
+
+async def test_screening_does_not_silently_skip_a_requested_media_check():
+    from aml_agent.contracts import ConfigInvalid
+
+    subject = person("P", "Mira Holt")
+    request = party(subject, checks=("media",))
+
+    with pytest.raises(ConfigInvalid, match="article reader"):
+        await exercise(WorldBuilder(), [request], [subject])
+
+
+async def test_screening_keeps_the_best_score_when_the_same_entry_matches_an_alternate_spelling():
+    subject = person("P", "Mira Holt")
+    world = WorldBuilder()
+    world.list_entry(subject.name.text, date_of_birth=subject.date_of_birth, nationality=subject.nationality)
+    spelling = subject.name.model_copy(update={"text": "Mira Holte"})
+    request = party(subject).model_copy(update={"name_forms": (spelling,)})
+
+    result = await exercise(world, [request], [subject])
+
+    assert [hit.score for hit in result.parties[0].hits] == [1.0]
+
+
+async def test_screening_unresolved_person_is_flagged_when_the_list_omits_birth_date():
+    subject = person("P", "Mira Holt")
+    world = WorldBuilder()
+    world.list_entry(subject.name.text, nationality=subject.nationality)
+
+    result = await exercise(world, [party(subject)], [subject])
+
+    assert ("screening_unresolved", "P") in [(item.code, item.subject_id) for item in result.flags]
+
+
+async def test_screening_partial_response_with_invalid_hit_cannot_be_clear():
+    from aml_agent.adapters.fakes import FakeBankGateway
+
+    subject = person("P", "Mira Holt")
+    world = WorldBuilder()
+    world.list_entry(subject.name.text)
+    data = world.build()
+    del data["screening_list"][0]["entry_id"]
+
+    result = await exercise(world, [party(subject)], [subject], bank=FakeBankGateway(data))
+
+    assert (result.outcome, [flag.code for flag in result.flags]) == ("unavailable", ["screening_invalid"])

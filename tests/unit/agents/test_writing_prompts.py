@@ -32,6 +32,22 @@ def test_writer_prompt_uses_the_requested_checks_to_define_screening_scope():
     assert all(field in instructions for field in scope_fields)
 
 
+def test_writer_prompt_sets_a_shared_length_target_for_the_three_narrative_fields():
+    prompt = PROMPTS.load("case_writer").prompt
+
+    instructions = " ".join(prompt.instructions.split())
+
+    assert "Aim for 150 words total across reasoning, innocent_explanation and next_check" in instructions
+
+
+def test_writer_prompt_preserves_evidence_when_shortening_the_note():
+    prompt = PROMPTS.load("case_writer").prompt
+
+    instructions = " ".join(prompt.instructions.split())
+
+    assert "Use full dates and only amounts and percentages given in the evidence." in instructions
+
+
 @pytest.mark.parametrize("field", ["disposition", "reasons", "citations", "policy_ids"])
 def test_prose_rejects_engine_fields(field):
     contract = PROMPTS.load("case_writer").output_model

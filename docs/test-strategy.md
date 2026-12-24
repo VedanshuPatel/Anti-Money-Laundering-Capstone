@@ -82,11 +82,11 @@ ADR 0006 has the reasons.
 
 | Tier | When | What runs | Model calls | Needs |
 | --- | --- | --- | --- | --- |
-| **Offline** | Every pull request | Unit tests, contract tests, the fixture worlds, the checker on the dev build half, and the checks in section 7 | Fakes in unit tests. Recordings elsewhere | Nothing secret |
-| **Live** | By hand or on a schedule. Always after a prompt change | The document, news and injection fixtures, both dev halves when a checkpoint calls for the checkpoint half, the stability runs | The real platforms. New recordings, cost and time are saved | Cloud credentials as repository secrets |
+| **Offline** | Every pull request | Unit tests, contract tests, code-decided fixture worlds, and the checks in section 7 | Fakes in unit tests; stand-ins on code-decided fixtures | Nothing secret |
+| **Live** | By hand or on a schedule. Always after a prompt change | The document, news, funnel and injection fixtures, both dev halves when a checkpoint calls for the checkpoint half, the stability runs | The real platforms directly (`--live`), with no recording cache | Cloud credentials as repository secrets |
 | **Deployed** | By hand, from a tag | Preflight, a full run from the container against a service URL, then the audit match | The real platforms | Cloud credentials and a service URL |
 
-How the offline tier runs a full alert: the harness starts the unmodified `tools/runtime.py` on a world, runs the system against its URL with `ReplayModelClient`, and scores `submissions.json` with the unmodified `tools/evaluate.py`.
+How the offline tier runs a full alert: the harness starts the unmodified `tools/runtime.py` on a world, runs the system against its URL with a stand-in model for code-decided alerts, and scores `submissions.json` with the unmodified `tools/evaluate.py`. Model-backed alerts run directly against the real platforms in the live tier (`--live`) with no cache.
 
 Failures the service can't produce (timeouts, 5xx, bad JSON on any endpoint) are injected by a test wrapper around the HTTP client (plan §11). It is `evals/fixtures/faults.py`. A case whose failure never happened fails, because it proves nothing.
 
@@ -94,7 +94,7 @@ Failures the service can't produce (timeouts, 5xx, bad JSON on any endpoint) are
 
 ## 6. Fixtures, the dev set and the blind set
 
-**Fixtures.** There are 108, in 13 groups. About 40 are full alerts run end to end. The rest are small inputs to one function. Each is defined once, with the world builder from BP-01. A rule ticket uses it as the input to one function. BP-14 serves the full alerts through the service and scores them with the checker. The full alerts and their labels are in `evals/fixtures/`. `uv run python -m evals.fixtures` runs them, `--only S-07` runs one case, and `--list` also shows what is on hold. A case that code decides gets a stand-in model that states nothing. A case with documents needs a real model once: `--record` saves its answers in `evals/recordings/`, and until then it is shown as `TODO`.
+**Fixtures.** There are 108, in 13 groups. About 40 are full alerts run end to end. The rest are small inputs to one function. Each is defined once, with the world builder from BP-01. A rule ticket uses it as the input to one function. BP-14 serves the full alerts through the service and scores them with the checker. The full alerts and their labels are in `evals/fixtures/`. `uv run python -m evals.fixtures` runs the 61 code-decided alerts offline by default, `--only S-07` runs one case, and `--list` shows all alerts including what is on hold. A case that code decides gets a stand-in model that states nothing. The 42 model-backed alerts run fresh against the real models with `--live` (no caching), and `--stability` runs them three times to check variance.
 
 | Group | Count | Covers | Built in |
 | --- | --- | --- | --- |
@@ -139,7 +139,6 @@ Failures the service can't produce (timeouts, 5xx, bad JSON on any endpoint) are
 | Dataset rule | Fails if anything under `src/` names `dataset.json`, `data/dev` or `feedback/` | CI, every pull request |
 | Image contents | Fails if the built image contains `data/`, `feedback/`, `tests/` or `evals/` | CI, every pull request |
 | Prompt lock | Fails if a prompt changed with no version bump (ADR 0005) | CI, every pull request |
-| Recording freshness | A changed prompt or fixture has no recording, so its tests fail with `RecordingMissing` until the live tier is run | CI, every pull request |
 
 ---
 
@@ -185,7 +184,8 @@ The seven gates are BRIEF §5's, scored by the unmodified checker. Its exit code
 | Citation validity | 0.95 |
 | Evidence coverage | 0.85 |
 
-- **On every pull request:** the build half, from recordings. The job turns on when BP-12 has merged and the first recordings exist. Until then each ticket's fixtures are the check.
+- **On every pull request:** unit tests, contract tests, code-decided fixtures and the repo checks in section 7.
+- **In the live tier (after prompt changes and before release):** the 42 model-backed fixtures (`--live`) and the build half (`python -m evals.build_half --live`), called directly against the real models with no cache.
 - **At each checkpoint:** the checkpoint half, live.
 - **Twice:** the blind set.
 

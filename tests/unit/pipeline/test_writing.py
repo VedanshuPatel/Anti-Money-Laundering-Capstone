@@ -192,3 +192,16 @@ async def test_pipeline_traces_a_note_the_writer_left_to_code_as_code_built(answ
     await _pipeline(model, StoppingJournal(), trace=trace).run(ALERT)
 
     assert [entry.input_source for entry in trace.entries(ALERT) if entry.agent == REVIEWER] == [expected]
+
+
+async def test_rejected_citation_after_a_failed_repair_cannot_start_another_repair_loop():
+    from aml_agent.contracts import GuardrailViolation, ReviewCheck, ReviewFailure, ReviewResult
+
+    rejected = ReviewFailure(check=ReviewCheck.QUOTE_SUPPORT, field="citations[0].claim", detail="Insufficient")
+    quote_failure = ReviewResult(passed=False, failures=(rejected,))
+    journal = StoppingJournal()
+    # The neutral citation clears the first objection, but the revised note fails the facts check.
+    pipeline = _pipeline(_model(), journal, quote_failure, REFUSED, quote_failure)
+
+    with pytest.raises(GuardrailViolation, match="no draft"):
+        await pipeline.run(ALERT)

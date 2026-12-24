@@ -179,6 +179,12 @@ def test_environment_variables_without_the_section_separator_are_ignored(tmp_pat
 
 
 # ---------- the committed file ----------
+def test_committed_run_file_sets_four_workers():
+    settings = load_run_settings(REPO_ROOT / "config" / "run.toml", environ={"AML_RUN__NAME": "test"})
+
+    assert settings.run.workers == 4
+
+
 def test_committed_run_file_needs_only_a_run_name_and_the_models(tmp_path):
     from tests.contract._docs import REPO_ROOT
 
@@ -242,3 +248,10 @@ def test_every_model_in_the_teams_run_settings_has_a_price():
     settings = load_run_settings(REPO_ROOT / "config" / "run.toml", environ={"AML_RUN__NAME": "x"})
 
     assert set(settings.price_by_platform()) == {"foundry", "bedrock"}
+
+
+def test_environment_cannot_create_a_section_inside_a_scalar(tmp_path):
+    environ = {"AML_RUN__NAME__SUFFIX": "test"}
+
+    with pytest.raises(ConfigInvalid, match="not a section"):
+        load_run_settings(_write(tmp_path), environ=environ)

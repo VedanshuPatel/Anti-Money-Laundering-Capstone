@@ -231,6 +231,7 @@ docs/plans/
 # macOS
 .DS_Store
 
-# Run output and local service state
+# Run output, local service state, and local model recordings
 runs/
 .state/
+evals/recordings/

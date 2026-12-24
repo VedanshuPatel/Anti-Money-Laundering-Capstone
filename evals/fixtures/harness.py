@@ -1,5 +1,6 @@
 """Serve the fixtures with the kit's service, run the whole agent on them and score it with the kit's checker."""
 
+import datetime as dt
 import json
 import os
 from collections.abc import Iterator, Sequence
@@ -11,6 +12,7 @@ from typing import Any
 from tests.evals._kit_service import free_port, kit_service
 from tests.evals._silent_model import SilentModel
 
+from aml_agent.adapters.clock import SystemClock
 from aml_agent.app import check, connect, print_checks
 from aml_agent.contracts import ModelCall, ModelOutput, ModelResult, RecordingMissing
 from aml_agent.ports import ModelClient
@@ -55,7 +57,6 @@ def fixture_book() -> Book:
 
 WORLD = "world"
 """The folder in a run folder that holds the world it served."""
-WORKERS = 4
 
 
 NEVER_HAPPENED = "the failure never happened"
@@ -85,6 +86,37 @@ class Result:
     def failure_happened(self) -> bool:
         """False when the case asked for a failure of the bank service that never came, so it proves nothing."""
         return not any(line.startswith(NEVER_HAPPENED) for line in self.wrong)
+
+
+def replay_summary(results: Sequence[Result]) -> str:
+    """An unrun model alert is reported separately from a completed live model run."""
+    live = [r for r in results if r.fixture.needs_model and r.recorded]
+    stand_ins = [r for r in results if not r.fixture.needs_model]
+    return (
+        f"{sum(r.passed for r in live)} of {len(live)} passed with live model responses. "
+        f"{sum(r.passed for r in stand_ins)} of {len(stand_ins)} passed with a test double."
+    )
+
+
+class NoModel:
+    """Refuses model calls when running offline without `--live`."""
+
+    async def complete[OutputT: ModelOutput](self, call: ModelCall[OutputT]) -> ModelResult[OutputT]:
+        raise RecordingMissing("live model required: run with --live")
+
+
+class FixtureClock(SystemClock):
+    """Replay the simulated bank on the day of its recorded searches, keeping real elapsed time.
+
+    The screening date is part of the analyst note and its narrative review. Only this synthetic
+    world has a fixed calendar. The dev queue and deployed runs use their actual dates.
+    """
+
+    def __init__(self) -> None:
+        self._start = self.monotonic()
+
+    def now(self) -> dt.datetime:
+        return dt.datetime(2026, 12, 23, tzinfo=dt.UTC) + dt.timedelta(seconds=self.monotonic() - self._start)
 
 
 class ByAlert:
@@ -128,10 +160,8 @@ async def run_fixtures(book: Book, fixtures: Sequence[Fixture], *, folder: Path,
         return await _worked(fixtures, _settings(folder, url, fixtures), folder, reader)
 
 
-async def record_fixtures(
-    book: Book, fixtures: Sequence[Fixture], *, folder: Path, recordings: Path | None
-) -> list[Result]:
-    """The same with the real models, and save each answer that `recordings` lacks. None asks for every answer again.
+async def run_live_fixtures(book: Book, fixtures: Sequence[Fixture], *, folder: Path) -> list[Result]:
+    """Run fixtures directly against the real models with no recording cache.
 
     No alert is started, and the list is empty, when neither model platform answers.
     """
@@ -142,12 +172,11 @@ async def record_fixtures(
             print_checks(checks)
             if not may_start(checks):
                 return []
-            reader = to.model if recordings is None else build_half.RecordMissing(recordings, to.model)
-            return await _worked(fixtures, settings, folder, reader, to.model.breakers)
+            return await _worked(fixtures, settings, folder, to.model, to.model.breakers)
 
 
 def _settings(folder: Path, url: str, fixtures: Sequence[Fixture]) -> RunSettings:
-    return build_half.settings_for(folder.name, url, [item.alert_id for item in fixtures], WORKERS)
+    return build_half.settings_for(folder.name, url, [item.alert_id for item in fixtures])
 
 
 async def _worked(
@@ -159,7 +188,9 @@ async def _worked(
 ) -> list[Result]:
     model = ByAlert(fixtures, reader=reader, stand_in=SilentModel())
     faults = FaultyTransport(fault for item in fixtures for fault in item.faults)
-    await build_half.work(settings, model=model, runs=folder.parent, model_breakers=model_breakers, transport=faults)
+    await build_half.work(
+        settings, model=model, runs=folder.parent, model_breakers=model_breakers, transport=faults, clock=FixtureClock()
+    )
     results = [_with_missed(item, faults.missed(item.fixture.faults)) for item in score(folder, fixtures)]
     return [replace(item, recorded=item.fixture.alert_id not in model.unrecorded) for item in results]
 

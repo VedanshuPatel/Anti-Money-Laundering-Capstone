@@ -108,3 +108,15 @@ async def test_resume_from_snapshot_fetches_no_record_again(resumed):
 
 async def test_resume_from_snapshot_gives_the_same_findings(resumed):
     assert resumed[0] == resumed[1]
+
+
+async def test_ledger_reader_refuses_a_known_external_account():
+    from aml_agent.adapters.fakes import FakeClock
+    from aml_agent.agents._ledger import LedgerReader
+    from aml_agent.contracts import DateSpan, GuardrailViolation
+    from tests.unit.agents._flow_worlds import CTX, PAID
+
+    reader = LedgerReader(two_hop_case().gateway(), FakeClock(), CaseGraph("ALR-W001"), CTX)
+
+    with pytest.raises(GuardrailViolation, match="outside the bank"):
+        await reader.ledger("EXT-Y", DateSpan(date_from=PAID, date_to=PAID))

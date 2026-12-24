@@ -472,3 +472,13 @@ def test_an_invoice_issued_by_the_recipient_or_customer_cannot_prove_supplier_au
     result = reasons(facts)
 
     assert result == {"payee_authority"}
+
+
+def test_confirmation_from_another_source_cannot_establish_authority():
+    callback = _callback()
+    wrong_source = callback.source.model_copy(update={"record_id": "OTHER"})
+    facts = _case(_invoice(), callback.model_copy(update={"source": wrong_source}))
+
+    result = decision(facts)
+
+    assert ("document_unreadable", "CALL") in [(item.code, item.subject_id) for item in result.failed_checks]

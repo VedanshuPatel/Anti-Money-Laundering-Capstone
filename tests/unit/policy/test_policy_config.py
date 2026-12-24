@@ -119,3 +119,9 @@ def test_authority_rulings_trace_each_policy_choice_to_its_fixture():
         "OP-24": "A-10",
         "OP-31": "A-11",
     }
+
+
+@pytest.mark.parametrize("table", [ALERT_2025, SCREEN_2024], ids=["no-screening", "no-alert"])
+def test_settings_table_requires_both_policy_families(tmp_path, table):
+    with pytest.raises(ConfigInvalid, match="no edition"):
+        _load(tmp_path, table)

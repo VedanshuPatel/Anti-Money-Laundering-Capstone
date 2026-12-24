@@ -3,6 +3,7 @@
 import asyncio
 import re
 from dataclasses import dataclass, field
+from datetime import datetime
 from weakref import WeakValueDictionary
 
 from aml_agent.contracts import (
@@ -35,6 +36,9 @@ class Search:
     attempts: tuple[Attempt, ...]
     response: ScreeningSearch | None
     failure: str | None = None
+    # Transport timing is not part of the saved answer. The attempts and
+    # response compare equally whether read from the bank or the journal.
+    received_at: datetime | None = field(default=None, compare=False)
 
 
 @dataclass
@@ -93,7 +97,8 @@ class ScreeningSession:
                 await self.journal.save_screening_result(alert_id, attempt, None)
                 return Search((*attempts, attempt), None, "screening_invalid")
             else:
+                received_at = self.clock.now()
                 attempt = Attempt(n=n, name_key=key, http_status=200, search_id=response.search_id, at=at)
                 await self.journal.save_screening_result(alert_id, attempt, response)
-                return Search((*attempts, attempt), response)
+                return Search((*attempts, attempt), response, received_at=received_at)
         return Search(tuple(attempts), None, "screening_exhausted")

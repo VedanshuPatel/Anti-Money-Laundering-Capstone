@@ -11,11 +11,13 @@ import pytest
 from aml_agent.adapters.bank.http import HttpBankGateway, open_bank_gateway
 from aml_agent.adapters.fakes import FakeClock
 from aml_agent.contracts import (
+    BadRequest,
     CallContext,
     Forbidden,
     GuardrailViolation,
     NotFound,
     PostUnconfirmed,
+    RecordInvalid,
     ScreeningNotSent,
     ScreeningTimeout,
     ServiceUnavailable,
@@ -237,7 +239,7 @@ async def test_read_answered_on_the_second_try_returns_the_record(gateway, servi
     assert (await gateway.get_transaction(CTX, "TX-1")).tx_id == "TX-1"
 
 
-@pytest.mark.parametrize(("status", "error"), [(404, NotFound), (403, Forbidden)])
+@pytest.mark.parametrize(("status", "error"), [(404, NotFound), (403, Forbidden), (400, BadRequest)])
 async def test_read_refused_by_the_service_is_not_retried(gateway, service, status, error):
     service.replies = [httpx.Response(status, json={"error": "x"})]
 
@@ -249,7 +251,11 @@ async def test_read_refused_by_the_service_is_not_retried(gateway, service, stat
 
 @pytest.mark.parametrize(
     ("stated", "seconds"),
-    [pytest.param("7", 7, id="seconds"), pytest.param("Thu, 01 Jan 2026 00:00:09 GMT", 9, id="date")],
+    [
+        pytest.param("7", 7, id="seconds"),
+        pytest.param("Thu, 01 Jan 2026 00:00:09 GMT", 9, id="date"),
+        pytest.param("Thu, 01 Jan 2026 00:00:09", 9, id="date-without-zone"),
+    ],
 )
 async def test_rate_limit_is_retried_after_the_wait_the_service_states(gateway, service, clock, stated, seconds):
     service.replies = [httpx.Response(429, headers={"Retry-After": stated}), httpx.Response(200, json=TX)]
@@ -268,6 +274,95 @@ async def test_read_during_an_outage_waits_and_then_completes(gateway, service):
     transaction = await gateway.get_transaction(CTX, "TX-1")
 
     assert transaction.tx_id == "TX-1"
+
+
+# ---------- Unusable or partial service responses ----------
+@pytest.mark.parametrize("record_id", ["", ".", ".."], ids=["empty", "current-directory", "parent-directory"])
+async def test_get_entity_rejects_invalid_path_segments(gateway, record_id):
+    with pytest.raises(BadRequest, match="ID"):
+        await gateway.get_entity(CTX, record_id)
+
+
+async def test_ledger_missing_transactions_is_not_an_empty_ledger(gateway, ledger, service):
+    service.by_path["/v1/accounts/NMB-1/transactions"] = httpx.Response(200, json={})
+
+    with pytest.raises(RecordInvalid):
+        await _read_ledger(gateway)
+
+
+async def test_entity_accounts_preserve_provenance_when_one_row_is_invalid(gateway, service):
+    rows = [{"account_id": "A", "in_bank": True}, {"account_id": "B", "in_bank": "unknown"}]
+    service.replies = [httpx.Response(200, json={"accounts": rows})]
+
+    result = await gateway.list_entity_accounts(CTX, "ENT-1")
+
+    assert (result.entity_id, result.accounts[0].account_id, result.invalid[0].record_id) == ("ENT-1", "A", "B")
+
+
+async def test_entity_search_preserves_partial_results_and_truncation(gateway, service):
+    rows = [{"type": "person", "entity_id": "P", "name": "Jo Reed"}, {"type": "unrecognised", "entity_id": "X"}]
+    service.replies = [httpx.Response(200, json={"results": rows, "truncated": True})]
+
+    result = await gateway.search_entities(CTX, name="Reed")
+
+    assert (result.results[0].entity_id, result.invalid[0].record_id, result.truncated) == ("P", "X", True)
+
+
+async def test_entity_search_encodes_just_the_supplied_parameters(gateway, service):
+    service.replies = [httpx.Response(200, json={"results": []})]
+
+    await gateway.search_entities(CTX, address="7 North & West")
+
+    assert dict(service.requests[0].url.params) == {"address": "7 North & West"}
+
+
+async def test_entity_search_rejects_non_list_results(gateway, service):
+    service.replies = [httpx.Response(200, json={"results": {}})]
+
+    with pytest.raises(RecordInvalid):
+        await gateway.search_entities(CTX, name="Reed")
+
+
+@pytest.mark.parametrize("bad", [{"threshold": "unknown"}, {"list_version": None}], ids=["threshold", "list-version"])
+async def test_screening_rejects_incomplete_search_evidence(gateway, service, bad):
+    service.replies = [httpx.Response(200, json={**SEARCH, **bad})]
+
+    with pytest.raises(RecordInvalid):
+        await gateway.search_screening(CTX, "Corran Mills")
+
+
+async def test_screening_server_error_without_timeout_is_unavailable(gateway, service):
+    service.replies = [httpx.Response(500, json={"error": "offline"})]
+
+    with pytest.raises(ServiceUnavailable):
+        await gateway.search_screening(CTX, "Corran Mills")
+
+
+async def test_unparseable_retry_after_falls_back_to_the_retry_policy(gateway, service):
+    service.replies = [httpx.Response(429, headers={"Retry-After": "later"}), httpx.Response(200, json=TX)]
+
+    result = await gateway.get_transaction(CTX, "TX-1")
+
+    assert result.tx_id == "TX-1"
+
+
+async def test_post_that_never_connected_reports_unavailability(gateway, service):
+    service.replies = [httpx.ConnectError("not sent")]
+
+    with pytest.raises(ServiceUnavailable):
+        await gateway.post_review(CTX, "ALR-W001", draft())
+
+
+async def test_bank_stops_after_three_recoveries_that_only_restore_health_checks(service, clock):
+    # Health probes succeed, but the requested endpoint stays down.
+    service.replies = [httpx.Response(500)]
+    async with open_bank_gateway(
+        "http://bank.test", clock=clock, breaker_failures=1, probe_seconds=30, transport=httpx.MockTransport(service)
+    ) as bank:
+        with pytest.raises(ServiceUnavailable):
+            await bank.get_transaction(CTX, "TX-1")
+
+    assert len(service.requests) == 4
 
 
 async def test_read_during_an_outage_probes_until_health_answers(gateway, service, clock):

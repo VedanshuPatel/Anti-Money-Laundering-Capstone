@@ -21,7 +21,7 @@ def run(tmp_path_factory):
     folder = tmp_path_factory.mktemp("operations")
     with kit_service(DEV, folder / "service.sqlite", free_port()) as url:
         settings = build_half.settings_for("dev", url, TEN, workers=2)
-        asyncio.run(build_half.run(settings, live=SilentModel(), recordings=folder / "recordings", runs=folder))
+        asyncio.run(build_half.run(settings, live=SilentModel(), runs=folder))
     return SimpleNamespace(folder=folder / "dev", state=folder / "service.sqlite")
 
 

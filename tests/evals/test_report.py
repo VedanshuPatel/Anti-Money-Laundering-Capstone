@@ -6,6 +6,7 @@ import sqlite3
 from decimal import Decimal
 
 import pytest
+from evals.build_half import settings_for
 from evals.fixtures.harness import NEVER_HAPPENED, Result, fixture_book
 from evals.fixtures.stability import is_stable, load_stability, save_stability
 from evals.report import (
@@ -243,6 +244,60 @@ def test_load_stability_ignores_a_result_of_other_prompts(tmp_path):
 
 # ---------- cost and time ----------
 @pytest.mark.parametrize(
+    ("override", "expected"),
+    [
+        pytest.param(None, 2, id="environment"),
+        pytest.param(3, 3, id="explicit-override"),
+    ],
+)
+def test_fixture_settings_honour_the_worker_override(monkeypatch, override, expected):
+    monkeypatch.setenv("AML_RUN__WORKERS", "2")
+
+    settings = settings_for("test", "http://127.0.0.1:9", ["ALR-1"], workers=override)
+
+    assert settings.run.workers == expected
+
+
+def test_fixture_settings_honour_llm_overrides_without_inheriting_service_url(monkeypatch):
+    monkeypatch.setenv("AML_LLM__PRIMARY__PLATFORM", "bedrock")
+    monkeypatch.setenv("AML_LLM__PRIMARY__MODEL", "zai.glm-5.4")
+    monkeypatch.setenv("AML_LLM__FALLBACK__PLATFORM", "foundry")
+    monkeypatch.setenv("AML_LLM__FALLBACK__MODEL", "claude-sonnet-5-6")
+    monkeypatch.setenv("AML_SERVICE__BASE_URL", "http://wrong-host:9999")
+
+    settings = settings_for("test", "http://127.0.0.1:9", ["ALR-1"])
+
+    assert (
+        settings.llm.primary.platform.value,
+        settings.llm.primary.model,
+        settings.llm.fallback.platform.value,
+        settings.llm.fallback.model,
+        settings.service.base_url,
+    ) == ("bedrock", "zai.glm-5.4", "foundry", "claude-sonnet-5-6", "http://127.0.0.1:9")
+
+
+@pytest.mark.parametrize(
+    ("workers", "expected"),
+    [
+        pytest.param("1", Status.FAILED, id="serial-takes-52-minutes"),
+        pytest.param("4", Status.PASSED, id="parallel-takes-13-minutes"),
+    ],
+)
+def test_cost_and_time_uses_the_configured_workers(monkeypatch, workers, expected):
+    monkeypatch.setenv("AML_RUN__WORKERS", workers)
+
+    measured = cost_and_time([0.1] * 10, [1.0] * 10)
+
+    assert measured.status is expected
+
+
+def test_cost_and_time_identifies_the_queue_time_as_an_estimate():
+    found = cost_and_time([0.1] * 10, [1.0] * 10, workers=4)
+
+    assert "estimated" in found.result.lower()
+
+
+@pytest.mark.parametrize(
     ("costs", "minutes", "expected"),
     [
         pytest.param([0.40] * 10, [3.0] * 10, Status.PASSED, id="within-both"),
@@ -265,6 +320,13 @@ def test_last_live_run_takes_the_newest_run_that_asked_a_real_model(tmp_path):
     _save_run(tmp_path, "fixtures-20260105-090000", _call(step="old"))
     _save_run(tmp_path, "fixtures-20260106-090000", _call(step="new"))
     _save_run(tmp_path, "report-20260107-090000", _call(replayed=True))
+
+    assert last_live_run(tmp_path)["ALR-1"][0].step == "new"
+
+
+def test_last_live_run_orders_subsecond_folders_by_calendar_date(tmp_path):
+    _save_run(tmp_path, "dev-build-20260109-235959-900000", _call(step="old"))
+    _save_run(tmp_path, "dev-build-20260110-000001-100000", _call(step="new"))
 
     assert last_live_run(tmp_path)["ALR-1"][0].step == "new"
 
@@ -292,10 +354,25 @@ def test_write_report_names_the_alerts_that_were_not_run():
     assert "Waiting for a real model: A-01a" in text
 
 
+def test_write_report_separates_live_model_runs_from_stand_ins():
+    results = [_right("A-01a"), _wrong("U-01a", "reasons"), _right("T-01a"), _not_run("M-02")]
+
+    text = write_report([], results, [])
+
+    assert "1 of 2 passed with live model responses. 1 of 1 passed with a test double." in text
+
+
 def test_write_report_shows_the_target_and_the_result():
     text = write_report([Eval("Speed", "Fast", Status.FAILED, "Slow")], [], [])
 
     assert "| Speed | Fast | FAIL | Slow |" in text
+
+
+def test_report_judge_without_live_exits_with_code_2(tmp_path):
+    with pytest.raises(SystemExit) as stopped:
+        main(["--judge", str(tmp_path)])
+
+    assert stopped.value.code == 2
 
 
 @pytest.mark.slow

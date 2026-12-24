@@ -37,6 +37,9 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Prompts**
 
+- `case_writer` 0.4.0 to 0.5.0 targets 150 words across the assessment, innocent explanation and next check. The note groups repeated facts and retains each dated transfer.
+- `document_facts` 0.7.0 to 0.8.0 and `document_second_read` 0.5.0 to 0.6.0 require `confirmed_by` to copy the name or stated role verbatim from its quote, without adding an inferred affiliation.
+- `funnel_activity` 0.2.0 to 0.3.0 clarifies that the counts cover individuals unrelated to the customer over at most ten days and compares payer type and frequency with the KYC profile.
 - `case_writer` 0.3.0 to 0.4.0, `narrative_support` 0.2.0 to 0.3.0, `quote_support`, `policy_review` and `funnel_activity` 0.1.0 to 0.2.0, `document_facts` 0.6.0 to 0.7.0 and `document_second_read` 0.4.0 to 0.5.0. Each explains the placeholders that now stand for the bank's names, accounts and email addresses. Their recordings must be made again.
 - BP-09 updates `case_writer` to 0.3.0. The writer and narrative reviewer receive ledger transfers as `amount_usd`. The writer uses the requested checks to keep screening and news follow-ups in scope.
 - BP-09 updates `case_writer` to 0.2.0. The assessment explains which findings drive the recommendation, weighs conflicting evidence and describes how gaps limit the conclusion.
@@ -115,6 +118,8 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Other**
 
+- Removed model recording/replay caching (`ReplayModelClient`, `RecordMissing`, `--record`, `--replay`, and `evals/recordings/`), added `evals/recordings/` to `.gitignore` as a safeguard, switched live evals (`evals.fixtures --live`, `evals.build_half --live`, `evals.report --live`, `evals.quote_support --live`) to require `--live` and call real models directly with no cache, and updated ADR 0005, ADR 0006 and `docs/test-strategy.md`.
+- Screening now persists candidate list hits and article matches in each alert's case graph (`CaseGraph`), saved and restored across step checkpoints.
 - Model calls that hold case data no longer get the bank's known names, accounts and email addresses. The draft, the trace and the journal keep the real ones. The writer also gets a fixed list of findings. Documents are now read after Ownership instead of beside it, because it finds the names. Names that only a document mentions are still sent (`docs/security-guardrails.md` section 6.1).
 - `operations.html` is written in the run folder after every alert and every 30 seconds between alerts. A failure to write it is logged and never stops the run (BP-13).
 - `python -m evals.audit_match runs/<run name> --state <state file>` pairs every call the service saw with our trace, on dev and fixtures (BP-13).

@@ -4,9 +4,9 @@ import pytest
 
 from aml_agent.agents.case_writer import build_draft
 from aml_agent.agents.policy_review import CaseSources
-from aml_agent.contracts import PolicyGap
+from aml_agent.contracts import Flag, PolicyGap
 from tests.unit.agents._writing import outage, review_for
-from tests.unit.policy._facts import POLICIES, case, decision, related, source
+from tests.unit.policy._facts import POLICIES, case, decision, party, related, source
 
 SOURCES = CaseSources(POLICIES)
 
@@ -27,7 +27,38 @@ def _difference(day):
     )
 
 
+# ---------- Timeline ----------
+def test_note_keeps_each_dated_transfer_on_one_short_line():
+    facts = case(path=("CUST", "FIRST", "LAST"))
+
+    note = _draft(facts).narrative
+
+    assert [line for line in note.splitlines() if "TX-" in line] == [
+        "2026-07-10 (TX-1) NMB-1 → NMB-2 (FIRST), USD 1000.00.",
+        "2026-07-10 (TX-2) NMB-2 → NMB-3 (LAST), USD 1000.00.",
+    ]
+
+
 # ---------- B-08 and OP-25 ----------
+def test_note_groups_record_dates_only_for_the_same_source_and_date():
+    facts = case(
+        as_of_dates=[
+            {**source("CUST", "kyc"), "as_of": "2026-01-16"},
+            {**source("REG-X"), "as_of": "2026-01-16"},
+            {**source("REG-Y"), "as_of": "2026-03-01"},
+            {**source("REG-Z"), "as_of": "2026-01-16"},
+        ]
+    )
+
+    note = _draft(facts).narrative
+
+    assert [line for line in note.splitlines() if "as of" in line] == [
+        "KYC as of 2026-01-16 (CUST).",
+        "Registry as of 2026-01-16 (REG-X, REG-Z).",
+        "Registry as of 2026-03-01 (REG-Y).",
+    ]
+
+
 def test_registry_discrepancy_on_first_effective_day_recommends_refresh_even_on_closure():
     facts = _difference("2026-04-01")
 
@@ -67,6 +98,92 @@ def test_kyc_discrepancy_before_effective_date_stays_in_note_without_a_refresh()
     note = _draft(facts).narrative
 
     assert ("OWNER-X" in note, "refresh" in note.lower()) == (True, False)
+
+
+@pytest.mark.parametrize(
+    ("kind", "evidence"),
+    [
+        pytest.param("registry_only", "The registry lists X (owner) but KYC omits it.", id="registry-only"),
+        pytest.param("kyc_only", "KYC lists X (owner) but the registry omits it.", id="kyc-only"),
+        pytest.param("pct_differs", "disagree on the ownership percentage for X (owner).", id="missing-share"),
+    ],
+)
+def test_note_describes_incomplete_ownership_evidence_without_inventing_a_share(kind, evidence):
+    difference = {"subject_id": "X", "relation": "owner", "kind": kind, "kyc_pct": None, "registry_pct": None}
+    facts = case(kyc_differences=[difference])
+
+    note = _draft(facts).narrative
+
+    assert evidence in note
+
+
+# ---------- Screening ----------
+def test_note_prints_shared_clear_search_details_once():
+    facts = case(parties=[party("X", "clear"), party("Y", "clear")])
+
+    note = _draft(facts).narrative
+
+    assert "Searches for X, Y were clear on list L1. Each returned 200 on 2026-12-21 (attempt #1)." in note
+
+
+def test_note_groups_retries_without_losing_any_http_result():
+    facts = outage()
+
+    note = _draft(facts).narrative
+
+    assert "Search for X was unavailable on list L1. 2026-12-21 #1 (503), #2 (503), #3 (503)." in note
+
+
+@pytest.mark.parametrize(
+    ("change", "detail"),
+    [
+        pytest.param({"name_key": "alternate"}, "2026-12-21 (alternate) #1 (200)", id="different-name"),
+        pytest.param({"at": "2026-12-22T00:00:00Z"}, "2026-12-22 #1 (200)", id="different-date"),
+    ],
+)
+def test_clear_searches_keep_case_specific_attempts_separate(change, detail):
+    other = party("Y", "clear")
+    other["attempts"][0].update(change)
+    facts = case(parties=[party("X", "clear"), other])
+
+    note = _draft(facts).narrative
+
+    assert f"Search for Y was clear on list L1. {detail}." in note
+
+
+def test_clear_searches_keep_the_initial_timeout_when_a_retry_succeeds():
+    facts = case(parties=[party("X", "clear"), party("Y", "clear", (None, 200))])
+
+    note = _draft(facts).narrative
+
+    assert "Search for Y was clear on list L1. 2026-12-21 #1 (no response), #2 (200)." in note
+
+
+def test_discounted_hit_names_only_the_conflicting_identifiers():
+    hit = {"entry_id": "LIST-X", "score": 1.0, "identifiers": {"name": "agree", "jurisdiction": "differ"}}
+    target = {**party("X", "possible_match_discounted"), "hits": [hit]}
+    facts = case(parties=[target], outcome="possible_match_discounted")
+
+    note = _draft(facts).narrative
+
+    assert "Entry LIST-X differs on jurisdiction." in note
+
+
+@pytest.mark.parametrize(
+    ("code", "expected"),
+    [
+        pytest.param("screening_person_name_differs", "X matched on birth date and nationality", id="different-name"),
+        pytest.param("screening_unresolved", "Unresolved candidate X.", id="missing-identifiers"),
+    ],
+)
+def test_note_preserves_the_reason_an_identity_needs_attention(code, expected):
+    facts = case()
+    flag = Flag(code=code, subject_id="X")
+    screening = facts.screening.model_copy(update={"flags": (flag,)})
+
+    note = _draft(facts.model_copy(update={"screening": screening})).narrative
+
+    assert expected in note
 
 
 # ---------- V-01 ----------
@@ -181,6 +298,44 @@ def test_expiry_is_visible_when_an_independent_confirmation_predates_payment(emp
     assert all(detail in note for detail in ("2026-07-02", "2026-07-09", "expired", "2026-07-10"))
 
 
+def _withdrawn_authority(empty_reading):
+    from aml_agent.contracts import DocFacts, DocReading, Document
+
+    facts, sources = _authority_case(empty_reading, supplied_by="bank")
+    text = (
+        "Bank callback record. On 2026-07-05 the bank called the number on file. "
+        "The supplier withdrew authority for INV-123 to NMB-2."
+    )
+
+    def field(value):
+        return {"value": value, "quote": text}
+
+    values = {
+        **empty_reading.model_dump(),
+        "kind": field("callback_record"),
+        "made_by": field("bank"),
+        "made_on": field("2026-07-05"),
+        "contact_source": field("details_on_file"),
+        "result": field("withdrawn"),
+        "invoice_numbers": [field("INV-123")],
+        "account_numbers": [field("NMB-2")],
+    }
+    withdrawal = DocFacts(doc_id="STOP", reading=DocReading.model_validate(values))
+    docs = (*facts.documents.documents, withdrawal)
+    updated = case(documents=docs, account_found_in=["CALL", "STOP"])
+    alert = facts.alert.model_copy(update={"documents": ("BILL", "CALL", "STOP")})
+    record = Document.model_validate({"doc_id": "STOP", "text": text})
+    return updated.model_copy(update={"alert": alert}), CaseSources(POLICIES, [*sources.documents, record])
+
+
+def test_note_names_the_deciding_record_in_an_authority_conflict(empty_reading):
+    facts, sources = _withdrawn_authority(empty_reading)
+
+    note = _draft(facts, sources=sources).narrative
+
+    assert "CALL supported payment and STOP opposed it. The deciding record was STOP." in note
+
+
 # ---------- Timeline, searches and re-reads ----------
 def test_timeline_mentions_the_other_qualifying_transfer():
     facts = case()
@@ -193,8 +348,6 @@ def test_timeline_mentions_the_other_qualifying_transfer():
 
 
 def test_media_outage_is_visible_on_the_opening_line_with_none_outcome():
-    from aml_agent.contracts import Flag
-
     facts = outage()
     flag = Flag(code="media_search_incomplete", subject_id="X")
     facts = facts.model_copy(update={"screening": facts.screening.model_copy(update={"flags": (flag,)})})

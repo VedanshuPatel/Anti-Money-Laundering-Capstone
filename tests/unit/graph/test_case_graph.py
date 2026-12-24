@@ -167,3 +167,14 @@ def test_qualifying_transfers_are_largest_then_earliest_then_lowest_id():
 
 def test_qualifying_transfers_leave_out_the_transfer_received():
     assert _qualifying(_tx("TX-0", amount=1000)) == []
+
+
+def test_duplicate_directorship_keeps_the_source_of_the_first_edge():
+    graph = CaseGraph("ALR-W001")
+    director, company = (NodeKind.ENTITY, "P"), (NodeKind.ENTITY, "C")
+    graph.add_edge(EdgeKind.DIRECTS, director, company, _provenance("first"))
+    before = graph.snapshot()
+
+    graph.add_edge(EdgeKind.DIRECTS, director, company, _provenance("second"))
+
+    assert graph.snapshot() == before

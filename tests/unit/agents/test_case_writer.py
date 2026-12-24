@@ -236,6 +236,18 @@ def test_missing_required_source_cannot_be_replaced_by_a_model_quote(empty_readi
 
 
 # ---------- Writer ----------
+async def test_writer_recovers_from_a_missing_follow_up_without_losing_the_new_prose():
+    facts = outage("2026-03-31")
+    answer = decision(facts)
+    corrected = prose_for_outage()
+    incomplete = corrected.model_copy(update={"follow_ups": ()})
+    model = FakeModelClient({"case_writer": [incomplete, corrected]})
+
+    draft = await _writer(model).write(facts, answer, review_for(answer), SOURCES)
+
+    assert corrected.reasoning in draft.narrative
+
+
 async def test_writer_uses_checked_review_and_only_the_allowed_fields():
     facts = outage()
     answer = decision(facts)
@@ -341,6 +353,76 @@ def _document_citations(empty_reading, text, **fields):
 
 
 @pytest.mark.parametrize(
+    ("text", "field", "expected"),
+    [
+        pytest.param(
+            "I paid the supplier invoice.",
+            {"kind": "customer_explanation", "stated_purpose": "supplier_invoice"},
+            "The stated purpose is payment of a supplier invoice.",
+            id="customer-claim",
+        ),
+        pytest.param(
+            "The supplier issued this letter of appointment.",
+            {"kind": "supplier_letter"},
+            "A supplier letter alone does not establish an independent bank callback.",
+            id="letter-under-2026-policy",
+        ),
+        pytest.param(
+            "The bank called and the supplier denied authority.",
+            {"kind": "callback_record", "result": "denied"},
+            "The recorded outcome was classified as denied.",
+            id="denial",
+        ),
+    ],
+)
+def test_document_note_explains_the_limits_of_the_record(empty_reading, text, field, expected):
+    draft = _document_draft(empty_reading, text, **field)
+
+    assert expected in draft.narrative
+
+
+@pytest.mark.parametrize(
+    ("text", "details", "expected"),
+    [
+        pytest.param(
+            "The call confirmed authority, valid from 2026-07-11.",
+            {"valid_from": "2026-07-11"},
+            "The confirmation was not yet valid on the payment date of 2026-07-10.",
+            id="future-start",
+        ),
+        pytest.param(
+            "The call confirmed authority until 01/02/26.",
+            {"unclear_validity": "01/02/26"},
+            "The validity wording is unclear.",
+            id="unclear-period",
+        ),
+        pytest.param(
+            "Payment was confirmed in a call.",
+            {},
+            "The callback has no stated expiry date.",
+            id="missing-expiry",
+        ),
+        pytest.param(
+            "Alex confirmed the payment in a call.",
+            {"confirmed_by": "Alex"},
+            "Verify the confirming party's role.",
+            id="unknown-role",
+        ),
+        pytest.param(
+            "The callback confirmed the payment.",
+            {},
+            "The record does not identify both the person confirming and their role.",
+            id="unknown-confirmer",
+        ),
+    ],
+)
+def test_callback_note_identifies_missing_authority_evidence(empty_reading, text, details, expected):
+    draft = _document_draft(empty_reading, text, kind="callback_record", result="confirmed", **details)
+
+    assert expected in draft.narrative
+
+
+@pytest.mark.parametrize(
     ("text", "roles", "inferred"),
     [
         pytest.param("Reportedly written by Pine Lane Ltd.", {"made_by": "supplier"}, "supplier", id="attribution"),
@@ -356,7 +438,7 @@ def _document_citations(empty_reading, text, **fields):
 def test_document_note_does_not_assert_an_inferred_business_role(empty_reading, text, roles, inferred):
     draft = _document_draft(empty_reading, text, **roles)
 
-    line = next(line for line in draft.narrative.splitlines() if "Document DOC-A" in line)
+    line = next(line for line in draft.narrative.splitlines() if line.startswith("DOC-A "))
 
     assert inferred not in line
 
@@ -365,7 +447,7 @@ def test_document_note_does_not_quote_the_internal_purpose_category(empty_readin
     text = "This payment covered the exhibition booking."
 
     draft = _document_draft(empty_reading, text, stated_purpose="other")
-    line = next(line for line in draft.narrative.splitlines() if "Document DOC-A" in line)
+    line = next(line for line in draft.narrative.splitlines() if line.startswith("DOC-A "))
 
     assert ("payment" in line, "other" in line) == (True, False)
 

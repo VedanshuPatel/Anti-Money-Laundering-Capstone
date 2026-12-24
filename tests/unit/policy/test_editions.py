@@ -126,3 +126,23 @@ def test_parameters_with_two_editions_in_force_come_from_the_highest_id():
 
 def test_parameters_are_none_when_no_alert_procedure_is_in_force():
     assert parameters_in_force(_check("2024-06-01"), TABLE, RULINGS) is None
+
+
+def test_policy_reading_rejects_a_date_before_the_first_supported_review_year():
+    from aml_agent.policy.editions import policies_in_force
+
+    with pytest.raises(RecordInvalid) as caught:
+        policies_in_force(live_policies(), dt.date(2024, 12, 31))
+
+    assert caught.value.fields == ("review_date",)
+
+
+def test_unknown_alert_edition_is_identified_in_the_case_flags():
+    from tests.unit.policy._facts import case, decision
+
+    facts = case()
+    editions = _check("2026-08-09", [*live_policies(), NEW_ALERT_EDITION])
+
+    answer = decision(facts.model_copy(update={"editions": editions}))
+
+    assert ("edition_new", NEW_ALERT_EDITION.policy_id) in [(flag.code, flag.subject_id) for flag in answer.flags]

@@ -1,16 +1,11 @@
-"""Record and replay the two BP-09 calls on one invented screening outage."""
-
-from pathlib import Path
+"""Check the two BP-09 writing calls on one invented screening outage."""
 
 import pytest
 
 from aml_agent.adapters.fakes import FakeModelClient
-from aml_agent.adapters.model.replay import ReplayModelClient
 from aml_agent.agents.policy_review import CaseSources, PolicyReviewer
 from tests.unit.agents._writing import PROMPTS, outage, prose_for_outage, review_for
 from tests.unit.policy._facts import POLICIES, decision
-
-RECORDINGS = Path(__file__).resolve().parents[2] / "evals" / "recordings"
 
 
 async def _draft(model):
@@ -23,21 +18,17 @@ async def _draft(model):
     return await CaseWriter(model, PROMPTS).write(facts, answer, review, sources)
 
 
-async def test_writing_prompts_replay_the_same_draft_offline(tmp_path):
-    # Keep both agents and the recording adapter real. No live provider or committed fake recording.
+async def test_writing_prompts_draft_the_screening_outage_offline():
     model = FakeModelClient({"policy_review": [review_for(decision(outage()))], "case_writer": [prose_for_outage()]})
-    recorded = await _draft(ReplayModelClient(tmp_path, record_from=model))
 
-    replayed = await _draft(ReplayModelClient(tmp_path))
+    draft = await _draft(model)
 
-    assert replayed == recorded
+    assert draft.reasons == ("screening_unavailable",)
 
 
 @pytest.mark.live
 @pytest.mark.slow
-async def test_record_writing_prompts_on_foundry(recording_model):
-    recorded = await _draft(ReplayModelClient(RECORDINGS, record_from=recording_model))
+async def test_writing_prompts_on_foundry(recording_model):
+    draft = await _draft(recording_model)
 
-    replayed = await _draft(ReplayModelClient(RECORDINGS))
-
-    assert replayed == recorded
+    assert draft.reasons == ("screening_unavailable",)

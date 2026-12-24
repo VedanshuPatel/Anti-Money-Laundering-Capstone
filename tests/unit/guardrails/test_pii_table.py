@@ -145,6 +145,15 @@ def test_name_that_json_escapes_is_hidden_and_the_json_stays_valid():
     assert json.loads(masked) == {"name": "[[ENT-1]]", "amount": 12.5, "notes": ["To [[ENT-1]]\nfrom us", None]}
 
 
+def test_name_at_start_of_newline_in_json_string_is_hidden():
+    masker = _masker()
+    block = json.dumps(f"Screening was clear.\n{PERSON} was checked.", ensure_ascii=False)
+
+    masked = masker.mask(block)
+
+    assert json.loads(masked) == "Screening was clear.\n[[ENT-2]] was checked."
+
+
 def test_document_that_is_json_keeps_its_layout():
     text = '{"payee":   "Ines Calloway"}'
     masker = _masker()
@@ -160,3 +169,20 @@ def test_label_that_could_break_a_placeholder_is_not_used():
 
 def test_empty_table_hides_nothing_but_email_addresses():
     assert PiiTable({}).masker().mask("Ines Calloway, a@b.example") == "Ines Calloway, [[EMAIL-1]]"
+
+
+def test_search_for_an_unknown_entity_cannot_relabel_a_known_person():
+    masker = _masker(searched={"OTHER": PERSON})
+
+    masked = masker.mask(PERSON)
+
+    assert masked == "[[ENT-2]]"
+
+
+def test_unicode_spelling_without_a_unique_lookup_key_stays_hidden():
+    # The case-insensitive name pattern also matches dotted I. Its casefolded key is different.
+    masker = PiiTable({"P": ("Iris Reed",)}).masker()
+
+    masked = masker.mask("İris Reed")
+
+    assert masked == "[[TEXT-1]]"

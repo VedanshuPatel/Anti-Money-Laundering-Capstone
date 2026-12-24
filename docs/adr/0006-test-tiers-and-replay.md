@@ -1,24 +1,25 @@
-# Three test tiers, with replay of recorded model calls
+# Three test tiers, with cache-free live model runs
 
-Tests run in three tiers. The offline tier needs no credentials and runs on every pull request. The live tier calls the real models and runs by hand or on a schedule. The deployed tier runs the tagged container against a service URL. The offline tier answers model calls from recordings made by the live tier, so replay is a required part of the build.
+Tests run in three tiers. The offline tier needs no credentials and runs on every pull request using fakes and code-decided fixtures. The live tier calls the real models directly with no replay cache and runs by hand or on a schedule. The deployed tier runs the tagged container against a service URL.
+
+Model answers are **never cached or replayed** (`ReplayModelClient`, `--record`, `--replay`, and `evals/recordings/` have been removed). Every live run hits the real platforms fresh so model variability is observed directly rather than hidden behind saved answers.
 
 | Tier | Runs | Model calls | Needs |
 | --- | --- | --- | --- |
-| Offline | Every pull request | Fakes in unit tests. Recordings in fixture worlds and on the dev build half | Nothing secret |
-| Live | By hand or on a schedule | The real platforms. Saves recordings, cost and time | Cloud credentials as secrets |
+| Offline | Every pull request | Fakes in unit/contract tests; stand-ins on code-decided fixtures | Nothing secret |
+| Live | By hand or on a schedule | The real platforms directly (`--live`, `--stability`), with no cache | Cloud credentials as secrets |
 | Deployed | By hand, from a tag | The real platforms, from inside the image | Cloud credentials and a service URL |
-
-Replay sits at the `ModelClient` interface. A recording holds the call's key, the parsed answer, the token counts and the model that answered. It holds no credentials and no request headers.
 
 ## Considered Options
 
+- **Committed recordings replayed in pull-request CI.** Every prompt change invalidates saved keys across the repository and forces every author to re-record and commit large fixture diffs before CI turns green.
+- **Local-only recording cache.** Hides real LLM non-determinism across runs, which conflicts with evaluating model variability.
 - **Hand-written fake answers for every fixture.** They drift from what the model really returns, and they can't show that a reading prompt works.
 - **Real model calls in pull-request CI.** Secrets would be exposed to pull requests, runs would be slow and would sometimes fail for reasons unrelated to the change.
-- **Recording HTTP traffic.** It would tie every recording to one platform's wire format. Recording at our own interface works for both platforms.
 
 ## Consequences
 
-- A fixture or prompt that changes has no recording until the live tier is run, and CI says so with `RecordingMissing`.
-- Recordings are answers to dev and fixture inputs. They are excluded from the dev-wording check and from the container.
-- Cost per alert is measured in the live and deployed tiers only. Replayed calls report no cost.
-- A model call's input must be identical on every run of the same case, or its recording is never found. So no clock value and no run name goes into a prompt.
+- Pull-request CI runs with no credentials and no recordings: it verifies unit tests, contract tests, code-decided fixtures, prompt locks, types, linting, repo checks and the container image.
+- Model-backed fixtures and dev halves always call the real models fresh in the live tier (`python -m evals.fixtures --live`, `python -m evals.build_half --live`, `python -m evals.report --live`), surfacing real model variance on every run.
+- `evals/recordings/` is never written and remains ignored in `.gitignore` as a safeguard.
+- Cost and latency per alert are measured directly from live and deployed runs.

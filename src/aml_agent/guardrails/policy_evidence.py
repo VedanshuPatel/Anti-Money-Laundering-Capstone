@@ -9,18 +9,21 @@ from aml_agent.contracts import Decision, ModelInvalidOutput, PolicyReview
 _TOKEN = re.compile(r"\d+(?:[.,]\d+)+|\w+|[-\u2212%<>=+/$€£]")
 
 
-def restore_quote(quote: str, text: str) -> str | None:
+def restore_quote(quote: str, text: str, *, require_unique: bool = False) -> str | None:
     """Find the contiguous source span, preserving signs, words, digits and case."""
     words = _TOKEN.findall(quote)
     if not words:
         return None
     tokens = list(_TOKEN.finditer(text))
+    restored = None
     for start, token in enumerate(tokens):
         if token[0] != words[0]:
             continue
         candidate = tokens[start : start + len(words)]
         if [part[0] for part in candidate] != words:
             continue
+        if restored is not None:
+            return None
         left, right = token.start(), candidate[-1].end()
         if quote[-1] in ".!?;:" and right < len(text) and text[right] in ".!?;:":
             right += 1
@@ -28,8 +31,10 @@ def restore_quote(quote: str, text: str) -> str | None:
             left -= 1
         if quote[-1] in "\"'”\u2019" and right < len(text) and text[right] in "\"'”\u2019":
             right += 1
-        return text[left:right]
-    return None
+        restored = text[left:right]
+        if not require_unique:
+            break
+    return restored
 
 
 def policy_quote(quote: str, policies: Mapping[str, str]) -> str:

@@ -1,5 +1,6 @@
 """BP-14: the fixture alerts, their labels and the harness that scores them."""
 
+import datetime as dt
 import json
 import sqlite3
 import tomllib
@@ -194,7 +195,7 @@ def test_only_with_an_unknown_id_exits_with_code_2():
     assert stopped.value.code == 2
 
 
-@pytest.mark.parametrize("option", ["--record", "--stability"])
+@pytest.mark.parametrize("option", ["--live", "--stability"])
 def test_live_option_with_no_case_that_needs_a_model_exits_with_code_2(option):
     with pytest.raises(SystemExit) as stopped:
         main([option, "--only", "T-02"])
@@ -202,7 +203,39 @@ def test_live_option_with_no_case_that_needs_a_model_exits_with_code_2(option):
     assert stopped.value.code == 2
 
 
+def test_default_offline_selection_runs_only_code_decided_fixtures():
+    from evals.fixtures.__main__ import select_fixtures
+
+    chosen = select_fixtures(BOOK)
+
+    assert chosen == CODE_ONLY
+
+
+def test_only_selection_keeps_explicit_model_fixture():
+    from evals.fixtures.__main__ import select_fixtures
+
+    chosen = select_fixtures(BOOK, only=["A-01a"])
+
+    assert [item.fixture_id for item in chosen] == ["A-01a"]
+
+
+def test_live_selection_runs_only_model_fixtures():
+    from evals.fixtures.__main__ import select_fixtures
+
+    chosen = select_fixtures(BOOK, live=True)
+
+    assert chosen == [item for item in BOOK.fixtures if item.needs_model]
+
+
 # ---------- the whole agent ----------
+def test_fixture_clock_uses_the_date_of_the_recorded_searches():
+    from evals.fixtures.harness import FixtureClock
+
+    clock = FixtureClock()
+
+    assert clock.now().date() == dt.date(2026, 12, 23)
+
+
 @pytest.mark.slow
 async def test_real_run_passes_every_fixture_that_code_decides(tmp_path):
     results = await run_fixtures(BOOK, CODE_ONLY, folder=tmp_path / "run", reader=NoReader())

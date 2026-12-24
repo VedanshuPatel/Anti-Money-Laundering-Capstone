@@ -272,3 +272,11 @@ async def test_registry_that_cannot_be_read_gives_no_kyc_differences():
     bank = PatchyBank(case.data(), NotFound("x"), ("get_relationships", "CUST"))
 
     assert (await case.run("X", bank=bank)).kyc_differences == ()
+
+
+async def test_missing_registry_share_does_not_establish_a_discrepancy_with_a_declared_owner():
+    customer = _payee(owners=(("OWN", None),))
+
+    findings = await customer.run("X")
+
+    assert findings.kyc_differences == ()

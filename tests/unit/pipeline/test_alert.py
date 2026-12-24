@@ -7,6 +7,7 @@ import pytest
 from aml_agent.adapters.fakes import FakeBankGateway, FakeClock, FakeModelClient
 from aml_agent.adapters.store.sqlite_journal import open_journal
 from aml_agent.contracts import GuardrailViolation, ServiceUnavailable, Step
+from aml_agent.observability.summary import CODE_NOTE, REVIEWER, WRITER_NOTE
 from aml_agent.pipeline.posting import Outcome
 from tests.contract.suites.samples import alert_row
 from tests.unit.agents._articles import story
@@ -376,3 +377,95 @@ async def test_real_journal_gives_the_same_draft_after_it_is_closed_and_opened(t
         drafts = await journal.posted_drafts()
 
     assert drafts == await whole.journal.posted_drafts()
+
+
+# ---------- Recovery and second-read boundaries ----------
+def _run_with_sources(*, documents, articles):
+    data = world()
+    if not documents:
+        data["alerts"][0]["documents"] = []
+    if not articles:
+        data["media"] = {}
+    return Run(bank=FakeBankGateway(data))
+
+
+@pytest.mark.parametrize(
+    ("documents", "articles", "expected"),
+    [
+        pytest.param(True, False, ["document_second_read"], id="document-only"),
+        pytest.param(False, True, ["article_second_read"], id="article-only"),
+        pytest.param(False, False, [], id="no-decisive-sources"),
+    ],
+)
+async def test_close_rechecks_only_the_available_decisive_sources(documents, articles, expected):
+    run = _run_with_sources(documents=documents, articles=articles)
+
+    await run.start()
+
+    calls = [call.prompt.prompt_id for call in run.model.calls]
+    assert [name for name in calls if name.endswith("second_read")] == expected
+
+
+async def _resume_with_edition_changes(**changes):
+    journal = StoppingJournal(stop_after=Step.EDITIONS)
+    with pytest.raises(Stopped):
+        await Run(journal=journal).start()
+    saved = await journal.load_progress(ALERT)
+    editions = saved.findings[Step.EDITIONS]
+    await journal.save_step(ALERT, Step.EDITIONS, {**editions, **changes}, saved.graph_snapshot)
+    data = world()
+    data["alerts"][0].update(changes.get("alert", {}))
+    return Run(bank=FakeBankGateway(data), journal=journal)
+
+
+async def test_restart_cannot_use_an_edition_without_its_saved_text():
+    run = await _resume_with_edition_changes(texts=[])
+
+    with pytest.raises(GuardrailViolation, match="no saved text"):
+        await run.start()
+
+
+async def test_restart_rejects_saved_procedures_for_an_out_of_scope_review():
+    # Simulate an inconsistent restart where the saved policies belong to a later review year.
+    alert = world(review_date="2024-12-31")["alerts"][0]
+    run = await _resume_with_edition_changes(alert=alert)
+
+    with pytest.raises(GuardrailViolation, match="Screening refused"):
+        await run.start()
+
+
+class _UnavailableReviewer:
+    async def review(self, *args):
+        from aml_agent.contracts import ModelUnavailable
+
+        raise ModelUnavailable()
+
+
+async def test_unavailable_reviewer_cannot_bypass_code_checks_on_a_draft_without_citations():
+    # Run's stand-in writer and code note omit citations, which must fail the independent code check.
+    run = Run(reviewer=_UnavailableReviewer())
+
+    with pytest.raises(GuardrailViolation, match="code note"):
+        await run.start()
+
+
+async def test_give_up_records_the_failure_of_an_incomplete_code_note():
+    run = Run()
+
+    await run.pipeline.give_up(alert_row(ALERT), "alert_failed")
+
+    assert (ALERT, "bare_draft", "GuardrailViolation") in run.journal.exceptions
+
+
+async def test_repeated_factual_failures_stop_after_two_writer_repairs_and_one_code_note():
+    run = Run(reviewer=StandInReviewer(REFUSED, REFUSED, REFUSED, REFUSED))
+
+    with pytest.raises(GuardrailViolation, match="no draft"):
+        await run.start()
+
+    assert [e.input_source for e in run.trace.entries(ALERT) if e.agent == REVIEWER] == [
+        WRITER_NOTE,
+        WRITER_NOTE,
+        WRITER_NOTE,
+        CODE_NOTE,
+    ]

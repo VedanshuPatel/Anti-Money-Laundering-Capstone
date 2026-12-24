@@ -202,3 +202,35 @@ def test_note_identifies_the_actual_policy_behind_a_review_quote(kind):
     line = build_draft(facts, answer, review, SOURCES).narrative.splitlines()[1]
 
     assert policy_id in line
+
+
+def test_note_cites_a_factual_policy_passage_when_the_rule_code_is_absent():
+    from aml_agent.agents.citations import citations
+
+    facts = outage()
+    answer = decision(facts)
+    policies = SOURCES.policy_texts(facts, answer)
+    clause = "The analyst must record each unavailable search."
+    policies["POL-SCREEN-2026"] = "# Revised procedure\n" + clause
+
+    items = citations(facts, answer, SOURCES, policies)
+
+    assert [c.quote for c in items if c.source_id == "POL-SCREEN-2026"] == [clause]
+
+
+def test_article_without_a_supported_specific_quote_gets_a_neutral_citation():
+    from aml_agent.contracts import Article
+
+    source, reading = story()
+    article = match_article(person("X", "Mira Holt"), source, reading, set())
+    facts = case(articles=[article], media_outcome="relevant")
+    answer = decision(facts)
+    body = "The court has received additional documents."
+    revised = Article.model_validate({**source.model_dump(), "text": body, "headline": "Court update"})
+    sources = CaseSources(POLICIES, articles=[revised])
+
+    draft = build_draft(facts, answer, review_for(answer), sources)
+
+    assert [(c.quote, c.claim) for c in draft.citations if c.source_id == source.article_id] == [
+        (body, f"This passage appears in article {source.article_id}.")
+    ]
