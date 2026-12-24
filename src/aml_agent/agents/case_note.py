@@ -315,7 +315,7 @@ def _reason(verdict: Verdict) -> str:
         case ReasonCode.PAYEE_AUTHORITY:
             return (
                 f"The file does not establish authority to credit {data['credited_account']} "
-                f"on {data['payment_date']} for {data['invoices'] or 'the reported invoice'}."
+                f"on {data['payment_date']} for {data['invoices'] or 'the payment'}."
             )
         case ReasonCode.ROUND_TRIPPING:
             return f"The funds reached {data['last_holder']}, the {str(data['ends_with']).replace('_', ' ')}."
@@ -362,6 +362,11 @@ def _coverage(record: DocReading, paid: date | None) -> Iterator[str]:
             yield "The callback has no stated expiry date."
 
 
+def mentions_invoice(record: DocReading) -> bool:
+    """True when the reading names an invoice or its purpose quote explicitly mentions an invoice."""
+    return bool(record.invoice_numbers) or bool(re.search(r"\binvoice\b", record.stated_purpose.quote or "", re.I))
+
+
 def _document(record: DocReading, paid: date | None, *, edition_2026: bool) -> Iterator[str]:
     maker, provider = named_role(record.made_by), named_role(record.supplied_by)
     if maker and provider:
@@ -375,7 +380,10 @@ def _document(record: DocReading, paid: date | None, *, edition_2026: bool) -> I
     if record.account_numbers:
         yield f"It names {', '.join(a.value for a in record.account_numbers)} as payment account details."
     if record.stated_purpose.value == StatedPurpose.SUPPLIER_INVOICE:
-        yield "The stated purpose is payment of a supplier invoice."
+        if mentions_invoice(record):
+            yield "The stated purpose is payment of a supplier invoice."
+        else:
+            yield "The stated purpose is a supplier payment."
     elif record.stated_purpose.value == StatedPurpose.OTHER:
         yield "The document gives a reason for the payment."
     if result := record.result.value:

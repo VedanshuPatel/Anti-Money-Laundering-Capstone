@@ -167,7 +167,7 @@ fixture = "A-06"
 open_point = "OP-21"
 value = "require_alternative"
 source = "Team reading of POL-ALERT §5 and plan §6.5"
-rule = "When the customer cites an absent invoice, require valid alternative authority for it or raise payee_authority. Explain the missing evidence and request the invoice without claiming an account mismatch."
+rule = "When the customer cites an absent invoice, or states that they paid a supplier's changed or replacement bank details with no invoice attached, require valid alternative authority for the paid account or raise payee_authority. Explain the missing evidence without claiming an invoice was mentioned if none was cited."
 fixture = "A-12"
 
 [authority.account_format]

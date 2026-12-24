@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator, Mapping
 
+from aml_agent.agents.case_note import mentions_invoice
 from aml_agent.agents.policy_review import CaseSources
 from aml_agent.contracts import (
     CaseFacts,
@@ -86,11 +87,14 @@ def _document(doc_id: str, reading: DocReading, text: str) -> Iterator[Citation]
         source = reading.contact_source.value.replace("_", " ")
         evidence.append((reading.contact_source.quote, f"The contact source was {source}."))
     if reading.stated_purpose.quote:
-        purpose = (
-            "The stated purpose is payment of a supplier invoice."
-            if reading.stated_purpose.value == StatedPurpose.SUPPLIER_INVOICE
-            else "The passage describes the purpose of the payment."
-        )
+        if reading.stated_purpose.value == StatedPurpose.SUPPLIER_INVOICE:
+            purpose = (
+                "The stated purpose is payment of a supplier invoice."
+                if mentions_invoice(reading)
+                else "The stated purpose is a supplier payment."
+            )
+        else:
+            purpose = "The passage describes the purpose of the payment."
         evidence.append((reading.stated_purpose.quote, purpose))
     # A dated event alone need not start or end a period of authority. The rules evaluate validity separately.
     for date in (reading.made_on, reading.valid_from, reading.valid_until):

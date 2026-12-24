@@ -33,7 +33,7 @@ from aml_agent.prompts.assembly import assemble_call
 from aml_agent.prompts.registry import PromptRegistry
 
 _QUESTIONS = {
-    ReasonCode.PAYEE_AUTHORITY: "verify who authorised the credited account for this invoice on the payment date",
+    ReasonCode.PAYEE_AUTHORITY: "verify who authorised the credited account for this payment on the payment date",
     ReasonCode.ROUND_TRIPPING: "identify the economic purpose for the funds returning through the traced holders",
     ReasonCode.UNDISCLOSED_RELATED_PARTY: "verify why the registry relationship is absent from the customer's KYC file",
     ReasonCode.FUNNEL_ACTIVITY: "reconcile the sender count and rapid outflows with the customer's expected activity",
