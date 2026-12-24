@@ -375,6 +375,140 @@ async def test_run_empty_retry_keeps_unclear_validity_from_first_reading(empty_r
     assert findings.documents[0].reading == expected
 
 
+async def test_run_retry_drops_confirmation_when_retry_contradicts_contact_source(empty_reading: DocReading):
+    on_file = "Bank called the supplier on details on file and confirmed collection."
+    supplied = f"Bank called the number supplied with the request for account {ACCOUNT}."
+    base = {
+        **empty_reading.model_dump(),
+        "result": {"value": "confirmed", "quote": on_file},
+    }
+    first = DocReading.model_validate({**base, "contact_source": {"value": "details_on_file", "quote": on_file}})
+    retry = DocReading.model_validate(
+        {
+            **base,
+            "contact_source": {"value": "details_supplied_with_request", "quote": supplied},
+            "account_numbers": [{"value": ACCOUNT, "quote": supplied}],
+        }
+    )
+    case = await _case(FakeModelClient({"document_facts": [first, retry]}), f"{on_file} {supplied}")
+
+    findings = await case.read()
+
+    assert findings.documents[0].reading.result.value is None
+
+
+async def test_run_retry_drops_confirmation_when_retry_contradicts_made_by(empty_reading: DocReading):
+    bank_note = "Northmarsh Bank callback log confirmed collection authority."
+    customer_note = f"Prepared by the customer for account {ACCOUNT}."
+    base = {
+        **empty_reading.model_dump(),
+        "result": {"value": "confirmed", "quote": bank_note},
+    }
+    first = DocReading.model_validate({**base, "made_by": {"value": "bank", "quote": bank_note}})
+    retry = DocReading.model_validate(
+        {
+            **base,
+            "made_by": {"value": "customer", "quote": customer_note},
+            "account_numbers": [{"value": ACCOUNT, "quote": customer_note}],
+        }
+    )
+    case = await _case(FakeModelClient({"document_facts": [first, retry]}), f"{bank_note} {customer_note}")
+
+    findings = await case.read()
+
+    assert findings.documents[0].reading.result.value is None
+
+
+async def test_run_retry_drops_confirmation_when_retry_contradicts_confirmed_by_role(empty_reading: DocReading):
+    supplier_confirm = "Supplier finance director confirmed collection authority."
+    customer_confirm = f"Confirmed by the customer's controller for account {ACCOUNT}."
+    base = {
+        **empty_reading.model_dump(),
+        "result": {"value": "confirmed", "quote": supplier_confirm},
+    }
+    first = DocReading.model_validate({**base, "confirmed_by_role": {"value": "supplier", "quote": supplier_confirm}})
+    retry = DocReading.model_validate(
+        {
+            **base,
+            "confirmed_by_role": {"value": "customer", "quote": customer_confirm},
+            "account_numbers": [{"value": ACCOUNT, "quote": customer_confirm}],
+        }
+    )
+    case = await _case(FakeModelClient({"document_facts": [first, retry]}), f"{supplier_confirm} {customer_confirm}")
+
+    findings = await case.read()
+
+    assert findings.documents[0].reading.result.value is None
+
+
+async def test_run_retry_drops_confirmation_when_retry_contradicts_valid_until(empty_reading: DocReading):
+    later = "Supplier confirmed authority valid until 2026-08-31."
+    earlier = f"Approval for account {ACCOUNT} ended on 2026-08-10."
+    base = {
+        **empty_reading.model_dump(),
+        "result": {"value": "confirmed", "quote": later},
+    }
+    first = DocReading.model_validate({**base, "valid_until": {"value": "2026-08-31", "quote": later}})
+    retry = DocReading.model_validate(
+        {
+            **base,
+            "valid_until": {"value": "2026-08-10", "quote": earlier},
+            "account_numbers": [{"value": ACCOUNT, "quote": earlier}],
+        }
+    )
+    case = await _case(FakeModelClient({"document_facts": [first, retry]}), f"{later} {earlier}")
+
+    findings = await case.read()
+
+    assert findings.documents[0].reading.result.value is None
+
+
+async def test_run_retry_drops_confirmation_when_first_raw_reading_was_denied_with_bad_quote(empty_reading: DocReading):
+    confirmed = f"Supplier confirmed collection for account {ACCOUNT}."
+    first = DocReading.model_validate(
+        {**empty_reading.model_dump(), "result": {"value": "denied", "quote": "Quoted text not in document."}}
+    )
+    retry = DocReading.model_validate(
+        {
+            **empty_reading.model_dump(),
+            "result": {"value": "confirmed", "quote": confirmed},
+            "account_numbers": [{"value": ACCOUNT, "quote": confirmed}],
+        }
+    )
+    case = await _case(FakeModelClient({"document_facts": [first, retry]}), confirmed)
+
+    findings = await case.read()
+
+    assert findings.documents[0].reading.result.value is None
+
+
+async def test_run_retry_keeps_unclear_validity_when_only_start_date_is_recovered(empty_reading: DocReading):
+    confirmed = f"Supplier confirmed collection for account {ACCOUNT}."
+    start = "Approval starts on 2026-08-01."
+    expiry = "This approval runs through 2026-08-31."
+    first = DocReading.model_validate(
+        {
+            **empty_reading.model_dump(),
+            "result": {"value": "confirmed", "quote": confirmed},
+            "account_numbers": [{"value": ACCOUNT, "quote": confirmed}],
+            "valid_until": {"value": "2026-08-31", "quote": confirmed},
+        }
+    )
+    retry = DocReading.model_validate(
+        {
+            **empty_reading.model_dump(),
+            "result": {"value": "confirmed", "quote": confirmed},
+            "account_numbers": [{"value": ACCOUNT, "quote": confirmed}],
+            "valid_from": {"value": "2026-08-01", "quote": start},
+        }
+    )
+    case = await _case(FakeModelClient({"document_facts": [first, retry]}), f"{confirmed} {start} {expiry}")
+
+    findings = await case.read()
+
+    assert findings.documents[0].reading.unclear_validity.value == confirmed
+
+
 @pytest.mark.parametrize("error", [ModelInvalidOutput, ModelRefused, ModelTruncated])
 async def test_run_exhausted_read_fails_only_one_document(empty_reading: DocReading, error):
     model = FakeModelClient({"document_facts": [error(), error(), empty_reading]})
@@ -664,6 +798,89 @@ async def test_reread_compares_invoice_account_links_independent_of_order(empty_
     result = await case.read(previous=previous, second_read_ids=case.alert.documents)
 
     assert [change.fields for change in result.disagreements] == ([("invoice_accounts",)] if omit_link else [])
+
+
+async def test_reread_ignores_invoice_accounts_difference_for_single_invoice_and_account(empty_reading):
+    text = "Commercial invoice INV-812\n\nTotal USD 1000.\n\nSettlement account: NMB-1 held with Bank."
+    base = empty_reading.model_dump()
+    base["kind"] = {"value": "invoice", "quote": "Commercial invoice INV-812"}
+    base["invoice_numbers"] = [{"value": "INV-812", "quote": "Commercial invoice INV-812"}]
+    base["account_numbers"] = [{"value": "NMB-1", "quote": "Settlement account: NMB-1"}]
+    first = DocReading.model_validate(base)
+    second = DocReading.model_validate(
+        {**base, "invoice_accounts": [{"invoice_number": "INV-812", "account_number": "NMB-1", "quote": text}]}
+    )
+    case = await _case(FakeModelClient({"document_facts": [first], "document_second_read": [second]}), text)
+    previous = await case.read()
+
+    result = await case.read(previous=previous, second_read_ids=case.alert.documents)
+
+    assert result.disagreements == ()
+
+
+async def test_reread_ignores_authority_fields_when_both_readings_classify_document_as_other(empty_reading):
+    text = (
+        "Distribution agreement summary\n\n"
+        "Northport Manufacturing appointed Harbour Distribution to collect payment on 2024-10-24."
+    )
+    base = empty_reading.model_dump()
+    base["kind"] = {"value": "other", "quote": "Distribution agreement summary"}
+    first = DocReading.model_validate(
+        {
+            **base,
+            "result": {
+                "value": "confirmed",
+                "quote": "Northport Manufacturing appointed Harbour Distribution to collect payment on 2024-10-24.",
+            },
+            "confirmed_by": {
+                "value": "Northport Manufacturing",
+                "quote": "Northport Manufacturing appointed Harbour Distribution",
+            },
+        }
+    )
+    second = DocReading.model_validate(base)
+    case = await _case(FakeModelClient({"document_facts": [first], "document_second_read": [second]}), text)
+    previous = await case.read()
+
+    result = await case.read(previous=previous, second_read_ids=case.alert.documents)
+
+    assert result.disagreements == ()
+
+
+async def test_reread_still_flags_kind_disagreement_between_other_and_supplier_letter(empty_reading):
+    text = "Letter of appointment dated 2026-05-31 appointing Harbour Distribution to receive payment."
+    base = empty_reading.model_dump()
+    first = DocReading.model_validate(
+        {**base, "kind": {"value": "other", "quote": "Letter of appointment dated 2026-05-31"}}
+    )
+    second = DocReading.model_validate(
+        {**base, "kind": {"value": "supplier_letter", "quote": "Letter of appointment dated 2026-05-31"}}
+    )
+    case = await _case(FakeModelClient({"document_facts": [first], "document_second_read": [second]}), text)
+    previous = await case.read()
+
+    result = await case.read(previous=previous, second_read_ids=case.alert.documents)
+
+    assert [change.fields for change in result.disagreements] == [("kind",)]
+
+
+async def test_reread_still_flags_supplier_letterhead_disagreement_on_supplier_letter(empty_reading):
+    text = "Northport Manufacturing Ltd\n\nLetter of appointment dated 2026-05-31."
+    base = empty_reading.model_dump()
+    base["kind"] = {"value": "supplier_letter", "quote": "Letter of appointment dated 2026-05-31."}
+    first = DocReading.model_validate(
+        {
+            **base,
+            "supplier_letterhead": {"value": True, "quote": "Northport Manufacturing Ltd\n\nLetter of appointment"},
+        }
+    )
+    second = DocReading.model_validate(base)
+    case = await _case(FakeModelClient({"document_facts": [first], "document_second_read": [second]}), text)
+    previous = await case.read()
+
+    result = await case.read(previous=previous, second_read_ids=case.alert.documents)
+
+    assert [change.fields for change in result.disagreements] == [("supplier_letterhead",)]
 
 
 @pytest.mark.parametrize("prompt_id", ["document_facts", "document_second_read"])

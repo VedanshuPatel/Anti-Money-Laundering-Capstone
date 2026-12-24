@@ -1,5 +1,5 @@
 id = "document_second_read"
-version = "0.6.0"
+version = "0.7.0"
 owner = "Jihyung"
 output_model = "DocReading"
 allowed_fields = ["document_text", "credited_account", "payment_date", "policy_reference"]
@@ -13,6 +13,6 @@ wrote the document and who delivered it to the bank separately.
 
 [base]
 id = "document_facts"
-sha256 = "532eefaa7ff4be118ac289ce080c70e77a6e7d11adfac2d7de9667e74b6c827f"
+sha256 = "3fbc258d7c273a8a273605a79faa032fa9330366213dd6a4018985f284a751f7"
 
 [parameters]

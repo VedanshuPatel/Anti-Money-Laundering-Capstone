@@ -1,5 +1,5 @@
 id = "document_facts"
-version = "0.8.0"
+version = "0.9.0"
 owner = "Jihyung"
 output_model = "DocReading"
 allowed_fields = ["document_text", "credited_account", "payment_date", "policy_reference"]
@@ -42,7 +42,10 @@ Fields
 - Identify whether the contact details were already on file or came with
   the request. A successful call alone does not establish their source.
 - Distinguish confirmation, denial, withdrawal and failure to reach the
-  supplier. For confirmation, quote who confirmed what.
+  supplier. Set result, confirmed_by and confirmed_by_role only for a
+  callback_record or supplier_letter; leave them unstated on an invoice,
+  customer_explanation or other document (such as a general agreement).
+  For confirmation, quote who confirmed what.
   Copy confirmed_by verbatim from its own quote. Use the confirming
   person's or party's name, or just the stated role if unnamed.
   Do not add an inferred affiliation. In confirmed_by_role, quote
@@ -52,14 +55,23 @@ Fields
   they differ from the payment context. Preserve spaces and hyphens.
   Never complete masked numbers or report them as exact identifiers.
   In invoice_accounts pair only identifiers explicitly linked in the text.
-  Quote both numbers together, covering a single account per quote.
+  On a single invoice whose number and settlement account appear on separate
+  lines, quote the contiguous text spanning both. Quote both numbers together,
+  covering a single account per quote.
   Never pair numbers by position or combine separate instructions.
 - Copy the record date and each validity boundary as written. Leave
   ambiguous dates unstated. Use ISO dates for values, retaining the
   original wording in quotes. For an ambiguous or unreadable validity
   boundary, copy its literal wording into unclear_validity with a quote.
   Leave unclear_validity unstated if no such boundary appears.
-- Report the customer's stated purpose. An attached invoice alone does
+- Report the customer's stated purpose for the outgoing payment (matching
+  payment_date or credited_account), not for an incoming receipt. Use
+  supplier_invoice when the customer states the payment settles a supplier
+  invoice. Use other only when the customer states a specific non-invoice
+  purpose for that outgoing payment (such as a loan, dividend, investment,
+  or intercompany transfer). Leave stated_purpose unstated if the customer
+  only mentions paying a party, updated bank details, or a commercial role
+  without stating what the payment is for. An attached invoice alone does
   not establish that the customer said the payment settles an invoice.
 - For a supplier letter, report signed and supplier_letterhead separately.
   Quote the signature or explicit signing statement and the issuer's

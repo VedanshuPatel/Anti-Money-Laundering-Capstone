@@ -13,6 +13,7 @@ from aml_agent.contracts import (
     Contract,
     Disagreement,
     DocFacts,
+    DocKind,
     DocReading,
     Document,
     DocumentFindings,
@@ -28,6 +29,7 @@ from aml_agent.contracts import (
     ServiceUnavailable,
     Source,
     SourceSystem,
+    Stated,
     Step,
     UntrustedText,
 )
@@ -63,6 +65,7 @@ async def _read[Output: ModelOutput](
     call = assemble_call(definition, data, context)
     # Keep verified facts from the first reading and fill only missing fields from a retry.
     answer: ModelOutput | None = None
+    first_raw: DocReading | None = None
     account = data["credited_account"].text if account_present else ""
     for attempt in range(2):
         try:
@@ -75,7 +78,12 @@ async def _read[Output: ModelOutput](
             answer = result.parsed
             break
         checked = check_reading(result.parsed, data["document_text"].text)
-        answer = _fill_missing(answer, checked) if isinstance(answer, DocReading) else checked
+        if isinstance(answer, DocReading):
+            assert first_raw is not None
+            answer = _fill_missing(answer, checked, first_raw=first_raw, retry_raw=result.parsed)
+        else:
+            first_raw = result.parsed
+            answer = checked
         missed_account = account_present and not answer.names_account(account)
         if attempt == 0 and (missed_account or _missing_values(result.parsed, checked)):
             continue
@@ -85,10 +93,33 @@ async def _read[Output: ModelOutput](
     return answer
 
 
-def _fill_missing(first: DocReading, retry: DocReading) -> DocReading:
+_APPROVAL_FIELDS = (
+    "kind",
+    "made_by",
+    "supplied_by",
+    "contact_source",
+    "result",
+    "confirmed_by",
+    "confirmed_by_role",
+    "made_on",
+    "valid_from",
+    "valid_until",
+    "signed",
+    "supplier_letterhead",
+    "unclear_validity",
+)
+
+
+def _fill_missing(
+    first: DocReading,
+    retry: DocReading,
+    *,
+    first_raw: DocReading,
+    retry_raw: DocReading,
+) -> DocReading:
     """Keep verified facts from the first reading and fill only missing fields from the retry.
 
-    Never keep `confirmed` when the two readings disagree on the supplier's answer.
+    Never keep `confirmed` when the two original readings contradict each other on any fact approval depends on.
     """
     updates: dict[str, Any] = {}
     for name in DocReading.model_fields:
@@ -111,19 +142,52 @@ def _fill_missing(first: DocReading, retry: DocReading) -> DocReading:
             name == "result" and left.value == AuthorityResult.CONFIRMED and right.value != AuthorityResult.CONFIRMED
         ):
             updates[name] = right
+    contradiction = any(
+        (left_val := getattr(first_raw, name).value) is not None
+        and (right_val := getattr(retry_raw, name).value) is not None
+        and left_val != right_val
+        for name in _APPROVAL_FIELDS
+    )
+    merged_result = updates.get("result", first.result)
+    if contradiction and merged_result.value == AuthorityResult.CONFIRMED:
+        updates["result"] = Stated[AuthorityResult](value=None, quote=None)
+    rejected_boundaries = {
+        name
+        for name in ("valid_from", "valid_until")
+        if getattr(first_raw, name).value is not None and getattr(first, name).value is None
+    }
     if (
-        ("valid_from" in updates or "valid_until" in updates)
+        rejected_boundaries
+        and first_raw.unclear_validity.value is None
         and first.unclear_validity.value is not None
         and retry.unclear_validity.value is None
+        and rejected_boundaries <= updates.keys()
     ):
         updates["unclear_validity"] = retry.unclear_validity
     return first.model_copy(update=updates) if updates else first
 
 
+_OTHER_COMPARE_FIELDS = (
+    "kind",
+    "made_by",
+    "supplied_by",
+    "invoice_numbers",
+    "account_numbers",
+    "invoice_accounts",
+    "stated_purpose",
+)
+
+
 def _values(reading: DocReading, name: str) -> set[object]:
     """Compare claims independently of the length or formatting of the supporting quote."""
     if name == "invoice_accounts":
-        return {(p.invoice_number, p.account_number) for p in reading.invoice_accounts}
+        if reading.invoice_accounts:
+            return {(p.invoice_number, account_key(p.account_number)) for p in reading.invoice_accounts}
+        invoices = {item.value for item in reading.invoice_numbers}
+        accounts = {account_key(item.value) for item in reading.account_numbers}
+        if len(invoices) == 1 and len(accounts) == 1:
+            return {(next(iter(invoices)), next(iter(accounts)))}
+        return set()
     fact = getattr(reading, name)
     if isinstance(fact, tuple):
         return {item.value for item in fact}
@@ -137,7 +201,12 @@ def _missing_values(first: DocReading, second: DocReading) -> set[str]:
 def _differences(first: DocReading | None, second: DocReading | None) -> tuple[str, ...]:
     if first is None or second is None:
         return ("reading",)
-    return tuple(name for name in DocReading.model_fields if _values(first, name) != _values(second, name))
+    fields = (
+        _OTHER_COMPARE_FIELDS
+        if first.kind.value == DocKind.OTHER and second.kind.value == DocKind.OTHER
+        else tuple(DocReading.model_fields)
+    )
+    return tuple(name for name in fields if _values(first, name) != _values(second, name))
 
 
 async def _compare_activity(
