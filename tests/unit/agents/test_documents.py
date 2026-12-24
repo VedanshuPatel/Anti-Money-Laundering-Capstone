@@ -191,6 +191,47 @@ async def test_run_failed_account_retry_keeps_verified_facts(empty_reading: DocR
     assert findings.documents[0].reading == DocReading.model_validate(facts)
 
 
+async def test_run_account_retry_keeps_recovered_withdrawal_when_an_earlier_fact_is_omitted(
+    empty_reading: DocReading,
+):
+    dated = "Callback note logged on 2026-08-12."
+    withdrawn = f"Supplier withdrew authority for account {ACCOUNT}."
+    first = DocReading.model_validate(
+        {**empty_reading.model_dump(), "made_on": {"value": "2026-08-12", "quote": dated}}
+    )
+    retry = DocReading.model_validate(
+        {
+            **empty_reading.model_dump(),
+            "result": {"value": "withdrawn", "quote": withdrawn},
+            "account_numbers": [{"value": ACCOUNT, "quote": withdrawn}],
+        }
+    )
+    case = await _case(FakeModelClient({"document_facts": [first, retry]}), f"{dated} {withdrawn}")
+
+    findings = await case.read()
+
+    assert findings.documents[0].reading == retry
+
+
+async def test_run_quote_retry_keeps_recovered_fact_when_another_fact_is_omitted(empty_reading: DocReading):
+    withdrawn = "The supplier withdrew its payment authority."
+    first = DocReading.model_validate(
+        {
+            **empty_reading.model_dump(),
+            "kind": {"value": "callback_record", "quote": ISSUED},
+            "result": {"value": "withdrawn", "quote": "Withdrew authority elsewhere."},
+        }
+    )
+    retry = DocReading.model_validate(
+        {**empty_reading.model_dump(), "result": {"value": "withdrawn", "quote": withdrawn}}
+    )
+    case = await _case(FakeModelClient({"document_facts": [first, retry]}), f"{ISSUED} {withdrawn}")
+
+    findings = await case.read()
+
+    assert findings.documents[0].reading == retry
+
+
 @pytest.mark.parametrize("error", [ModelInvalidOutput, ModelRefused, ModelTruncated])
 async def test_run_exhausted_read_fails_only_one_document(empty_reading: DocReading, error):
     model = FakeModelClient({"document_facts": [error(), error(), empty_reading]})

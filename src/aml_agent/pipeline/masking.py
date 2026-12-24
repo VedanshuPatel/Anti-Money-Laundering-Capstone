@@ -43,8 +43,35 @@ POLICY_LABELS = frozenset({"policies", "policy_reference"})
 
 _PARTICLE = re.compile("a[flpv]|bint?|d[aeiou]|das|del|della|de[nr]|dos|el?|ibn|l[ae]|l[ao]s|of|te[nr]|van|von|y|zu")
 """The lower-case words inside a name, such as `van` and `de la`."""
-_NOT_A_NAME = frozenset({"the", *RecordParty})
-"""A confirmer given as `The Supplier` is a role. Hiding it would hide the word everywhere."""
+_NOT_A_NAME = frozenset(
+    {
+        "the",
+        *RecordParty,
+        "accounts",
+        "billing",
+        "compliance",
+        "controller",
+        "department",
+        "dept",
+        "desk",
+        "director",
+        "finance",
+        "manager",
+        "office",
+        "officer",
+        "operations",
+        "payable",
+        "receivable",
+        "representative",
+        "secretary",
+        "signatory",
+        "support",
+        "team",
+        "treasurer",
+        "treasury",
+    }
+)
+"""Role and department words such as `The Supplier` or `Accounts Receivable` are not person names."""
 
 _table: ContextVar[PiiTable | None] = ContextVar("pii_table", default=None)
 
@@ -117,8 +144,15 @@ def case_table(
 
 def _is_person_name(text: str) -> bool:
     """Whether a confirmer is a name and not a role, in any script. `María de la Cruz` is, `the supplier` isn't."""
-    if text.count(",") == 1 and all(side.strip() for side in text.split(",")):
-        text = text.replace(",", " ")
+    if "," in text:
+        parts = [side.strip() for side in text.split(",")]
+        if len(parts) != 2 or not all(parts):
+            return False
+        # Surname-first names have one main family-name word (optionally with particles) before the comma.
+        surname_words = [word for word in parts[0].split() if not _PARTICLE.fullmatch(word)]
+        if len(surname_words) != 1:
+            return False
+        text = f"{parts[0]} {parts[1]}"
     words = text.split()
     if any(word.casefold() in _NOT_A_NAME for word in words):
         return False

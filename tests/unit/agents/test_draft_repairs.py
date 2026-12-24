@@ -74,6 +74,7 @@ def test_code_review_keeps_the_screening_date_in_the_note():
         pytest.param("18 to 29 July", False, id="missing-start"),
         pytest.param("19 to 29 July 2025", False, id="wrong-year"),
         pytest.param("29 to 19 July", False, id="backwards"),
+        pytest.param("19 to 29 May", False, id="capitalized-may-missing"),
     ],
 )
 def test_code_review_checks_both_dates_in_an_abbreviated_range(span: str, supported: bool):
@@ -82,6 +83,14 @@ def test_code_review_checks_both_dates_in_an_abbreviated_range(span: str, suppor
     result = _review(facts, f"The review period ran from {span}.")
 
     assert result.passed is supported, result.failures
+
+
+def test_code_review_does_not_treat_lowercase_may_as_a_date_range():
+    facts = outage()
+
+    result = _review(facts, "Attempts 1 to 3 may have timed out before returning a result.")
+
+    assert result.passed, result.failures
 
 
 @pytest.mark.parametrize("opening", ["Although", "Since", "Despite", "While", "Given"])

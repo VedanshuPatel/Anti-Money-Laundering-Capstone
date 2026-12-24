@@ -145,6 +145,15 @@ def test_name_that_json_escapes_is_hidden_and_the_json_stays_valid():
     assert json.loads(masked) == {"name": "[[ENT-1]]", "amount": 12.5, "notes": ["To [[ENT-1]]\nfrom us", None]}
 
 
+def test_name_at_start_of_newline_in_json_string_is_hidden():
+    masker = _masker()
+    block = json.dumps(f"Screening was clear.\n{PERSON} was checked.", ensure_ascii=False)
+
+    masked = masker.mask(block)
+
+    assert json.loads(masked) == "Screening was clear.\n[[ENT-2]] was checked."
+
+
 def test_document_that_is_json_keeps_its_layout():
     text = '{"payee":   "Ines Calloway"}'
     masker = _masker()

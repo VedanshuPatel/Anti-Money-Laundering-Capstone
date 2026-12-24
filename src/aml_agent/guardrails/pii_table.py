@@ -180,7 +180,7 @@ class Masker:
         except ValueError:
             data = None
         # A bank document that happens to be JSON must keep its own layout, or its quotes would no longer match.
-        if isinstance(data, dict | list) and json.dumps(data, ensure_ascii=False) == text:
+        if isinstance(data, dict | list | str) and json.dumps(data, ensure_ascii=False) == text:
             masked = on_strings(data, self._mask)
             if case_facts and isinstance(masked, dict):
                 for section in ("alert", "flow", "ownership", "screening", "kyc"):

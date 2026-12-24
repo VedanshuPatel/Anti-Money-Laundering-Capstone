@@ -124,8 +124,8 @@ def _supports(name: str, value: object, quote: str, currency: str | None) -> boo
             return _amount_in_quote(value, currency, quote)
         if name == "invoice_currency":
             return _currency_in_quote(value, quote)
-    # A bare label like "Bank" cannot establish a role or a judgement.
-    return not isinstance(value, (Enum, bool)) or len(quote.strip()) >= 15 or len(quote.split()) > 1
+    # Role and judgment fields require a full quote rather than context expansion from a short phrase.
+    return not isinstance(value, (Enum, bool)) or len(quote.strip()) >= 15
 
 
 def check_reading(reading: DocReading, text: str) -> DocReading:

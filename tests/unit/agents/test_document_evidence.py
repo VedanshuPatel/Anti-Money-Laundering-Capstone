@@ -86,7 +86,6 @@ def test_check_reading_does_not_guess_date_evidence(empty_reading: DocReading, q
 @pytest.mark.parametrize(
     ("field", "value", "fragment", "sentence"),
     [
-        pytest.param("made_by", "bank", "Bank prepared", "Bank prepared this report.", id="attribution"),
         pytest.param("confirmed_by", "Ali Park", "Ali Park", "Ali Park confirmed by phone.", id="name"),
         pytest.param("invoice_amount", "31.50", "31.50", "The total is USD 31.50.", id="amount"),
         pytest.param("invoice_currency", "USD", "USD", "The total is USD 31.50.", id="currency"),
@@ -100,6 +99,43 @@ def test_check_reading_short_fact_retains_context_from_its_line(
     checked = check_reading(DocReading.model_validate(fields), f"Header\n{sentence}\nFooter")
 
     assert getattr(checked, field).quote == sentence
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "quote", "text"),
+    [
+        pytest.param(
+            "made_by",
+            "bank",
+            "the bank",
+            "We were told the bank had checked these details.",
+            id="hearsay-made-by",
+        ),
+        pytest.param("made_by", "bank", "Bank prepared", "Bank prepared this report.", id="short-attribution"),
+        pytest.param(
+            "result",
+            "confirmed",
+            "was confirmed",
+            "The customer claimed it was confirmed yesterday.",
+            id="short-result",
+        ),
+        pytest.param(
+            "signed",
+            True,
+            "was signed",
+            "The customer said the letter was signed earlier.",
+            id="short-bool",
+        ),
+    ],
+)
+def test_check_reading_rejects_short_quote_for_role_and_judgment_fields(
+    empty_reading: DocReading, field: str, value: object, quote: str, text: str
+):
+    fields = {**empty_reading.model_dump(), field: {"value": value, "quote": quote}}
+
+    checked = check_reading(DocReading.model_validate(fields), text)
+
+    assert getattr(checked, field) == getattr(empty_reading, field)
 
 
 @pytest.mark.parametrize(

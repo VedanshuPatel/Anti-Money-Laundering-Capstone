@@ -60,6 +60,9 @@ async def _read[Output: ModelOutput](
     call = assemble_call(definition, data, context)
     # A failed retry must not discard the facts already checked against the document.
     answer: ModelOutput | None = None
+    missed_account = False
+    dropped: set[str] = set()
+    account = data["credited_account"].text if account_present else ""
     for attempt in range(2):
         try:
             result = await model.complete(call)
@@ -71,11 +74,17 @@ async def _read[Output: ModelOutput](
             answer = result.parsed
             break
         checked = check_reading(result.parsed, data["document_text"].text)
-        # Keep one coherent reading. An empty retry must not erase verified evidence.
-        if not isinstance(answer, DocReading) or not _lost_facts(answer, checked):
+        # Keep one coherent reading: adopt a retry when it recovers what triggered it or keeps all verified facts.
+        if not isinstance(answer, DocReading):
             answer = checked
-        missed_account = account_present and not checked.names_account(data["credited_account"].text)
-        if attempt == 0 and (missed_account or _lost_facts(result.parsed, checked)):
+        else:
+            recovered_account = missed_account and checked.names_account(account)
+            recovered_dropped = any(_values(checked, name) - _values(answer, name) for name in dropped)
+            if recovered_account or recovered_dropped or not _missing_values(answer, checked):
+                answer = checked
+        missed_account = account_present and not checked.names_account(account)
+        dropped = _missing_values(result.parsed, checked)
+        if attempt == 0 and (missed_account or dropped):
             continue
         break
     if answer is not None and not isinstance(answer, expected):
@@ -93,8 +102,8 @@ def _values(reading: DocReading, name: str) -> set[object]:
     return {fact.value} if fact.value is not None else set()
 
 
-def _lost_facts(first: DocReading, second: DocReading) -> bool:
-    return any(_values(first, name) - _values(second, name) for name in DocReading.model_fields)
+def _missing_values(first: DocReading, second: DocReading) -> set[str]:
+    return {name for name in DocReading.model_fields if _values(first, name) - _values(second, name)}
 
 
 def _differences(first: DocReading | None, second: DocReading | None) -> tuple[str, ...]:

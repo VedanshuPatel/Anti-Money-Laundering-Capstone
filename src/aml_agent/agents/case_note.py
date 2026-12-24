@@ -258,7 +258,6 @@ def _screening_results(facts: CaseFacts, names: dict[str, str]) -> Iterator[str]
         name = names.get(party.entity_id, party.entity_id)
         who = _subject(party, names)
         attempts = ". ".join(_attempts(party, name)) or "No attempts recorded"
-        # A leading name can touch the escaped newline in the judge's JSON and miss masking.
         yield f"Search for {who} was {party.status} on list {party.list_version or 'unknown'}. {attempts}."
         for hit in party.hits:
             differences = [key.value for key, status in hit.identifiers.items() if status == IdentifierMatch.DIFFER]

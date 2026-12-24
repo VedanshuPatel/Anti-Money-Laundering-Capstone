@@ -52,9 +52,8 @@ _MONTH = (
     r"Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)"
 )
 _DAY_RANGE = re.compile(
-    rf"(?<![\w-])(\d{{1,2}})(?:st|nd|rd|th)?(?:\s+(?:to|through)\s+|\s*[-\u2013\u2014]\s*)"
-    rf"(\d{{1,2}})(?:st|nd|rd|th)? ({_MONTH})(?:,? (\d{{4}}))?\b",
-    re.I,
+    rf"(?<![\w-])(\d{{1,2}})(?i:st|nd|rd|th)?(?:\s+(?i:to|through)\s+|\s*[-\u2013\u2014]\s*)"
+    rf"(\d{{1,2}})(?i:st|nd|rd|th)? ({_MONTH}|{_MONTH.upper()})(?:,? (\d{{4}}))?\b"
 )
 _DATE = re.compile(
     rf"\b(?:\d{{1,4}}[-/]\d{{1,2}}[-/]\d{{1,4}}|\d{{1,2}}(?:st|nd|rd|th)? {_MONTH} \d{{4}}|"
