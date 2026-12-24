@@ -208,7 +208,11 @@ def _values(reading: DocReading, name: str) -> set[object]:
     fact = getattr(reading, name)
     if isinstance(fact, tuple):
         return {item.value for item in fact}
-    return {fact.value} if fact.value is not None else set()
+    if fact.value is None:
+        return set()
+    if name == "confirmed_by" and isinstance(fact.value, str):
+        return {_normalized_confirmer(fact.value)}
+    return {fact.value}
 
 
 def _missing_values(first: DocReading, second: DocReading) -> set[str]:
@@ -265,6 +269,7 @@ async def run(
     second_read_ids: tuple[str, ...] = (),
     comparison: FunnelComparison | None = None,
     on_document: Callable[[Document], None] | None = None,
+    on_second_read: Callable[[DocFacts], None] | None = None,
 ) -> DocumentFindings:
     """Read the manifest at step 4b. Pass the saved findings for later steps.
 
@@ -322,6 +327,8 @@ async def run(
         originals = {doc.doc_id: doc.reading for doc in previous.documents}
         changes = {item.source_id: item for item in previous.disagreements}
         for doc in documents:
+            if on_second_read is not None:
+                on_second_read(doc)
             fields = _differences(originals[doc.doc_id], doc.reading)
             if fields:
                 changes[doc.doc_id] = Disagreement(source_id=doc.doc_id, fields=fields)

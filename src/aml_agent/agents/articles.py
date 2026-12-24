@@ -104,7 +104,13 @@ def _changes(first: ArticleReading | None, second: ArticleReading | None) -> tup
 
 
 async def reread_articles(
-    ctx: CallContext, bank: BankGateway, reader: ArticleReader, previous: ScreeningFindings, ids: Sequence[str]
+    ctx: CallContext,
+    bank: BankGateway,
+    reader: ArticleReader,
+    previous: ScreeningFindings,
+    ids: Sequence[str],
+    *,
+    on_second_read: Callable[[str, Article | None, ArticleReading | None], None] | None = None,
 ) -> ScreeningFindings:
     """Step 7 checks only the deciding articles selected by the caller for a proposed close."""
     originals = {item.article_id: item.reading for item in previous.articles}
@@ -115,9 +121,53 @@ async def reread_articles(
         article = await _fetch(ctx, bank, article_id)
         second = await reader.read(ctx, article, second=True) if article else None
         checked = check_article(second, article) if article and second else None
+        if on_second_read is not None:
+            on_second_read(article_id, article, checked)
         if fields := _changes(originals[article_id], checked):
             changes[article_id] = Disagreement(source_id=article_id, fields=fields)
     return previous.model_copy(update={"disagreements": tuple(changes.values())})
+
+
+def reevaluate_articles(
+    previous: ScreeningFindings,
+    overrides: Mapping[str, tuple[Article, ArticleReading]],
+    requests: Sequence[PartyRequest],
+    registry: Mapping[str, Entity],
+    *,
+    rulings: ScreeningRulings | None = None,
+    directors_by_company: Mapping[str, Sequence[str]] | None = None,
+    min_identifiers: int = 2,
+    age_tolerance: int = 0,
+) -> ScreeningFindings | None:
+    """Recompute article matching using second-read article readings to test whether closure still holds."""
+    associates = _associates(requests, registry, directors_by_company)
+    updated: list[ArticleFacts] = []
+    for item in previous.articles:
+        replacement = overrides.get(item.article_id)
+        if replacement is None:
+            updated.append(item)
+            continue
+        entity = registry.get(item.subject_id)
+        if entity is None:
+            return None
+        article, reading = replacement
+        updated.append(
+            match_article(
+                entity,
+                article,
+                reading,
+                associates.get(item.subject_id, set()),
+                threshold=name_threshold(entity, rulings),
+                min_identifiers=min_identifiers,
+                age_tolerance=age_tolerance,
+            )
+        )
+    articles = resolve_articles(updated, min_identifiers=min_identifiers)
+    if any(item.relevance == Relevance.RELEVANT for item in articles):
+        media_outcome = AdverseMedia.RELEVANT
+    else:
+        media_outcome = AdverseMedia.DISCOUNTED if articles else AdverseMedia.NONE
+    return previous.model_copy(update={"articles": articles, "media_outcome": media_outcome, "disagreements": ()})
 
 
 def _associates(

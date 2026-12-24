@@ -88,7 +88,7 @@ async def test_run_with_a_registry_gap_reports_screening_as_unavailable():
 
 
 # ---------- OP-29: the second read differs ----------
-OTHER_READING = reading(kind="customer_explanation")
+OTHER_READING = reading(kind="customer_explanation", stated_purpose="supplier_invoice")
 
 
 async def test_run_with_reads_that_disagree_posts_the_code_of_the_document():

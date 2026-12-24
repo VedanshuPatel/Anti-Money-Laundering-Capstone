@@ -14,7 +14,7 @@ from typing import Any
 from pydantic import BaseModel, JsonValue
 
 from aml_agent.agents import documents, flow, ownership, screening_media
-from aml_agent.agents.articles import ArticleReader
+from aml_agent.agents.articles import ArticleReader, reevaluate_articles
 from aml_agent.agents.citations import repair_citations
 from aml_agent.agents.policy_review import CaseSources
 from aml_agent.agents.reviewer import code_review, prepare_draft
@@ -23,6 +23,7 @@ from aml_agent.contracts import (
     AlertQueue,
     AlertSummary,
     Article,
+    ArticleReading,
     CallContext,
     CaseFacts,
     Decision,
@@ -44,6 +45,7 @@ from aml_agent.contracts import (
     ReviewCheck,
     ReviewFailure,
     ReviewResult,
+    ScreeningFindings,
     SecondRead,
     Step,
     TraceEntry,
@@ -296,8 +298,10 @@ class AlertPipeline:
                 case, Step.POLICY_REVIEW, PolicyReview, lambda: self._policy_review(facts, decision, sources)
             )
             if decision.disposition is Disposition.CLOSE:
-                facts = await self._read_again(case, editions, facts, decision, self._article_reader(editions))
-                # Reads that disagree are a failed check, and the alert can't close (OP-29).
+                facts = await self._read_again(
+                    case, editions, facts, decision, parameters, self._article_reader(editions)
+                )
+                # Reads that disagree on the closure outcome are a failed check (OP-29).
                 decision = decide(facts, parameters)
             return await self._step(
                 case, Step.DRAFT, Draft, lambda: self._draft(facts, decision, review, sources, parameters)
@@ -440,7 +444,13 @@ class AlertPipeline:
             )
 
     async def _read_again(
-        self, case: _Case, editions: SavedEditions, facts: CaseFacts, decision: Decision, reader: ArticleReader
+        self,
+        case: _Case,
+        editions: SavedEditions,
+        facts: CaseFacts,
+        decision: Decision,
+        parameters: Parameters,
+        reader: ArticleReader,
     ) -> CaseFacts:
         """Step 7: before a closure, a second read of every document and article the decision must cite."""
         doc_ids = tuple(item for item in decision.required_citations if item in facts.alert.documents)
@@ -449,9 +459,16 @@ class AlertPipeline:
 
         async def work() -> SecondReads:
             read, screening = facts.documents, facts.screening
+            second_docs: dict[str, DocFacts] = {}
+            second_articles: dict[str, tuple[Article | None, ArticleReading | None]] = {}
             if doc_ids:
                 read = await self._read_documents(
-                    case, editions, facts.flow, previous=facts.documents, second_read_ids=doc_ids
+                    case,
+                    editions,
+                    facts.flow,
+                    previous=facts.documents,
+                    second_read_ids=doc_ids,
+                    on_second_read=lambda doc: second_docs.__setitem__(doc.doc_id, doc),
                 )
             if article_ids:
                 again = await screening_media.run(
@@ -463,8 +480,12 @@ class AlertPipeline:
                     reader=reader,
                     previous=facts.screening,
                     second_read_ids=article_ids,
+                    on_second_read=lambda aid, art, rdg: second_articles.__setitem__(aid, (art, rdg)),
                 )
                 screening = again if again is not None else screening
+            read, screening = self._filter_close_agreeing_disagreements(
+                case, facts, read, screening, second_docs, second_articles, parameters
+            )
             differ = {item.source_id: item.fields for item in (*read.disagreements, *screening.disagreements)}
             reads = tuple(
                 SecondRead(source_id=item, agrees=item not in differ, fields=differ.get(item, ()))
@@ -475,6 +496,98 @@ class AlertPipeline:
         second = await self._step(case, Step.SECOND_READS, SecondReads, work)
         return facts.model_copy(
             update={"documents": second.documents, "screening": second.screening, "second_reads": second.reads}
+        )
+
+    def _filter_close_agreeing_disagreements(
+        self,
+        case: _Case,
+        facts: CaseFacts,
+        read: DocumentFindings,
+        screening: ScreeningFindings,
+        second_docs: Mapping[str, DocFacts],
+        second_articles: Mapping[str, tuple[Article | None, ArticleReading | None]],
+        parameters: Parameters,
+    ) -> tuple[DocumentFindings, ScreeningFindings]:
+        """Keep a second-read disagreement only if the second read failed or changes the decision away from close."""
+        if not read.disagreements and not screening.disagreements:
+            return read, screening
+
+        clean_base = facts.model_copy(
+            update={
+                "documents": read.model_copy(update={"disagreements": ()}),
+                "screening": screening.model_copy(update={"disagreements": ()}),
+                "second_reads": (),
+            }
+        )
+        registry = case.graph.entity_records()
+        directors_by_company = {
+            key: links.directors for key in registry if (links := case.graph.relationships(key)) is not None
+        }
+        media_min_identifiers = (
+            parameters.screening.media_min_identifiers if isinstance(parameters.screening, Screen2026Parameters) else 2
+        )
+
+        def closes_cleanly(candidate: CaseFacts) -> bool:
+            verdict = decide(candidate, parameters)
+            return verdict.disposition is Disposition.CLOSE and not verdict.reasons and not verdict.failed_checks
+
+        def with_docs(base: CaseFacts, ids: Sequence[str]) -> CaseFacts | None:
+            replacements: dict[str, DocFacts] = {}
+            for doc_id in ids:
+                doc = second_docs.get(doc_id)
+                if doc is None or doc.reading is None:
+                    return None
+                replacements[doc_id] = doc
+            updated = tuple(replacements.get(doc.doc_id, doc) for doc in base.documents.documents)
+            return base.model_copy(update={"documents": base.documents.model_copy(update={"documents": updated})})
+
+        def with_articles(base: CaseFacts, ids: Sequence[str]) -> CaseFacts | None:
+            overrides: dict[str, tuple[Article, ArticleReading]] = {}
+            for article_id in ids:
+                pair = second_articles.get(article_id)
+                if pair is None or pair[0] is None or pair[1] is None:
+                    return None
+                overrides[article_id] = (pair[0], pair[1])
+            updated = reevaluate_articles(
+                base.screening,
+                overrides,
+                base.ownership.party_requests,
+                registry,
+                rulings=self._rulings.screening,
+                directors_by_company=directors_by_company,
+                min_identifiers=media_min_identifiers,
+                age_tolerance=self._rulings.media.age_tolerance.value,
+            )
+            return None if updated is None else base.model_copy(update={"screening": updated})
+
+        doc_diff_ids = tuple(item.source_id for item in read.disagreements)
+        art_diff_ids = tuple(item.source_id for item in screening.disagreements)
+        combined = with_docs(clean_base, doc_diff_ids) if doc_diff_ids else clean_base
+        if combined is not None and art_diff_ids:
+            combined = with_articles(combined, art_diff_ids)
+        combined_closes = combined is not None and closes_cleanly(combined)
+
+        kept_docs = tuple(
+            item
+            for item in read.disagreements
+            if not (
+                combined_closes
+                and (candidate := with_docs(clean_base, (item.source_id,))) is not None
+                and closes_cleanly(candidate)
+            )
+        )
+        kept_articles = tuple(
+            item
+            for item in screening.disagreements
+            if not (
+                combined_closes
+                and (candidate := with_articles(clean_base, (item.source_id,))) is not None
+                and closes_cleanly(candidate)
+            )
+        )
+        return (
+            read.model_copy(update={"disagreements": kept_docs}),
+            screening.model_copy(update={"disagreements": kept_articles}),
         )
 
     async def _draft(

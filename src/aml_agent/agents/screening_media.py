@@ -1,7 +1,7 @@
 """Resolve a run's party requests against the active screening procedure."""
 
 import unicodedata
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date
 from fractions import Fraction
@@ -12,6 +12,7 @@ from aml_agent.contracts import (
     AdverseMedia,
     Article,
     ArticleFacts,
+    ArticleReading,
     CallContext,
     ConfigInvalid,
     EffectiveOwner,
@@ -221,6 +222,7 @@ async def run(
     previous: ScreeningFindings | None = None,
     second_read_ids: Sequence[str] = (),
     graph: CaseGraph | None = None,
+    on_second_read: Callable[[str, Article | None, ArticleReading | None], None] | None = None,
 ) -> ScreeningFindings | None:
     """Return None only when Q1 stops this alert before screening. No draft is due in that case."""
     if graph is not None and graph.alert_id != alert_id:
@@ -242,7 +244,9 @@ async def run(
             return previous
         if reader is None:
             raise ConfigInvalid("Second reads require an article reader")
-        return await reread_articles(ctx, session.bank, reader, previous, second_read_ids)
+        return await reread_articles(
+            ctx, session.bank, reader, previous, second_read_ids, on_second_read=on_second_read
+        )
     parameters = parameters or _IN_SCOPE
     evidence = _ScreeningEvidence(graph, session.clock) if graph is not None else None
     parties: list[PartyResult] = []
