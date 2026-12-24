@@ -54,3 +54,29 @@ async def test_open_passes_default_effort_to_primary_and_fallback_clients():
         efforts = [platform.default_effort for platform in client.platforms]
 
     assert efforts == ["max", "xhigh"]
+
+
+async def test_live_platform_fixture_forwards_configured_efforts(monkeypatch):
+    from contextlib import asynccontextmanager
+    from types import SimpleNamespace
+
+    import tests.live.test_model_platforms as live_platforms
+
+    captured: dict[str, object] = {}
+
+    @asynccontextmanager
+    async def spy_open(*_args, **kwargs):
+        # Replace only open_model_client so the live fixture loads real run.toml settings offline.
+        captured["primary_effort"] = kwargs.get("primary_effort")
+        captured["fallback_effort"] = kwargs.get("fallback_effort")
+        yield SimpleNamespace(platforms=("primary-client", "fallback-client"))
+
+    monkeypatch.setenv("ANTHROPIC_FOUNDRY_API_KEY", "key-for-test")
+    monkeypatch.setenv("AML_RUN__NAME", "live-test")
+    monkeypatch.setattr(live_platforms, "open_model_client", spy_open)
+    gen = live_platforms.platform.__wrapped__(SimpleNamespace(param="primary"))
+
+    await anext(gen)
+    await gen.aclose()
+
+    assert (captured["primary_effort"], captured["fallback_effort"]) == ("max", "xhigh")
