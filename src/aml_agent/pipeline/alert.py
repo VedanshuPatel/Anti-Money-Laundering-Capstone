@@ -20,6 +20,7 @@ from aml_agent.agents.policy_review import CaseSources
 from aml_agent.agents.reviewer import code_review, prepare_draft
 from aml_agent.contracts import (
     AlertDetail,
+    AlertQueue,
     AlertSummary,
     Article,
     CallContext,
@@ -71,7 +72,7 @@ from aml_agent.policy import (
 )
 from aml_agent.policy.company_suffixes import load_company_suffixes
 from aml_agent.policy.editions import policies_in_force
-from aml_agent.policy.settings_table import Alert2026Parameters
+from aml_agent.policy.settings_table import Alert2026Parameters, Screen2026Parameters
 from aml_agent.ports import BankGateway, Clock, Journal, ModelClient, TraceSink
 from aml_agent.prompts.registry import PromptRegistry
 from aml_agent.resilience.screening import ScreeningSession
@@ -115,14 +116,19 @@ class AlertPipeline:
         settings_table: SettingsTable,
         rulings: Rulings,
         parts: Parts | None = None,
+        queue: Callable[[], AlertQueue | None] | None = None,
     ) -> None:
         self._bank, self._model, self._journal, self._trace, self._clock = bank, model, journal, trace, clock
         self._prompts, self._table, self._rulings = prompts, settings_table, rulings
         self._suffixes = load_company_suffixes()
         self._refused: dict[str, Refused] = {}
         self._parts = parts or Parts.from_agents(model, prompts)
+        self._queue = queue
         # Shared, so that searches for one name run one at a time across alerts. Attempts are counted per alert (OP-17).
         self._screening = ScreeningSession(bank, journal, clock)
+
+    def _current_queue(self) -> AlertQueue | None:
+        return self._queue() if self._queue is not None else None
 
     async def run(self, alert_id: str) -> Outcome:
         """Take an unfinished alert from its last saved step to a confirmed receipt."""
@@ -187,7 +193,9 @@ class AlertPipeline:
         parameters = parameters_in_force(editions.result, self._table, self._rulings)
         if parameters is None:
             return None
-        facts, sources = unfinished_case(editions, saved, case.graph.kyc(case.alert.customer_id), why)
+        facts, sources = unfinished_case(
+            editions, saved, case.graph.kyc(case.alert.customer_id), why, queue=self._current_queue()
+        )
         decision = decide(facts, parameters)
         reviewed = saved.get(Step.POLICY_REVIEW)
         review = NOT_REVIEWED if reviewed is None else PolicyReview.model_validate(reviewed)
@@ -270,6 +278,7 @@ class AlertPipeline:
             documents=documents_step.originals,
             articles=screening_step.originals,
             kyc=case.graph.kyc(case.alert.customer_id),
+            queue=self._current_queue(),
         )
         facts = with_unseen_parties(
             CaseFacts(
@@ -318,8 +327,15 @@ class AlertPipeline:
     async def _editions(self, case: _Case) -> SavedEditions:
         listed = (await self._bank.list_policies(case.ctx)).policies
         policies = [await self._bank.get_policy(case.ctx, item.policy_id) for item in listed]
-        result = check_editions(case.alert.review_date, case.alert.rule_id, policies, self._table)
-        active = policies_in_force(policies, case.alert.review_date) if edition_of(result, PolicyFamily.ALERT) else {}
+        screening_policy = self._rulings.screening.in_scope_policy.value
+        result = check_editions(
+            case.alert.review_date, case.alert.rule_id, policies, self._table, screening_policy=screening_policy
+        )
+        active = (
+            policies_in_force(policies, case.alert.review_date, screening_policy=screening_policy)
+            if edition_of(result, PolicyFamily.ALERT)
+            else {}
+        )
         texts = tuple(policy.text for policy in policies if policy.policy_id in active)
         return SavedEditions(alert=case.alert, result=result, texts=texts)
 
@@ -368,6 +384,9 @@ class AlertPipeline:
         procedure = edition_of(editions.result, PolicyFamily.SCREENING)
         assert procedure is not None  # parameters_in_force found one
         registry = case.graph.entity_records()
+        media_min_identifiers = (
+            parameters.screening.media_min_identifiers if isinstance(parameters.screening, Screen2026Parameters) else 2
+        )
         findings = await screening_media.run(
             owners.party_requests,
             alert_id=case.alert.alert_id,
@@ -377,8 +396,11 @@ class AlertPipeline:
             directors_by_company={
                 key: links.directors for key in registry if (links := case.graph.relationships(key)) is not None
             },
-            parameters=screening_media.ScreeningParameters(procedure.policy_id, parameters.screening.max_attempts),
+            parameters=screening_media.ScreeningParameters(
+                procedure.policy_id, parameters.screening.max_attempts, media_min_identifiers
+            ),
             rulings=self._rulings.screening,
+            media_rulings=self._rulings.media,
             owners_by_entity=owners.owners_by_entity,
             reader=self._article_reader(editions, originals.append),
             graph=case.graph,

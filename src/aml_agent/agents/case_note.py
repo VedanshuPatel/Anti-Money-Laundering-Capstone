@@ -35,7 +35,16 @@ from aml_agent.policy import is_fail_safe
 from aml_agent.policy.authority import bank_initiated_callback, readable_documents
 from aml_agent.resilience.screening import normalize_name
 
+KYC_REFRESH_PREFIX = "POL-KYC-REFRESH-"
 KYC_REFRESH = "POL-KYC-REFRESH-2026"
+
+
+def kyc_refresh_policy(policies: Mapping[str, str]) -> str | None:
+    """The active KYC refresh policy ID in force, if any."""
+    found = [policy_id for policy_id in policies if policy_id.startswith(KYC_REFRESH_PREFIX)]
+    return max(found, default=None)
+
+
 _REPORT = re.compile(
     r"\b(?:s[\s.-]*a[\s.-]*rs?(?!\.l\b)|suspicious[\s-]+(?:activity|transaction)[\s-]+reports?)\b", re.I
 )
@@ -186,7 +195,7 @@ def _timeline(facts: CaseFacts, decision: Decision, related_alerts: tuple[str, .
         yield f"{related.entity_id} is related through {basis}. KYC disclosure is {disclosure}."
 
 
-def _kyc(facts: CaseFacts, decision: Decision, refresh_active: bool) -> Iterator[str]:
+def _kyc(facts: CaseFacts, decision: Decision, refresh_policy: str | None) -> Iterator[str]:
     ownership = facts.ownership
     registry: list[str] = []
     dated: dict[tuple[SourceSystem, date], list[str]] = {}
@@ -212,7 +221,7 @@ def _kyc(facts: CaseFacts, decision: Decision, refresh_active: bool) -> Iterator
         else:
             yield f"KYC lists {subject} but the registry omits it."
     undisclosed = ReasonCode.UNDISCLOSED_RELATED_PARTY in decision.reasons and not is_fail_safe(decision)
-    if refresh_active and (ownership.kyc_differences or undisclosed):
+    if refresh_policy is not None and (ownership.kyc_differences or undisclosed):
         registry.extend(
             edge.record_id
             for party in ownership.related
@@ -222,7 +231,7 @@ def _kyc(facts: CaseFacts, decision: Decision, refresh_active: bool) -> Iterator
         )
         evidence = ", ".join(dict.fromkeys(registry)) or "source ID unavailable"
         yield (
-            f"Recommend a KYC refresh for {facts.alert.customer_id} under {KYC_REFRESH} "
+            f"Recommend a KYC refresh for {facts.alert.customer_id} under {refresh_policy} "
             f"to reconcile the discrepancy with the registry ({evidence})."
         )
 
@@ -389,12 +398,20 @@ def _document(record: DocReading, paid: date | None, *, edition_2026: bool) -> I
         yield from _coverage(record, paid)
 
 
+def _uses_2026_alert_rules(decision: Decision) -> bool:
+    alert_verdicts = [v for v in decision.verdicts if v.rule_id.startswith("POL-ALERT-")]
+    if alert_verdicts:
+        return any(v.rule_id.startswith("POL-ALERT-2026.") for v in alert_verdicts)
+    return "POL-ALERT-2026" in decision.policy_ids
+
+
 def _basis(facts: CaseFacts, decision: Decision) -> Iterator[str]:
+    edition_2026 = _uses_2026_alert_rules(decision)
     for doc in readable_documents(facts):
         record = doc.reading
         assert record is not None  # readable_documents only yields checked readings.
         kind = (record.kind.value or "type unstated").replace("_", " ")
-        body = _document(record, facts.flow.payment_date, edition_2026="POL-ALERT-2026" in decision.policy_ids)
+        body = _document(record, facts.flow.payment_date, edition_2026=edition_2026)
         yield " ".join((f"{doc.doc_id} is classified as {kind}.", *body))
     for verdict in decision.verdicts:
         if verdict.inputs.get("authority_conflict"):
@@ -451,12 +468,14 @@ def narrative(
     policies: Mapping[str, str],
     refresh_active: bool,
     related_alerts: tuple[str, ...],
+    refresh_policy: str | None = None,
 ) -> str:
+    active_refresh = refresh_policy if refresh_policy is not None else (KYC_REFRESH if refresh_active else None)
     names = {p.entity_id: _inline(p.name.text) for p in facts.ownership.party_requests}
     rows = [
         *_unresolved(facts, names),
         *_timeline(facts, decision, related_alerts),
-        *_kyc(facts, decision, refresh_active),
+        *_kyc(facts, decision, active_refresh),
         *_searches(facts, names),
         *_basis(facts, decision),
         *_limits(facts, decision),
@@ -464,7 +483,7 @@ def narrative(
         "Innocent explanation. " + _inline(prose.innocent_explanation),
         "Next check. " + _inline(prose.next_check),
     ]
-    opening = _opening(facts, decision, refresh_active)
+    opening = _opening(facts, decision, active_refresh is not None)
     body = (line if permitted(line) else "[detail withheld]" for line in rows)
     if review == NOT_REVIEWED:
         opening += "\nThe second check against the policy text was not completed. The engine's decision stands."

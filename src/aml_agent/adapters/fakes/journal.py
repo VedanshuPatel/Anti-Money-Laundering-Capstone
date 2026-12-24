@@ -137,8 +137,11 @@ class MemoryJournal:
         return tuple(draft for draft, _ in self._posts.values())
 
     async def unfinished_alerts(self) -> tuple[str, ...]:
+        stopped = {alert_id for alert_id, kind, _ in self.exceptions if kind == "review_date_out_of_range"}
         return tuple(
-            alert_id for alert_id in self._seen if alert_id not in self._confirmed and alert_id not in self.held
+            alert_id
+            for alert_id in self._seen
+            if alert_id not in self._confirmed and alert_id not in self.held and alert_id not in stopped
         )
 
     async def run_state(self) -> RunState:

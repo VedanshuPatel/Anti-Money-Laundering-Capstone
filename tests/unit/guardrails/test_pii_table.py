@@ -186,3 +186,10 @@ def test_unicode_spelling_without_a_unique_lookup_key_stays_hidden():
     masked = masker.mask("İris Reed")
 
     assert masked == "[[TEXT-1]]"
+
+
+def test_alphanumeric_entity_id_in_masked_facts_restores_when_bracketed():
+    masker = PiiTable({}).masker()
+    masker.mask(json.dumps({"alert": {"customer_id": "ENT-H0001"}}, ensure_ascii=False), case_facts=True)
+
+    assert masker.restore("[[ENT-H0001]]") == "ENT-H0001"

@@ -430,3 +430,57 @@ def test_writer_cannot_insert_a_refresh_policy_before_its_effective_date(recomme
     draft = _draft(facts, prose=prose)
 
     assert "refresh" not in draft.model_dump_json().lower()
+
+
+def test_note_applies_2026_supplier_letter_wording_for_new_edition_using_2026_rules():
+    from aml_agent.agents.case_note import _uses_2026_alert_rules
+    from aml_agent.contracts import Decision, Disposition, ReasonCode, Verdict, VerdictStatus
+
+    verdict = Verdict(
+        code=ReasonCode.PAYEE_AUTHORITY,
+        rule_id="POL-ALERT-2026.payee_authority",
+        status=VerdictStatus.APPLIES,
+        inputs={},
+        evidence=(),
+    )
+    future_decision = Decision(
+        policy_ids=("POL-ALERT-2027", "POL-SCREEN-2026"),
+        verdicts=(verdict,),
+        reasons=(ReasonCode.PAYEE_AUTHORITY,),
+        disposition=Disposition.ESCALATE,
+        failed_checks=(),
+        flags=(),
+        required_citations=(),
+    )
+
+    assert _uses_2026_alert_rules(future_decision) is True
+
+
+def test_registry_discrepancy_uses_newer_kyc_refresh_policy_id_in_force():
+    from aml_agent.contracts import Policy, UntrustedText
+
+    facts = _difference("2027-04-01")
+    newer = Policy(
+        policy_id="POL-KYC-REFRESH-2027",
+        text=UntrustedText(text="Effective 2027-01-01.\n\nRecommend a KYC refresh.", source_id="POL-KYC-REFRESH-2027"),
+    )
+    policies = (*(p for p in POLICIES if not p.policy_id.startswith("POL-KYC-REFRESH-")), newer)
+
+    draft = _draft(facts, sources=CaseSources(policies))
+
+    assert "POL-KYC-REFRESH-2027" in draft.narrative
+
+
+def test_undisclosed_related_party_routes_under_newer_kyc_refresh_policy_id():
+    from aml_agent.contracts import Policy, UntrustedText
+
+    facts = case("2027-04-01", alert_date="2027-03-01", related=[related("X")])
+    newer = Policy(
+        policy_id="POL-KYC-REFRESH-2027",
+        text=UntrustedText(text="Effective 2027-01-01.\n\nRecommend a KYC refresh.", source_id="POL-KYC-REFRESH-2027"),
+    )
+    policies = (*(p for p in POLICIES if not p.policy_id.startswith("POL-KYC-REFRESH-")), newer)
+
+    draft = _draft(facts, sources=CaseSources(policies))
+
+    assert "POL-KYC-REFRESH-2027" in draft.follow_ups[0].question

@@ -29,10 +29,21 @@ async def _refuses():
 WORKING = {"foundry": _answers, "bedrock": _answers}
 
 
-def _bank(change=lambda policies: policies):
+def _bank(change=lambda policies: policies, *, empty_queue: bool = False):
     world = WorldBuilder()
     for policy_id, text in change({item.policy_id: item.text.text for item in live_policies()}).items():
         world.policy(policy_id, text)
+    if not empty_queue:
+        world.company("Customer Ltd", entity_id="CUST")
+        world.account("CUST", in_bank=True, account_id="NMB-1")
+        world.alert(
+            customer_id="CUST",
+            account_id="NMB-1",
+            triggered=(),
+            alert_date="2026-08-01",
+            review_date="2026-08-09",
+            alert_id="ALR-1",
+        )
     return FakeBankGateway(world.build())
 
 
@@ -75,12 +86,20 @@ async def test_preflight_with_the_service_down_asks_it_nothing_more():
     assert [call.method for call in bank.calls] == ["health"]
 
 
-@pytest.mark.parametrize("method", ["health", "list_policies", "get_policy"])
+@pytest.mark.parametrize("method", ["health", "list_alerts", "list_policies", "get_policy"])
 async def test_preflight_with_a_failed_request_does_not_let_the_run_start(method):
     bank = _bank()
     bank.fail_next(method, ServiceUnavailable("down"))
 
     assert not may_start(await _check(bank))
+
+
+async def test_preflight_warns_when_the_alert_queue_is_empty():
+    assert _not_ok(await _check(_bank(empty_queue=True))) == {"alert queue": "warning"}
+
+
+async def test_preflight_lets_the_run_start_when_the_queue_is_empty():
+    assert may_start(await _check(_bank(empty_queue=True)))
 
 
 # ---------- the policies ----------

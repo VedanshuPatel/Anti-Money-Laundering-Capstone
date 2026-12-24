@@ -91,15 +91,6 @@ jobs:
       - name: The image starts
         run: docker run --rm aml-agent:ci --help
 
-  # BP-12 switches this on once the first recordings exist: remove the `if`, put the harness command in place of the
-  # step below, and add `build-half-gates` to the `needs` of `all-checks`.
-  build-half-gates:
-    name: Gates on the build half
-    if: ${{ false }}
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo "BP-12 has not set the harness command" && exit 1
-
   # The one check that branch protection requires. It fails unless every job it needs has passed.
   all-checks:
     name: All checks

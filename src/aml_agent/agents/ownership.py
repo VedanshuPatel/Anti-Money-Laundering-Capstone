@@ -259,7 +259,7 @@ class _Case:
         """Each path holder that meets a test of §3, or owns or directs the customer (client, Q7), on every basis."""
         customer, found = self._customer, []
         for holder in self._others:
-            person = {holder} if not self._is_company(holder) else set()
+            person = {holder} if self._is_person(holder) else set()
             basis: list[RelatedBasis] = []
             edges: list[Source] = []
             if set(self._directors(customer)) & ({*self._directors(holder)} | person):

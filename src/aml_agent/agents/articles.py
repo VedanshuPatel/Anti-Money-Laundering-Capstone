@@ -157,6 +157,9 @@ async def review_news(
     flags: list[Flag],
     rulings: ScreeningRulings | None = None,
     directors_by_company: Mapping[str, Sequence[str]] | None = None,
+    *,
+    min_identifiers: int = 2,
+    age_tolerance: int = 0,
 ) -> tuple[tuple[ArticleFacts, ...], AdverseMedia]:
     # The bank compares lowercase substrings. Keep the first spelling and every subject for a shared query.
     subjects: dict[str, dict[str, None]] = {}
@@ -210,12 +213,18 @@ async def review_news(
         for subject in targets:
             entity = registry[subject]
             item = match_article(
-                entity, article, reading, associates.get(subject, set()), threshold=name_threshold(entity, rulings)
+                entity,
+                article,
+                reading,
+                associates.get(subject, set()),
+                threshold=name_threshold(entity, rulings),
+                min_identifiers=min_identifiers,
+                age_tolerance=age_tolerance,
             )
             if isinstance(entity, Person) and entity.date_of_birth is None and unmatched_age(item):
                 flags.append(Flag(code="media_birth_date_missing", subject_id=subject))
             facts.append(item)
-    articles = resolve_articles(facts)
+    articles = resolve_articles(facts, min_identifiers=min_identifiers)
     if any(item.relevance == Relevance.RELEVANT for item in articles):
         return articles, AdverseMedia.RELEVANT
     return articles, AdverseMedia.DISCOUNTED if articles else AdverseMedia.NONE

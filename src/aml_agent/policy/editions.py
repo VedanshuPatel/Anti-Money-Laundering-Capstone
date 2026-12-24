@@ -18,13 +18,19 @@ from aml_agent.policy.settings_table import (
 
 FAMILY_PREFIX: Final = {PolicyFamily.ALERT: "POL-ALERT-", PolicyFamily.SCREENING: "POL-SCREEN-"}
 """Only these two families are ever candidates."""
+DEFAULT_SCREENING_POLICY: Final = "POL-SCREEN-2026"
 
 _EFFECTIVE = re.compile(r"^Effective (\d{4}-\d{2}-\d{2})(?: through (\d{4}-\d{2}-\d{2}))?\.", re.MULTILINE)
 
 
 # ---------- the check ----------
 def check_editions(
-    review_date: dt.date, rule_id: str, policies: Sequence[Policy], settings_table: SettingsTable
+    review_date: dt.date,
+    rule_id: str,
+    policies: Sequence[Policy],
+    settings_table: SettingsTable,
+    *,
+    screening_policy: str = DEFAULT_SCREENING_POLICY,
 ) -> EditionResult:
     """The alert and screening procedures in force on the review date, each known, changed or new.
 
@@ -41,22 +47,28 @@ def check_editions(
         )
         for family, prefix in FAMILY_PREFIX.items()
         for policy in sorted(policies, key=lambda item: item.policy_id)
-        if policy.policy_id.startswith(prefix) and _in_force(policy, review_date)
+        if policy.policy_id.startswith(prefix) and _in_force(policy, review_date, screening_policy)
     ]
     return EditionResult(policy_ids=tuple(edition.policy_id for edition in editions), editions=tuple(editions))
 
 
-def policies_in_force(policies: Sequence[Policy], day: dt.date) -> dict[str, str]:
+def policies_in_force(
+    policies: Sequence[Policy], day: dt.date, *, screening_policy: str = DEFAULT_SCREENING_POLICY
+) -> dict[str, str]:
     """OP-45 keeps every effective policy family for the independent reading."""
     if day < dt.date(2025, 1, 1):
         raise RecordInvalid("Policy", day.isoformat(), ("review_date",))
-    return {p.policy_id: p.text.text for p in sorted(policies, key=lambda p: p.policy_id) if _in_force(p, day)}
+    return {
+        p.policy_id: p.text.text
+        for p in sorted(policies, key=lambda p: p.policy_id)
+        if _in_force(p, day, screening_policy)
+    }
 
 
-def _in_force(policy: Policy, day: dt.date) -> bool:
+def _in_force(policy: Policy, day: dt.date, screening_policy: str = DEFAULT_SCREENING_POLICY) -> bool:
     """Apply client Q1 to screening and use inclusive effective dates for other policies."""
     if day >= dt.date(2025, 1, 1) and policy.policy_id.startswith(FAMILY_PREFIX[PolicyFamily.SCREENING]):
-        return policy.policy_id == "POL-SCREEN-2026"
+        return policy.policy_id == screening_policy
     header = policy.text.text.split("\n## ", 1)[0]
     found = _EFFECTIVE.search(header)
     if found is None:

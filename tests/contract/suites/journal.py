@@ -271,6 +271,22 @@ class JournalSuite:
 
         assert await journal.unfinished_alerts() == ()
 
+    async def test_unfinished_alerts_leave_out_an_alert_stopped_for_out_of_range_review_date(self, journal):
+        await journal.open_run(RUN)
+        await journal.record_seen(alert_row())
+
+        await journal.record_exception("ALR-W001", "review_date_out_of_range", "No procedure is in force")
+
+        assert await journal.unfinished_alerts() == ()
+
+    async def test_unfinished_alerts_keep_an_alert_with_a_non_stopping_exception(self, journal):
+        await journal.open_run(RUN)
+        await journal.record_seen(alert_row())
+
+        await journal.record_exception("ALR-W001", "alert_failed", "Temporary error")
+
+        assert await journal.unfinished_alerts() == ("ALR-W001",)
+
     # ---------- the state of the run ----------
     async def test_run_state_of_a_new_run_is_empty(self, journal):
         await journal.open_run(RUN)

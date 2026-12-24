@@ -256,6 +256,19 @@ async def test_screening_refuses_an_attempt_budget_from_another_procedure():
         await exercise(WorldBuilder(), [], [], parameters=parameters)
 
 
+async def test_screening_accepts_a_newer_screening_edition_and_attempt_budget():
+    from aml_agent.agents.screening_media import ScreeningParameters
+
+    subject = company("C", "Harbour Metals Ltd")
+    world = WorldBuilder()
+    world.fault(subject.name.text, failures=3)
+    parameters = ScreeningParameters("POL-SCREEN-2027", 4)
+
+    result = await exercise(world, [party(subject, role="path_entity")], [subject], parameters=parameters)
+
+    assert ([(p.status, len(p.attempts)) for p in result.parties] if result is not None else None) == [("clear", 4)]
+
+
 async def test_screening_requires_original_findings_before_a_second_read():
     from aml_agent.contracts import GuardrailViolation
 
