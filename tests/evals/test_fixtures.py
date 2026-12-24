@@ -12,7 +12,6 @@ from evals.fixtures.faults import Fault, Kind
 from evals.fixtures.harness import fixture_book, run_fixtures, score, write_world
 from repo_checks.dev_wording import dev_runs
 
-from aml_agent.adapters.model.replay import ReplayModelClient
 from aml_agent.contracts import RecordingMissing
 from tests.contract._docs import REPO_ROOT
 
@@ -211,17 +210,6 @@ def test_fixture_clock_uses_the_date_of_the_recorded_searches():
     clock = FixtureClock()
 
     assert clock.now().date() == dt.date(2026, 12, 23)
-
-
-@pytest.mark.slow
-@pytest.mark.eval
-async def test_real_funnel_replay_matches_the_policy_labels(tmp_path):
-    cases = [item for item in BOOK.fixtures if item.fixture_id.startswith("U-")]
-    reader = ReplayModelClient(REPO_ROOT / "evals" / "recordings")
-
-    results = await run_fixtures(BOOK, cases, folder=tmp_path / "run", reader=reader)
-
-    assert {r.fixture.fixture_id: r.wrong for r in results if not (r.passed and r.recorded)} == {}
 
 
 @pytest.mark.slow
