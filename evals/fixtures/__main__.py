@@ -71,12 +71,12 @@ def main(argv: list[str] | None = None) -> int:
     folder = RUNS / f"fixtures-{time.strftime('%Y%m%d-%H%M%S')}"
     folder.mkdir(parents=True)
     if args.live:
-        results = asyncio.run(run_live_fixtures(book, chosen, folder=folder))
+        results = asyncio.run(run_live_fixtures(book, chosen, folder=folder, progress_title="Live Fixtures"))
         if not results:
             print("Nothing was run: a check before the run failed.")
             return 1
     else:
-        results = asyncio.run(run_fixtures(book, chosen, folder=folder, reader=NoModel()))
+        results = asyncio.run(run_fixtures(book, chosen, folder=folder, reader=NoModel(), progress_title="Fixtures"))
     _show(results)
     if args.live:
         build_half.model_use(folder)
@@ -103,7 +103,9 @@ def _stability(book: Book, chosen: Sequence[Fixture]) -> int:
     for number in range(1, RUNS_COMPARED + 1):
         folder = RUNS / f"stability-{time.strftime('%Y%m%d-%H%M%S')}"
         folder.mkdir(parents=True)
-        results = asyncio.run(run_live_fixtures(book, chosen, folder=folder))
+        results = asyncio.run(
+            run_live_fixtures(book, chosen, folder=folder, progress_title=f"Stability {number}/{RUNS_COMPARED}")
+        )
         if not results:
             print("Nothing was compared: a check before the run failed.")
             return 1

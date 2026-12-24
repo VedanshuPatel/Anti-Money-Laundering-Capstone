@@ -222,14 +222,13 @@ def test_build_half_main_passes_progress_title_to_live_run(monkeypatch: pytest.M
         yield "http://127.0.0.1:9"
 
     async def _spy_run_live(_settings: object, *, progress_title: str | None = None) -> bool:
+        # Return False after recording the title so main stops before scoring or printing paths under ROOT.
         captured.append(progress_title)
-        return True
+        return False
 
     monkeypatch.setattr(build_half, "RUNS", tmp_path)
     monkeypatch.setattr(build_half, "kit_service", _fake_service)
     monkeypatch.setattr(build_half, "_run_live", _spy_run_live)
-    monkeypatch.setattr(build_half, "score", lambda _folder, _ids: 0)
-    monkeypatch.setattr(build_half, "explain", lambda _folder: None)
 
     build_half.main(["--live", "--alerts", "2"])
 
@@ -262,6 +261,7 @@ def test_fixtures_main_offline_passes_progress_title(monkeypatch: pytest.MonkeyP
         captured.append(progress_title)
         return []
 
+    monkeypatch.setattr(fixtures_cli, "ROOT", tmp_path)
     monkeypatch.setattr(fixtures_cli, "RUNS", tmp_path)
     monkeypatch.setattr(fixtures_cli, "run_fixtures", _spy_offline)
 

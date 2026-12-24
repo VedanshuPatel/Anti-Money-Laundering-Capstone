@@ -151,16 +151,35 @@ def _serving(book: Book, folder: Path) -> Iterator[str]:
         yield url
 
 
-async def run_fixtures(book: Book, fixtures: Sequence[Fixture], *, folder: Path, reader: ModelClient) -> list[Result]:
+async def run_fixtures(
+    book: Book,
+    fixtures: Sequence[Fixture],
+    *,
+    folder: Path,
+    reader: ModelClient,
+    progress_title: str | None = None,
+) -> list[Result]:
     """Work these alerts and score them. The world and every output stay in `folder`.
 
     `reader` answers for the alerts that need a real model. The others get a stand-in that states nothing.
     """
     with _serving(book, folder) as url:
-        return await _worked(fixtures, _settings(folder, url, fixtures), folder, reader)
+        return await _worked(
+            fixtures,
+            _settings(folder, url, fixtures),
+            folder,
+            reader,
+            progress_title=progress_title,
+        )
 
 
-async def run_live_fixtures(book: Book, fixtures: Sequence[Fixture], *, folder: Path) -> list[Result]:
+async def run_live_fixtures(
+    book: Book,
+    fixtures: Sequence[Fixture],
+    *,
+    folder: Path,
+    progress_title: str | None = None,
+) -> list[Result]:
     """Run fixtures directly against the real models with no recording cache.
 
     No alert is started, and the list is empty, when neither model platform answers.
@@ -172,7 +191,14 @@ async def run_live_fixtures(book: Book, fixtures: Sequence[Fixture], *, folder: 
             print_checks(checks)
             if not may_start(checks):
                 return []
-            return await _worked(fixtures, settings, folder, to.model, to.model.breakers)
+            return await _worked(
+                fixtures,
+                settings,
+                folder,
+                to.model,
+                to.model.breakers,
+                progress_title=progress_title,
+            )
 
 
 def _settings(folder: Path, url: str, fixtures: Sequence[Fixture]) -> RunSettings:
@@ -185,12 +211,20 @@ async def _worked(
     folder: Path,
     reader: ModelClient,
     model_breakers: Sequence[CircuitBreaker] = (),
+    *,
+    progress_title: str | None = None,
 ) -> list[Result]:
     model = ByAlert(fixtures, reader=reader, stand_in=SilentModel())
     faults = FaultyTransport(fault for item in fixtures for fault in item.faults)
-    await build_half.work(
-        settings, model=model, runs=folder.parent, model_breakers=model_breakers, transport=faults, clock=FixtureClock()
-    )
+    with build_half.alert_progress(len(fixtures), progress_title or "", enabled=progress_title is not None):
+        await build_half.work(
+            settings,
+            model=model,
+            runs=folder.parent,
+            model_breakers=model_breakers,
+            transport=faults,
+            clock=FixtureClock(),
+        )
     results = [_with_missed(item, faults.missed(item.fixture.faults)) for item in score(folder, fixtures)]
     return [replace(item, recorded=item.fixture.alert_id not in model.unrecorded) for item in results]
 

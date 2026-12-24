@@ -11,17 +11,20 @@ import argparse
 import asyncio
 import contextlib
 import json
+import logging
 import os
 import subprocess
 import sys
 import time
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from functools import partial
 from pathlib import Path
 
 import httpx
 from tests.evals._kit_service import BUILD_HALF, DEV, dev_labels, free_port, kit_service
+from tqdm import tqdm
+from tqdm.contrib.logging import logging_redirect_tqdm
 
 from aml_agent.adapters.bank.http import open_bank_gateway
 from aml_agent.adapters.clock import SystemClock
@@ -151,19 +154,52 @@ def model_use(folder: Path) -> None:
         print(f"Tokens: {sum(u['input_tokens'] for u in used)} in, {sum(u['output_tokens'] for u in used)} out")
 
 
-async def run_live(to: Connections, settings: RunSettings, *, runs: Path) -> bool:
+@contextlib.contextmanager
+def alert_progress(total: int, title: str, *, enabled: bool = True) -> Iterator[None]:
+    """Show a tqdm bar advancing once per finished alert while redirecting logging around it."""
+    if not enabled or total <= 0:
+        yield
+        return
+    logger = logging.getLogger("aml_agent.app")
+    level = logger.level
+    with tqdm(total=total, desc=title, unit="alert", dynamic_ncols=True) as bar, logging_redirect_tqdm():
+        # The queue emits this once per finished alert, even when no draft was submitted.
+        def advance(record: logging.LogRecord) -> bool:
+            if record.msg == "%d of %d alerts have a draft":
+                bar.update()
+                return False
+            return True
+
+        logger.setLevel(logging.INFO)
+        logger.addFilter(advance)
+        try:
+            yield
+        finally:
+            logger.removeFilter(advance)
+            logger.setLevel(level)
+
+
+async def run_live(
+    to: Connections,
+    settings: RunSettings,
+    *,
+    runs: Path,
+    progress_title: str | None = None,
+) -> bool:
     """Run with the real models. It returns False, with no alert started, when a check before the run failed."""
     checks = await check(to, settings, runs)
     print_checks(checks)
     if not may_start(checks):
         return False
-    await run(settings, live=to.model, runs=runs, model_breakers=to.model.breakers)
+    total = len(settings.queue.only or ())
+    with alert_progress(total, progress_title or "", enabled=progress_title is not None):
+        await run(settings, live=to.model, runs=runs, model_breakers=to.model.breakers)
     return True
 
 
-async def _run_live(settings: RunSettings) -> bool:
+async def _run_live(settings: RunSettings, *, progress_title: str | None = None) -> bool:
     async with connect(settings, os.environ) as to:
-        return await run_live(to, settings, runs=RUNS)
+        return await run_live(to, settings, runs=RUNS, progress_title=progress_title)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -180,7 +216,7 @@ def main(argv: list[str] | None = None) -> int:
     folder.mkdir(parents=True)
     with kit_service(DEV, folder / "service.sqlite", free_port()) as url:
         settings = settings_for(name, url, alert_ids, args.workers)
-        if not asyncio.run(_run_live(settings)):
+        if not asyncio.run(_run_live(settings, progress_title="Dev Build")):
             print("Nothing was run: a check before the run failed.")
             return 1
     code = score(folder, alert_ids)
