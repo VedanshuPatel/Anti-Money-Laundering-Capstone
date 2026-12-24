@@ -67,12 +67,13 @@ Fields
 - Report the customer's stated purpose for the outgoing payment (matching
   payment_date or credited_account), not for an incoming receipt. Use
   supplier_invoice when the customer states the payment settles a supplier
-  invoice. Use other only when the customer states a specific non-invoice
-  purpose for that outgoing payment (such as a loan, dividend, investment,
-  or intercompany transfer). Leave stated_purpose unstated if the customer
-  only mentions paying a party, updated bank details, or a commercial role
-  without stating what the payment is for. An attached invoice alone does
-  not establish that the customer said the payment settles an invoice.
+  invoice or follows a supplier's request to pay a changed bank account.
+  Use other only when the customer states a specific non-invoice purpose
+  for that outgoing payment (such as a loan, dividend, investment, or
+  intercompany transfer). Leave stated_purpose unstated if the customer
+  only mentions paying a party or a commercial role without stating what
+  the payment is for. An attached invoice alone does not establish that
+  the customer said the payment settles an invoice.
 - For a supplier letter, report signed and supplier_letterhead separately.
   Quote the signature or explicit signing statement and the issuer's
   letterhead. A sender, seal or claim of verification alone proves neither.
