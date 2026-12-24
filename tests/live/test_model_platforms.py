@@ -44,6 +44,8 @@ async def platform(request):
     async with open_model_client(
         (settings.llm.primary.platform, settings.llm.primary.model),
         (settings.llm.fallback.platform, settings.llm.fallback.model),
+        primary_effort=settings.llm.primary.effort,
+        fallback_effort=settings.llm.fallback.effort,
         environ=os.environ,
         probe_call=_call(preflight.prompt, preflight.output_model),
         clock=FakeClock(),
