@@ -14,11 +14,32 @@ from evals.fixtures.harness import Result, fixture_book, record_fixtures, replay
 from evals.fixtures.stability import RUNS_COMPARED, is_stable, save_stability
 
 
+def select_fixtures(
+    book: Book,
+    *,
+    only: Sequence[str] | None = None,
+    list_only: bool = False,
+    replay: bool = False,
+    record: bool = False,
+    stability: bool = False,
+) -> list[Fixture]:
+    """Select fixtures for the requested mode. Offline runs default to code-decided cases."""
+    chosen = [item for item in book.fixtures if not only or item.fixture_id.startswith(tuple(only))]
+    if list_only:
+        return chosen
+    if record or stability:
+        return [item for item in chosen if item.needs_model]
+    if replay or only:
+        return chosen
+    return [item for item in chosen if not item.needs_model]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m evals.fixtures", description="Run our own test alerts.")
     parser.add_argument("--list", action="store_true", help="show the fixtures without running them")
     parser.add_argument("--only", nargs="+", metavar="ID", help="run the fixtures whose ID starts like this: S-07")
-    parser.add_argument("--record", action="store_true", help="ask the real models where no answer is saved")
+    parser.add_argument("--replay", action="store_true", help="include model fixtures using local recordings")
+    parser.add_argument("--record", action="store_true", help="ask the real models where no local answer is saved")
     parser.add_argument(
         "--stability",
         action="store_true",
@@ -26,9 +47,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     book = fixture_book()
-    chosen = [item for item in book.fixtures if not args.only or item.fixture_id.startswith(tuple(args.only))]
-    if args.record or args.stability:
-        chosen = [item for item in chosen if item.needs_model]
+    chosen = select_fixtures(
+        book,
+        only=args.only,
+        list_only=args.list,
+        replay=args.replay,
+        record=args.record,
+        stability=args.stability,
+    )
     held = [f"HOLD  {item.fixture_id:6} {item.title}: waits for {item.open_point}" for item in book.on_hold]
     if args.list:
         for item in chosen:
@@ -53,11 +79,20 @@ def main(argv: list[str] | None = None) -> int:
         build_half.model_use(folder)
     else:
         print(replay_summary(results))
+    skipped_model = (
+        sum(item.needs_model for item in book.fixtures)
+        if not (args.only or args.replay or args.record or args.stability)
+        else 0
+    )
     print("\n".join(held))
     passed = sum(result.passed for result in results)
     missing = sum(not result.recorded for result in results)
     waiting = f", {missing} not recorded" if missing else ""
-    print(f"{passed} of {len(results)} passed{waiting}, {len(held)} on hold. Run folder: {folder.relative_to(ROOT)}")
+    skipped = f", {skipped_model} model fixtures skipped (use --record or --replay)" if skipped_model else ""
+    print(
+        f"{passed} of {len(results)} passed{waiting}{skipped}, {len(held)} on hold. "
+        f"Run folder: {folder.relative_to(ROOT)}"
+    )
     return 0 if passed == len(results) else 1
 
 

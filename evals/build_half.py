@@ -1,12 +1,12 @@
 """Run the whole agent on the dev build half and score it with the kit's checker (docs/test-strategy.md section 6).
 
-    uv run python -m evals.build_half                                      replay, as CI does
+    uv run python -m evals.build_half                                      replay from local recordings, if present
     uv run --env-file .env python -m evals.build_half --record --alerts 10 real models, on the first 10 alerts
 
 It serves the dev alerts with the kit's own service and works them with the code of `aml-agent run`. With `--record`,
-a model call that has no recording goes to the real model and its answer is saved. So does a call that repeats in one
-run, because the agent repeats a call when it refused the answer. The checkpoint half is not here.
-The exit code is the checker's: 0 when every gate passes.
+a model call that has no local recording goes to the real model and its answer is saved locally in `evals/recordings/`
+(gitignored). So does a call that repeats in one run, because the agent repeats a call when it refused the answer.
+The checkpoint half is not here. The exit code is the checker's: 0 when every gate passes.
 """
 
 import argparse

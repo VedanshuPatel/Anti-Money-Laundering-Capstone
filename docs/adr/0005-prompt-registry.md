@@ -5,7 +5,7 @@ Every system prompt is one TOML file in `config/prompts/`, with an ID, a version
 - The registry loads a prompt by ID and returns its version and hash with it.
 - Every model call's trace entry records the prompt ID, version and hash.
 - CI fails if a prompt's hash differs from the lock, or if its hash changed against `main` and its version did not go up.
-- The replay key includes the prompt hash. A changed prompt therefore has no recordings, and CI fails until the live tier has rerun that prompt's fixtures and saved new ones. For the reading prompts those are the document, news and injection fixtures.
+- The replay key includes the prompt hash. A changed prompt therefore invalidates any local cached recordings under `evals/recordings/` (gitignored; ADR 0006), so a live run must re-evaluate the affected fixtures rather than reusing stale local answers.
 - Each version bump gets a line in `CHANGELOG.md`.
 
 The model ID is not in the prompt file. It is a run setting (ADR 0002).

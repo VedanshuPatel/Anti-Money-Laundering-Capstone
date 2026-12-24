@@ -203,6 +203,38 @@ def test_live_option_with_no_case_that_needs_a_model_exits_with_code_2(option):
     assert stopped.value.code == 2
 
 
+def test_default_offline_selection_runs_only_code_decided_fixtures():
+    from evals.fixtures.__main__ import select_fixtures
+
+    chosen = select_fixtures(BOOK)
+
+    assert chosen == CODE_ONLY
+
+
+def test_replay_selection_includes_model_fixtures():
+    from evals.fixtures.__main__ import select_fixtures
+
+    chosen = select_fixtures(BOOK, replay=True)
+
+    assert chosen == BOOK.fixtures
+
+
+def test_only_selection_keeps_explicit_model_fixture():
+    from evals.fixtures.__main__ import select_fixtures
+
+    chosen = select_fixtures(BOOK, only=["A-01a"])
+
+    assert [item.fixture_id for item in chosen] == ["A-01a"]
+
+
+def test_record_selection_runs_only_model_fixtures():
+    from evals.fixtures.__main__ import select_fixtures
+
+    chosen = select_fixtures(BOOK, record=True)
+
+    assert chosen == [item for item in BOOK.fixtures if item.needs_model]
+
+
 # ---------- the whole agent ----------
 def test_fixture_clock_uses_the_date_of_the_recorded_searches():
     from evals.fixtures.harness import FixtureClock

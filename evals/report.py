@@ -1,6 +1,6 @@
 """The eval report: the seven evals of docs/test-strategy.md section 8, each with its target and its result.
 
-    uv run python -m evals.report                 run the fixtures from saved answers and write the report. It is free
+    uv run python -m evals.report                 run the fixtures from local recordings and write the report
     uv run python -m evals.report --judge FOLDER  also score the quote judge on the 60 labelled pairs in FOLDER
 
 An eval that was not measured says so and says why. It never counts as passed.
