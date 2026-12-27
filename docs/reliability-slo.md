@@ -91,7 +91,7 @@ There is one retry layer. The model SDK's own retries and the HTTP client's are 
 | Bank reads and posting | 0.5 s | 8 s |
 | Model call | 1 s | 20 s |
 
-A screening search has fixed waits instead: 2 seconds before the second try and 5 seconds before each later one [Assumed]. A short outage then does not use up every attempt. The waits don't change how many attempts the procedure allows. They also apply after a search that could not be sent, which still uses no attempt (OP-48).
+A screening search has fixed waits instead: 2 seconds before the second try and 5 seconds before each later one. A short outage then does not use up every attempt. The waits don't change how many attempts the procedure allows. They also apply after a search that could not be sent, which still uses no attempt (OP-48).
 
 **Why these numbers**
 
@@ -107,7 +107,7 @@ A screening search has fixed waits instead: 2 seconds before the second try and 
 
 **A failed read.** A refusal, a cut-off answer or output that doesn't fit the schema is not a platform failure. The agent asks once more. If the second answer also fails, the read has failed and section 6 applies.
 
-**A quote that is not in the source.** Code drops a fact whose quote it can't find in the document or article, and the agent asks once more. This shares the limit of two answers per read. Supported facts from the first answer are kept, and the second fills only what is missing. For an article [Assumed]:
+**A quote that is not in the source.** Code drops a fact whose quote it can't find in the document or article, and the agent asks once more. This shares the limit of two answers per read. Supported facts from the first answer are kept, and the second fills only what is missing. For an article:
 
 - Answers that name different subjects are never combined. The first is kept, or the second when only the second has a supported name.
 - The allegation, the subject's role and the status describe one allegation. When the two answers describe different ones, the second's three are used together or not at all.
