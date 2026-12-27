@@ -1,10 +1,12 @@
 """Claude on Microsoft Foundry, through the Anthropic SDK (ADR 0002)."""
 
 from collections.abc import Callable
+from json import JSONDecodeError
 from typing import Any
 
 import anthropic
 from anthropic import AsyncAnthropicFoundry
+from anthropic.types import Message
 
 from aml_agent.adapters.model.platform import (
     CALL_SECONDS,
@@ -59,12 +61,17 @@ class FoundryModelClient(PlatformModelClient):
             "output_config": output,
         }
         try:
-            message = await self._sdk.messages.create(**body)
+            message: object = await self._sdk.messages.create(**body)
         except anthropic.APIStatusError as error:
             stated = error.response.headers.get("retry-after", "")
             raise rejected("foundry", error.status_code, float(stated) if stated.isdecimal() else None) from error
         except anthropic.APIError as error:
             raise RequestFailed(f"foundry: {type(error).__name__}") from error
+        except (JSONDecodeError, UnicodeDecodeError) as error:
+            raise RequestFailed("foundry: unreadable reply") from error
+        # The SDK does not check a 200. A proxy's page comes back as text, and other JSON as a message with no fields.
+        if not isinstance(message, Message) or message.content is None or message.usage is None:
+            raise RequestFailed("foundry: unreadable reply")
 
         reason = message.stop_reason
         if reason == "refusal":

@@ -131,6 +131,11 @@ class CircuitBreaker:
                 await self._probe()
             except RequestFailed:
                 self._state = BreakerState.OPEN
+            except Exception:
+                # A bug in the probe reaches the calls that wait now. Probing goes on, so the breaker can still close.
+                self._state = BreakerState.OPEN
+                self._recovery = asyncio.create_task(self._recover(), name=f"breaker-{self.name}")
+                raise
             else:
                 break
         self._seconds_open += self._clock.monotonic() - self._opened_monotonic

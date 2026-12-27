@@ -367,7 +367,7 @@ PreflightAnswer   ready
 
 | Error | Raised when | Retried inside the client | Counts toward a breaker |
 | --- | --- | --- | --- |
-| `ModelUnavailable` | A timeout, dropped connection, 5xx or rate limit persisted through the tries allowed on every provider, and no breaker is open. The failure belongs to this call | Already retried | Each failed request counts |
+| `ModelUnavailable` | A timeout, dropped connection, 5xx, rate limit or unreadable Foundry reply persisted through the tries allowed on every provider, and no breaker is open. The failure belongs to this call | Already retried | Each failed request counts |
 | `ModelRefused` | The model declined | No. The agent asks once more | No |
 | `ModelTruncated` | The answer was cut off | No. The agent asks once more | No |
 | `ModelInvalidOutput` | The answer did not fit `output_model` | No. The agent asks once more | No |
