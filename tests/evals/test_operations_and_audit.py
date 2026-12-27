@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 from aml_agent.adapters.store.jsonl_trace import JsonlTraceSink
+from aml_agent.pipeline.masking import NO_BANK_DATA
 from evals import audit_match, build_half
 from tests.evals._kit_service import BUILD_HALF, DEV, free_port, kit_service
 from tests.evals._silent_model import SilentModel
@@ -71,3 +72,26 @@ def test_real_run_gives_each_model_call_a_cost(run):
 
     # One token each way at the primary's price: USD 2 and USD 10 per million.
     assert {entry.cost_usd for entry in calls} == {Decimal("0.000012")}
+
+
+def test_real_run_traces_the_masked_text_of_every_model_call(run):
+    entries = [entry for alert_id in TEN for entry in JsonlTraceSink(run.folder / "traces").entries(alert_id)]
+    calls = [entry for entry in entries if entry.prompt_id and entry.prompt_id not in NO_BANK_DATA]
+    names = {
+        alert_id: next(e.output["legal_name"]["text"] for e in entries if e.alert_id == alert_id and _is_kyc(e))
+        for alert_id in TEN
+    }
+
+    leaks = [call.prompt_id for call in calls for block in call.sent if names[call.alert_id] in block.content.text]
+
+    assert (len(calls) > 50, leaks) == (True, [])
+
+
+def _is_kyc(entry):
+    return entry.input_source.startswith("get_kyc") and entry.output is not None
+
+
+def test_real_run_leaves_a_page_for_every_trace_and_every_submission(run):
+    pages = [(run.folder / name).read_text(encoding="utf-8") for name in ("trace.html", "submissions.html")]
+
+    assert [[alert_id for alert_id in TEN if alert_id not in page] for page in pages] == [[], []]

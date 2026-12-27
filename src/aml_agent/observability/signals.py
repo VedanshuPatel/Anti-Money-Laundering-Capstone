@@ -134,7 +134,7 @@ def measure(
         key=lambda a: a.receipt_confirmed or now,
     )
     rows = _operator_rows(state)
-    stopped = _stopped_ids(state)
+    stopped = stopped_ids(state)
     open_alerts = [a for a in state.alerts if a.receipt_confirmed is None and a.alert_id not in stopped]
     summaries = [traces[alert.alert_id] for alert in done if alert.alert_id in traces]
     recent = [traces[alert.alert_id] for alert in done[-RECENT:] if alert.alert_id in traces]
@@ -226,7 +226,7 @@ def _runbook_for(reason: str, alert: AlertState | None) -> int:
     return 3 if alert is not None and reason == alert.held_why else 10
 
 
-def _stopped_ids(state: RunState) -> frozenset[str]:
+def stopped_ids(state: RunState) -> frozenset[str]:
     """The alerts that ended with no confirmed receipt."""
     ended = {alert.alert_id for alert in state.alerts if alert.held_at is not None}
     ended |= {item.alert_id for item in state.exceptions if item.kind not in _GOES_ON}

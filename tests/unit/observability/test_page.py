@@ -173,4 +173,17 @@ def test_page_shows_text_from_outside_as_text(where):
 def test_page_loads_nothing_from_anywhere():
     page = render(report(finished(1), held(2)), "dev-1")
 
-    assert re.findall(r"(?:src|href|url)\s*[=(]|@import", page) == []
+    assert re.findall(r"<link|(?:src|url)\s*[=(]|@import", page) == []
+
+
+def test_page_links_only_to_the_pages_beside_it():
+    page = render(report(finished(1), held(2)), "dev-1")
+
+    links = set(re.findall(r"href\s*=\s*[\"']?([^\"'#>]*)", page))
+    assert links == {"trace.html", "submissions.html"}
+
+
+def test_alert_links_to_its_own_trace():
+    page = render(report(held(2)), "dev-1")
+
+    assert f'href="trace.html#{alert_id(2)}"' in page

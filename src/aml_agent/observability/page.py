@@ -7,6 +7,7 @@ a colour alone.
 import datetime as dt
 from collections.abc import Iterable, Sequence
 from html import escape
+from urllib.parse import quote
 
 from aml_agent.observability.signals import RUNBOOKS, Report, Signal
 
@@ -22,6 +23,7 @@ body { margin: 0 auto; padding: 24px 16px 48px; max-width: 1100px; background: v
 h1 { font-size: 20px; margin: 0; }
 h2 { font-size: 16px; margin: 32px 0 8px; }
 p { margin: 4px 0; color: var(--quiet); }
+a { color: inherit; }
 .figures { display: flex; flex-wrap: wrap; gap: 8px 40px; margin: 20px 0 0; }
 .figures dt { color: var(--quiet); }
 .figures dd { margin: 0; font-size: 22px; font-weight: 600; }
@@ -52,6 +54,7 @@ def render(report: Report, run_name: str) -> str:
 <body>
 <h1>Operations: {name}</h1>
 <p>Written {_time(report.at)}. All times are UTC. The runbooks are in docs/runbooks.md.</p>
+<p>For one alert, open the <a href="trace.html">trace</a> or the <a href="submissions.html">submissions</a>.</p>
 <dl class="figures">
 {_figure("Alerts finished", f"{report.finished} of {report.seen}")}
 {_figure("Alerts stopped", str(report.stopped))}
@@ -214,7 +217,7 @@ def _text(value: str, about: str = "") -> str:
 
 
 def _alert(alert_id: str) -> str:
-    return f'<span class="id">{escape(alert_id)}</span>'
+    return f'<a class="id" href="trace.html#{quote(alert_id, safe="")}">{escape(alert_id)}</a>'
 
 
 def _runbook(number: int) -> str:

@@ -92,6 +92,55 @@ async def test_trace_outside_the_mask_keeps_the_real_name():
     assert [entry.output["quote"] for entry in trace.entries(ALERT)] == [TEXT]
 
 
+async def test_trace_records_the_text_the_platform_got():
+    trace, model = MemoryTraceSink(), _model()
+    client = TracingModelClient(MaskingModelClient(model), trace, FakeClock(), primary="fake")
+
+    with masking_with(TABLE):
+        await client.complete(_call())
+
+    [entry] = trace.entries(ALERT)
+    assert (entry.sent, entry.sent[0].content.text) == (model.calls[0].data, "Freight receipts from [[ENT-1]]")
+
+
+async def test_trace_records_the_text_of_a_call_that_failed():
+    trace = MemoryTraceSink()
+    client = TracingModelClient(
+        MaskingModelClient(_model(ModelInvalidOutput("bad"))), trace, FakeClock(), primary="fake"
+    )
+
+    with masking_with(TABLE), pytest.raises(ModelInvalidOutput):
+        await client.complete(_call())
+
+    [entry] = trace.entries(ALERT)
+    assert (entry.error, entry.sent[0].content.text) == ("ModelInvalidOutput", "Freight receipts from [[ENT-1]]")
+
+
+async def test_trace_of_a_refused_call_records_no_text_even_after_one_that_was_sent():
+    trace = MemoryTraceSink()
+    client = TracingModelClient(MaskingModelClient(_model()), trace, FakeClock(), primary="fake")
+    with masking_with(TABLE):
+        await client.complete(_call())
+
+    with pytest.raises(GuardrailViolation):
+        await client.complete(_call())
+
+    assert [entry.sent is None for entry in trace.entries(ALERT)] == [False, True]
+
+
+async def test_calls_side_by_side_each_record_their_own_text():
+    trace = MemoryTraceSink()
+    client = TracingModelClient(MaskingModelClient(_model()), trace, FakeClock(), primary="fake")
+
+    async def one(text):
+        with masking_with(TABLE):
+            await client.complete(_call(text))
+
+    await asyncio.gather(one("First receipts for the year"), one("Second receipts for the year"))
+
+    assert all(entry.sent[0].content.text == entry.output["quote"] for entry in trace.entries(ALERT))
+
+
 async def test_call_without_a_table_is_never_sent():
     model = _model()
 

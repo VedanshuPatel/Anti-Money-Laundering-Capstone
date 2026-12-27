@@ -18,7 +18,7 @@ src/aml_agent/
   prompts/        Prompt registry and prompt assembly
   guardrails/     Input, output and behaviour checks
   resilience/     Retry with jitter, circuit breaker
-  observability/  Trace entries, metrics, operations page, audit match
+  observability/  Trace entries, metrics, operations, trace and submissions pages, audit match
   agents/         flow, ownership, screening_media, documents, policy_review, case_writer, reviewer
   pipeline/       The step order for one alert, posting, the bank and model clients that trace every call, and the
                   model client that hides the bank's names and accounts
@@ -229,6 +229,8 @@ runs/<run name>/
   traces/<alert_id>.jsonl   `none.jsonl` holds the calls that belong to no alert
   submissions.json      Rebuilt from posted drafts
   operations.html       Written after every alert, and every 30 seconds between alerts
+  trace.html            One alert's calls, step by step, with a list to pick the alert. Written with operations.html
+  submissions.html      The entries of submissions.json, with the same list
   run.json              The run record
 ```
 

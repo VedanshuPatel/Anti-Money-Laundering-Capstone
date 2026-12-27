@@ -116,6 +116,8 @@ The team asks for cloud credentials when the first live run needs them, not befo
 - **Turning it off:** a prompt that misreads placeholders can be listed in `SENT_UNMASKED` in `pipeline/masking.py`. None is. Record it here if one is added.
 - **What never will:** the article calls. They get only public news and policy text.
 - **Our own records keep the real names.** The mask sits inside the tracing client, so the trace and the journal hold the evidence. Recordings of the masked calls hold placeholders.
+- **What was sent is on record.** Each model call in the trace has `sent`, the text after masking, noted by the masking client itself. `trace.html` shows it with the placeholders highlighted. It holds any name the table didn't know, so it needs the same protection as the rest of the trace.
+- **The run's pages hold case data too.** `trace.html` and `submissions.html` show outside text only as text, and their content policy lets no other script run and nothing be loaded.
 
 **Known limits.** A person, company or account that only a document mentions is not in the table, so it is still sent when the document is read. Accounts and confirmers found in that read are hidden from the calls after it. The narrative check gets the age worked out from the registry's birth date, because it checks the note's age comparison. This is pseudonymised data, not anonymous data, so the bank must still approve both platforms.
 

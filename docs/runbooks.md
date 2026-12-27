@@ -7,6 +7,8 @@ One runbook per signal on the operations page. The signals, watch levels and fir
 - The operations page is `runs/<run name>/operations.html`. It is written after every alert and every 30 seconds between alerts, and an open page reloads itself. If its "Written" time is minutes old, the run has stopped.
 - Alerts that need a person are in the first table, "Needs an operator". Each row names its runbook.
 - The trace for one alert is `runs/<run name>/traces/<alert_id>.jsonl`. Polls, preflight and probes are in `none.jsonl`.
+- `trace.html` and `submissions.html`, beside the operations page, show one alert at a time: pick it from the list, or open `trace.html#<alert_id>`. For a model call, the trace page shows the masked text that was sent. Neither page reloads itself.
+- For a run made before these pages existed, `aml-agent pages runs/<run name>` writes them. The run must have stopped.
 - On dev and fixtures, `python -m evals.audit_match runs/<run name> --state <state file>` checks that every call the service saw is in our trace.
 - On dev and fixtures we hold the service's state file, so `python tools/runtime.py pending`, `audit` and `stats` work. On the holdout the assessors hold it. There we rely on our receipts and traces, and we ask the assessors.
 - After the freeze only settings change. No runbook step changes code or a prompt during a run.
