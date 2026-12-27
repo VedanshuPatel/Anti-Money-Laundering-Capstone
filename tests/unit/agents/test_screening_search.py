@@ -50,6 +50,28 @@ async def test_search_counts_timeouts_against_the_remaining_budget(failures, use
     assert [(a.n, a.http_status) for a in search.attempts] == attempts
 
 
+@pytest.mark.parametrize(
+    ("failures", "used", "waits"),
+    [
+        pytest.param(0, 0, [], id="answered-at-once"),
+        pytest.param(1, 0, [2], id="one-timeout"),
+        pytest.param("always", 0, [2, 5], id="all-three-attempts"),
+        pytest.param(0, 2, [5], id="resumed-before-the-last"),
+    ],
+)
+async def test_search_waits_longer_before_each_new_attempt(failures, used, waits):
+    from aml_agent.agents.screening_media import ScreeningSession
+
+    world, clock = WorldBuilder(), FakeClock()
+    key = world.fault(NAME, failures=failures)
+    session = ScreeningSession(FakeBankGateway(world.build()), MemoryJournal(), clock)
+    await session.journal.record_screening_attempt("alert", key, used)
+
+    await session.search("alert", NAME, max_attempts=3)
+
+    assert clock.sleeps == waits
+
+
 async def test_search_resumes_the_saved_answer_without_repeating_a_completed_search():
     from aml_agent.agents.screening_media import ScreeningSession
 
@@ -91,6 +113,22 @@ async def test_search_retries_an_unsent_request_without_spending_a_service_attem
         await journal.screening_attempts("A", "vale harbor"),
         result.failure,
     ) == (calls, recorded, len(recorded), failure)
+
+
+async def test_unsent_search_waits_and_still_leaves_all_three_attempts():
+    from aml_agent.agents.screening_media import ScreeningSession
+
+    bank, clock = FakeBankGateway(WorldBuilder().build()), FakeClock()
+    bank.fail_next("search_screening", ScreeningNotSent())
+    bank.fail_next("search_screening", ScreeningTimeout(), times=2)
+    session = ScreeningSession(bank, MemoryJournal(), clock)
+
+    result = await session.search("A", NAME, max_attempts=3)
+
+    assert ([(a.n, a.http_status) for a in result.attempts], clock.sleeps) == (
+        [(1, 503), (2, 503), (3, 200)],
+        [2, 5, 5],
+    )
 
 
 async def test_unsent_search_releases_only_the_last_reservation_for_retry():

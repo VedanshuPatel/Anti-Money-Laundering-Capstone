@@ -7,11 +7,15 @@ import pytest
 from anthropic import AsyncAnthropicFoundry
 
 from aml_agent.adapters.fakes import FakeClock
+from aml_agent.adapters.model.failover import FailoverModelClient
 from aml_agent.adapters.model.foundry import FoundryModelClient
 from aml_agent.contracts import ModelInvalidOutput, ModelRefused, ModelTruncated, ModelUnavailable
 from aml_agent.resilience.breaker import BreakerState
+from aml_agent.resilience.retry import BreakerOpen
 from tests.contract.suites.samples import ACTIVITY, activity_call
-from tests.unit.adapters.model._platform import GOOD, PROBE
+from tests.unit.adapters.model._platform import GOOD, PROBE, ScriptedPlatform
+
+JSON = {"content-type": "application/json"}
 
 
 def _message(text=GOOD, stop_reason="end_turn"):
@@ -106,6 +110,46 @@ async def test_foundry_failed_request_is_sent_four_times_and_then_probed_once(cl
         await client.complete(activity_call())
 
     assert len(service.requests) == 5
+
+
+UNREADABLE = [
+    pytest.param(httpx2.Response(200, html="<html>Bad gateway</html>"), id="html"),
+    pytest.param(httpx2.Response(200, content=b'{"id": "msg', headers=JSON), id="cut-off-json"),
+    pytest.param(httpx2.Response(200, content=b"", headers=JSON), id="empty"),
+    pytest.param(httpx2.Response(200, content=b'\xff\xfe{"a":1}', headers=JSON), id="not-text"),
+    pytest.param(httpx2.Response(200, json={"ok": True}), id="another-object"),
+    pytest.param(httpx2.Response(200, json=[1]), id="a-list"),
+]
+
+
+@pytest.mark.parametrize("reply", UNREADABLE)
+async def test_foundry_unreadable_reply_is_tried_again(client, service, reply):
+    service.replies = [reply, _message()]
+
+    result = await client.complete(activity_call())
+
+    assert (result.parsed, result.tries) == (ACTIVITY, 2)
+
+
+@pytest.mark.parametrize("reply", UNREADABLE)
+async def test_foundry_that_stays_unreadable_hands_the_call_to_the_fallback(client, service, clock, reply):
+    service.replies = [reply]
+    fallback = ScriptedPlatform("bedrock", clock)
+
+    result = await FailoverModelClient(client, fallback, clock=clock).complete(activity_call())
+
+    assert (result.provider, client.breaker.state) == ("bedrock", BreakerState.OPEN)
+
+
+async def test_foundry_unreadable_replies_count_toward_the_breaker(client, service):
+    service.replies = [httpx2.Response(200, html="<html>Bad gateway</html>"), _message()]
+    for _ in range(4):
+        client.breaker.record_failure()
+
+    with pytest.raises(BreakerOpen):
+        await client.attempt(activity_call())
+
+    assert client.breaker.state is BreakerState.OPEN
 
 
 async def test_foundry_rate_limit_waits_as_long_as_it_states(client, service, clock):

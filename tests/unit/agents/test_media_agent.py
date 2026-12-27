@@ -6,7 +6,14 @@ from pathlib import Path
 import pytest
 
 from aml_agent.adapters.fakes import FakeBankGateway, FakeModelClient, WorldBuilder
-from aml_agent.contracts import Disagreement, ModelRefused, ModelUnavailable, ServiceUnavailable, UntrustedText
+from aml_agent.contracts import (
+    AllegationStatus,
+    Disagreement,
+    ModelRefused,
+    ModelUnavailable,
+    ServiceUnavailable,
+    UntrustedText,
+)
 from aml_agent.prompts.registry import PromptRegistry
 from tests.unit.agents._articles import story
 from tests.unit.agents._screening import company, exercise, party, person
@@ -263,3 +270,112 @@ async def test_missing_related_company_cannot_confirm_a_named_associate():
     result = await exercise(_world(article), [request], [subject], reader=reader)
 
     assert result.media_outcome == "discounted"
+
+
+def _with(reading, **facts):
+    """The reading with these facts changed. A string is a quote, None drops the fact, a pair is a value and quote."""
+    updates = {}
+    for name, new in facts.items():
+        fact = getattr(reading, name)
+        value, quote = new if isinstance(new, tuple) else (None if new is None else fact.value, new)
+        updates[name] = fact.model_copy(update={"value": value, "quote": quote})
+    return reading.model_copy(update=updates)
+
+
+INVENTED = "Ms Mira Holt was reported on."
+
+
+async def test_article_with_an_unsupported_quote_is_read_once_more():
+    source, answer = story()
+    model = FakeModelClient({"article_facts": [_with(answer, subject_name=INVENTED), answer]})
+
+    result = await _review(_world(source), model)
+
+    assert (result.media_outcome, len(model.calls)) == ("relevant", 2)
+
+
+async def test_article_with_every_quote_supported_is_read_once():
+    source, answer = story()
+    model = FakeModelClient({"article_facts": [answer, answer]})
+
+    await _review(_world(source), model)
+
+    assert len(model.calls) == 1
+
+
+async def test_article_whose_quotes_stay_unsupported_is_read_no_more_than_twice():
+    source, answer = story()
+    bad = _with(answer, subject_name=INVENTED)
+    model = FakeModelClient({"article_facts": [bad, bad, answer]})
+
+    result = await _review(_world(source), model)
+
+    assert (result.media_outcome, len(model.calls)) == ("discounted", 2)
+
+
+@pytest.mark.parametrize("failure", [ModelUnavailable, ModelRefused])
+async def test_article_keeps_its_supported_facts_when_the_second_answer_fails(failure):
+    source, answer = story(nationality="Ireland")
+    model = FakeModelClient({"article_facts": [_with(answer, nationality=INVENTED), failure()]})
+
+    result = await _review(_world(source), model)
+
+    assert (result.articles[0].reading, result.media_outcome) == (_with(answer, nationality=None), "relevant")
+
+
+async def test_article_second_answer_fills_only_what_the_first_lost():
+    source, answer = story(injection=" Later aged 51.")
+    first = _with(answer, subject_name=INVENTED)
+    second = _with(answer, age=(51, source.text.text), city=None)
+    model = FakeModelClient({"article_facts": [first, second]})
+
+    result = await _review(_world(source), model)
+
+    assert result.articles[0].reading == answer
+
+
+@pytest.mark.parametrize(
+    ("first_name", "kept"),
+    [
+        pytest.param("Ann Byrne, not in this article", "second", id="first-name-unproven"),
+        pytest.param(None, "first", id="first-name-proven"),
+    ],
+)
+async def test_article_answers_about_two_people_are_never_mixed(first_name, kept):
+    source, answer = story(nationality="Ireland", injection=" Ann Byrne, 60, was a witness.")
+    text = source.text.text
+    about_ann = _with(answer, subject_name=("Ann Byrne", first_name or text), age=(60, text), nationality=INVENTED)
+    about_mira = _with(answer, city=None)
+    model = FakeModelClient({"article_facts": [about_ann, about_mira]})
+
+    result = await _review(_world(source), model)
+
+    expected = {"first": _with(about_ann, nationality=None), "second": about_mira}
+    assert result.articles[0].reading == expected[kept]
+
+
+async def test_article_status_is_not_joined_to_a_different_allegation():
+    source, answer = story(offence="bribery", injection=" Tax evasion charges were withdrawn.")
+    text = source.text.text
+    first = _with(answer, status=INVENTED)
+    second = _with(
+        answer, allegation=("tax evasion", text), status=(AllegationStatus.WITHDRAWN, text), subject_role=None
+    )
+    lowered = text.replace("Tax evasion", "tax evasion")
+    source = source.model_copy(update={"text": source.text.model_copy(update={"text": lowered})})
+    model = FakeModelClient({"article_facts": [first, second]})
+
+    result = await _review(_world(source), model)
+
+    assert result.articles[0].reading.status.value is None
+
+
+async def test_independent_read_with_an_unsupported_quote_is_asked_once_more():
+    article, first = story()
+    world = _world(article)
+    previous = await _review(world, FakeModelClient({"article_facts": [first]}))
+    model = FakeModelClient({"article_second_read": [_with(first, subject_name=INVENTED), first]})
+
+    result = await _review(world, model, previous=previous, second_read_ids=("N",))
+
+    assert (result.disagreements, len(model.calls)) == ((), 2)
