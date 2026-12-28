@@ -152,6 +152,14 @@ def _changes(first: ArticleReading | None, second: ArticleReading | None) -> tup
             differs = not same_allegation(first, second)
         elif field == "named_associates":
             differs = {a.value for a in first.named_associates} != {a.value for a in second.named_associates}
+        elif field == "subject_name":
+            left, right = first.subject_name.value, second.subject_name.value
+            differs = (left is None) != (right is None) or (
+                left is not None
+                and right is not None
+                and _normalize_subject(left, first.subject_kind.value)
+                != _normalize_subject(right, second.subject_kind.value)
+            )
         else:
             differs = getattr(first, field).value != getattr(second, field).value
         if differs:

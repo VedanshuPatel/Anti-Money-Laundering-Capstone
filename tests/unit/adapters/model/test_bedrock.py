@@ -266,11 +266,11 @@ UNREADABLE = [
                 {
                     "stopReason": "end_turn",
                     "output": {"message": {"content": [{"text": GOOD}]}},
-                    "usage": {"inputTokens": True, "outputTokens": 2},
+                    "usage": {"inputTokens": "ten", "outputTokens": 2},
                 }
             ).encode(),
         ),
-        id="bool-tokens",
+        id="string-tokens",
     ),
     pytest.param(
         _response(

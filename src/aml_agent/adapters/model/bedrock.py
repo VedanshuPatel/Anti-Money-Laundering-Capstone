@@ -3,7 +3,6 @@
 import asyncio
 import json
 from collections.abc import Callable, Mapping
-from json import JSONDecodeError
 from typing import Any
 
 import boto3  # type: ignore[import-untyped]
@@ -82,7 +81,7 @@ class BedrockModelClient(PlatformModelClient):
             reply: object = await asyncio.to_thread(self._sdk.converse, **body)
         except ClientError as error:
             raise rejected("bedrock", error.response["ResponseMetadata"]["HTTPStatusCode"]) from error
-        except (BotoCoreError, JSONDecodeError, UnicodeDecodeError, AttributeError, TypeError) as error:
+        except (BotoCoreError, UnicodeDecodeError, AttributeError, TypeError, ValueError) as error:
             raise RequestFailed(f"bedrock: {type(error).__name__}") from error
         return _parse_reply(reply)
 
@@ -100,7 +99,13 @@ def _parse_reply(reply: object) -> PlatformReply:
     usage_raw = reply.get("usage")
     input_tokens = usage_raw.get("inputTokens") if isinstance(usage_raw, Mapping) else None
     output_tokens = usage_raw.get("outputTokens") if isinstance(usage_raw, Mapping) else None
-    if not isinstance(content, list) or not isinstance(input_tokens, int) or not isinstance(output_tokens, int):
+    if (
+        not isinstance(content, list)
+        or type(input_tokens) is not int
+        or type(output_tokens) is not int
+        or input_tokens < 0
+        or output_tokens < 0
+    ):
         raise RequestFailed("bedrock: unreadable reply")
     text = "".join(
         block["text"] for block in content if isinstance(block, Mapping) and isinstance(block.get("text"), str)
