@@ -164,7 +164,7 @@ uv run --no-env-file python -m evals.policy_holdout.check        # verify 162 re
 uv run --no-env-file python -m evals.demo --fixture S-07b        # step-by-step terminal walkthrough (no LLM)
 
 # Live (requires provider credentials in .env)
-uv run --env-file .env python -m evals.fixtures --live           # 43 model-backed BP-14 fixtures (--stability for 3x run)
+uv run --env-file .env python -m evals.fixtures --live           # 46 model-backed BP-14 fixtures (--stability for 3x run)
 uv run --env-file .env python -m evals.build_half --live         # 28-alert Dev Build half + kit scorer
 uv run --env-file .env python -m evals.policy_holdout.check --live --workers 4
 uv run --env-file .env python -m evals.demo --live --alerts ALR-D001 ALR-D043

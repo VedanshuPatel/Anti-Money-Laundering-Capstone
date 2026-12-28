@@ -173,6 +173,7 @@ A shared outage pauses the queue and resumes it. Only a failure that belongs to 
 | A party's screening, after the permitted attempts, under `POL-SCREEN-2026` | `screening_result` is `unavailable`. `screening_unavailable` is added to any other codes that hold. The attempts are described. The party is never called clear (§6) | None |
 | The same, under `POL-SCREEN-2024` | The party is never called clear | OP-04 |
 | A party that can't be identified or searched | With no other reason, `screening_unavailable` is given (OP-28). `screening_result` is `unavailable`. The party is never called clear. The note names what was missing | None |
+| An article whose offence is unclear | With no other reason, `adverse_media` is given (OP-63). The note's first line names the article | None |
 | A news search | With no other reason, `adverse_media` is given (OP-26). The draft's `adverse_media` value shows what was found. The note's first line says the search did not finish | None |
 | A document that can't be read | It supports nothing. With no other reason, `payee_authority` is given (OP-27). The note names the document | None |
 | The KYC profile | With no other reason, `undisclosed_related_party` is given, or `funnel_activity` when the funnel test needed it (OP-27, OP-03) | None |

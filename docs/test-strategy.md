@@ -94,7 +94,7 @@ Failures the service can't produce (timeouts, 5xx, bad JSON on any endpoint) are
 
 ## 6. Fixtures, the dev set and the blind set
 
-**Fixtures.** There are 108, in 13 groups. About 40 are full alerts run end to end. The rest are small inputs to one function. Each is defined once, with the world builder from BP-01. A rule ticket uses it as the input to one function. BP-14 serves the full alerts through the service and scores them with the checker. The full alerts and their labels are in `evals/fixtures/`. `uv run python -m evals.fixtures` runs the 61 code-decided alerts offline by default, `--only S-07` runs one case, and `--list` shows all alerts including what is on hold. A case that code decides gets a stand-in model that states nothing. The 42 model-backed alerts run fresh against the real models with `--live` (no caching), and `--stability` runs them three times to check variance.
+**Fixtures.** There are 109, in 13 groups. About 40 are full alerts run end to end. The rest are small inputs to one function. Each is defined once, with the world builder from BP-01. A rule ticket uses it as the input to one function. BP-14 serves the full alerts through the service and scores them with the checker. The full alerts and their labels are in `evals/fixtures/`. `uv run python -m evals.fixtures` runs the 61 code-decided alerts offline by default, `--only S-07` runs one case, and `--list` shows all alerts including what is on hold. A case that code decides gets a stand-in model that states nothing. The 46 model-backed alerts run fresh against the real models with `--live` (no caching), and `--stability` runs them three times to check variance.
 
 | Group | Count | Covers | Built in |
 | --- | --- | --- | --- |
@@ -102,7 +102,7 @@ Failures the service can't produce (timeouts, 5xx, bad JSON on any endpoint) are
 | T | 11 | Tracing | BP-04. Round-tripping verdicts in BP-06 |
 | O | 11 | Ownership and related parties | BP-05. Verdicts in BP-06 |
 | S | 14 | Screening | BP-08. Sanctions verdicts in BP-06 |
-| M | 8 | News | BP-08 |
+| M | 9 | News | BP-08 |
 | A | 14 | Payee authority | BP-07 for the reading. BP-16 for the verdict |
 | U | 6 | Funnel | BP-04, BP-05, BP-06, BP-07 |
 | V | 1 | Applying a policy review | BP-09 |
@@ -185,7 +185,7 @@ The seven gates are BRIEF §5's, scored by the unmodified checker. Its exit code
 | Evidence coverage | 0.85 |
 
 - **On every pull request:** unit tests, contract tests, code-decided fixtures and the repo checks in section 7.
-- **In the live tier (after prompt changes and before release):** the 42 model-backed fixtures (`--live`) and the build half (`python -m evals.build_half --live`), called directly against the real models with no cache.
+- **In the live tier (after prompt changes and before release):** the 46 model-backed fixtures (`--live`) and the build half (`python -m evals.build_half --live`), called directly against the real models with no cache.
 - **At each checkpoint:** the checkpoint half, live.
 - **Twice:** the blind set.
 

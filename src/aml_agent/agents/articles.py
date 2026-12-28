@@ -5,7 +5,15 @@ from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 from aml_agent.agents._names import normalize_entity_name, normalize_person_name
-from aml_agent.agents.media import match_article, resolve_articles, same_allegation, unmatched_age
+from aml_agent.agents.media import (
+    covered_offence,
+    match_article,
+    resolve_articles,
+    same_allegation,
+    same_charges,
+    unclear_offences,
+    unmatched_age,
+)
 from aml_agent.agents.screening_hits import DEFAULT_NAME_THRESHOLD, name_threshold, names_agree
 from aml_agent.contracts import (
     AdverseMedia,
@@ -28,6 +36,7 @@ from aml_agent.contracts import (
     PartyRequest,
     PartyRole,
     Person,
+    Quoted,
     Relevance,
     ScreeningFindings,
     Step,
@@ -43,6 +52,8 @@ from aml_agent.prompts.registry import PromptRegistry
 
 _CLAIM = ("allegation", "subject_role", "status")
 """What an article alleges. These describe one allegation, so they are never joined across two."""
+
+OFFENCE_UNCLEAR = "article_offence_unclear"
 
 
 def _normalize_subject(name: str, kind: SubjectKind | None) -> str:
@@ -63,22 +74,34 @@ def _different_subjects(first: ArticleReading, second: ArticleReading) -> bool:
     )
 
 
+def _listed(charge: Quoted[str], known: Sequence[Quoted[str]]) -> bool:
+    """Whether a longer or shorter wording of the charge is already there."""
+    text = charge.value.casefold()
+    return any(text in item.value.casefold() or item.value.casefold() in text for item in known)
+
+
 def _fill_missing(
     first: ArticleReading, retry: ArticleReading, *, first_raw: ArticleReading, retry_raw: ArticleReading
 ) -> ArticleReading:
     """Keep the first answer's supported facts and fill only the missing ones, never mixing two subjects."""
     if _different_subjects(first_raw, retry_raw):
         return retry if first.subject_name.value is None and retry.subject_name.value is not None else first
-    facts = [name for name in ArticleReading.model_fields if name != "named_associates"]
+    facts = [name for name in ArticleReading.model_fields if name not in ("named_associates", "covered_charges")]
     missing = {name for name in facts if getattr(first, name).value is None}
-    if missing.intersection(_CLAIM) and not same_allegation(first_raw, retry_raw):
-        missing.difference_update(_CLAIM)
-        if all(getattr(retry, name).value is not None for name in _CLAIM):
-            missing.update(_CLAIM)
+    charges = (*first.covered_charges, *(c for c in retry.covered_charges if not _listed(c, first.covered_charges)))
+    if not same_allegation(first_raw, retry_raw):
+        charges = first.covered_charges
+        # The category belongs to its allegation. Without one, it neither starts nor blocks a replacement.
+        lost = missing.intersection(_CLAIM)
+        missing.difference_update(_CLAIM, {"offence"})
+        if lost and all(getattr(retry, name).value is not None for name in _CLAIM):
+            missing.update(_CLAIM, {"offence"})
+            charges = retry.covered_charges
     updates: dict[str, Any] = {name: getattr(retry, name) for name in missing}
     known = {item.value for item in first.named_associates}
     extra = tuple(item for item in retry.named_associates if item.value not in known)
     updates["named_associates"] = (*first.named_associates, *extra)
+    updates["covered_charges"] = charges
     return first.model_copy(update=updates)
 
 
@@ -144,6 +167,11 @@ def _changes(first: ArticleReading | None, second: ArticleReading | None) -> tup
     for field in ArticleReading.model_fields:
         if field == "allegation":
             differs = not same_allegation(first, second)
+        elif field == "offence":
+            # Fraud or financial crime is one answer for section 7. A changed allegation is already listed.
+            differs = "allegation" not in changed and covered_offence(first) != covered_offence(second)
+        elif field == "covered_charges":
+            differs = "allegation" not in changed and not same_charges(first, second)
         elif field == "named_associates":
             differs = {a.value for a in first.named_associates} != {a.value for a in second.named_associates}
         elif field == "subject_name":
@@ -225,7 +253,18 @@ def reevaluate_articles(
         media_outcome = AdverseMedia.RELEVANT
     else:
         media_outcome = AdverseMedia.DISCOUNTED if articles else AdverseMedia.NONE
-    return previous.model_copy(update={"articles": articles, "media_outcome": media_outcome, "disagreements": ()})
+    flags = (
+        *(flag for flag in previous.flags if flag.code != OFFENCE_UNCLEAR),
+        *_unclear_flags(articles, min_identifiers),
+    )
+    return previous.model_copy(
+        update={"articles": articles, "media_outcome": media_outcome, "disagreements": (), "flags": flags}
+    )
+
+
+def _unclear_flags(articles: Sequence[ArticleFacts], min_identifiers: int) -> tuple[Flag, ...]:
+    unclear = unclear_offences(articles, min_identifiers=min_identifiers)
+    return tuple(Flag(code=OFFENCE_UNCLEAR, subject_id=article_id) for article_id in unclear)
 
 
 def _associates(
@@ -333,6 +372,7 @@ async def review_news(
                 flags.append(Flag(code="media_birth_date_missing", subject_id=subject))
             facts.append(item)
     articles = resolve_articles(facts, min_identifiers=min_identifiers)
+    flags.extend(_unclear_flags(articles, min_identifiers))
     if any(item.relevance == Relevance.RELEVANT for item in articles):
         return articles, AdverseMedia.RELEVANT
     return articles, AdverseMedia.DISCOUNTED if articles else AdverseMedia.NONE

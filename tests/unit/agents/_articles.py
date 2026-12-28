@@ -15,6 +15,8 @@ def story(
     status="charged",
     role="accused",
     offence="bribery",
+    category=None,
+    charges=(),
     region=None,
     number=None,
     key="N",
@@ -31,6 +33,7 @@ def story(
         "allegation": offence,
         "subject_role": role,
         "status": status,
+        "offence": category,
     }
     text = "Report on " + ", ".join(str(v) for v in (*values.values(), associate) if v is not None) + "."
     source = Article.model_validate(
@@ -38,4 +41,5 @@ def story(
     )
     fields = {k: {"value": v, "quote": text if v is not None else None} for k, v in values.items()}
     fields["named_associates"] = [{"value": associate, "quote": text}] if associate else []
+    fields["covered_charges"] = [{"value": charge, "quote": text} for charge in charges]
     return source, ArticleReading.model_validate(fields)

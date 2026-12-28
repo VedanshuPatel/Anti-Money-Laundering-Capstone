@@ -30,6 +30,7 @@ from tests.unit.policy._config import RULINGS, TABLE
 PROSE = CaseProse(
     reasoning="The payment matches a stated purpose.",
     innocent_explanation="It may be an ordinary loan repayment.",
+    assumptions="This assumes the records are complete. A missing record could change the result.",
     next_check="The analyst should reconcile the loan balance.",
     follow_ups=(),
 )

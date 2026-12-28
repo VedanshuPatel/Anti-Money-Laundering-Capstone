@@ -80,6 +80,16 @@ class AllegationStatus(StrEnum):
     CLEARED = "cleared"
 
 
+class OffenceKind(StrEnum):
+    """The four kinds POL-SCREEN-2026 section 7 names, and everything else."""
+
+    FINANCIAL_CRIME = "financial_crime"
+    FRAUD = "fraud"
+    BRIBERY = "bribery"
+    SANCTIONS_EVASION = "sanctions_evasion"
+    OTHER = "other"
+
+
 class ArticleReading(ModelOutput):
     """What a reading call takes from one article: who it is about and what it alleges, each with its quote."""
 
@@ -94,6 +104,8 @@ class ArticleReading(ModelOutput):
     allegation: Stated[str]
     subject_role: Stated[SubjectRole]
     status: Stated[AllegationStatus]
+    offence: Stated[OffenceKind] = Stated[OffenceKind](value=None, quote=None)
+    covered_charges: tuple[Quoted[str], ...] = ()
 
 
 class Relevance(StrEnum):

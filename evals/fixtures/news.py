@@ -149,11 +149,71 @@ REPORTS = (
     ),
 )
 
+REWORDED = (
+    Report(
+        "M-09a",
+        "A money laundering charge that never uses the usual words",
+        RULE + "a financial crime counts however the article words it",
+        "Cordelia Wrenfield",
+        "Larchmont Tiles",
+        [
+            (
+                "Tile importer before the judge",
+                "{name}, 48, of Calgary is charged with passing the takings of a drugs ring through the accounts of "
+                "{company}, where she is a director. She denies it.",
+                "2026-04-14",
+            )
+        ],
+        True,
+    ),
+    Report(
+        "M-09b",
+        "The payee's director is accused of taking clients' money",
+        RULE + "a financial crime counts however the article words it",
+        "Ignatius Pemberley",
+        "Quillfeather Books",
+        [
+            (
+                "Bookseller faces trial",
+                "Calgary police charged {name}, 48, with helping himself to deposits that clients had left in his "
+                "care. {name} lives in the city and is a director of {company}.",
+                "2026-05-06",
+            )
+        ],
+        True,
+    ),
+    Report(
+        "M-09c",
+        "The fraud charge is dropped, and a reworded laundering charge is still open",
+        RULE + "a charge that has not been resolved",
+        "Seraphina Holloway",
+        "Driftwood Marine",
+        [
+            (
+                "Boat dealer charged twice over",
+                "{name}, 48, of Calgary was charged with wire fraud and laundering the proceeds of drug sales. She is "
+                "a director of {company}.",
+                "2025-10-08",
+            ),
+            (
+                "Fraud count falls away",
+                "Prosecutors withdrew the wire fraud charge against {name}, 48, a Calgary resident and director of "
+                "{company}. They said nothing about the rest of the case.",
+                "2026-03-25",
+            ),
+        ],
+        True,
+    ),
+)
+"""M-09: section 7 names kinds of crime, not words. None of these can be found with a list of words alone."""
+
 
 def add_news(book: Book) -> None:
     for report in REPORTS:
         _add_report(book, report)
     _companies(book)
+    for report in REWORDED:
+        _add_report(book, report)
 
 
 def _add_report(book: Book, report: Report) -> None:

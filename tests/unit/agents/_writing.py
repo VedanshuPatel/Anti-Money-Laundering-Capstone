@@ -47,6 +47,7 @@ def prose_for_outage():
     return CaseProse(
         reasoning="Three attempts returned HTTP 503, leaving the payee unscreened.",
         innocent_explanation="A service outage could explain the failures but cannot rule out a match.",
+        assumptions="This assumes the outage did not hide a match. A match would change the reason.",
         next_check="Sanctions Compliance should repeat the search. A clear result would remove the outage reason.",
         follow_ups=(
             FollowUp(

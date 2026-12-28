@@ -24,6 +24,7 @@ class CaseProse(ModelOutput):
 
     reasoning: NonEmpty
     innocent_explanation: NonEmpty
+    assumptions: NonEmpty
     next_check: NonEmpty
     follow_ups: tuple[FollowUp, ...]
 

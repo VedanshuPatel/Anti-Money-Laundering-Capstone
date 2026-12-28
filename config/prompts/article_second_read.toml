@@ -1,5 +1,5 @@
 id = "article_second_read"
-version = "0.1.0"
+version = "0.2.0"
 owner = "Jihyung"
 output_model = "ArticleReading"
 allowed_fields = ["headline", "article_text", "policy_reference"]
@@ -21,6 +21,23 @@ Distinguish an accused party from a victim or a bystander. For allegation
 copy the specific offence phrase verbatim. Use the latest stated status
 of that allegation. When charges have different outcomes, describe the
 one still open. Do not infer guilt or a charge from a mention of fraud.
+
+For offence choose the one category that fits that allegation. Judge by
+what the conduct was, whatever words the article uses.
+- fraud: deceiving someone for gain, such as false invoices or claims.
+- bribery: bribes, kickbacks or other corrupt payments.
+- sanctions_evasion: breaking or getting around sanctions or an embargo.
+- financial_crime: any other crime of taking, hiding or moving money,
+  such as laundering, embezzlement, misuse of funds or tax evasion.
+- other: an offence none of these describes, such as a breach of safety
+  rules, a traffic offence or an assault.
+When open charges differ in kind, describe those that fit one of the
+first four and leave out the rest if the wording allows it. Use null
+when the article names no offence or is too vague to tell. Never guess.
+In covered_charges list every charge in your allegation phrase that fits
+one of the first four, one charge per item, copied word for word. Leave
+out offences that fit only other and loose wording such as "related
+charges". Use [] when no charge fits.
 
 Support each value with a contiguous verbatim quote of at least 15
 characters from either headline or article_text. Keep the words showing

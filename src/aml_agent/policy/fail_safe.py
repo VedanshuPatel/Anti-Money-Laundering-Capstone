@@ -24,6 +24,8 @@ FAIL_SAFE_CODES: Final[Mapping[str, ReasonCode]] = {
     # OP-26
     "media_search_incomplete": ReasonCode.ADVERSE_MEDIA,
     "article_unreadable": ReasonCode.ADVERSE_MEDIA,
+    # OP-63
+    "article_offence_unclear": ReasonCode.ADVERSE_MEDIA,
     # OP-27
     "document_unreadable": ReasonCode.PAYEE_AUTHORITY,
     "kyc_unreadable": ReasonCode.UNDISCLOSED_RELATED_PARTY,

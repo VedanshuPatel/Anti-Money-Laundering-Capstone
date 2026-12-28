@@ -25,6 +25,7 @@ def _prose(text):
     return CaseProse(
         reasoning=text,
         innocent_explanation="A loan repayment is plausible.",
+        assumptions="This assumes the records are complete. A missing record could change the result.",
         next_check="Check the loan balance with the analyst.",
         follow_ups=(),
     )

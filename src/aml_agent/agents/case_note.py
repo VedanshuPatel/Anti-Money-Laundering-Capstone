@@ -25,6 +25,7 @@ from aml_agent.contracts import (
     SecondRead,
     SourceSystem,
     StatedPurpose,
+    StopReason,
     Verdict,
     VerdictStatus,
     View,
@@ -83,6 +84,7 @@ _GAPS = {
     "funnel_comparison_missing": "the receipts of {0} could not be compared with the customer's expected activity",
     "media_search_incomplete": "the news search did not finish for {0}",
     "article_unreadable": "article {0} could not be read",
+    "article_offence_unclear": "article {0} accuses the subject, but not clearly of a crime the news policy covers",
 }
 
 
@@ -467,6 +469,30 @@ def _limits(facts: CaseFacts, decision: Decision) -> Iterator[str]:
         yield line
 
 
+_PATH_ENDS = {
+    StopReason.OTHER_BANK: "The path stops at {0}, whose account is at another bank.",
+    StopReason.RETURNED_TO_CUSTOMER: "Tracing stops where the funds return to {0}. Later transfers were not followed.",
+    StopReason.NO_QUALIFYING_TRANSFER: "The path stops at {0} because no onward transfer met the tracing rule.",
+    StopReason.LOOP: "Tracing stops at {0}, where the path loops. Later transfers were not followed.",
+    StopReason.INCOMPLETE: "The path was not fully traced and may continue past {0}.",
+}
+
+
+def _search_limits(facts: CaseFacts) -> Iterator[str]:
+    """What the search could not see (POL-ALERT-2026 section 8). Code knows this, so no model writes it."""
+    flow = facts.flow
+    yield "The ledger covers only accounts at Northmarsh, so activity at other banks is not visible."
+    if flow.path:
+        yield _PATH_ENDS[flow.stop_reason].format(flow.path[-1])
+    if len(flow.hops) > 1 or flow.stop_reason == StopReason.NO_QUALIFYING_TRANSFER:
+        # The client asked for this in Q3.
+        yield "The tracing window includes both the day the funds arrived and its last day."
+    days = sorted({s.as_of for s in facts.ownership.as_of_dates if s.system == SourceSystem.REGISTRY and s.as_of})
+    if days:
+        span = f"{days[0]}" if len(days) == 1 else f"between {days[0]} and {days[-1]}"
+        yield f"The registry records are dated {span}, so later changes are not reflected."
+
+
 def narrative(
     facts: CaseFacts,
     decision: Decision,
@@ -489,6 +515,7 @@ def narrative(
         *_limits(facts, decision),
         "Assessment. " + _inline(prose.reasoning),
         "Innocent explanation. " + _inline(prose.innocent_explanation),
+        " ".join(("Assumptions and limits.", *_search_limits(facts), _inline(prose.assumptions))),
         "Next check. " + _inline(prose.next_check),
     ]
     opening = _opening(facts, decision, active_refresh is not None)
