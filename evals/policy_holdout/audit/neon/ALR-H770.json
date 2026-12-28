@@ -1,0 +1,33 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "sanctions_exposure"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-77002",
+    "ENT-77005",
+    "ENT-77007"
+  ],
+  "beneficial_owners": [
+    "ENT-77006"
+  ],
+  "screening_result": "confirmed_match",
+  "adverse_media": "none",
+  "alert_id": "ALR-H770",
+  "rationale": "Valid RM-07 case reviewed 2026-10-19 under POL-ALERT-2026 and POL-SCREEN-2026. Per POL-ALERT-2026 Section 2, TX-9177001 ($67,500, 2026-10-11) traces via TX-9177002 ($61,000, 90.37%, 2026-10-12) from ENT-77002 through ENT-77005 to ENT-77007 (100% owner ENT-77006). Per POL-SCREEN-2026 Sections 3 and 5, ENT-77005 matches EXR-77001 (VA-77005, United States (Virginia)), triggering sanctions_exposure. No media, faults, or other red flags.",
+  "valid": true,
+  "case_receipt": "0ed2b21802c1419d",
+  "policy_receipt": "481f2a8dacc078d6",
+  "case_hash": "4b0478d90f9c808b25598b510feacf1dcadf5be7033a34bdb5fcf03cabe7da21",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:18:56.303795+00:00",
+  "elapsed": 168.8,
+  "reported_cost": null
+}

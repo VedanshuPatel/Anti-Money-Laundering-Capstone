@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-51002",
+    "ENT-51004"
+  ],
+  "beneficial_owners": [
+    "ENT-51003"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H510",
+  "rationale": "Valid RM-12 case (review 2026-10-19) under POL-ALERT-2026 and POL-SCREEN-2026. Eight credits (2026-10-02 to 2026-10-10) from six unrelated individuals totaling $10,000 contradict KYC, but outflow TX-9151009 (2026-10-11, $7,999.99 to external ENT-51004, BO ENT-51003) is 79.9999%, below POL-ALERT-2026 sec. 5's 80% funnel threshold. No invoice claim, related party, screening hit, or media; close per sec. 6.",
+  "valid": true,
+  "case_receipt": "4f8deed2c4e48e49",
+  "policy_receipt": "e06d1f3b745292d3",
+  "case_hash": "79d8c2fe9cae323cc1eeb2d422526a1df37811826f69ba5f979cec6c34b6b225",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:12:29.210836+00:00",
+  "elapsed": 170.5,
+  "reported_cost": null
+}

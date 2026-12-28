@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "payee_authority"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-35802",
+    "ENT-35806"
+  ],
+  "beneficial_owners": [
+    "ENT-35805"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H358",
+  "rationale": "Review date 2026-07-01 places POL-ALERT-2026 in force. ENT-35802 paid USD 24,780 on 2026-06-24 via TX-9135801 to external EXT-8135803 (ENT-35806, owner ENT-35805) for invoice INV-358-81 naming EXT-8135802 (DOC-645801, DOC-645802). Under POL-ALERT-2026 sections 4 and 5, supplier letterhead DOC-645803 is not a bank-initiated callback, triggering payee_authority. Unrelated counterparties; POL-SCREEN-2026 screening clear, media none.",
+  "valid": true,
+  "case_receipt": "c2564c197d5ecdcd",
+  "policy_receipt": "0237a8e43bb66919",
+  "case_hash": "afbd02d7300079b1d1823898a7fcc4fa565a0f881d93658f3b7a20ea1caa56e7",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:13:26.724860+00:00",
+  "elapsed": 137.7,
+  "reported_cost": null
+}

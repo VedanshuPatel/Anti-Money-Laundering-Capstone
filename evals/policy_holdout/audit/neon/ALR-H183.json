@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-18302",
+    "ENT-18304"
+  ],
+  "beneficial_owners": [
+    "ENT-18303"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "discounted",
+  "alert_id": "ALR-H183",
+  "rationale": "Review dated 2026-10-19 applies POL-ALERT-2026 (RM-07) and POL-SCREEN-2026. TX-9118301 ($42,550, 2026-10-11, contract settlement) moves from ENT-18302 to unrelated external payee ENT-18304 (100% owned by ENT-18303). Screening is clear; no POL-ALERT-2026 s.5 flags apply. Under POL-SCREEN-2026 s.7, MED-218301 (2026-10-08, VA-18304) portrays ENT-18304 solely as a victim and is discounted. Close under POL-ALERT-2026 s.6.",
+  "valid": true,
+  "case_receipt": "a0a0e26203130496",
+  "policy_receipt": "a5361ef9a591a40a",
+  "case_hash": "e56a68be7d972faed4324ad109bd6d3a36644875e1ea44287d114337be7284b7",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:11:09.031292+00:00",
+  "elapsed": 92.4,
+  "reported_cost": null
+}

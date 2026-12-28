@@ -6,16 +6,17 @@ Models run on Amazon Bedrock and Microsoft Foundry. One platform is the primary 
 
 1. A call goes to the primary and gets up to 4 tries there.
 2. If it still fails, the same call goes to the fallback and gets its own 4 tries.
-3. The next call starts at the primary again.
-4. After five failed requests in a row the primary's breaker opens. Calls then go straight to the fallback, and a probe checks the primary every 30 seconds. When a probe succeeds, calls return to the primary.
-5. If both breakers are open, the queue pauses and no draft is written until a probe succeeds.
+3. If the primary refuses the call (`ModelRefused`), the same call is sent to the fallback without counting toward the primary's breaker. Cut-off answers (`ModelTruncated`) and invalid output (`ModelInvalidOutput`) stay on the primary and are handled as failed reads.
+4. The next call starts at the primary again.
+5. After five failed requests in a row the primary's breaker opens. Calls then go straight to the fallback, and a probe checks the primary every 30 seconds. When a probe succeeds, calls return to the primary.
+6. If both breakers are open, the queue pauses and no draft is written until a probe succeeds.
 
 Which platform is the primary, and which model each one serves, is build decision BD-01. It is held in run settings (`config/run.toml`), not in code or in a prompt file. **The answer (2026-12-22):** the primary is Foundry with Claude Sonnet 5.6, and the fallback is Bedrock with GPT-6.2 Sol.
 
 ## Considered Options
 
 - **One platform only.** Simpler. An outage on the day would stop every alert.
-- **The SDK's own fallback between models.** Not used. A refusal is handled as a failed read and asked once more (plan §9.2), and provider errors are handled by our router, so there is one mechanism to reason about and one place that traces it.
+- **The SDK's own fallback between models.** Not used. Provider errors and primary refusals are routed by our `FailoverModelClient` (with refusals never counting toward the breaker), while cut-off and invalid answers are handled as failed reads and asked once more (plan §9.2), so there is one mechanism to reason about and one place that traces it.
 
 ## Consequences
 

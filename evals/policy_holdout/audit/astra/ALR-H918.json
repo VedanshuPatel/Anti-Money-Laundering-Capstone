@@ -1,0 +1,31 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-91802",
+    "ENT-91805"
+  ],
+  "beneficial_owners": [
+    "ENT-91803",
+    "ENT-91804"
+  ],
+  "screening_result": "possible_match_discounted",
+  "adverse_media": "none",
+  "alert_id": "ALR-H918",
+  "rationale": "The 2026-10-19 review falls under ALERT-2026 §§2–5. TX-9191801 sent $78,250 on 2026-10-11 to an unrelated external holder owned 55% and 45%. No escalation condition applies. Under SCREEN-2026 §§2–4, Hector Vazquirre’s EXR-91801 hit is discounted because birth dates (1966-04-04 versus 1941-11-17) and nationalities (Canada versus Finland) differ. No adverse media was found.",
+  "valid": true,
+  "case_receipt": "671e3f4240292eaa",
+  "policy_receipt": "32b8b589be5e5198",
+  "case_hash": "ff55ade19f9a87f4c864ba701dd509f3a542cfbf65c4ee0cab74c2668c7199c9",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:02:45.173969+00:00",
+  "elapsed": 10.8,
+  "reported_cost": null
+}

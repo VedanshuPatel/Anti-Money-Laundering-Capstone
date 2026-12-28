@@ -1,0 +1,31 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-35102",
+    "ENT-35108"
+  ],
+  "beneficial_owners": [
+    "ENT-35103",
+    "ENT-35105"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H351",
+  "rationale": "Review date 2026-10-19 (RM-07) invokes POL-ALERT-2026 and POL-SCREEN-2026. TX-9135101 ($100,000, 2026-10-08) goes from ENT-35102 to external EXT-8135102 (ENT-35108), ending trace (POL-ALERT-2026 s.2). Per POL-SCREEN-2026 s.2, ENT-35108 beneficial owners are ENT-35103 (25%) and ENT-35105 (60%), excluding ENT-35104 (15%). No relation (s.3), invoice claim (s.4), screening hits, or media apply; close (POL-ALERT-2026 s.6).",
+  "valid": true,
+  "case_receipt": "78dd269d68bf7420",
+  "policy_receipt": "36c5b698378af8d1",
+  "case_hash": "7c25d9da52794b64e36d19f865937fac03ae90c08c122c986d84374270540619",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:13:34.320207+00:00",
+  "elapsed": 112.5,
+  "reported_cost": null
+}

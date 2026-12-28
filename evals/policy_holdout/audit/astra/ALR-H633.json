@@ -1,0 +1,33 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "round_tripping"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-63302",
+    "ENT-63304",
+    "ENT-63306"
+  ],
+  "beneficial_owners": [
+    "ENT-63305"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H633",
+  "rationale": "Under POL-ALERT-2026 §§2–5, both October 13 transfers equal 87% of the October 8 $100,000 debit. The lower ID TX-9163302 wins the day-five tie. The third holder shares director ENT-63301 with the customer and is KYC-disclosed, triggering only round_tripping. ENT-63305 owns 100%. Screening and news searches returned no hits.",
+  "valid": true,
+  "case_receipt": "6d3576c5b381815f",
+  "policy_receipt": "93fef04ef430e724",
+  "case_hash": "eab3080b3fcb784a7c7910262981cc39405a65750d0782bd1f8bae0394807a82",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:01:47.641989+00:00",
+  "elapsed": 10.9,
+  "reported_cost": null
+}

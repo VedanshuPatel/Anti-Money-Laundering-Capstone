@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-82202",
+    "ENT-82204"
+  ],
+  "beneficial_owners": [
+    "ENT-82203"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H822",
+  "rationale": "POL-ALERT-2026 §5 requires eight credits within ten elapsed days. Eight $1,250 credits from six unrelated individuals span 11 days (September 29–October 10), despite KYC inconsistency and 88% outflow. TX-9182209 reached an unrelated external company wholly owned by ENT-82203. No invoice claim, screening hits, adverse media or other escalation grounds exist.",
+  "valid": true,
+  "case_receipt": "6f374182c213cf4f",
+  "policy_receipt": "abae94bcf56b30cd",
+  "case_hash": "a50134812cb09b6d7224408cd1e03def88a8d0d1bc4c5b4bc3ee8a1aa6b15c95",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:03:17.050744+00:00",
+  "elapsed": 10.8,
+  "reported_cost": null
+}

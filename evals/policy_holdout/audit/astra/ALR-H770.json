@@ -1,0 +1,33 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "sanctions_exposure"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-77002",
+    "ENT-77005",
+    "ENT-77007"
+  ],
+  "beneficial_owners": [
+    "ENT-77006"
+  ],
+  "screening_result": "confirmed_match",
+  "adverse_media": "none",
+  "alert_id": "ALR-H770",
+  "rationale": "The 2026-10-19 review falls under POL-ALERT-2026. Section 2 traces $67,500 on October 11 to $61,000 (90.37%) on October 12. ENT-77006 owns 100% of the external beneficiary. Under POL-SCREEN-2026 §§3–5, intermediary ENT-77005 matches EXR-77001 by name, registration VA-77005 and Virginia jurisdiction. No other escalation reason or adverse media applies.",
+  "valid": true,
+  "case_receipt": "9e9bd92bbcb1cb11",
+  "policy_receipt": "cf7e17d030def1cb",
+  "case_hash": "4b0478d90f9c808b25598b510feacf1dcadf5be7033a34bdb5fcf03cabe7da21",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:03:07.665138+00:00",
+  "elapsed": 11.0,
+  "reported_cost": null
+}

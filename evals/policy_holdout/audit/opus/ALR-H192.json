@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-19202",
+    "ENT-19204"
+  ],
+  "beneficial_owners": [
+    "ENT-19203"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H192",
+  "rationale": "Review date 2026-10-19 puts POL-ALERT-2026 §5 in force. Funnel fails: eight 1,250 USD credits came from only five individuals, because Dora Caldwell holds both EXT-8119203 and EXT-8119208. The 8,800 outflow is 88% but irrelevant. TX-9119209 went to external Shelldown, owned 100% by ENT-19203 and unrelated. No invoice, screening list empty, no faults, no media.",
+  "valid": true,
+  "case_receipt": "3af94ef068e04118",
+  "policy_receipt": "97926f1a71b4b74a",
+  "case_hash": "852c85067720093bc7791dbf42cabd9fb2aec231ff49c04dbc433af68c5b3807",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:00:37.171365+00:00",
+  "elapsed": 10.4,
+  "reported_cost": 0.07845660000000002
+}

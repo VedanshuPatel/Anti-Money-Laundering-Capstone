@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2025",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-81902",
+    "ENT-81906"
+  ],
+  "beneficial_owners": [
+    "ENT-81905"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H819",
+  "rationale": "The 2026-04-01 RM-07 review falls under POL-ALERT-2025. Section 4 accepts signed supplier letter DOC-691903 authorizing INV-819-81 collection through EXT-8181903, inclusive of the USD 29,390 payment on 2026-03-27. The external agent is unrelated and wholly owned by ENT-81905. Screening and news searches returned no hits. No section 5 reason applies.",
+  "valid": true,
+  "case_receipt": "8bbc153c3bba7b3d",
+  "policy_receipt": "15b4ff87cdf01a45",
+  "case_hash": "3629947721a437457e9f10d0ca0786fdc8030380172b78d5dd1edd55dd4dd064",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:02:43.832983+00:00",
+  "elapsed": 10.8,
+  "reported_cost": null
+}

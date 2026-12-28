@@ -1,0 +1,31 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-91802",
+    "ENT-91805"
+  ],
+  "beneficial_owners": [
+    "ENT-91803",
+    "ENT-91804"
+  ],
+  "screening_result": "possible_match_discounted",
+  "adverse_media": "none",
+  "alert_id": "ALR-H918",
+  "rationale": "Review on 2026-10-19 falls under POL-ALERT-2026. TX-9191801 sent 78,250 USD on 2026-10-11 to EXT-8191802, an outside account, so the trace stops at ENT-91805. Its owners hold 55% and 45%. Hit EXR-91801 is discounted because its DOB (1941 vs 1966) and nationality (Finland vs Canada) differ. No shared director or address, no invoice claim, no credits and no news.",
+  "valid": true,
+  "case_receipt": "38871f8eb1fc1eeb",
+  "policy_receipt": "ab7e424d0082ac3b",
+  "case_hash": "ff55ade19f9a87f4c864ba701dd509f3a542cfbf65c4ee0cab74c2668c7199c9",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:02:31.944389+00:00",
+  "elapsed": 14.2,
+  "reported_cost": 0.0683412
+}

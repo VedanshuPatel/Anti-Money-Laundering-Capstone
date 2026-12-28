@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-65302",
+    "ENT-65304"
+  ],
+  "beneficial_owners": [
+    "ENT-65303"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H653",
+  "rationale": "POL-ALERT-2026 applies (review 2026-10-19, RM-12). TX-9165309 sent 8,500 USD on 2026-10-11 to external EXT-8165302 (ENT-65304), whose 100% owner is ENT-65303. No funnel_activity (§5): only 7 credits came from 6 individuals; TX-9165308 came from a company, ENT-65312. No related party, invoice claim, list hit, fault or media.",
+  "valid": true,
+  "case_receipt": "cf632dc294f87074",
+  "policy_receipt": "f8412b89b8d029eb",
+  "case_hash": "1cfa9efb2ed1706ddc0f1b0d5cfa947ec2ff49f6019a09b3a9432bd00b79c8dc",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:02:32.764751+00:00",
+  "elapsed": 11.6,
+  "reported_cost": 0.08397160000000001
+}

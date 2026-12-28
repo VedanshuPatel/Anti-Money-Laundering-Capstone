@@ -1,0 +1,34 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "round_tripping"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-29802",
+    "ENT-29804",
+    "ENT-29806",
+    "ENT-29802"
+  ],
+  "beneficial_owners": [
+    "ENT-29801"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H298",
+  "rationale": "POL-ALERT-2026 §§2 and 5 apply to the October 19 RM-12 review. The October 8–11 transfers of $100,000, $95,000, $90,000 and $87,000 satisfy tracing thresholds and return funds through two distinct intermediaries. ENT-29801 owns 100% of the customer. Screening and news searches yielded no hits. No other escalation reason applies.",
+  "valid": true,
+  "case_receipt": "dfb765e8502b2add",
+  "policy_receipt": "2f21f30ffc296cb6",
+  "case_hash": "c4e833d77c3fc48fb70e39eb0ab31b508fdba387db81a878e07ac6e6d278f39c",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:00:51.093061+00:00",
+  "elapsed": 12.0,
+  "reported_cost": null
+}

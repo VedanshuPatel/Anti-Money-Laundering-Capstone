@@ -1,0 +1,33 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "funnel_activity",
+    "sanctions_exposure"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-67302",
+    "ENT-67304"
+  ],
+  "beneficial_owners": [
+    "ENT-67303"
+  ],
+  "screening_result": "confirmed_match",
+  "adverse_media": "none",
+  "alert_id": "ALR-H673",
+  "rationale": "Valid RM-12 case under POL-ALERT-2026 (review 2026-10-19) and POL-SCREEN-2026. POL-ALERT-2026 s.5 funnel_activity: 8 credits ($10,000) from 6 unrelated persons (ENT-67305 to ENT-67310, 2026-10-02 to 2026-10-10) contradict KYC activity, with $8,800 (88%) exiting via TX-9167309 on 2026-10-11. POL-SCREEN-2026 s.3 and s.5 sanctions_exposure: ENT-67304 matches EXR-67301 on name, VA-67304, and Virginia; no media.",
+  "valid": true,
+  "case_receipt": "1019e57e8d9d1d10",
+  "policy_receipt": "ebafed60c5368cde",
+  "case_hash": "d78644e70cd38d5c937247c5cffe7fa6d63d3913104c8667fa9444c626b3b926",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:20:12.743857+00:00",
+  "elapsed": 140.3,
+  "reported_cost": null
+}

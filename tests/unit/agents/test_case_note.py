@@ -456,6 +456,23 @@ def test_note_applies_2026_supplier_letter_wording_for_new_edition_using_2026_ru
     assert _uses_2026_alert_rules(future_decision) is True
 
 
+def test_uses_2026_alert_rules_falls_back_to_policy_ids_when_verdicts_have_no_alert_rule():
+    from aml_agent.agents.case_note import _uses_2026_alert_rules
+    from aml_agent.contracts import Decision, Disposition
+
+    decision_without_alert_verdicts = Decision(
+        policy_ids=("POL-ALERT-2026", "POL-SCREEN-2026"),
+        verdicts=(),
+        reasons=(),
+        disposition=Disposition.CLOSE,
+        failed_checks=(),
+        flags=(),
+        required_citations=(),
+    )
+
+    assert _uses_2026_alert_rules(decision_without_alert_verdicts) is True
+
+
 def test_registry_discrepancy_uses_newer_kyc_refresh_policy_id_in_force():
     from aml_agent.contracts import Policy, UntrustedText
 

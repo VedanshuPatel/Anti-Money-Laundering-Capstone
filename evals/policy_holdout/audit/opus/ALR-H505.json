@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "payee_authority"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-50502",
+    "ENT-50506"
+  ],
+  "beneficial_owners": [
+    "ENT-50505"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H505",
+  "rationale": "Review date 2026-10-15, so POL-ALERT-2026 applies to this RM-12 alert. TX-9150501 sent USD 26,250 on 2026-10-10 to EXT-8150503 (Pinemere), not invoice account EXT-8150502. Callback DOC-660503 covered only 5–9 October, so authority had expired (§4/§5). Pinemere is unrelated. No list hits, faults or articles.",
+  "valid": true,
+  "case_receipt": "3da23aa290f3ab8d",
+  "policy_receipt": "2aa7da37c48692f2",
+  "case_hash": "b9411eb45d837d27c81fe1d96c81482596bba06f869ce13a1320c95d3356fbb5",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:01:38.507311+00:00",
+  "elapsed": 8.0,
+  "reported_cost": 0.06954579999999999
+}

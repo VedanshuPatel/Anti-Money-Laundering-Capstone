@@ -121,6 +121,8 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Other**
 
+- `FailoverModelClient` now routes a primary `ModelRefused` to the fallback platform without counting toward the primary breaker, while keeping `ModelTruncated` and `ModelInvalidOutput` on the primary; bank `Retry-After` waits are capped at 120 seconds (`BANK_POLICY.longest_stated_wait = 120`).
+- Statement coverage across `src/aml_agent/` reached 100% on the fast test suite (0 missed lines across all 117 modules), and the 30-alert synthetic policy holdout evaluation suite (`evals/policy_holdout/`) and its test suite (`tests/evals/policy_holdout/`) are now tracked in the repository.
 - The trace records the masked text of every model call, noted inside `MaskingModelClient`. Trace files grow by about 60% on the fixtures.
 - `trace.html` and `submissions.html` are written in the run folder with `operations.html`. Each has a list to pick the alert from. `aml-agent pages FOLDER` writes them for a run that has stopped. A failure to write them is logged and never stops the run.
 - Holdout resilience: a news article with an unsupported quote is asked for once more, as documents are. An unreadable Foundry reply is retried, counts toward the breaker and moves to the fallback. A breaker keeps probing after an unexpected probe error. Screening waits 2 and then 5 seconds between tries, with the same number of attempts. No contract, prompt, setting or reason code changed (ADR 0003, `docs/reliability-slo.md` sections 3 and 4).

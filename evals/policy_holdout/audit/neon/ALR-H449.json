@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "payee_authority"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-44902",
+    "ENT-44906"
+  ],
+  "beneficial_owners": [
+    "ENT-44905"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H449",
+  "rationale": "Valid RM-12 review (2026-07-22) under POL-ALERT-2026 and POL-SCREEN-2026. TX-9144901 (USD 25,690, 2026-07-16) paid INV-449-81 to EXT-8144903 (ENT-44906; BO ENT-44905), not invoice account EXT-8144902. Per POL-ALERT-2026 sections 4-5, DOC-654903 callback authority (2026-07-17 through 2026-07-31 inclusive) was not valid on 2026-07-16, triggering payee_authority escalation. Unrelated parties; screening clear; media none.",
+  "valid": true,
+  "case_receipt": "e301e4aaa7614bb5",
+  "policy_receipt": "982a50242c4d5794",
+  "case_hash": "8e28d3c5b63b1d65c82f3a0409ed88a99380784dac276e46b40b3246487b032f",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:22:59.858148+00:00",
+  "elapsed": 201.5,
+  "reported_cost": null
+}

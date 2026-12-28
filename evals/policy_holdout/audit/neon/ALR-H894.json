@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-89402",
+    "ENT-89406"
+  ],
+  "beneficial_owners": [
+    "ENT-89405"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H894",
+  "rationale": "Valid in-scope RM-12 review (2026-08-21) under POL-ALERT-2026 and POL-SCREEN-2026. TX-9189401 (USD 30,140 on 2026-08-11) paid EXT-8189403 (ENT-89406; owner ENT-89405) for INV-894-81. Under POL-ALERT-2026 Section 4, bank directory callback DOC-699403 (2026-08-06) to ENT-89404 validly authorized EXT-8189403 for 2026-08-11 to 2026-08-21 inclusive. Unrelated payee, clear screening, no media; close under Section 6.",
+  "valid": true,
+  "case_receipt": "b4a2ef35fd4f3f8d",
+  "policy_receipt": "64323cf571a944a1",
+  "case_hash": "5e74c79198702381466d2d0a83e8744928d2b8f06cc3a4d8da9902f3b99b55d8",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:26:21.876461+00:00",
+  "elapsed": 131.2,
+  "reported_cost": null
+}

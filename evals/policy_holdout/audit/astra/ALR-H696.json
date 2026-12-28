@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "funnel_activity"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-69602",
+    "ENT-69604"
+  ],
+  "beneficial_owners": [
+    "ENT-69603"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H696",
+  "rationale": "POL-ALERT-2026 §5 applies. Eight credits from six unrelated individuals totaled $10,000 on October 2–10, contrary to KYC. October 11 outflows totaled $8,300 (83%). TX-9169610 reached unrelated external holder ENT-69604, wholly owned by ENT-69603. Screening and news searches returned no hits. No other escalation reason applies.",
+  "valid": true,
+  "case_receipt": "5f7c5df1b3c8e760",
+  "policy_receipt": "1c3a498824ac4d54",
+  "case_hash": "402dba3741eb71af3c63242509d2d85dd76e6ec6f42cbdbef5e1b2aa13d9f85b",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:01:51.334615+00:00",
+  "elapsed": 10.6,
+  "reported_cost": null
+}

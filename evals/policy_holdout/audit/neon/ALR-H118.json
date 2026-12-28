@@ -1,0 +1,33 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "funnel_activity",
+    "undisclosed_related_party"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-11802",
+    "ENT-11804"
+  ],
+  "beneficial_owners": [
+    "ENT-11803"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H118",
+  "rationale": "Review 2026-10-19 uses POL-ALERT-2026 and POL-SCREEN-2026. Under POL-ALERT-2026 s.5, funnel_activity applies: 8 credits ($10,000) from 6 unrelated persons (2026-10-02 to 2026-10-10) violate KYC, and $8,800 (88%) exits 2026-10-11 via TX-9111809 to ENT-11804. Under s.3/s.5, ENT-11804 shares director ENT-11801 with ENT-11802 without KYC disclosure; 2 holders preclude round_tripping. ENT-11803 owns 100% (POL-SCREEN-2026 s.2); screening clear, media none.",
+  "valid": true,
+  "case_receipt": "24cef230e9c8f65c",
+  "policy_receipt": "d164091d39b3d617",
+  "case_hash": "20f3ea12ad7f3234cba2cef76f0c8f5c73a5e0aaa06ca6134492c0da59ef129f",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:02:33.779360+00:00",
+  "elapsed": 152.9,
+  "reported_cost": null
+}

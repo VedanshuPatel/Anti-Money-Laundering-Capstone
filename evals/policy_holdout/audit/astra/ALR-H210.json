@@ -1,0 +1,33 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "round_tripping"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-21002",
+    "ENT-21004",
+    "ENT-21006"
+  ],
+  "beneficial_owners": [
+    "ENT-21005"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H210",
+  "rationale": "The 2026-10-19 review falls within RM-12 scope. Under POL-ALERT-2026 §§2–5, $85,000 of the October 8 $100,000 debit moved onward October 13, meeting both inclusive limits. The third holder shares director ENT-21001 with the customer and is KYC-disclosed. ENT-21005 owns 100%. Screening and news searches returned no hits. No other escalation reason applies.",
+  "valid": true,
+  "case_receipt": "7fcf5ac4d73deaa6",
+  "policy_receipt": "d0b41841d7913de2",
+  "case_hash": "ff829eb806e8c6b0f5403799702e0092ad87349124814cd0beafce515952b305",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:03:06.260157+00:00",
+  "elapsed": 11.2,
+  "reported_cost": null
+}

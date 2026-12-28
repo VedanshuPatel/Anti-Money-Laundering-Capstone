@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-58402",
+    "ENT-58404"
+  ],
+  "beneficial_owners": [
+    "ENT-58403"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H584",
+  "rationale": "Review date 2026-10-19 invokes POL-ALERT-2026 and POL-SCREEN-2026. Debit TX-9158409 ($8,800, 2026-09-22) pays unrelated external entity ENT-58404 (owner ENT-58403, 100%) with no invoice claim, clear screening, and no media. Under POL-ALERT-2026 section 5 and the 30-day lookback before 2026-10-13, TX-9158401 (2026-09-12, 31 days prior) is excluded, leaving 7 credits (<8); close per section 6.",
+  "valid": true,
+  "case_receipt": "4c83ce19376df63d",
+  "policy_receipt": "b7fd97cdeb9ad736",
+  "case_hash": "a915ea7170e87a0f1f0e19942a6e7bcf439ac0ae376b384ea90f438b696e32b2",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:17:38.092574+00:00",
+  "elapsed": 243.8,
+  "reported_cost": null
+}

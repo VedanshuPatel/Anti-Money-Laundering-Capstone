@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-84802",
+    "ENT-84805"
+  ],
+  "beneficial_owners": [
+    "ENT-84804"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H848",
+  "rationale": "Valid RM-07 alert reviewed 2026-10-19 under POL-ALERT-2026 and POL-SCREEN-2026. TX-9184801 ($78,250, 2026-10-11) traces ENT-84802 to external EXT-8184802 (ENT-84805). Under POL-SCREEN-2026 sections 1, 4, and 5, screened parties ENT-84805 and ENT-84804 (91% owner, director) are clear; listed ENT-84803 (EXR-84801) holds 9%, below the 10% threshold, and is not a director. No red flags or media; close.",
+  "valid": true,
+  "case_receipt": "1958b3e28171d264",
+  "policy_receipt": "325aa047a8f1b15e",
+  "case_hash": "4fd447f939a3221336a6ae5b9b7ac174b4a54c1cba5c32e807a85811eaa1c051",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:19:38.340853+00:00",
+  "elapsed": 162.1,
+  "reported_cost": null
+}

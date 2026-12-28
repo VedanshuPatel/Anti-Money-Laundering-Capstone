@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "round_tripping",
+    "undisclosed_related_party"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-88502",
+    "ENT-88504",
+    "ENT-88501"
+  ],
+  "beneficial_owners": [],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H885",
+  "rationale": "POL-ALERT-2026 §§2–5 applies on 2026-10-19. Of $100,000 transferred October 8, $89,000 (89%) reached the customer's sole owner and director October 9 through an intermediary. The three-holder path triggers round_tripping. ENT-88501 is absent from declared_related_parties, triggering undisclosed_related_party. The final holder is a person. Screening and media searches returned no hits.",
+  "valid": true,
+  "case_receipt": "1aba7de6afd578b3",
+  "policy_receipt": "7b1ffcd01f1626fa",
+  "case_hash": "9b53e897585abd172fae7d320bdd5311c0be83d5331e72b81533e89f0954b5ea",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:02:45.849236+00:00",
+  "elapsed": 11.5,
+  "reported_cost": null
+}

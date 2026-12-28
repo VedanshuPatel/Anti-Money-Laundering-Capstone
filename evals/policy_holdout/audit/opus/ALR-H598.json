@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "listed_party_interest"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-59802",
+    "ENT-59805"
+  ],
+  "beneficial_owners": [
+    "ENT-59804"
+  ],
+  "screening_result": "confirmed_match",
+  "adverse_media": "none",
+  "alert_id": "ALR-H598",
+  "rationale": "Review date 2026-10-19 applies POL-ALERT-2026 (RM-12). TX-9159801 sent 78,250 USD on 2026-10-11 to external EXT-8159802 (ENT-59805). ENT-59803 owns 10%; list entry EXR-59801 matches name, DOB 1993-08-26 and Canada, so it is confirmed. SCREEN-2026 §5 listed_party_interest applies; 10% is below 50%. No relationship, invoice, funnel or media.",
+  "valid": true,
+  "case_receipt": "5c9c0f42040bb3ec",
+  "policy_receipt": "1e7213d277e8e966",
+  "case_hash": "cd7a53b6e3a46942c8598bfbdf35181908983b51f63b792544a71de6f31f9ab0",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:01:05.578962+00:00",
+  "elapsed": 9.2,
+  "reported_cost": 0.06960659999999999
+}

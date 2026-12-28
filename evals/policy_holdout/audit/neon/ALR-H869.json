@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-86902",
+    "ENT-86904"
+  ],
+  "beneficial_owners": [
+    "ENT-86903"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H869",
+  "rationale": "Review 2026-10-19 puts RM-12 under POL-ALERT-2026 and POL-SCREEN-2026. Eight unrelated individuals sent $1,800 (2026-10-02 to 2026-10-10) and $1,584 (88%) left via TX-9186909 (2026-10-11) to unrelated external ENT-86904 (owner ENT-86903). Tuition inflows and facilities fees match ENT-86902 KYC ($42,000 monthly), so POL-ALERT-2026 s.5 funnel_activity fails; no invoice issue, screening clear (POL-SCREEN-2026 s.4), media none (s.7). Close.",
+  "valid": true,
+  "case_receipt": "d4fcf08f5ad004bf",
+  "policy_receipt": "3049b7bc94a86c45",
+  "case_hash": "609cd76bdd9ee41f128257e81c4f245f3f113d5c60aad7885bbd1a71cfb070e7",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:30:09.850267+00:00",
+  "elapsed": 228.0,
+  "reported_cost": null
+}

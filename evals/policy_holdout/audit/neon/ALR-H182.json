@@ -1,0 +1,33 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "undisclosed_related_party"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-18202",
+    "ENT-18204",
+    "ENT-18206"
+  ],
+  "beneficial_owners": [
+    "ENT-18205"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H182",
+  "rationale": "RM-07 review on 2026-10-19 applies POL-ALERT-2026 and POL-SCREEN-2026. TX-9118201 ($100,000, 2026-10-08) traces via TX-9118202 ($87,000, 87%, day 5, 2026-10-13) to external ENT-18206 (100% owner ENT-18205; POL-ALERT-2026 §2). ENT-18204 shares 182 Heron Parade, Richmond, Virginia with ENT-18202 and is undeclared in KYC, triggering undisclosed_related_party (§§3, 5). ENT-18206 is unrelated; no invoice, screening hits, or media.",
+  "valid": true,
+  "case_receipt": "7595c03a2084c5de",
+  "policy_receipt": "14a5bc52e7f89f10",
+  "case_hash": "3bb308ffd2b2eec2b83ead5b81598f495309553b4e45c5e170a58864c7dfa2a7",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:06:49.985799+00:00",
+  "elapsed": 141.9,
+  "reported_cost": null
+}

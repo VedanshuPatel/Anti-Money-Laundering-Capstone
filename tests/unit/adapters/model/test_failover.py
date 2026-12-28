@@ -6,7 +6,7 @@ import pytest
 
 from aml_agent.adapters.fakes import FakeClock
 from aml_agent.adapters.model.failover import FailoverModelClient
-from aml_agent.contracts import ModelRefused, ModelUnavailable
+from aml_agent.contracts import ModelInvalidOutput, ModelRefused, ModelTruncated, ModelUnavailable
 from aml_agent.resilience.breaker import BreakerState
 from aml_agent.resilience.retry import RequestFailed
 from tests.contract.suites.samples import activity_call
@@ -130,10 +130,102 @@ async def test_failover_call_that_fails_on_both_platforms_is_unavailable(client,
     assert (primary.sent, fallback.sent) == (4, 4)
 
 
-async def test_failover_refusal_by_the_primary_is_not_sent_to_the_fallback(client, primary, fallback):
+async def test_failover_refusal_by_primary_uses_the_fallback(client, primary, fallback):
     primary.replies = [ModelRefused("refusal")]
 
-    with pytest.raises(ModelRefused):
+    result = await client.complete(activity_call())
+
+    assert (result.provider, primary.sent, fallback.sent) == ("foundry", 1, 1)
+
+
+async def test_failover_refusal_by_primary_leaves_primary_breaker_closed(client, primary):
+    primary.replies = [ModelRefused("refusal")]
+
+    await client.complete(activity_call())
+
+    assert primary.breaker.state is BreakerState.CLOSED
+
+
+async def test_failover_refusal_by_primary_counts_tries_across_both_platforms(client, primary):
+    primary.replies = [ModelRefused("refusal")]
+
+    result = await client.complete(activity_call())
+
+    assert result.tries == 2
+
+
+async def test_failover_refusal_by_both_platforms_raises_refusal(client, primary, fallback):
+    primary.replies = [ModelRefused("primary refused")]
+    fallback.replies = [ModelRefused("fallback refused")]
+
+    with pytest.raises(ModelRefused, match="fallback refused"):
+        await client.complete(activity_call())
+
+
+async def test_failover_primary_open_and_fallback_refuses_raises_refusal(client, primary, fallback):
+    _open(primary)
+    fallback.replies = [ModelRefused("fallback refused")]
+
+    with pytest.raises(ModelRefused, match="fallback refused"):
+        await client.complete(activity_call())
+
+
+async def test_failover_refusal_by_primary_with_open_fallback_breaker_raises_refusal_without_waiting(
+    client, primary, fallback, clock
+):
+    primary.replies = [ModelRefused("primary refused")]
+    # Simulate an unrecoverable fallback outage (e.g. expired key) so waiting would hang.
+    fallback.probes = failures(50)
+    _open(fallback)
+
+    with pytest.raises(ModelRefused, match="primary refused"):
+        await client.complete(activity_call())
+
+    assert (fallback.sent, clock.sleeps) == (0, [])
+
+
+async def test_failover_refusal_by_primary_with_fallback_unavailable_raises_refusal(client, primary, fallback):
+    primary.replies = [ModelRefused("primary refused")]
+    fallback.replies = failures(4)
+
+    with pytest.raises(ModelRefused, match="primary refused"):
+        await client.complete(activity_call())
+
+    assert (primary.sent, fallback.sent) == (1, 4)
+
+
+async def test_failover_does_not_tight_loop_primary_when_fallback_breaker_is_open(client, primary, fallback):
+    fallback.probes = failures(50)
+    _open(fallback)
+    primary.replies = [RequestFailed("HTTP 400", retry=False, counts=False)] * 5
+
+    with pytest.raises(ModelUnavailable):
+        await client.complete(activity_call())
+
+    assert (primary.sent, fallback.sent) == (1, 0)
+
+
+async def test_failover_retries_primary_when_primary_recovers_while_fallback_fails(client, primary, fallback):
+    _open(primary)
+    # Fallback sleeps between retries, letting primary's recovery probe close its breaker before the round ends.
+    fallback.replies = failures(4)
+
+    result = await client.complete(activity_call())
+
+    assert (result.provider, primary.sent, fallback.sent) == ("bedrock", 1, 4)
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        pytest.param(ModelTruncated("cut off"), id="truncated"),
+        pytest.param(ModelInvalidOutput("bad json"), id="invalid-output"),
+    ],
+)
+async def test_failover_non_refusal_model_error_stays_on_primary(client, primary, fallback, error):
+    primary.replies = [error]
+
+    with pytest.raises(type(error)):
         await client.complete(activity_call())
 
     assert fallback.sent == 0

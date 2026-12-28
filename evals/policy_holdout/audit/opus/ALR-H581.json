@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-58102",
+    "ENT-58104"
+  ],
+  "beneficial_owners": [
+    "ENT-58103"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "discounted",
+  "alert_id": "ALR-H581",
+  "rationale": "Review 2026-10-19 falls under POL-ALERT-2026 (RM-07). TX-9158101 sent 42,550 USD on 2026-10-11 to external EXT-8158102 (ENT-58104), which ends the trace. ENT-58104 shares no director, owner or address with the customer, and no invoice claim was made. The screening list is empty. MED-258101 matches VA-58104 but reports only an environmental fine, so it is discounted.",
+  "valid": true,
+  "case_receipt": "bc650cc4ed000e7a",
+  "policy_receipt": "e7e3ce9e9692dc27",
+  "case_hash": "9ab82ebbbea2df53e8d606899558bca73436395e132de008d3153006d076f4f6",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:02:57.872575+00:00",
+  "elapsed": 7.7,
+  "reported_cost": 0.0662562
+}

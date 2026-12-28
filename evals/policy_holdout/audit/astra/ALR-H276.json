@@ -1,0 +1,34 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "sanctions_exposure"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-27602",
+    "ENT-27608"
+  ],
+  "beneficial_owners": [
+    "ENT-27603",
+    "ENT-27604",
+    "ENT-27605"
+  ],
+  "screening_result": "confirmed_match",
+  "adverse_media": "none",
+  "alert_id": "ALR-H276",
+  "rationale": "RM-12 review on 2026-10-19 falls under POL-ALERT-2026. TX-9127601 sent $78,250 externally on 2026-10-11. Under POL-SCREEN-2026 §§2–5, Zylberk and Parmarjit match EXR-27601 and EXR-27602 by name, birth date and nationality. Each owns 25% indirectly, meeting the combined 50% sanctions threshold. Rouse owns 50%. No other flags or news apply.",
+  "valid": true,
+  "case_receipt": "d9d23748ef69ff44",
+  "policy_receipt": "37f22b6d398d579d",
+  "case_hash": "87fad847531bd9edc69916ba5878c3a1907607592be521c26ff5f755f61de352",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:00:53.324647+00:00",
+  "elapsed": 12.3,
+  "reported_cost": null
+}

@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "funnel_activity"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-86202",
+    "ENT-86204"
+  ],
+  "beneficial_owners": [
+    "ENT-86203"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H862",
+  "rationale": "Valid RM-12 alert reviewed 2026-10-19 under POL-ALERT-2026 Section 5 and POL-SCREEN-2026. funnel_activity applies: NMB-8186201 received 8 credits ($10,000) from 6 unrelated individuals during 2026-09-30 to 2026-10-08, breaching KYC banning personal remittances, and $8,000 (80%) exited via TX-9186209 on 2026-10-11 (day 3) to external ENT-86204 (owner ENT-86203). Screening clear; no media or other flags.",
+  "valid": true,
+  "case_receipt": "3510a2f046de568b",
+  "policy_receipt": "f2d5e8c2cbeb604c",
+  "case_hash": "ae7b6f96856e890dcef6e48fb93bc9e3cd7509af8ebd5f1006006fa964a960af",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:27:05.234593+00:00",
+  "elapsed": 136.2,
+  "reported_cost": null
+}

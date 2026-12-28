@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-76802",
+    "ENT-76804"
+  ],
+  "beneficial_owners": [
+    "ENT-76803"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H768",
+  "rationale": "POL-ALERT-2026 §5 requires KYC inconsistency. Eight tuition credits from six unrelated individuals totaled $1,800 between October 28 and November 4. The November 5 debit of $1,584 (88%) meets the outflow threshold, but household tuition matches KYC. The unrelated external beneficiary is wholly owned by ENT-76803. No invoice claim, screening hits or adverse media exist.",
+  "valid": true,
+  "case_receipt": "108fc2a051acf207",
+  "policy_receipt": "2243d981e53eb218",
+  "case_hash": "288f8a7777c48f9056259123668d70658ecb59d0f3e7d9c4d4dd7c3ca503980e",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:03:44.374369+00:00",
+  "elapsed": 11.5,
+  "reported_cost": null
+}

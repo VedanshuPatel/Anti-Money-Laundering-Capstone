@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "payee_authority"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-53502",
+    "ENT-53506"
+  ],
+  "beneficial_owners": [
+    "ENT-53505"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H535",
+  "rationale": "In scope under POL-ALERT-2026 (RM-12, review 2026-09-24) and POL-SCREEN-2026. TX-9153501 (USD 26,550, 2026-09-17) settled invoice INV-535-81 (DOC-663501, account EXT-8153502) via EXT-8153503 held by ENT-53506 (DOC-663502). Callback DOC-663503 (2026-09-15) authorizes different invoice INV-535-18, triggering payee_authority under POL-ALERT-2026 sections 4-5. Flow ends externally; ENT-53506 (owner ENT-53505) is unrelated, screening clear, media none.",
+  "valid": true,
+  "case_receipt": "fb39db0c844a17e5",
+  "policy_receipt": "cfe0bc6cbcc5b633",
+  "case_hash": "03e0c0c62b69dbe095d08702750a839fc1e8c41902286c8d01fe3ad5627e76ec",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:12:13.612824+00:00",
+  "elapsed": 114.3,
+  "reported_cost": null
+}

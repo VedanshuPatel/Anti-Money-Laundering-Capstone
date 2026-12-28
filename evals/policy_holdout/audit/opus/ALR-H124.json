@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2025",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-12402",
+    "ENT-12404"
+  ],
+  "beneficial_owners": [
+    "ENT-12403"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H124",
+  "rationale": "Review date 2026-06-30 falls under POL-ALERT-2025, which has no funnel_activity code, so eight 1,250 USD credits followed by an 8,800 (88%) outflow do not count. TX-9112409 went to external EXT-8112402, held by ENT-12404, owned 100% by ENT-12403. It is unrelated to the customer. No invoice claim, no list hits and no news.",
+  "valid": true,
+  "case_receipt": "f81ff98bcd056411",
+  "policy_receipt": "7a3b82158957a2c0",
+  "case_hash": "31dc7e5124884417cd6ddae2fea394fa0b2c97235f51f9d6ccf7ec299ec0ec57",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:03:09.533787+00:00",
+  "elapsed": 9.5,
+  "reported_cost": 0.07706579999999999
+}

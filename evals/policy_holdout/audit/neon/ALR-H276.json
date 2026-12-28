@@ -1,0 +1,34 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "sanctions_exposure"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-27602",
+    "ENT-27608"
+  ],
+  "beneficial_owners": [
+    "ENT-27603",
+    "ENT-27604",
+    "ENT-27605"
+  ],
+  "screening_result": "confirmed_match",
+  "adverse_media": "none",
+  "alert_id": "ALR-H276",
+  "rationale": "Review 2026-10-19 puts RM-12 under POL-ALERT-2026 and POL-SCREEN-2026. TX-9127601 ($78,250, 2026-10-11) pays external ENT-27608. Per POL-SCREEN-2026 sections 2, 3, 5, confirmed matches ENT-27603 (EXR-27601, 25% via ENT-27606) and ENT-27605 (EXR-27602, 25% via ENT-27607) together hold 50% effective ownership of ENT-27608, triggering sanctions_exposure (excluding listed_party_interest). ENT-27604 holds 50%; no adverse media or other flags.",
+  "valid": true,
+  "case_receipt": "430f01ca3df1d2a9",
+  "policy_receipt": "8f237e8a4699b6a4",
+  "case_hash": "87fad847531bd9edc69916ba5878c3a1907607592be521c26ff5f755f61de352",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:11:41.830472+00:00",
+  "elapsed": 140.7,
+  "reported_cost": null
+}

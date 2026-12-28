@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "payee_authority"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-44902",
+    "ENT-44906"
+  ],
+  "beneficial_owners": [
+    "ENT-44905"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H449",
+  "rationale": "Review date 2026-07-22, so POL-ALERT-2026 applies. TX-9144901 sent USD 25,690 on 2026-07-16 to EXT-8144903, but invoice INV-449-81 names EXT-8144902. The bank's DOC-654903 callback authority runs from 2026-07-17, so the payment date isn't covered (§4/§5). Briarport is external and unrelated. No list hits, faults or media.",
+  "valid": true,
+  "case_receipt": "d58e0985092fe744",
+  "policy_receipt": "098ddd0c4f50dfd8",
+  "case_hash": "8e28d3c5b63b1d65c82f3a0409ed88a99380784dac276e46b40b3246487b032f",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:01:30.464076+00:00",
+  "elapsed": 8.1,
+  "reported_cost": 0.070407
+}

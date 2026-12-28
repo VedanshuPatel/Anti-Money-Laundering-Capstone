@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "funnel_activity"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-93502",
+    "ENT-93504"
+  ],
+  "beneficial_owners": [
+    "ENT-93503"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H935",
+  "rationale": "Valid RM-07 case reviewed 2026-09-12. Under POL-ALERT-2026 Section 5, funnel_activity applies: NMB-8193501 received 8 credits ($10,000) from 6 unrelated individuals (ENT-93505 to ENT-93510) from 2026-08-23 to 2026-09-01 (9 elapsed days), contradicting KYC, with $8,800 (88%) debited via TX-9193509 on 2026-09-04 (day 3) to unrelated ENT-93504 (BO ENT-93503). POL-SCREEN-2026 clear, media none.",
+  "valid": true,
+  "case_receipt": "db1d9a6e9d021956",
+  "policy_receipt": "9aa5e0965cc343df",
+  "case_hash": "f42ec83d2d41fe566eb3fdb6a0109cd491a3989810bc8d2252b9af92b0ecb154",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:13:06.375523+00:00",
+  "elapsed": 154.6,
+  "reported_cost": null
+}

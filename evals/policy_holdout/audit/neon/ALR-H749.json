@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "funnel_activity"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-74902",
+    "ENT-74904"
+  ],
+  "beneficial_owners": [
+    "ENT-74903"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H749",
+  "rationale": "Valid RM-12 review (2026-10-19) under POL-ALERT-2026 s.5 and POL-SCREEN-2026. Eight $1,250 credits (TX-9174901..TX-9174908, $10,000) from six unrelated individuals (ENT-74905..ENT-74910, 2026-10-02..2026-10-10) breach KYC barring personal remittances; company credit TX-9174909 ($41,000) is excluded from denominator. Outflow TX-9174910 ($8,800, 2026-10-11) to external ENT-74904 (owner ENT-74903) is 88%, establishing funnel_activity; screening clear, no media.",
+  "valid": true,
+  "case_receipt": "a47ccdbd4cf16b62",
+  "policy_receipt": "2a49fc89657903d8",
+  "case_hash": "4613a94a103e84c654f9dcabfe8a787ef7baaca9f0d202ce99584010d48745eb",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:26:29.281546+00:00",
+  "elapsed": 170.0,
+  "reported_cost": null
+}

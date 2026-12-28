@@ -1,0 +1,34 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "round_tripping"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-29802",
+    "ENT-29804",
+    "ENT-29806",
+    "ENT-29802"
+  ],
+  "beneficial_owners": [
+    "ENT-29801"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H298",
+  "rationale": "Review date 2026-10-19 (RM-12) puts ALR-H298 under POL-ALERT-2026 and POL-SCREEN-2026. Following TX-9129801 ($100,000, 2026-10-08) via TX-9129802 ($95,000), TX-9129803 ($90,000), and TX-9129804 ($87,000, 2026-10-11) merges ENT-29804 accounts NMB-8129802 and NMB-8129803, returning to ENT-29802 (100% owner ENT-29801) via ENT-29804 and ENT-29806: POL-ALERT-2026 s.2/s.5 round_tripping. Screening clear; no media, invoice, funnel, or related parties.",
+  "valid": true,
+  "case_receipt": "1fcf8e066bc78ccc",
+  "policy_receipt": "29a8556f679cc7cd",
+  "case_hash": "c4e833d77c3fc48fb70e39eb0ab31b508fdba387db81a878e07ac6e6d278f39c",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:09:37.401581+00:00",
+  "elapsed": 163.4,
+  "reported_cost": null
+}

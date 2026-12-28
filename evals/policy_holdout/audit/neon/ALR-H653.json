@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-65302",
+    "ENT-65304"
+  ],
+  "beneficial_owners": [
+    "ENT-65303"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H653",
+  "rationale": "Review 2026-10-19 applies POL-ALERT-2026 and POL-SCREEN-2026 to RM-12 alert ALR-H653. TX-9165309 ($8,500, 2026-10-11) pays unrelated external ENT-65304 (100% owner ENT-65303); screening is clear, media none, no invoice claim. Under POL-ALERT-2026 section 5, funnel_activity fails: only 7 credits (TX-9165301 through TX-9165307, $8,750) came from 6 unrelated individuals; TX-9165308 ($1,250, 2026-10-10) came from company ENT-65312. Close.",
+  "valid": true,
+  "case_receipt": "11525860f4fa52d2",
+  "policy_receipt": "19ef348f82f5e3db",
+  "case_hash": "1cfa9efb2ed1706ddc0f1b0d5cfa947ec2ff49f6019a09b3a9432bd00b79c8dc",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:22:34.354861+00:00",
+  "elapsed": 218.1,
+  "reported_cost": null
+}

@@ -1,0 +1,33 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "sanctions_exposure",
+    "adverse_media"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-80202",
+    "ENT-80204"
+  ],
+  "beneficial_owners": [
+    "ENT-80203"
+  ],
+  "screening_result": "confirmed_match",
+  "adverse_media": "relevant",
+  "alert_id": "ALR-H802",
+  "rationale": "Review date 2026-10-19 puts RM-12 under POL-ALERT-2026. TX-9180201 ($42,550, 2026-10-11) went to an external account held by ENT-80204. Its 100% owner and director, Octavia Quenelle, matches EXR-80201 on name, birth date 1964-08-14 and Canadian nationality (SCREEN §5). MED-280201 names VA-80204 and reports a pending sanctions-evasion charge. No related party, invoice or funnel flags apply.",
+  "valid": true,
+  "case_receipt": "00ccbedab9c22529",
+  "policy_receipt": "4715b331fa2ce17b",
+  "case_hash": "8560d1855efa9e7da0013eb14a9e066ee82810950e6dacc5411e96b26c02c7e0",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:02:49.165531+00:00",
+  "elapsed": 9.1,
+  "reported_cost": 0.0704516
+}

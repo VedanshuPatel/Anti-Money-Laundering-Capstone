@@ -1,0 +1,33 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "sanctions_exposure"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-28702",
+    "ENT-28705"
+  ],
+  "beneficial_owners": [
+    "ENT-28703",
+    "ENT-28704"
+  ],
+  "screening_result": "confirmed_match",
+  "adverse_media": "none",
+  "alert_id": "ALR-H287",
+  "rationale": "Valid RM-07 case reviewed 2026-10-19 under POL-ALERT-2026 and POL-SCREEN-2026. TX-9128701 ($78,250, 2026-10-11) pays external ENT-28705 (owners ENT-28703 73%, ENT-28704 27%). Per POL-SCREEN-2026 s.3 and clarifications, ENT-28703 matches EXR-28701 on alias Beatrix Wyszinski and DOB 1994-12-03 despite nationality differing (Canada vs Poland); 73% ownership triggers sanctions_exposure (s.5) and escalation (POL-ALERT-2026 s.6).",
+  "valid": true,
+  "case_receipt": "8557a4fc1cd381eb",
+  "policy_receipt": "12681c88170454b4",
+  "case_hash": "1b440a53f4287b1150436bc59e2f10da4d69840e6c1161a9b4d1460e774e7919",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:17:05.124269+00:00",
+  "elapsed": 291.5,
+  "reported_cost": null
+}

@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "adverse_media"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-49902",
+    "ENT-49904"
+  ],
+  "beneficial_owners": [
+    "ENT-49903"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "relevant",
+  "alert_id": "ALR-H499",
+  "rationale": "The 2026-10-19 RM-12 review falls under POL-ALERT-2026. Section 2 traces TX-9149901 ($42,550 on 2026-10-11) to external Orvieto Foundry LLC, wholly owned by ENT-49903. Under POL-SCREEN-2026 §7, MED-249901 identifies the company and director Fara Tannenfeld and reports pending bribery charges. Screening is clear. No other escalation reason applies.",
+  "valid": true,
+  "case_receipt": "6ea73808798f7b01",
+  "policy_receipt": "aa64002f42912073",
+  "case_hash": "4e263f98738fb80d94b6eadb26885c45c899109b8e10a62150e744bd132c11be",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:01:36.731713+00:00",
+  "elapsed": 10.7,
+  "reported_cost": null
+}

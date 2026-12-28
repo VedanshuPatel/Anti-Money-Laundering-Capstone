@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-36602",
+    "ENT-36606"
+  ],
+  "beneficial_owners": [
+    "ENT-36605"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H366",
+  "rationale": "Review date 2026-07-01 puts RM-07 alert ALR-H366 under POL-ALERT-2026 and POL-SCREEN-2026. TX-9136601 (USD 24,860, 2026-06-26) paid INV-366-81 to ENT-36606 (EXT-8136603); DOC-646603 directory callback covered 2026-06-21 through 2026-06-26 inclusive, meeting POL-ALERT-2026 Section 4. No related parties or funnel activity; POL-SCREEN-2026 screening and media for ENT-36606 and 100% owner ENT-36605 are clear and none. Close per Section 6.",
+  "valid": true,
+  "case_receipt": "02724120712f54e3",
+  "policy_receipt": "e6bb00435e60a55f",
+  "case_hash": "d307e51d59f21406e10fec971eba4b03494b505fb2153faf42c1e188cccb20ac",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:16:56.253614+00:00",
+  "elapsed": 124.9,
+  "reported_cost": null
+}

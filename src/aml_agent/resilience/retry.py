@@ -28,7 +28,7 @@ class RetryPolicy:
         return min(self.first_cap * 2.0 ** (n - 2), self.largest_cap)
 
 
-BANK_POLICY = RetryPolicy(tries=4, first_cap=0.5, largest_cap=8)
+BANK_POLICY = RetryPolicy(tries=4, first_cap=0.5, largest_cap=8, longest_stated_wait=120)
 MODEL_POLICY = RetryPolicy(tries=4, first_cap=1, largest_cap=20, longest_stated_wait=20)
 """A platform that asks for longer is given up on at once, because the other one can answer now."""
 

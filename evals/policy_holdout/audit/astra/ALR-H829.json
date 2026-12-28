@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "funnel_activity"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-82902",
+    "ENT-82904"
+  ],
+  "beneficial_owners": [
+    "ENT-82903"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H829",
+  "rationale": "POL-ALERT-2026 §5 applies to RM-12 reviewed October 19. Eight credits from six unrelated individuals totaled $10,000 October 1–8, contrary to KYC. Excluding the owner's October 10 credit, $8,800 (88%) left October 11 via TX-9182910 to unrelated external ENT-82904. ENT-82903 owns 100%. Screening and news returned no hits. No other reason applies.",
+  "valid": true,
+  "case_receipt": "654484d022fdaea5",
+  "policy_receipt": "d6d712566a2edbeb",
+  "case_hash": "d441743541fb4221e385313a0bdd5c31242105ca3ce90a54d2ef2e160c5a6c25",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:02:34.321123+00:00",
+  "elapsed": 11.2,
+  "reported_cost": null
+}

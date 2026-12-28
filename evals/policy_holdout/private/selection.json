@@ -1,0 +1,194 @@
+{
+  "selected": [
+    "ALR-H115",
+    "ALR-H118",
+    "ALR-H136",
+    "ALR-H158",
+    "ALR-H182",
+    "ALR-H183",
+    "ALR-H192",
+    "ALR-H199",
+    "ALR-H214",
+    "ALR-H276",
+    "ALR-H298",
+    "ALR-H351",
+    "ALR-H358",
+    "ALR-H366",
+    "ALR-H449",
+    "ALR-H485",
+    "ALR-H499",
+    "ALR-H505",
+    "ALR-H510",
+    "ALR-H584",
+    "ALR-H598",
+    "ALR-H633",
+    "ALR-H673",
+    "ALR-H696",
+    "ALR-H749",
+    "ALR-H848",
+    "ALR-H862",
+    "ALR-H869",
+    "ALR-H894",
+    "ALR-H972"
+  ],
+  "reserve": [
+    "ALR-H124",
+    "ALR-H210",
+    "ALR-H216",
+    "ALR-H257",
+    "ALR-H262",
+    "ALR-H287",
+    "ALR-H303",
+    "ALR-H344",
+    "ALR-H388",
+    "ALR-H527",
+    "ALR-H535",
+    "ALR-H581",
+    "ALR-H653",
+    "ALR-H663",
+    "ALR-H768",
+    "ALR-H770",
+    "ALR-H802",
+    "ALR-H819",
+    "ALR-H822",
+    "ALR-H829",
+    "ALR-H858",
+    "ALR-H885",
+    "ALR-H918",
+    "ALR-H935"
+  ],
+  "rejected": {},
+  "totals": {
+    "candidates": 54,
+    "reviewed": {
+      "astra": 54,
+      "opus": 54,
+      "neon": 54
+    },
+    "eligible": 54,
+    "selected": 30,
+    "by_family": {
+      "screening": 4,
+      "funnel": 10,
+      "media": 4,
+      "dates": 7,
+      "flow": 5
+    },
+    "by_disposition": {
+      "escalate": 16,
+      "close": 14
+    },
+    "by_reason": {
+      "sanctions_exposure": 3,
+      "screening_unavailable": 1,
+      "funnel_activity": 5,
+      "undisclosed_related_party": 2,
+      "adverse_media": 2,
+      "round_tripping": 2,
+      "payee_authority": 3,
+      "listed_party_interest": 1
+    }
+  },
+  "models": {
+    "astra": "gpt-6.3-astra",
+    "opus": "claude-opus-5-5",
+    "neon": "gemini-4-neon-xhigh"
+  },
+  "quotas_escalate_close": {
+    "funnel": [
+      5,
+      5
+    ],
+    "dates": [
+      3,
+      4
+    ],
+    "flow": [
+      3,
+      2
+    ],
+    "screening": [
+      3,
+      1
+    ],
+    "media": [
+      2,
+      2
+    ]
+  },
+  "priority": {
+    "funnel": [
+      "ALR-H696",
+      "ALR-H972",
+      "ALR-H862",
+      "ALR-H510",
+      "ALR-H118",
+      "ALR-H673",
+      "ALR-H192",
+      "ALR-H869",
+      "ALR-H584",
+      "ALR-H653",
+      "ALR-H749",
+      "ALR-H262",
+      "ALR-H822",
+      "ALR-H935",
+      "ALR-H768",
+      "ALR-H829",
+      "ALR-H344",
+      "ALR-H124"
+    ],
+    "dates": [
+      "ALR-H214",
+      "ALR-H358",
+      "ALR-H366",
+      "ALR-H449",
+      "ALR-H894",
+      "ALR-H505",
+      "ALR-H158",
+      "ALR-H819",
+      "ALR-H858",
+      "ALR-H527",
+      "ALR-H388",
+      "ALR-H535"
+    ],
+    "flow": [
+      "ALR-H633",
+      "ALR-H298",
+      "ALR-H182",
+      "ALR-H351",
+      "ALR-H485",
+      "ALR-H303",
+      "ALR-H210",
+      "ALR-H885"
+    ],
+    "screening": [
+      "ALR-H276",
+      "ALR-H115",
+      "ALR-H598",
+      "ALR-H848",
+      "ALR-H770",
+      "ALR-H918",
+      "ALR-H287",
+      "ALR-H216"
+    ],
+    "media": [
+      "ALR-H499",
+      "ALR-H199",
+      "ALR-H183",
+      "ALR-H136",
+      "ALR-H802",
+      "ALR-H581",
+      "ALR-H257",
+      "ALR-H663"
+    ]
+  },
+  "sha256_canonical_json": {
+    "dataset": "2963d8f0953462921171281af6ed8626480aae32bdc1f9371c34c142f6945fa8",
+    "labels": "9549106baf5e828c3127837a7668d1fed76a4296bbabea22a31e3849f6bdcff7",
+    "reviews": "7a56bd6a865c633720502920379e5548c04a38f1e7977fc35efade7f53f53889",
+    "plan": "46db93bbaf9a1ceb9f8d409e861af24394da757ff46ea58d10ead17023726389",
+    "sessions": "ecb7164fbd0c36bfc455abdeb51a9687160443407ea978c3336657fa8ac8e632"
+  },
+  "prompt_sha256": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_sha256": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690"
+}

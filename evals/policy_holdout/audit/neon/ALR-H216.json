@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "listed_party_interest"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-21602",
+    "ENT-21605"
+  ],
+  "beneficial_owners": [
+    "ENT-21604"
+  ],
+  "screening_result": "confirmed_match",
+  "adverse_media": "none",
+  "alert_id": "ALR-H216",
+  "rationale": "Coherent RM-07 alert reviewed 2026-10-19 under POL-ALERT-2026 s. 5 and POL-SCREEN-2026 ss. 1, 3, 5. TX-9121601 ($78,250, 2026-10-11) pays external ENT-21605 (beneficial owner ENT-21604, 93%). Director ENT-21603 (7% owner) matches EXR-21601 on name, DOB 1985-04-04, and Canada, triggering listed_party_interest (<50% excludes sanctions_exposure). Unrelated payee, non-invoice transfer, no media or faults.",
+  "valid": true,
+  "case_receipt": "d2a4023bc5a4dd09",
+  "policy_receipt": "1e64679c8d23f209",
+  "case_hash": "0ee48e4a0f91efaf0162628fe07da1328d290d974717c33560a999d8de8c3735",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:33:41.956288+00:00",
+  "elapsed": 138.9,
+  "reported_cost": null
+}

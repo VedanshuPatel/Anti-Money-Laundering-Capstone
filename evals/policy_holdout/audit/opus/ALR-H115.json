@@ -1,0 +1,34 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "sanctions_exposure",
+    "screening_unavailable"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-11502",
+    "ENT-11505"
+  ],
+  "beneficial_owners": [
+    "ENT-11503",
+    "ENT-11504"
+  ],
+  "screening_result": "unavailable",
+  "adverse_media": "none",
+  "alert_id": "ALR-H115",
+  "rationale": "Review 2026-10-19 falls under POL-ALERT-2026; RM-12 is in scope. TX-9111501 sent 78,250 USD to external EXT-8111502 (ENT-11505), so the trace stops there. Daphne Quixley (52%) matches EXR-11501 on name, DOB 1967-08-02 and Canadian nationality, giving sanctions_exposure. Sage Roscoe (48%, director) searches always time out after three attempts, giving screening_unavailable. There is no related party, funnel or invoice issue.",
+  "valid": true,
+  "case_receipt": "e9289384adb5ef16",
+  "policy_receipt": "8d5ba348a0786a1c",
+  "case_hash": "9cf8b9c6ce706e7cc9666a53d0c97066231ac84ef480bf89d9db5db7200a4ada",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:00:38.439471+00:00",
+  "elapsed": 11.7,
+  "reported_cost": 0.07487200000000001
+}

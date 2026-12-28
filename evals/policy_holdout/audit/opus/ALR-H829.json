@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "funnel_activity"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-82902",
+    "ENT-82904"
+  ],
+  "beneficial_owners": [
+    "ENT-82903"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H829",
+  "rationale": "Review 2026-10-19 so POL-ALERT-2026 applies (RM-12). TX-9182901–908: eight 1,250 credits from six unrelated individuals 10-01 to 10-08 (10,000); KYC excludes personal remittances; TX-9182910 sends 8,800 (88%) externally to Brightpeak on 10-11. Director Jespers' TX-9182909 is excluded. Brightpeak is unrelated. The screening list is empty and there is no news.",
+  "valid": true,
+  "case_receipt": "31f6d82b127c8fd5",
+  "policy_receipt": "e7c25dfe70cf5b68",
+  "case_hash": "d441743541fb4221e385313a0bdd5c31242105ca3ce90a54d2ef2e160c5a6c25",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:02:21.200564+00:00",
+  "elapsed": 13.1,
+  "reported_cost": 0.0864712
+}

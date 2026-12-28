@@ -1,0 +1,31 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-35102",
+    "ENT-35108"
+  ],
+  "beneficial_owners": [
+    "ENT-35103",
+    "ENT-35105"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H351",
+  "rationale": "Review date 2026-10-19, so POL-ALERT-2026 applies. TX-9135101 sent 100,000 USD on 2026-10-08 to EXT-8135102, held by ENT-35108 at another bank, so the trace stops there. Effective owners: ENT-35105 60%, ENT-35103 25% (15%+10%). No shared director, owner or address, no invoice claim, no funnel credits. No screening hits or news found.",
+  "valid": true,
+  "case_receipt": "882ce64fbe306489",
+  "policy_receipt": "786914e436db1b8a",
+  "case_hash": "7c25d9da52794b64e36d19f865937fac03ae90c08c122c986d84374270540619",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:01:01.031004+00:00",
+  "elapsed": 9.6,
+  "reported_cost": 0.0733116
+}

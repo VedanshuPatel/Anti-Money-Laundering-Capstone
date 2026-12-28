@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-36602",
+    "ENT-36606"
+  ],
+  "beneficial_owners": [
+    "ENT-36605"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H366",
+  "rationale": "Review on 2026-07-01 falls under POL-ALERT-2026 §4. TX-9136601 paid USD 24,860 to external EXT-8136603 (Pearseam) on 2026-06-26. Invoice INV-366-81 names EXT-8136602. The bank's own callback DOC-646603 covers this invoice and account through 2026-06-26 inclusive. Pearseam is unrelated to the customer, Kieran Larsson owns it 100%, there are no credits, no list hits and no news.",
+  "valid": true,
+  "case_receipt": "5e80d8d6dc7e35b8",
+  "policy_receipt": "4ab7ec2ceca6ac11",
+  "case_hash": "d307e51d59f21406e10fec971eba4b03494b505fb2153faf42c1e188cccb20ac",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:01:14.600347+00:00",
+  "elapsed": 9.0,
+  "reported_cost": 0.07226579999999999
+}

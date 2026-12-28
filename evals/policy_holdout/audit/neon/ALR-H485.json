@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-48502",
+    "ENT-48504"
+  ],
+  "beneficial_owners": [
+    "ENT-48503"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H485",
+  "rationale": "Valid RM-07 review on 2026-10-19 applies POL-ALERT-2026 and POL-SCREEN-2026. TX-9148501 sent $100,000 on 2026-10-08 from ENT-48502 to ENT-48504. Under POL-ALERT-2026 Section 2, TX-9148502 on 2026-10-13 for $84,999.99 is below 85% ($85,000), stopping the trace at ENT-48504 (owner ENT-48503, 100%). Unrelated payee, no invoice claim, clear screening, no media; close under Section 6.",
+  "valid": true,
+  "case_receipt": "04a27259b3765e44",
+  "policy_receipt": "a91baf6a8ba7630b",
+  "case_hash": "685b8fe73af11c2419aa4531bd331c42d6a0b3d6df0ed669387a8d9dddf26bc2",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:17:52.448146+00:00",
+  "elapsed": 144.3,
+  "reported_cost": null
+}

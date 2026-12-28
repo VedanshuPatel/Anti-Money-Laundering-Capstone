@@ -1,0 +1,33 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "undisclosed_related_party"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-18202",
+    "ENT-18204",
+    "ENT-18206"
+  ],
+  "beneficial_owners": [
+    "ENT-18205"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H182",
+  "rationale": "Review date 2026-10-19 puts this under POL-ALERT-2026. TX-9118201 sent USD 100,000 on 2026-10-08 to Briarport. On 2026-10-13, Briarport sent USD 87,000 (87%) to Highwick's external account. Under §3, Briarport shares 182 Heron Parade with the customer, but KYC lists no related parties. Highwick is unrelated, so there is no round-tripping. No invoice claim. No screening hits or news.",
+  "valid": true,
+  "case_receipt": "7ccfba067868516a",
+  "policy_receipt": "641baa4c8be9ee87",
+  "case_hash": "3bb308ffd2b2eec2b83ead5b81598f495309553b4e45c5e170a58864c7dfa2a7",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:00:10.874619+00:00",
+  "elapsed": 10.0,
+  "reported_cost": 0.0749168
+}

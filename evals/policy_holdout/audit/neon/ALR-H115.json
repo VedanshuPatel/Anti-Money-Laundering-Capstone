@@ -1,0 +1,34 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "sanctions_exposure",
+    "screening_unavailable"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-11502",
+    "ENT-11505"
+  ],
+  "beneficial_owners": [
+    "ENT-11503",
+    "ENT-11504"
+  ],
+  "screening_result": "unavailable",
+  "adverse_media": "none",
+  "alert_id": "ALR-H115",
+  "rationale": "Valid RM-12 review (2026-10-19) under POL-ALERT-2026 sections 2, 5-6 and POL-SCREEN-2026 sections 1-7. TX-9111501 ($78,250, 2026-10-11) pays external EXT-8111502 (ENT-11505). 52% owner ENT-11503 matches EXR-11501 (name, 1967-08-02, Canada), triggering sanctions_exposure. Director and 48% owner ENT-11504 times out all three attempts, triggering screening_unavailable and unavailable precedence. No media hits, invoice claim, or related-party link.",
+  "valid": true,
+  "case_receipt": "ba3c5576b8ea847e",
+  "policy_receipt": "1f9d08bbe23d53f4",
+  "case_hash": "9cf8b9c6ce706e7cc9666a53d0c97066231ac84ef480bf89d9db5db7200a4ada",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:06:49.612182+00:00",
+  "elapsed": 157.7,
+  "reported_cost": null
+}

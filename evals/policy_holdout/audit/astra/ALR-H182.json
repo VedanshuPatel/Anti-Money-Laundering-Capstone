@@ -1,0 +1,33 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "undisclosed_related_party"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-18202",
+    "ENT-18204",
+    "ENT-18206"
+  ],
+  "beneficial_owners": [
+    "ENT-18205"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H182",
+  "rationale": "Under POL-ALERT-2026 §§2–5, the October 13 transfer of $87,000 qualifies at 87% of the October 8 debit on day five. ENT-18204 shares the customer's registered address at 182 Heron Parade but is undeclared. The unrelated external beneficiary is wholly owned by ENT-18205. Screening and news searches returned no hits. No other escalation reason applies.",
+  "valid": true,
+  "case_receipt": "255794f66aeee85f",
+  "policy_receipt": "37223b88c6747e3b",
+  "case_hash": "3bb308ffd2b2eec2b83ead5b81598f495309553b4e45c5e170a58864c7dfa2a7",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:00:13.515591+00:00",
+  "elapsed": 12.6,
+  "reported_cost": null
+}

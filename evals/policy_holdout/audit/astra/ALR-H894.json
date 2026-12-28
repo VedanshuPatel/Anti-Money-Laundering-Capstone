@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-89402",
+    "ENT-89406"
+  ],
+  "beneficial_owners": [
+    "ENT-89405"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H894",
+  "rationale": "RM-12 is in scope on 2026-08-21. Under alert §§2–5, the $30,140 external payment on 2026-08-11 was authorized by the August 6 callback covering INV-894-81 and EXT-8189403 from August 11 through 21 inclusive. No related-party, circular-flow or funnel flags apply. Pia Monroe owns 100%. Screening and news searches returned no hits.",
+  "valid": true,
+  "case_receipt": "afd44c34ec4ac1d4",
+  "policy_receipt": "e7f91ad527ee2e6a",
+  "case_hash": "5e74c79198702381466d2d0a83e8744928d2b8f06cc3a4d8da9902f3b99b55d8",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:02:02.298495+00:00",
+  "elapsed": 11.0,
+  "reported_cost": null
+}

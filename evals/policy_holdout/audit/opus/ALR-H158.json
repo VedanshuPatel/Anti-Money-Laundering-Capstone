@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-15802",
+    "ENT-15806"
+  ],
+  "beneficial_owners": [
+    "ENT-15805"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H158",
+  "rationale": "Review date 2026-10-18 means POL-ALERT-2026 applies. TX-9115801 sent USD 22,780 on 2026-10-08 to external account EXT-8115803 (Turnlake), which is not on INV-158-81. The bank's callback DOC-625803 covers that invoice and account for 2026-10-07 to 2026-10-17. Turnlake is unrelated to the customer. The ORCHID list and news searches found nothing, and there are no credits suggesting funnel activity.",
+  "valid": true,
+  "case_receipt": "9d08ce0e5256c1be",
+  "policy_receipt": "fc5bfe1915c37c15",
+  "case_hash": "fe80fd99782568ed80b9362e9c561774bf467924d7b063eae071c00e11dc73d2",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:00:10.190223+00:00",
+  "elapsed": 9.3,
+  "reported_cost": 0.0757214
+}

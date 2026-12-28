@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "funnel_activity"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-34402",
+    "ENT-34404"
+  ],
+  "beneficial_owners": [
+    "ENT-34403"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H344",
+  "rationale": "POL-ALERT-2026 §5 applies to RM-12 reviewed 2026-10-19. Nine credits from seven unrelated individuals totaled $10,500 during October 1–10, contrary to KYC. TX-9134410 transferred $9,240 (88%) externally on October 11. ENT-34403 owns 100% of the unrelated beneficiary. Screening and media searches returned no hits. No other escalation reason applies.",
+  "valid": true,
+  "case_receipt": "63f02f772271f8e5",
+  "policy_receipt": "643c97257f2035c4",
+  "case_hash": "ae917afe98e5a9212ed3329ab63f27fc02f88b4c31e69effc984406be27807d6",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:02:21.503532+00:00",
+  "elapsed": 11.9,
+  "reported_cost": null
+}

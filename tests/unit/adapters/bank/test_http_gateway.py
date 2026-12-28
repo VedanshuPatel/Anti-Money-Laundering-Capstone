@@ -116,6 +116,95 @@ async def test_request_outside_an_alert_sends_none(gateway, service):
     assert service.requests[0].headers["X-Alert-Id"] == "none"
 
 
+async def test_get_document_reads_a_document_named_in_the_alert_manifest(gateway, service):
+    service.replies = [
+        httpx.Response(200, json=ALERT),
+        httpx.Response(200, json={"doc_id": "DOC-1", "text": "Supplier invoice body."}),
+    ]
+    await gateway.get_alert(CTX, "ALR-W001")
+
+    doc = await gateway.get_document(CTX, "ALR-W001", "DOC-1")
+
+    assert (doc.doc_id, doc.text.text) == ("DOC-1", "Supplier invoice body.")
+
+
+async def test_get_relationships_loads_entity_relationships(gateway, service):
+    service.replies = [
+        httpx.Response(
+            200,
+            json={"entity_id": "ENT-1", "registry_as_of": "2026-06-01", "owners": [], "directors": [], "owns": []},
+        )
+    ]
+
+    rel = await gateway.get_relationships(CTX, "ENT-1")
+
+    assert rel.entity_id == "ENT-1"
+
+
+async def test_get_kyc_loads_customer_profile(gateway, service):
+    service.replies = [
+        httpx.Response(
+            200,
+            json={
+                "customer_id": "ENT-1",
+                "legal_name": "Northmarsh Co",
+                "kyc_as_of": "2026-06-01",
+                "declared_owners": [],
+                "declared_directors": [],
+                "declared_related_parties": [],
+                "expected_activity": "Supplier invoices",
+            },
+        )
+    ]
+
+    kyc = await gateway.get_kyc(CTX, "ENT-1")
+
+    assert kyc.customer_id == "ENT-1"
+
+
+async def test_get_article_loads_a_news_article(gateway, service):
+    service.replies = [
+        httpx.Response(
+            200,
+            json={"article_id": "MED-1", "published": "2026-05-01", "headline": "Court update", "text": "Body text."},
+        )
+    ]
+
+    article = await gateway.get_article(CTX, "MED-1")
+
+    assert article.article_id == "MED-1"
+
+
+async def test_get_policy_loads_policy_text(gateway, service):
+    service.replies = [
+        httpx.Response(200, json={"policy_id": "POL-ALERT-2026", "text": "Effective 2026-07-01.\nRules."})
+    ]
+
+    policy = await gateway.get_policy(CTX, "POL-ALERT-2026")
+
+    assert policy.policy_id == "POL-ALERT-2026"
+
+
+async def test_get_review_loads_a_queued_review(gateway, service):
+    service.replies = [
+        httpx.Response(
+            200,
+            json={
+                "review_id": "rev_1",
+                "alert_id": "ALR-W001",
+                "status": "pending",
+                "draft_hash": "abc",
+                "draft": json.dumps(draft("ALR-W001").model_dump(mode="json")),
+                "created_at": "2026-06-10T00:00:00Z",
+            },
+        )
+    ]
+
+    review = await gateway.get_review(CTX, "rev_1")
+
+    assert review.review_id == "rev_1"
+
+
 @pytest.mark.parametrize("name", ["Smith & Co", "Lot #4 Ltd", "A+B Trading"])
 async def test_search_media_sends_special_characters_encoded(gateway, service, name):
     service.replies = [httpx.Response(200, json={"results": []})]
@@ -263,6 +352,15 @@ async def test_rate_limit_is_retried_after_the_wait_the_service_states(gateway, 
     await gateway.get_transaction(CTX, "TX-1")
 
     assert clock.sleeps == [seconds]
+
+
+async def test_rate_limit_wait_over_cap_fails_without_sleeping(gateway, service, clock):
+    service.replies = [httpx.Response(429, headers={"Retry-After": "86400"})]
+
+    with pytest.raises(ServiceUnavailable):
+        await gateway.get_transaction(CTX, "TX-1")
+
+    assert clock.sleeps == []
 
 
 # ---------- the bank breaker ----------

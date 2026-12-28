@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-82202",
+    "ENT-82204"
+  ],
+  "beneficial_owners": [
+    "ENT-82203"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H822",
+  "rationale": "Review 2026-10-19 and RM-12 apply POL-ALERT-2026. Funnel test fails under §5: the eight 1,250 USD credits run 09-29 to 10-10, over 10 days. Any 10-day window has at most 7 credits. TX-9182209 sends 8,800 to external ENT-82204, owned 100% by ENT-82203, who is unrelated. No invoice claim, list hits or articles.",
+  "valid": true,
+  "case_receipt": "3e03066a70e2436b",
+  "policy_receipt": "710e60fea9284687",
+  "case_hash": "a50134812cb09b6d7224408cd1e03def88a8d0d1bc4c5b4bc3ee8a1aa6b15c95",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:02:50.902676+00:00",
+  "elapsed": 9.8,
+  "reported_cost": 0.07834039999999999
+}

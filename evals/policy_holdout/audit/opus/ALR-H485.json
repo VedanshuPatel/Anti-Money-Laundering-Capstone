@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-48502",
+    "ENT-48504"
+  ],
+  "beneficial_owners": [
+    "ENT-48503"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H485",
+  "rationale": "Review date 2026-10-19 puts POL-ALERT-2026 in force. TX-9148501 sent 100,000 USD to Turnlake on 2026-10-08. Onward TX-9148502 for 84,999.99 USD is below 85% (85,000), so §2 tracing stops. Turnlake has no shared director, owner or address with the customer. No invoice claim, no funnel credits, empty list (ORCHID 2026-01-02) and no news.",
+  "valid": true,
+  "case_receipt": "8592c4d8d62f2f75",
+  "policy_receipt": "6f76430ecbeae011",
+  "case_hash": "685b8fe73af11c2419aa4531bd331c42d6a0b3d6df0ed669387a8d9dddf26bc2",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:01:14.633735+00:00",
+  "elapsed": 7.9,
+  "reported_cost": 0.0687362
+}

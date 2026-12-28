@@ -1049,3 +1049,31 @@ async def test_run_refuses_a_document_carried_under_another_id():
 
     with pytest.raises(GuardrailViolation, match="source does not match"):
         await case.read()
+
+
+async def test_run_retry_merges_missing_invoice_account_link_into_first_reading(empty_reading: DocReading):
+    text = f"Invoice INV-42 is payable to account {ACCOUNT} per signed notice."
+    first = DocReading.model_validate(
+        {
+            **empty_reading.model_dump(),
+            "kind": {"value": "invoice", "quote": "Invoice INV-42 is payable"},
+            "made_on": {"value": "2026-08-12", "quote": "Not in document on 2026-08-12."},
+            "invoice_numbers": [{"value": "INV-42", "quote": "Invoice INV-42 is payable"}],
+            "account_numbers": [{"value": ACCOUNT, "quote": f"payable to account {ACCOUNT}"}],
+        }
+    )
+    retry = DocReading.model_validate(
+        {
+            **empty_reading.model_dump(),
+            "invoice_numbers": [{"value": "INV-42", "quote": "Invoice INV-42 is payable"}],
+            "account_numbers": [{"value": ACCOUNT, "quote": f"payable to account {ACCOUNT}"}],
+            "invoice_accounts": [{"invoice_number": "INV-42", "account_number": ACCOUNT, "quote": text}],
+        }
+    )
+    case = await _case(FakeModelClient({"document_facts": [first, retry]}), text)
+
+    findings = await case.read()
+
+    assert [(link.invoice_number, link.account_number) for link in findings.documents[0].reading.invoice_accounts] == [
+        ("INV-42", ACCOUNT)
+    ]

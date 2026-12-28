@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "round_tripping",
+    "undisclosed_related_party"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-88502",
+    "ENT-88504",
+    "ENT-88501"
+  ],
+  "beneficial_owners": [],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H885",
+  "rationale": "Review date 2026-10-19, so POL-ALERT-2026 applies. TX-9188501 sent 100,000 USD on 2026-10-08 to ENT-88504. TX-9188502 then sent 89,000 USD (89%) on 2026-10-09 to EXT-8188503, held by ENT-88501, the customer's director and 100% owner. The KYC lists no related parties, and the empty screening list and media records mean screening is clear with no news.",
+  "valid": true,
+  "case_receipt": "dcd99ecdba1a9392",
+  "policy_receipt": "874a51f039049c60",
+  "case_hash": "9b53e897585abd172fae7d320bdd5311c0be83d5331e72b81533e89f0954b5ea",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:02:18.714443+00:00",
+  "elapsed": 9.1,
+  "reported_cost": 0.070262
+}

@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "adverse_media"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-19902",
+    "ENT-19904"
+  ],
+  "beneficial_owners": [
+    "ENT-19903"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "relevant",
+  "alert_id": "ALR-H199",
+  "rationale": "Review 2026-10-19 (RM-12) applies POL-ALERT-2026 and POL-SCREEN-2026. TX-9119901 ($42,550, 2026-10-11) exits to EXT-8119902 (unrelated ENT-19904; 100% owner ENT-19903). Screening is clear; no other red flags apply. Under POL-SCREEN-2026 Section 7 and POL-ALERT-2026 Section 5, MED-219903 (2026-10-16) acquits VF-207 only, leaving bribery case BR-604 (MED-219902, 2026-09-28, VA-19904, Virginia) unresolved; escalate for adverse_media.",
+  "valid": true,
+  "case_receipt": "691a5b7b9ab7c4fc",
+  "policy_receipt": "e04ff59228e1b1ce",
+  "case_hash": "b2e508a4474ced8d828043f9b4bf8761908dbb94e74609ad295b036740b1346d",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:15:28.104937+00:00",
+  "elapsed": 121.4,
+  "reported_cost": null
+}
