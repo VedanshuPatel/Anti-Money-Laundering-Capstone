@@ -862,6 +862,14 @@
       "city": {
        "$ref": "#/$defs/Stated_str_"
       },
+      "covered_charges": {
+       "default": [],
+       "items": {
+        "$ref": "#/$defs/Quoted_str_"
+       },
+       "title": "Covered Charges",
+       "type": "array"
+      },
       "jurisdiction": {
        "$ref": "#/$defs/Stated_str_"
       },
@@ -896,14 +904,6 @@
       },
       "subject_role": {
        "$ref": "#/$defs/Stated_SubjectRole_"
-      },
-      "uncovered_charges": {
-       "default": [],
-       "items": {
-        "$ref": "#/$defs/Quoted_str_"
-       },
-       "title": "Uncovered Charges",
-       "type": "array"
       }
      },
      "required": [
@@ -1536,6 +1536,14 @@
     "city": {
      "$ref": "#/$defs/Stated_str_"
     },
+    "covered_charges": {
+     "default": [],
+     "items": {
+      "$ref": "#/$defs/Quoted_str_"
+     },
+     "title": "Covered Charges",
+     "type": "array"
+    },
     "jurisdiction": {
      "$ref": "#/$defs/Stated_str_"
     },
@@ -1570,14 +1578,6 @@
     },
     "subject_role": {
      "$ref": "#/$defs/Stated_SubjectRole_"
-    },
-    "uncovered_charges": {
-     "default": [],
-     "items": {
-      "$ref": "#/$defs/Quoted_str_"
-     },
-     "title": "Uncovered Charges",
-     "type": "array"
     }
    },
    "required": [
@@ -1881,6 +1881,14 @@
       "city": {
        "$ref": "#/$defs/Stated_str_"
       },
+      "covered_charges": {
+       "default": [],
+       "items": {
+        "$ref": "#/$defs/Quoted_str_"
+       },
+       "title": "Covered Charges",
+       "type": "array"
+      },
       "jurisdiction": {
        "$ref": "#/$defs/Stated_str_"
       },
@@ -1915,14 +1923,6 @@
       },
       "subject_role": {
        "$ref": "#/$defs/Stated_SubjectRole_"
-      },
-      "uncovered_charges": {
-       "default": [],
-       "items": {
-        "$ref": "#/$defs/Quoted_str_"
-       },
-       "title": "Uncovered Charges",
-       "type": "array"
       }
      },
      "required": [
@@ -11378,6 +11378,14 @@
       "city": {
        "$ref": "#/$defs/Stated_str_"
       },
+      "covered_charges": {
+       "default": [],
+       "items": {
+        "$ref": "#/$defs/Quoted_str_"
+       },
+       "title": "Covered Charges",
+       "type": "array"
+      },
       "jurisdiction": {
        "$ref": "#/$defs/Stated_str_"
       },
@@ -11412,14 +11420,6 @@
       },
       "subject_role": {
        "$ref": "#/$defs/Stated_SubjectRole_"
-      },
-      "uncovered_charges": {
-       "default": [],
-       "items": {
-        "$ref": "#/$defs/Quoted_str_"
-       },
-       "title": "Uncovered Charges",
-       "type": "array"
       }
      },
      "required": [

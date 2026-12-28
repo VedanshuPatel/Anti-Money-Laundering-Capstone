@@ -110,7 +110,7 @@ ArticleFacts      article_id, subject_id, reading, matched_identifiers, relevanc
 ArticleReading    subject_name, subject_kind[person | company], age, nationality, city, jurisdiction, registration_id,
                   named_associates, allegation, subject_role[accused | victim | other],
                   status[alleged | charged | convicted | withdrawn | cleared],
-                  offence[financial_crime | fraud | bribery | sanctions_evasion | other], uncovered_charges
+                  offence[financial_crime | fraud | bribery | sanctions_evasion | other], covered_charges
 DocFacts          doc_id, reading, source
 DocReading        kind[invoice | callback_record | supplier_letter | customer_explanation | other],
                   made_by[bank | supplier | payee | customer], supplied_by[bank | supplier | payee | customer],
@@ -213,9 +213,9 @@ Under OP-13 and OP-32, a company on the list must meet the name threshold and ha
 
 OP-15 compares age in completed years on the publication date with zero tolerance. An age mismatch contributes no identifier.
 
-Identifiers include alias, age, city and named associate. Articles retain their publication date for age and resolution checks. Flags identify gaps in coverage. An independent read preserves the first reading. A shorter description of the same recognised allegation, such as fraud for wire fraud, counts as agreement. Distinct subtypes, missing evidence and changed identifiers still count as disagreements. All new fields are optional for previously stored findings.
+Identifiers include alias, age, city and named associate. Articles retain their publication date for age and resolution checks. Flags identify gaps in coverage. An independent read preserves the first reading. A shorter description of the same single allegation, such as fraud for wire fraud, counts as agreement. Distinct subtypes, missing evidence and changed identifiers still count as disagreements. All new fields are optional for previously stored findings.
 
-The reader sorts the alleged offence into `offence`, with a quote. An allegation counts under `POL-SCREEN-2026` §7 when the category is any but `other`, or when the allegation names such a crime outright. Two reads agree when they give the same answer to that question. If the subject is identified, the accusation is open and neither the words nor a category settle it, `article_offence_unclear` names the article and the alert can't close (OP-63). A charge counts as resolved only when a later article withdraws or clears every charge in the allegation, including any that code has no word for. A charge listed in `uncovered_charges`, such as arson, is outside §7 and is left out, unless its words name a crime §7 covers.
+The reader sorts the alleged offence into `offence`, with a quote. An allegation counts under `POL-SCREEN-2026` §7 when the category is any but `other`, or when the allegation names such a crime outright. Two reads agree when they give the same answer to that question. If the subject is identified, the accusation is open and neither the words nor a category settle it, `article_offence_unclear` names the article and the alert can't close (OP-63). The reader also lists each charge §7 covers in `covered_charges`. An article counts as resolved only when later articles withdraw or clear all of its covered charges: those listed, and any the allegation names outright. Other wording, such as arson or "related charges", doesn't keep it open. A withdrawal in different words doesn't resolve a charge, because code can't tell that it is the same case. Two reads disagree when one gives a covered charge the other lacks.
 
 ### 3.4 Document and profile (model), BP-07
 

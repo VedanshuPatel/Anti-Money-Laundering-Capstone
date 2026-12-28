@@ -10,6 +10,7 @@ from aml_agent.agents.media import (
     match_article,
     resolve_articles,
     same_allegation,
+    same_charges,
     unclear_offences,
     unmatched_age,
 )
@@ -35,6 +36,7 @@ from aml_agent.contracts import (
     PartyRequest,
     PartyRole,
     Person,
+    Quoted,
     Relevance,
     ScreeningFindings,
     Step,
@@ -72,28 +74,34 @@ def _different_subjects(first: ArticleReading, second: ArticleReading) -> bool:
     )
 
 
+def _listed(charge: Quoted[str], known: Sequence[Quoted[str]]) -> bool:
+    """Whether a longer or shorter wording of the charge is already there."""
+    text = charge.value.casefold()
+    return any(text in item.value.casefold() or item.value.casefold() in text for item in known)
+
+
 def _fill_missing(
     first: ArticleReading, retry: ArticleReading, *, first_raw: ArticleReading, retry_raw: ArticleReading
 ) -> ArticleReading:
     """Keep the first answer's supported facts and fill only the missing ones, never mixing two subjects."""
     if _different_subjects(first_raw, retry_raw):
         return retry if first.subject_name.value is None and retry.subject_name.value is not None else first
-    facts = [name for name in ArticleReading.model_fields if name not in ("named_associates", "uncovered_charges")]
+    facts = [name for name in ArticleReading.model_fields if name not in ("named_associates", "covered_charges")]
     missing = {name for name in facts if getattr(first, name).value is None}
-    uncovered = (*first.uncovered_charges, *retry.uncovered_charges)
+    charges = (*first.covered_charges, *(c for c in retry.covered_charges if not _listed(c, first.covered_charges)))
     if not same_allegation(first_raw, retry_raw):
-        uncovered = first.uncovered_charges
+        charges = first.covered_charges
         # The category belongs to its allegation. Without one, it neither starts nor blocks a replacement.
         lost = missing.intersection(_CLAIM)
         missing.difference_update(_CLAIM, {"offence"})
         if lost and all(getattr(retry, name).value is not None for name in _CLAIM):
             missing.update(_CLAIM, {"offence"})
-            uncovered = retry.uncovered_charges
+            charges = retry.covered_charges
     updates: dict[str, Any] = {name: getattr(retry, name) for name in missing}
     known = {item.value for item in first.named_associates}
     extra = tuple(item for item in retry.named_associates if item.value not in known)
     updates["named_associates"] = (*first.named_associates, *extra)
-    updates["uncovered_charges"] = tuple({item.value: item for item in reversed(uncovered)}.values())[::-1]
+    updates["covered_charges"] = charges
     return first.model_copy(update=updates)
 
 
@@ -162,8 +170,10 @@ def _changes(first: ArticleReading | None, second: ArticleReading | None) -> tup
         elif field == "offence":
             # Fraud or financial crime is one answer for section 7. A changed allegation is already listed.
             differs = "allegation" not in changed and covered_offence(first) != covered_offence(second)
-        elif field in ("named_associates", "uncovered_charges"):
-            differs = {a.value for a in getattr(first, field)} != {a.value for a in getattr(second, field)}
+        elif field == "covered_charges":
+            differs = "allegation" not in changed and not same_charges(first, second)
+        elif field == "named_associates":
+            differs = {a.value for a in first.named_associates} != {a.value for a in second.named_associates}
         elif field == "subject_name":
             left, right = first.subject_name.value, second.subject_name.value
             differs = (left is None) != (right is None) or (

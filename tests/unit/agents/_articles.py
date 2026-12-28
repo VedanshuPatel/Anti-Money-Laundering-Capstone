@@ -16,7 +16,7 @@ def story(
     role="accused",
     offence="bribery",
     category=None,
-    uncovered=(),
+    charges=(),
     region=None,
     number=None,
     key="N",
@@ -41,5 +41,5 @@ def story(
     )
     fields = {k: {"value": v, "quote": text if v is not None else None} for k, v in values.items()}
     fields["named_associates"] = [{"value": associate, "quote": text}] if associate else []
-    fields["uncovered_charges"] = [{"value": charge, "quote": text} for charge in uncovered]
+    fields["covered_charges"] = [{"value": charge, "quote": text} for charge in charges]
     return source, ArticleReading.model_validate(fields)

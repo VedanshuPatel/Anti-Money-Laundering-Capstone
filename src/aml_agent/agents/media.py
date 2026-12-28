@@ -160,15 +160,17 @@ def _active_allegation(reading: ArticleReading) -> bool:
 
 
 def same_allegation(first: ArticleReading, second: ArticleReading) -> bool:
-    """Allow a shorter description only when both readings identify the same known offences."""
+    """Allow a shorter description only when both readings give one charge and name the same known offences."""
     left, right = first.allegation.value, second.allegation.value
     if not left or not right:
         return left == right
-    if fold_text(left) == fold_text(right):
-        return True
-    first_charges, second_charges = _known_charges(first), _known_charges(second)
+    return fold_text(left) == fold_text(right) or same_charges(first, second)
+
+
+def same_charges(first: ArticleReading, second: ArticleReading) -> bool:
+    first_charges, second_charges = _charges(first), _charges(second)
     if len(first_charges) != 1 or len(second_charges) != 1:
-        return bool(first_charges and first_charges == second_charges)
+        return first_charges == second_charges
     # A shorter phrase can describe one charge in a reread of the same article.
     short, long = sorted((*first_charges, *second_charges), key=len)
     return _offences(first) == _offences(second) and bool(re.search(rf"\b{re.escape(short)}\b", long))
@@ -225,25 +227,33 @@ _FRAUD_MODIFIERS = frozenset(
 
 
 def _charges(reading: ArticleReading) -> set[str]:
-    """The charges a later article must resolve, including those we have no word for.
+    """The charges section 7 covers, which a later article must resolve one by one.
 
-    Section 7 leaves out an offence such as arson, so an open one doesn't keep an article relevant.
+    These are the phrases that name such a crime outright and the charges the reader listed. The rest of the wording,
+    such as "related charges" or arson, is no such charge. With neither, the allegation counts as one charge.
     """
-    uncovered = {phrase for item in reading.uncovered_charges for phrase in _phrases(item.value) if not _named(phrase)}
-    return _phrases(reading.allegation.value or "") - uncovered
+    allegation = reading.allegation.value or ""
+    charges = {phrase for phrase in _phrases(allegation) if _named(phrase)}
+    for item in reading.covered_charges:
+        parts = _phrases(item.value)
+        charges |= parts if all(map(_named, parts)) else {_plain(item.value)}
+    return (charges or {_plain(allegation)}) - {""}
 
 
 def _named(phrase: str) -> bool:
     return any(re.search(pattern, phrase) for pattern in _OFFENCES.values())
 
 
+def _plain(text: str) -> str:
+    """One spelling of a charge. It keeps the subtype, as withdrawing "fraud" can't identify a wire fraud case."""
+    text = re.sub(r"\b(?:all|(?:charges?|offen[cs]es?|counts?)(?: of)?)\b", "", fold_text(text.replace("-", " ")))
+    return " ".join(text.split()).strip(" .")
+
+
 def _phrases(allegation: str) -> set[str]:
-    text = fold_text(allegation.replace("-", " "))
-    # Keep subtypes across articles. A generic fraud withdrawal cannot identify a wire fraud case.
-    text = re.sub(r"\b(?:all|(?:charges?|offen[cs]es?|counts?)(?: of)?)\b", "", text)
     charges = set()
     shared_fraud = False
-    for part in reversed(re.split(r"[,;&]|\band\b", text)):
+    for part in reversed(re.split(r"[,;&]|\band\b", _plain(allegation))):
         phrase = " ".join(part.strip(" .").split())
         if not phrase:
             continue
@@ -252,10 +262,6 @@ def _phrases(allegation: str) -> set[str]:
         shared_fraud = phrase == "fraud" or phrase.endswith(" fraud")
         charges.add(phrase)
     return charges
-
-
-def _known_charges(reading: ArticleReading) -> set[str]:
-    return {phrase for phrase in _charges(reading) if _named(phrase)}
 
 
 type _Closed = dict[tuple[str, str], date]
@@ -273,7 +279,10 @@ def _closed_charges(articles: Sequence[ArticleFacts], min_identifiers: int) -> _
             and reading.subject_role.value == SubjectRole.ACCUSED
             and _identified(article.matched_identifiers, reading, min_identifiers=min_identifiers)
         ):
-            for kind in _charges(reading):
+            # A listed charge from elsewhere in the article may still be open.
+            allegation = _plain(reading.allegation.value or "")
+            stated = tuple(item for item in reading.covered_charges if _plain(item.value) in allegation)
+            for kind in _charges(reading.model_copy(update={"covered_charges": stated})):
                 key = (article.subject_id, kind)
                 closed[key] = max(closed.get(key, date.min), article.published)
     return closed

@@ -105,7 +105,7 @@ class ArticleReading(ModelOutput):
     subject_role: Stated[SubjectRole]
     status: Stated[AllegationStatus]
     offence: Stated[OffenceKind] = Stated[OffenceKind](value=None, quote=None)
-    uncovered_charges: tuple[Quoted[str], ...] = ()
+    covered_charges: tuple[Quoted[str], ...] = ()
 
 
 class Relevance(StrEnum):

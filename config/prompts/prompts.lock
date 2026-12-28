@@ -16,11 +16,11 @@ sha256 = "dc6e95c07d246db0f81c9a7831153216d90922b77243d3e71c48be83823deaeb"
 
 [prompts.article_facts]
 version = "0.2.0"
-sha256 = "831c67e54e1b6036eeaa09d810a939915e8fac39e3e8896705747afee018ad78"
+sha256 = "c7bd71feee539b900e8bf6568a25f31f0cc45aece057042ceef478f1add786eb"
 
 [prompts.article_second_read]
 version = "0.2.0"
-sha256 = "3d00d3296df15639b9545f19d4dad605b1ad19653d488dc30d94e733a0c99acd"
+sha256 = "834bb4eb99ae37cd243455eb62f094e3b3dbc81ae06eca49d1b24b1235f378be"
 
 [prompts.case_writer]
 version = "0.6.0"

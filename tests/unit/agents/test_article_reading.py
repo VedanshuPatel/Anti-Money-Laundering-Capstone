@@ -34,7 +34,7 @@ def test_article_prompt_allows_only_a_single_article_and_policy(prompt_id):
         pytest.param("offence", "bribery", "Arlo Jay took a kickback", False, id="category-without-evidence"),
         pytest.param("allegation", "fraud", "Arlo Jay charged with bribery", False, id="invented-offence"),
         pytest.param("city", "Erie", "Arlo Jay, 35, of Erie", True, id="verbatim-city"),
-        pytest.param("uncovered_charges", "arson", "Arlo Jay charged with bribery", False, id="invented-charge"),
+        pytest.param("covered_charges", "arson", "Arlo Jay charged with bribery", False, id="invented-charge"),
         pytest.param("named_associates", "Sun Ltd", "Arlo Jay, 35, of Erie", False, id="invented-associate"),
     ],
 )
@@ -60,7 +60,7 @@ def _source(field, value, quote):
         }
     )
     facts = {key: {"value": None, "quote": None} for key in ArticleReading.model_fields}
-    facts["named_associates"] = facts["uncovered_charges"] = []
+    facts["named_associates"] = facts["covered_charges"] = []
     item = {"value": value, "quote": quote}
-    facts[field] = [item] if field in ("named_associates", "uncovered_charges") else item
+    facts[field] = [item] if field in ("named_associates", "covered_charges") else item
     return article, ArticleReading.model_validate(facts)

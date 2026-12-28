@@ -24,6 +24,6 @@ def check_article(reading: ArticleReading, article: Article) -> ArticleReading:
             literal = None if name in {"subject_kind", "subject_role", "status", "offence"} else fact.value
             if not supported(fact.quote, literal):
                 data[name] = {"value": None, "quote": None}
-    for name in ("named_associates", "uncovered_charges"):
+    for name in ("named_associates", "covered_charges"):
         data[name] = [item for item in getattr(reading, name) if supported(item.quote, item.value)]
     return ArticleReading.model_validate(data)
