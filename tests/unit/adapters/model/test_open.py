@@ -80,3 +80,29 @@ async def test_live_platform_fixture_forwards_configured_efforts(monkeypatch):
     await gen.aclose()
 
     assert (captured["primary_effort"], captured["fallback_effort"]) == ("max", "medium")
+
+
+async def test_live_recording_model_uses_configured_foundry_model_even_when_bedrock_is_primary(monkeypatch):
+    import tests.live.conftest as live_conftest
+
+    class _FakeSdk:
+        """Minimal async Foundry SDK stub so recording_model loads real run.toml without network."""
+
+        def with_options(self, **_kwargs):
+            return self
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+    monkeypatch.setenv("ANTHROPIC_FOUNDRY_RESOURCE", "res-for-test")
+    monkeypatch.setenv("ANTHROPIC_FOUNDRY_API_KEY", "key-for-test")
+    monkeypatch.setattr(live_conftest, "AsyncAnthropicFoundry", lambda **_kwargs: _FakeSdk())
+    gen = live_conftest.recording_model.__wrapped__(None)
+
+    model = await anext(gen)
+    await gen.aclose()
+
+    assert model.model == "claude-sonnet-5-6"

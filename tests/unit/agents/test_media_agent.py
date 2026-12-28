@@ -431,3 +431,15 @@ async def test_article_retry_merges_age_and_city_when_first_name_adds_honorific(
     result = await _review(_world(source), model)
 
     assert (result.articles[0].reading, result.media_outcome) == (answer, "relevant")
+
+
+async def test_article_second_read_ignores_honorific_difference_in_subject_name():
+    article, first = story(injection=" Also referred to as Ms Mira Holt.")
+    world = _world(article)
+    second = _with(first, subject_name=("Ms Mira Holt", "Also referred to as Ms Mira Holt."))
+    previous = await _review(world, FakeModelClient({"article_facts": [first]}))
+    model = FakeModelClient({"article_second_read": [second]})
+
+    result = await _review(world, model, previous=previous, second_read_ids=("N",))
+
+    assert result.disagreements == ()

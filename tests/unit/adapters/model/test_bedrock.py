@@ -259,6 +259,32 @@ UNREADABLE = [
     pytest.param(_response(200, b'\xff\xfe{"a":1}'), id="not-text"),
     pytest.param(_response(200, b'{"ok": true}'), id="another-object"),
     pytest.param(_response(200, b'{"stopReason": "end_turn"}'), id="missing-output-and-usage"),
+    pytest.param(
+        _response(
+            200,
+            json.dumps(
+                {
+                    "stopReason": "end_turn",
+                    "output": {"message": {"content": [{"text": GOOD}]}},
+                    "usage": {"inputTokens": True, "outputTokens": 2},
+                }
+            ).encode(),
+        ),
+        id="bool-tokens",
+    ),
+    pytest.param(
+        _response(
+            200,
+            json.dumps(
+                {
+                    "stopReason": "end_turn",
+                    "output": {"message": {"content": [{"text": GOOD}]}},
+                    "usage": {"inputTokens": -1, "outputTokens": 2},
+                }
+            ).encode(),
+        ),
+        id="negative-tokens",
+    ),
     pytest.param(_response(200, b"[1]"), id="a-list"),
 ]
 
