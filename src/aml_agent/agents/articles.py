@@ -1,11 +1,13 @@
 """Search the bank's news corpus and read each article in isolation."""
 
 import dataclasses
+import operator
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
-from aml_agent.agents._names import normalize_entity_name, normalize_person_name
+from aml_agent.agents._names import normalize_entity_name, person_names_match
 from aml_agent.agents.media import (
+    base_relevance,
     covered_offence,
     match_article,
     resolve_articles,
@@ -56,8 +58,15 @@ _CLAIM = ("allegation", "subject_role", "status")
 OFFENCE_UNCLEAR = "article_offence_unclear"
 
 
-def _normalize_subject(name: str, kind: SubjectKind | None) -> str:
-    return normalize_entity_name(name) if kind is SubjectKind.COMPANY else normalize_person_name(name)
+def _subjects_match(
+    left: str,
+    right: str,
+    kinds: tuple[SubjectKind | None, SubjectKind | None],
+    compare: Callable[[str, str], bool],
+) -> bool:
+    if SubjectKind.COMPANY in kinds:
+        return compare(normalize_entity_name(left), normalize_entity_name(right))
+    return person_names_match(left, right, compare)
 
 
 def _different_subjects(first: ArticleReading, second: ArticleReading) -> bool:
@@ -66,10 +75,8 @@ def _different_subjects(first: ArticleReading, second: ArticleReading) -> bool:
     return (None not in kinds and kinds[0] != kinds[1]) or (
         names[0] is not None
         and names[1] is not None
-        and not names_agree(
-            _normalize_subject(names[0], kinds[0]),
-            _normalize_subject(names[1], kinds[1]),
-            DEFAULT_NAME_THRESHOLD,
+        and not _subjects_match(
+            names[0], names[1], kinds, lambda left, right: names_agree(left, right, DEFAULT_NAME_THRESHOLD)
         )
     )
 
@@ -176,11 +183,9 @@ def _changes(first: ArticleReading | None, second: ArticleReading | None) -> tup
             differs = {a.value for a in first.named_associates} != {a.value for a in second.named_associates}
         elif field == "subject_name":
             left, right = first.subject_name.value, second.subject_name.value
+            kinds = (first.subject_kind.value, second.subject_kind.value)
             differs = (left is None) != (right is None) or (
-                left is not None
-                and right is not None
-                and _normalize_subject(left, first.subject_kind.value)
-                != _normalize_subject(right, second.subject_kind.value)
+                left is not None and right is not None and not _subjects_match(left, right, kinds, operator.eq)
             )
         else:
             differs = getattr(first, field).value != getattr(second, field).value
@@ -231,7 +236,7 @@ def reevaluate_articles(
     for item in previous.articles:
         replacement = overrides.get(item.article_id)
         if replacement is None:
-            updated.append(item)
+            updated.append(item.model_copy(update={"relevance": base_relevance(item, min_identifiers=min_identifiers)}))
             continue
         entity = registry.get(item.subject_id)
         if entity is None:

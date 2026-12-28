@@ -70,7 +70,11 @@ _CAPITALIZED = r"[A-Z][^\W\d_]*(?:[\u2019'-][^\W\d_]+)*"
 _NAME = re.compile(rf"(?<![\w-]){_CAPITALIZED}(?:[ \t]+{_CAPITALIZED})+(?![\w-])")
 _PARTY = re.compile(rf"(?i:\b(?:to|from|by|for|named|paid|called))\s+({_CAPITALIZED})(?![\w-])")
 _ACRONYM = re.compile(r"(?<![\w-])[A-Z]{2,}(?![\w-])")
-_TERMS = "AML Investigations Sanctions Compliance KYC USD HTTP ID IDs SAR Ltd LLC Inc The A An For Can On Ask Refer To"
+_TERMS = (
+    "AML Investigations Sanctions Compliance KYC USD HTTP ID IDs SAR Ltd LLC Inc "
+    "The A An For Can On Ask Refer To "
+    "Did Does Was Were Has Have Could Should Would Verify Confirm"
+)
 _INTRO = re.compile(
     r"\b(?:Although|Though|Since|While|Despite|Given|If|When|After|Before|Because|Unless|As)\s+(?=[A-Z])"
 )

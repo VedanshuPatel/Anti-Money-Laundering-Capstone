@@ -1,10 +1,11 @@
 """Read and compare individual news articles under POL-SCREEN-2026 section 7."""
 
+import operator
 import re
 from collections.abc import Sequence, Set
 from datetime import date
 
-from aml_agent.agents._names import fold_text, normalize_entity_name, normalize_person_name
+from aml_agent.agents._names import fold_text, normalize_entity_name, person_names_match
 from aml_agent.agents.screening_hits import DEFAULT_NAME_THRESHOLD, country, names_agree
 from aml_agent.contracts import (
     AllegationStatus,
@@ -33,10 +34,13 @@ def _identifiers(
 ) -> tuple[list[Identifier], int | None]:
     """Return the matches and the age used for comparison, keeping the birth date local."""
     is_person = isinstance(entity, Person)
-    name_key = normalize_person_name if is_person else normalize_entity_name
-    if entity.type != reading.subject_kind.value or not names_agree(
-        name_key(entity.name.text), name_key(reading.subject_name.value or ""), threshold
-    ):
+    reported_name = reading.subject_name.value or ""
+    matched_name = (
+        person_names_match(entity.name.text, reported_name, lambda left, right: names_agree(left, right, threshold))
+        if is_person
+        else names_agree(normalize_entity_name(entity.name.text), normalize_entity_name(reported_name), threshold)
+    )
+    if entity.type != reading.subject_kind.value or not matched_name:
         return [], None
     ids = [Identifier.NAME]
     expected_age = None
@@ -61,11 +65,16 @@ def _identifiers(
             parts = entity.registered_address.text.split(",")
             if normalize_entity_name(reading.city.value) in {normalize_entity_name(part) for part in parts}:
                 ids.append(Identifier.CITY)
-    associate_key = normalize_entity_name if is_person else normalize_person_name
-    linked = {associate_key(a) for a in associates}
-    if any(associate_key(a.value) in linked for a in reading.named_associates):
+    if is_person:
+        linked = {normalize_entity_name(a) for a in associates}
+        if any(normalize_entity_name(a.value) in linked for a in reading.named_associates):
+            ids.append(Identifier.NAMED_ASSOCIATE)
+    elif any(person_names_match(a.value, assoc, operator.eq) for a in reading.named_associates for assoc in associates):
         ids.append(Identifier.NAMED_ASSOCIATE)
     return ids, expected_age
+
+
+_US_REGIONS = frozenset({"united states", "us", "u s", "usa", "u s a"})
 
 
 def _jurisdiction_matches(recorded: str | None, reported: str | None) -> bool:
@@ -80,7 +89,9 @@ def _jurisdiction_matches(recorded: str | None, reported: str | None) -> bool:
     if match is None:
         return False
     region, sub = normalize_entity_name(match.group(1)), normalize_entity_name(match.group(2))
-    return rep in {sub, f"{sub} {region}"}
+    rep_flat = " ".join(rep.replace("(", " ").replace(")", " ").split())
+    regions = _US_REGIONS if region == "united states" else {region}
+    return rep_flat == sub or any(rep_flat in {f"{sub} {r}", f"{r} {sub}"} for r in regions)
 
 
 def _identified(ids: Sequence[Identifier], reading: ArticleReading, *, min_identifiers: int = 2) -> bool:
@@ -136,7 +147,10 @@ _OFFENCES = {
         r"(?:\s+(?:the|(?:[a-z]\.){2,}|us|uk|eu|un|ofac|international|economic|trade|financial)){0,3}"
         r"\s+sanctions?)\b"
     ),
-    "laundering": r"\b(?:money laundering|launder\w* (?:funds|money|proceeds))\b",
+    "laundering": (
+        r"\b(?:money laundering|launder\w* (?:funds|money|proceeds)"
+        r"|laundering(?=\s*(?:charges?|offen[cs]es?|counts?|investigation|allegations?)?(?:$|[,;&]|\band\b)))\b"
+    ),
     "embezzlement": r"\bembezzl\w*\b",
     "tax": r"\btax evasion\b",
     "financial crime": r"\bfinancial crimes?\b",
@@ -310,6 +324,16 @@ def _resolved(article: ArticleFacts, closed: _Closed) -> bool:
     charges = _charges(article.reading)
     published = article.published
     return bool(charges) and all(closed.get((article.subject_id, k), date.min) > published for k in charges)
+
+
+def base_relevance(article: ArticleFacts, *, min_identifiers: int = 2) -> Relevance:
+    """Whether an article matches and states an active covered allegation before cross-article resolution."""
+    if article.reading is None:
+        return Relevance.DISCOUNTED
+    relevant = _identified(
+        article.matched_identifiers, article.reading, min_identifiers=min_identifiers
+    ) and _active_allegation(article.reading)
+    return Relevance.RELEVANT if relevant else Relevance.DISCOUNTED
 
 
 def resolve_articles(articles: Sequence[ArticleFacts], *, min_identifiers: int = 2) -> tuple[ArticleFacts, ...]:

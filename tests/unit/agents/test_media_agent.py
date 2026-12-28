@@ -420,7 +420,6 @@ async def test_reevaluate_articles_restores_relevance_when_resolution_is_invalid
     second_read_other_charge = _with(
         cleared_ans,
         allegation=("tax evasion", "Tax evasion charges were also mentioned."),
-        covered_charges=(),
     )
 
     updated = reevaluate_articles(
