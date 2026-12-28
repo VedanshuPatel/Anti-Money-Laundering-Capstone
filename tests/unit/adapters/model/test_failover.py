@@ -162,20 +162,33 @@ async def test_failover_refusal_by_both_platforms_raises_refusal(client, primary
         await client.complete(activity_call())
 
 
-async def test_failover_refusal_by_primary_with_fallback_breaker_open_raises_refusal(client, primary, fallback):
+async def test_failover_refusal_by_primary_waits_for_open_fallback_breaker_and_completes(client, primary, fallback):
     primary.replies = [ModelRefused("primary refused")]
     _open(fallback)
 
-    with pytest.raises(ModelRefused, match="primary refused"):
-        await client.complete(activity_call())
+    result = await client.complete(activity_call())
+
+    assert (result.provider, primary.sent, fallback.sent) == ("foundry", 1, 1)
 
 
-async def test_failover_refusal_by_primary_with_fallback_unavailable_raises_refusal(client, primary, fallback):
+async def test_failover_refusal_by_primary_with_fallback_unavailable_raises_unavailable(client, primary, fallback):
     primary.replies = [ModelRefused("primary refused")]
     fallback.replies = failures(4)
 
-    with pytest.raises(ModelRefused, match="primary refused"):
+    with pytest.raises(ModelUnavailable):
         await client.complete(activity_call())
+
+    assert (primary.sent, fallback.sent) == (1, 4)
+
+
+async def test_failover_does_not_tight_loop_primary_when_fallback_breaker_is_open(client, primary, fallback):
+    _open(fallback)
+    primary.replies = [RequestFailed("HTTP 400", retry=False, counts=False)] * 5
+
+    with pytest.raises(ModelUnavailable):
+        await client.complete(activity_call())
+
+    assert (primary.sent, fallback.sent) == (1, 0)
 
 
 @pytest.mark.parametrize(
