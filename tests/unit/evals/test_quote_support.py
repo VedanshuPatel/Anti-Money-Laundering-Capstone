@@ -1,6 +1,7 @@
 """Mechanical tests of the 60-pair gate. This is not the team's human-labelled sample."""
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -113,3 +114,14 @@ def test_quote_support_main_without_live_exits_with_code_2(tmp_path):
         main([str(tmp_path)])
 
     assert stopped.value.code == 2
+
+
+def test_sample_loads_committed_quote_support_pairs():
+    from evals.quote_support import _sample
+
+    sample_dir = Path(__file__).resolve().parents[3] / "evals" / "quote_support_sample"
+    owner = PROMPTS.load("quote_support").owner
+
+    pairs, _ = _sample(sample_dir, owner)
+
+    assert len(pairs) == 60
