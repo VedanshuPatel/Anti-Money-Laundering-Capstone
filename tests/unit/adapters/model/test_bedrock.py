@@ -5,7 +5,7 @@ import json
 
 import pytest
 from botocore.awsrequest import AWSResponse
-from botocore.exceptions import ConnectTimeoutError, ReadTimeoutError
+from botocore.exceptions import ClientError, ConnectTimeoutError, ReadTimeoutError
 
 from aml_agent.adapters.fakes import FakeClock
 from aml_agent.adapters.model.bedrock import BedrockModelClient, bedrock_runtime
@@ -37,8 +37,8 @@ def _answer(text=GOOD, stop_reason="end_turn"):
     return _response(200, json.dumps(body).encode())
 
 
-def _error(status, code):
-    return _response(status, b'{"message": "secret text"}', **{"x-amzn-ErrorType": code})
+def _error(status, code, **headers):
+    return _response(status, b'{"message": "secret text"}', **{"x-amzn-ErrorType": code, **headers})
 
 
 class Service:
@@ -317,3 +317,28 @@ async def test_bedrock_unreadable_replies_count_toward_the_breaker(client, servi
         await client.attempt(activity_call())
 
     assert client.breaker.state is BreakerState.OPEN
+
+
+async def test_bedrock_rate_limit_waits_as_long_as_it_states(client, service, clock):
+    service.replies = [_error(429, "ThrottlingException", **{"retry-after": "7"}), _answer()]
+
+    await client.complete(activity_call())
+
+    assert clock.sleeps == [7]
+
+
+async def test_bedrock_long_rate_limit_moves_immediately_to_fallback(client, service, clock):
+    service.replies = [_error(429, "ThrottlingException", **{"retry-after": "60"})]
+    fallback = ScriptedPlatform("foundry", clock)
+
+    result = await FailoverModelClient(client, fallback, clock=clock).complete(activity_call())
+
+    assert (result.provider, clock.sleeps) == ("foundry", [])
+
+
+async def test_bedrock_client_error_without_status_code_is_retried(client, service):
+    service.replies = [ClientError({}, "Converse"), _answer()]
+
+    result = await client.complete(activity_call())
+
+    assert (result.parsed, result.tries) == (ACTIVITY, 2)

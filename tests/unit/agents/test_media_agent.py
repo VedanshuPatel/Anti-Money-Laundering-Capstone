@@ -443,3 +443,13 @@ async def test_article_second_read_ignores_honorific_difference_in_subject_name(
     result = await _review(world, model, previous=previous, second_read_ids=("N",))
 
     assert result.disagreements == ()
+
+
+@pytest.mark.parametrize("title", ["Ms", "Dr.", "Mr"], ids=["ms", "dr-dot", "mr"])
+async def test_article_matching_ignores_honorific_present_in_article_text(title):
+    source, answer = story(name=f"{title} Mira Holt")
+    model = FakeModelClient({"article_facts": [answer]})
+
+    result = await _review(_world(source), model)
+
+    assert result.media_outcome == "relevant"
