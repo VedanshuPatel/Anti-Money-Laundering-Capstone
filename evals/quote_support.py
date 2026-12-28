@@ -1,8 +1,9 @@
 """Score the BP-10 judge live on 60 independently labelled claim/quote pairs.
 
-In a private folder, put pairs.json (a list of objects with id, claim and quote)
-and first.json and second.json (each {"reviewer": "name", "labels": {"pair-id": true, ...}}).
-True means supported. Resolve disagreements before running the judge with
+Put pairs.json (a list of objects with id, claim and quote) together with
+first.json and second.json (each {"reviewer": "name", "labels": {"pair-id": true, ...}})
+in FOLDER (for example evals/quote_support_sample). True means supported.
+Resolve disagreements before running the judge with
 `uv run --env-file .env python -m evals.quote_support --live FOLDER`. The report excludes the source text.
 """
 
