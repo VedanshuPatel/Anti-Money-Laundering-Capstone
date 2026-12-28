@@ -13,6 +13,7 @@ from contextvars import ContextVar
 
 from pydantic import ValidationError
 
+from aml_agent.agents._names import fold_text
 from aml_agent.contracts import (
     AlertDetail,
     DataBlock,
@@ -140,15 +141,23 @@ def case_table(
         parties[kyc.customer_id] = (*known, *_company_names(kyc.legal_name.text, suffixes))
     readings = [doc.reading for doc in documents.documents if doc.reading] if documents else []
     confirmers = tuple(dict.fromkeys(reading.confirmed_by.value for reading in readings if reading.confirmed_by.value))
-    known_names = {" ".join(name.split()).casefold() for names in parties.values() for name in names}
+    known_owner: dict[str, str] = {}
+    for entity_id, names in parties.items():
+        for form in names:
+            known_owner.setdefault(_company_key(form), entity_id)
     people: list[tuple[str, ...]] = []
     for name in confirmers:
         if suffixes.stem(name) is not None:
-            if " ".join(name.split()).casefold() not in known_names:
+            key = _company_key(name)
+            if (existing := known_owner.get(key)) is not None:
+                if name not in parties[existing]:
+                    parties[existing] = (*parties[existing], name)
+            else:
                 label = next(f"PARTY-{n}" for n in itertools.count(1) if f"PARTY-{n}" not in parties)
                 forms = tuple(_company_names(name, suffixes))
                 parties[label] = forms
-                known_names.update(" ".join(form.split()).casefold() for form in forms)
+                for form in forms:
+                    known_owner.setdefault(_company_key(form), label)
         elif _is_person_name(name):
             people.append(tuple(_person_names(name)))
     return PiiTable(
@@ -220,6 +229,11 @@ def _person_names(name: str, *, titles: bool = False) -> Iterator[str]:
         for title in ("Mr", "Mrs", "Ms", "Dr"):
             yield f"{title} {family}"
             yield f"{title}. {family}"
+
+
+def _company_key(name: str) -> str:
+    """Fold case, accents, periods, commas and spacing so punctuation variants match the same company."""
+    return " ".join(fold_text(name).replace(".", "").replace(",", " ").split())
 
 
 def _company_names(name: str, suffixes: CompanySuffixes) -> Iterable[str]:
