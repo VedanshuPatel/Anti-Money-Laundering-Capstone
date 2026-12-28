@@ -105,6 +105,9 @@ class TraceEntry(Contract):
     prompt_hash: str | None = None
     fallback: bool | None = None
     replayed: bool | None = None
+    sent: tuple[DataBlock, ...] | None = None
+    """The data blocks handed to the model platforms, after masking. None when the call was refused before that, and in
+    a trace older than contract 1.11.0. The instructions are not here: `prompt_hash` names them."""
     contract_version: str = CONTRACT_VERSION
 
 

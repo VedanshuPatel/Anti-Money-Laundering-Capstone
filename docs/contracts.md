@@ -1,6 +1,6 @@
 # Contracts: agents and adapter interfaces
 
-Contract version: **1.10.0**.
+Contract version: **1.11.0**.
 
 This document fixes what each agent takes and returns, what it may call, what it must never do, and what it does when it fails. It also fixes the five interfaces between our code and the outside world. The data shapes come from `docs/plans/plan.md` §3.1 and are not redesigned here.
 
@@ -367,7 +367,7 @@ PreflightAnswer   ready
 
 | Error | Raised when | Retried inside the client | Counts toward a breaker |
 | --- | --- | --- | --- |
-| `ModelUnavailable` | A timeout, dropped connection, 5xx or rate limit persisted through the tries allowed on every provider, and no breaker is open. The failure belongs to this call | Already retried | Each failed request counts |
+| `ModelUnavailable` | A timeout, dropped connection, 5xx, rate limit or unreadable Foundry reply persisted through the tries allowed on every provider, and no breaker is open. The failure belongs to this call | Already retried | Each failed request counts |
 | `ModelRefused` | The model declined | No. The agent asks once more | No |
 | `ModelTruncated` | The answer was cut off | No. The agent asks once more | No |
 | `ModelInvalidOutput` | The answer did not fit `output_model` | No. The agent asks once more | No |
@@ -525,8 +525,10 @@ class TraceSink(Protocol):
 
 ```text
 TraceEntry        alert_id, step, agent, input_source, output, started_at, duration_ms, retries, error, usage, cost_usd,
-                  provider, model, prompt_id, prompt_version, prompt_hash, fallback, replayed, contract_version
+                  provider, model, prompt_id, prompt_version, prompt_hash, fallback, replayed, sent, contract_version
 ```
+
+`sent` holds the data blocks of a model call as `MaskingModelClient` handed them to the platforms, with placeholders for the names it knows. `output` has the real names put back. `sent` is None for a bank call, for a model call that was refused before it was sent, and in a trace older than contract 1.11.0. It is noted before the call, so a failed call has it too, although its text may not have left. The instructions are not repeated: `prompt_hash` names them.
 
 Adapters: `JsonlTraceSink` (one file per alert), `MemoryTraceSink`.
 

@@ -14,6 +14,7 @@ from pydantic import ValidationError
 
 from aml_agent.contracts import (
     AlertDetail,
+    DataBlock,
     DocumentFindings,
     Entity,
     FlowFindings,
@@ -75,6 +76,9 @@ _NOT_A_NAME = frozenset(
 
 _table: ContextVar[PiiTable | None] = ContextVar("pii_table", default=None)
 
+sent_blocks: ContextVar[tuple[DataBlock, ...] | None] = ContextVar("sent_blocks", default=None)
+"""The data of the last call that passed the mask, exactly as the model platforms got it, for the trace."""
+
 
 @contextmanager
 def masking_with(table: PiiTable) -> Iterator[None]:
@@ -94,7 +98,7 @@ class MaskingModelClient:
 
     async def complete[OutputT: ModelOutput](self, call: ModelCall[OutputT]) -> ModelResult[OutputT]:
         if call.prompt.prompt_id in NO_BANK_DATA | SENT_UNMASKED:
-            return await self._model.complete(call)
+            return await self._send(call)
         table = _table.get()
         if table is None:
             raise GuardrailViolation(f"no lookup table for {call.prompt.prompt_id}: the call was not sent")
@@ -105,13 +109,18 @@ class MaskingModelClient:
                 text = masker.mask(block.content.text, case_facts=block.label in {"case_facts", "findings"})
                 block = block.model_copy(update={"content": block.content.model_copy(update={"text": text})})
             blocks.append(block)
-        result = await self._model.complete(call.model_copy(update={"data": tuple(blocks)}))
+        result = await self._send(call.model_copy(update={"data": tuple(blocks)}))
         try:
             answer = call.output_model.model_validate(masker.restore(result.parsed.model_dump(mode="json")))
         except (UnknownPlaceholder, ValidationError):
             # Neither error may carry case text into a message.
             raise ModelInvalidOutput(f"the answer to {call.prompt.prompt_id} could not be restored") from None
         return result.model_copy(update={"parsed": answer})
+
+    async def _send[OutputT: ModelOutput](self, call: ModelCall[OutputT]) -> ModelResult[OutputT]:
+        """The only way out. The text is noted first, so a call that fails still shows what was sent."""
+        sent_blocks.set(call.data)
+        return await self._model.complete(call)
 
 
 def case_table(

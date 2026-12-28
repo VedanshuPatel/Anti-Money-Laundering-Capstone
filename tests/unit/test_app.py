@@ -267,3 +267,26 @@ async def test_work_queue_notes_other_queued_alerts_for_the_same_customer(tmp_pa
     entries = {entry["alert_id"]: entry["narrative"] for entry in json.loads(output.read_text(encoding="utf-8"))}
 
     assert "Other queued alerts for CUST include ALR-0002." in entries[ALERT]
+
+
+# ---------- the pages of a stopped run ----------
+def test_pages_command_writes_both_pages_of_a_stopped_run(offline_command, tmp_path):
+    settings = COMPLETE + "\n[queue]\nstop_when_empty = true\n"
+    main(["run", "--config", _config(tmp_path, settings)], environ={})
+    folder = tmp_path / "runs" / "dev-2026-12-21"
+    written = {name: (folder / name).read_text(encoding="utf-8") for name in ("trace.html", "submissions.html")}
+    for name in written:
+        (folder / name).unlink()
+
+    code = main(["pages", str(folder)], environ={})
+
+    # Only the time of writing may differ from the pages the run left.
+    again = {name: (folder / name).read_text(encoding="utf-8") for name in written}
+    data = [{name: text.split('id="data">')[1] for name, text in pages.items()} for pages in (written, again)]
+    assert (code, data[0] == data[1]) == (0, True)
+
+
+def test_pages_command_on_a_folder_with_no_run_fails_and_creates_no_journal(tmp_path, capsys):
+    code = main(["pages", str(tmp_path)], environ={})
+
+    assert (code, "not a run folder" in capsys.readouterr().err, list(tmp_path.iterdir())) == (2, True, [])

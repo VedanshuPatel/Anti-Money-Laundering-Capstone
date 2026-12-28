@@ -80,7 +80,7 @@ There is one retry layer. The model SDK's own retries and the HTTP client's are 
 | --- | --- | --- | --- | --- |
 | Bank reads | 20 s | Up to 4 | Timeouts, dropped connections, 5xx. A 429 is retried after the wait the service states (G-03) | Any other 4xx |
 | Screening search | 20 s | Exactly the attempts the procedure in force allows: 3 under `POL-SCREEN-2026`, 2 under `POL-SCREEN-2024` | Nothing automatically. The agent makes each attempt and records it first | Not applicable |
-| Model call | 120 s | Up to 4 on each platform | Timeouts, dropped connections, 5xx, rate limits | A refusal, a cut-off answer, invalid output |
+| Model call | 120 s | Up to 4 on each platform | Timeouts, dropped connections, 5xx, rate limits, an unreadable Foundry reply | A refusal, a cut-off answer, invalid output |
 | Posting a draft | 60 s | Up to 4 [Assumed] | Only when the connection was never made or the service returned an error other than 502 or 504 | Any other silence, and a 502 or 504, which a proxy can send after the review was queued. The alert is held for the operator |
 | Health probe | 5 s [Assumed] | 1 | Not applicable | Not applicable |
 
@@ -90,6 +90,8 @@ There is one retry layer. The model SDK's own retries and the HTTP client's are 
 | --- | --- | --- |
 | Bank reads and posting | 0.5 s | 8 s |
 | Model call | 1 s | 20 s |
+
+A screening search has fixed waits instead: 2 seconds before the second try and 5 seconds before each later one. A short outage then does not use up every attempt. The waits don't change how many attempts the procedure allows. They also apply after a search that could not be sent, which still uses no attempt (OP-48).
 
 **Why these numbers**
 
@@ -101,7 +103,15 @@ There is one retry layer. The model SDK's own retries and the HTTP client's are 
 
 **Answers that are not one of these [Assumed].** A bank answer whose body is not a JSON object is retried like a 5xx and does not count toward the breaker. A screening search that was sent and got no usable answer raises `ServiceUnavailable`, and the agent has already recorded its attempt. A review whose receipt can't be read is held for the operator.
 
+**An unreadable Foundry reply.** A success status whose body is not a model message, such as a proxy's web page or JSON that stops halfway, is retried like a 5xx. It counts toward the breaker, and after 4 tries the call moves to the other platform (ADR 0003).
+
 **A failed read.** A refusal, a cut-off answer or output that doesn't fit the schema is not a platform failure. The agent asks once more. If the second answer also fails, the read has failed and section 6 applies.
+
+**A quote that is not in the source.** Code drops a fact whose quote it can't find in the document or article, and the agent asks once more. This shares the limit of two answers per read. Supported facts from the first answer are kept, and the second fills only what is missing. For an article:
+
+- Answers that name different subjects are never combined. The first is kept, or the second when only the second has a supported name.
+- The allegation, the subject's role and the status describe one allegation. When the two answers describe different ones, the second's three are used together or not at all.
+- If the second answer fails, the supported facts of the first are used.
 
 ---
 
@@ -114,6 +124,8 @@ ADR 0003 has the decision. Numbers: `breaker.failures = 5`, `breaker.probe_secon
 | Closed | Calls go through. Failed requests in a row are counted, and a success resets the count | Five failed requests in a row |
 | Open | No call is sent. A probe runs every 30 seconds | A probe succeeds |
 | Half-open | One probe is in flight | It succeeds (closed) or fails (open again) |
+
+A probe that ends in an unexpected error counts as failed, so probing goes on. The calls waiting at that moment get the error (ADR 0003).
 
 | Breaker | Probe | While open |
 | --- | --- | --- |

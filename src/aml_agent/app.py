@@ -2,6 +2,7 @@
 
 `aml-agent run` and `aml-agent preflight` load the run settings first. A missing or invalid setting stops the
 command with exit code 2 before anything runs. `run` works the queue and writes `runs/<run name>/`.
+`aml-agent pages FOLDER` writes the trace and submissions pages of a run that has stopped.
 """
 
 import argparse
@@ -39,6 +40,7 @@ from aml_agent.ports import BankGateway, Clock, ModelClient
 from aml_agent.prompts.assembly import assemble_call
 from aml_agent.prompts.registry import PromptRegistry
 from aml_agent.resilience.breaker import CircuitBreaker
+from aml_agent.runtime.alert_pages import AlertPages
 from aml_agent.runtime.config import RunSettings, load_run_settings
 from aml_agent.runtime.operations import OperationsPage
 from aml_agent.runtime.poller import Poller, until_healthy
@@ -150,6 +152,7 @@ async def work_queue(
             breakers=breakers,
             clock=clock,
         )
+        alert_pages = AlertPages(folder, settings.run.name, journal=journal, trace=trace.entries, clock=clock)
         poller_ref: list[Poller] = []
         pipeline = AlertPipeline(
             bank=traced_bank,
@@ -174,6 +177,7 @@ async def work_queue(
             write_submissions(output, drafts)
             _log.info("%d of %d alerts have a draft", len(drafts), len(await journal.seen_alerts()))
             await page.refresh()
+            await alert_pages.refresh()
 
         poller = Poller(
             bank=traced_bank,
@@ -189,15 +193,30 @@ async def work_queue(
         )
         poller_ref.append(poller)
         await page.refresh()
-        refreshing = asyncio.create_task(page.keep_fresh(), name="operations-page")
+        await alert_pages.refresh()
+        refreshing = asyncio.create_task(page.keep_fresh(alert_pages.refresh), name="run-pages")
         try:
             await poller.run()
         finally:
             refreshing.cancel()
             await asyncio.gather(refreshing, return_exceptions=True)
             await page.refresh()
+            await alert_pages.refresh()
         finish_submissions(output, await journal.posted_drafts(), poller.seen)
     return output
+
+
+async def write_pages(folder: Path, clock: Clock) -> None:
+    """Write the trace and submissions pages of a run that has stopped, from its journal and traces."""
+    path = folder / "journal.sqlite"
+    if not path.is_file():
+        # Opening the journal would create one.
+        raise ConfigInvalid(f"{folder} is not a run folder: it has no journal.sqlite")
+    async with open_journal(path, clock=clock) as journal:
+        trace = JsonlTraceSink(folder / "traces")
+        pages = AlertPages(folder, folder.resolve().name, journal=journal, trace=trace.entries, clock=clock)
+        await pages.write()
+    print(f"Written: {pages.trace_path}\nWritten: {pages.submissions_path}")
 
 
 async def _run(command: str, settings: RunSettings, environ: Mapping[str, str]) -> int:
@@ -233,6 +252,8 @@ def _parser() -> argparse.ArgumentParser:
     for name, text in (("run", "Investigate the alert queue."), ("preflight", "Check the service and the models.")):
         command = commands.add_parser(name, help=text)
         command.add_argument("--config", default=DEFAULT_CONFIG, help=f"Run settings file (default {DEFAULT_CONFIG}).")
+    pages = commands.add_parser("pages", help="Write the trace and submissions pages of a run that has stopped.")
+    pages.add_argument("folder", type=Path, help="The run folder, such as runs/dev-1.")
     return parser
 
 
@@ -243,6 +264,9 @@ def main(
     environ = os.environ if environ is None else environ
     command: str = args.command
     try:
+        if command == "pages":
+            asyncio.run(write_pages(args.folder, SystemClock()))
+            return 0
         settings = load_run_settings(args.config, environ)
         return runner(command, settings) if runner is not None else run_command(command, settings, environ)
     except ConfigInvalid as error:

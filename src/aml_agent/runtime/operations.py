@@ -2,7 +2,7 @@
 
 import asyncio
 import logging
-from collections.abc import Callable, Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from pathlib import Path
 
 from aml_agent.contracts import NO_ALERT, AlertState, RunState, TraceEntry
@@ -50,11 +50,13 @@ class OperationsPage:
                 # The error's text may hold case data, so only its type is kept.
                 _log.warning("the operations page could not be written: %s", type(error).__name__)
 
-    async def keep_fresh(self) -> None:
-        """Refresh until cancelled."""
+    async def keep_fresh(self, *others: Callable[[], Awaitable[None]]) -> None:
+        """Refresh until cancelled, and the run's other pages with it."""
         while True:
             await self._clock.sleep(REFRESH_SECONDS)
             await self.refresh()
+            for refresh in others:
+                await refresh()
 
     def _summaries(self, state: RunState) -> dict[str, TraceSummary]:
         found = {alert.alert_id: self._summary(alert) for alert in state.alerts}

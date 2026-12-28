@@ -39,6 +39,7 @@ from aml_agent.contracts import (
     Transaction,
 )
 from aml_agent.observability.cost import Price, cost_usd
+from aml_agent.pipeline.masking import sent_blocks
 from aml_agent.ports import BankGateway, Clock, ModelClient, TraceSink
 from aml_agent.resilience.retry import requests_sent
 
@@ -183,6 +184,7 @@ class TracingModelClient:
     """A `ModelClient` that traces each call. `primary` is the platform asked first, `prices` is by platform.
 
     A replayed answer has the cost of the call that was recorded. A failed call has none, because its tokens are lost.
+    The answer is traced with the real names. `sent` is what the mask inside this client let out.
     """
 
     def __init__(
@@ -201,6 +203,7 @@ class TracingModelClient:
         timer = _Timer(self._clock)
         result: ModelResult[OutputT] | None = None
         error: str | None = None
+        outer = sent_blocks.set(None)
         try:
             result = await self._model.complete(call)
             return result
@@ -208,6 +211,8 @@ class TracingModelClient:
             error = type(failure).__name__
             raise
         finally:
+            sent = sent_blocks.get()
+            sent_blocks.reset(outer)
             price = None if result is None else self._prices.get(result.provider)
             self._trace.write(
                 TraceEntry(
@@ -229,5 +234,6 @@ class TracingModelClient:
                     prompt_hash=call.prompt.prompt_hash,
                     fallback=None if result is None else result.provider != self._primary,
                     replayed=None if result is None else result.replayed,
+                    sent=sent,
                 )
             )

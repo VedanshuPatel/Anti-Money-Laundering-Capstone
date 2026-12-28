@@ -142,6 +142,28 @@ async def test_breaker_bug_in_the_probe_reaches_the_waiting_call():
         await breaker.wait_until_closed()
 
 
+async def test_breaker_keeps_probing_after_a_bug_in_the_probe():
+    clock, replies = FakeClock(), [ZeroDivisionError(), RequestFailed("still down"), None]
+
+    async def probe() -> None:
+        if (reply := replies.pop(0)) is not None:
+            raise reply
+
+    breaker = CircuitBreaker("bank", probe=probe, clock=clock, failures=5, probe_seconds=30)
+    _fail(breaker, 5)
+    with pytest.raises(ZeroDivisionError):
+        await breaker.wait_until_closed()
+    after_the_bug = breaker.state
+
+    await breaker.wait_until_closed()
+
+    assert (after_the_bug, breaker.state, breaker.status().seconds_open) == (
+        BreakerState.OPEN,
+        BreakerState.CLOSED,
+        90,
+    )
+
+
 async def test_breaker_status_reports_openings_and_time_open():
     breaker = _breaker(Probe(failures=1))
     _fail(breaker, 5)

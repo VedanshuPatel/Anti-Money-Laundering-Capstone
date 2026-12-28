@@ -48,7 +48,8 @@ class ScreeningSession:
     bank: BankGateway
     journal: Journal
     clock: Clock
-    retry_delay: float = 0.1
+    retry_delays: tuple[float, ...] = (2.0, 5.0)
+    """Seconds before the second try and before each later one, so a short outage does not use up every attempt."""
     _locks: WeakValueDictionary[str, asyncio.Lock] = field(default_factory=WeakValueDictionary, init=False)
 
     async def search(self, alert_id: str, name: str, *, max_attempts: int) -> Search:
@@ -72,8 +73,8 @@ class ScreeningSession:
         n = used + 1
         unsent = 0
         while n <= max_attempts:
-            if n > 1 or unsent:
-                await self.clock.sleep(self.retry_delay)
+            if tried := n - 1 + unsent:
+                await self.clock.sleep(self.retry_delays[min(tried, len(self.retry_delays)) - 1])
             await self.journal.record_screening_attempt(alert_id, key, n)
             at = self.clock.now()
             try:

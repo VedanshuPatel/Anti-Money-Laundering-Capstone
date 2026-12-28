@@ -16,6 +16,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Contract**
 
+- Contract version 1.10.0 to 1.11.0, one optional field: `TraceEntry.sent`, the data blocks of a model call after masking. Older traces still load. The output contract is untouched. The new snapshot is `tests/contract/snapshots/contracts-1.11.0.json`.
 - In contract 1.10.0, `ArticleFacts` adds optional `expected_age` and `age_match` fields. The reviewer can check a reported age against the age at publication without receiving the registry birth date.
 - BP-10 adds `NarrativeSupport` and `NarrativeIssue` in contract 1.9.0. The reviewer reports the exact passage and reason for a narrative or conduct objection.
 - Contract version 1.7.0 to 1.8.0: the `Journal` gains `run_state()`, with the shapes `RunState`, `AlertState` and `RecordedException`. The operations page is built from it. No other shape changed, and the output contract is untouched. The new snapshot is `tests/contract/snapshots/contracts-1.8.0.json` (BP-13).
@@ -120,6 +121,9 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Other**
 
+- The trace records the masked text of every model call, noted inside `MaskingModelClient`. Trace files grow by about 60% on the fixtures.
+- `trace.html` and `submissions.html` are written in the run folder with `operations.html`. Each has a list to pick the alert from. `aml-agent pages FOLDER` writes them for a run that has stopped. A failure to write them is logged and never stops the run.
+- Holdout resilience: a news article with an unsupported quote is asked for once more, as documents are. An unreadable Foundry reply is retried, counts toward the breaker and moves to the fallback. A breaker keeps probing after an unexpected probe error. Screening waits 2 and then 5 seconds between tries, with the same number of attempts. No contract, prompt, setting or reason code changed (ADR 0003, `docs/reliability-slo.md` sections 3 and 4).
 - Default Sonnet primary effort in `config/run.toml` is `medium` (matching Anthropic's Sonnet 5.6 baseline); `case_note.py`, `citations.py`, and `case_writer.py` use neutral supplier-payment wording when no invoice is mentioned (recorded under OP-21 in `config/rulings.toml` and `docs/open-points.md`); second-read document comparisons also normalize `confirmed_by` honorifics/punctuation/case; and Step 7 second reads now block closure only when a second read fails or changes the decision away from `close` (OP-29 refined in `docs/open-points.md`).
 - Added `tqdm` to the `dev` dependency group and wired alert progress bars into `evals.build_half` and `evals.fixtures`.
 - Document retries now compare raw pre-check answers on all approval-critical facts (with honorific/case-insensitive comparison for `confirmed_by`) so contradictions or unrecovered rejected boundary dates never retain `confirmed`, and only clear `unclear_validity` when every rejected boundary date is recovered. Second-read comparisons align single-invoice/single-account `invoice_accounts` with `DocReading.invoices_for()` and ignore callback/letter-only fields when both readings classify a document as `other`.

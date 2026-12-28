@@ -2,9 +2,10 @@
 
 import dataclasses
 from collections.abc import Callable, Mapping, Sequence
+from typing import Any
 
 from aml_agent.agents.media import match_article, resolve_articles, same_allegation, unmatched_age
-from aml_agent.agents.screening_hits import name_threshold
+from aml_agent.agents.screening_hits import DEFAULT_NAME_THRESHOLD, name_threshold, names_agree
 from aml_agent.contracts import (
     AdverseMedia,
     Article,
@@ -38,6 +39,38 @@ from aml_agent.ports import BankGateway, ModelClient
 from aml_agent.prompts.assembly import assemble_call
 from aml_agent.prompts.registry import PromptRegistry
 
+_CLAIM = ("allegation", "subject_role", "status")
+"""What an article alleges. These describe one allegation, so they are never joined across two."""
+
+
+def _different_subjects(first: ArticleReading, second: ArticleReading) -> bool:
+    names = (first.subject_name.value, second.subject_name.value)
+    kinds = (first.subject_kind.value, second.subject_kind.value)
+    return (None not in kinds and kinds[0] != kinds[1]) or (
+        names[0] is not None
+        and names[1] is not None
+        and not names_agree(names[0].casefold(), names[1].casefold(), DEFAULT_NAME_THRESHOLD)
+    )
+
+
+def _fill_missing(
+    first: ArticleReading, retry: ArticleReading, *, first_raw: ArticleReading, retry_raw: ArticleReading
+) -> ArticleReading:
+    """Keep the first answer's supported facts and fill only the missing ones, never mixing two subjects."""
+    if _different_subjects(first_raw, retry_raw):
+        return retry if first.subject_name.value is None and retry.subject_name.value is not None else first
+    facts = [name for name in ArticleReading.model_fields if name != "named_associates"]
+    missing = {name for name in facts if getattr(first, name).value is None}
+    if missing.intersection(_CLAIM) and not same_allegation(first_raw, retry_raw):
+        missing.difference_update(_CLAIM)
+        if all(getattr(retry, name).value is not None for name in _CLAIM):
+            missing.update(_CLAIM)
+    updates: dict[str, Any] = {name: getattr(retry, name) for name in missing}
+    known = {item.value for item in first.named_associates}
+    extra = tuple(item for item in retry.named_associates if item.value not in known)
+    updates["named_associates"] = (*first.named_associates, *extra)
+    return first.model_copy(update=updates)
+
 
 @dataclasses.dataclass(frozen=True)
 class ArticleReader:
@@ -64,17 +97,24 @@ class ArticleReader:
                 alert_id=ctx.alert_id, step=Step.SECOND_READS if second else Step.SCREENING, agent=ctx.component
             ),
         )
+        # As with documents: a fact whose quote is not in the article is asked for once more.
+        kept: tuple[ArticleReading, ArticleReading] | None = None
         for _ in range(2):
             try:
                 answer = (await self.model.complete(call)).parsed
             except ModelUnavailable:
-                return None
+                break
             except (ModelInvalidOutput, ModelTruncated, ModelRefused):
                 continue
             if not isinstance(answer, ArticleReading):
                 raise ConfigInvalid("Unexpected article output")
-            return answer
-        return None
+            checked = check_article(answer, article)
+            if kept is not None:
+                return _fill_missing(kept[0], checked, first_raw=kept[1], retry_raw=answer)
+            if checked == answer:
+                return checked
+            kept = (checked, answer)
+        return kept[0] if kept is not None else None
 
 
 async def _fetch(ctx: CallContext, bank: BankGateway, article_id: str) -> Article | None:
