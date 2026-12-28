@@ -2,7 +2,7 @@
 
 import asyncio
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any
 
 import boto3  # type: ignore[import-untyped]
@@ -78,19 +78,50 @@ class BedrockModelClient(PlatformModelClient):
             body["additionalModelRequestFields"] = {"reasoning_effort": effort}
         try:
             # The AWS SDK blocks, so it runs in a thread and the other alerts carry on.
-            reply = await asyncio.to_thread(self._sdk.converse, **body)
+            reply: object = await asyncio.to_thread(self._sdk.converse, **body)
         except ClientError as error:
-            raise rejected("bedrock", error.response["ResponseMetadata"]["HTTPStatusCode"]) from error
-        except BotoCoreError as error:
+            raise _client_error(error) from error
+        except (BotoCoreError, UnicodeDecodeError, AttributeError, TypeError, ValueError) as error:
             raise RequestFailed(f"bedrock: {type(error).__name__}") from error
+        return _parse_reply(reply)
 
-        reason = reply["stopReason"]
-        if reason in ("content_filtered", "guardrail_intervened"):
-            raise ModelRefused(f"bedrock: {reason}")
-        if reason in ("max_tokens", "model_context_window_exceeded"):
-            raise ModelTruncated(f"bedrock: {reason}")
-        text = "".join(block["text"] for block in reply["output"]["message"]["content"] if "text" in block)
-        if reason not in ("end_turn", "stop_sequence") or not text:
-            raise ModelInvalidOutput(f"bedrock: no answer, stop reason {reason}")
-        usage = Usage(input_tokens=reply["usage"]["inputTokens"], output_tokens=reply["usage"]["outputTokens"])
-        return PlatformReply(text=text, usage=usage)
+
+def _client_error(error: ClientError) -> RequestFailed:
+    metadata = error.response.get("ResponseMetadata")
+    status = metadata.get("HTTPStatusCode") if isinstance(metadata, Mapping) else None
+    if type(status) is not int:
+        return RequestFailed("bedrock: unreadable error")
+    headers = metadata.get("HTTPHeaders")
+    stated = ""
+    if isinstance(headers, Mapping):
+        stated = next((str(v).strip() for k, v in headers.items() if str(k).casefold() == "retry-after"), "")
+    return rejected("bedrock", status, float(stated) if stated.isdecimal() else None)
+
+
+def _parse_reply(reply: object) -> PlatformReply:
+    if not isinstance(reply, Mapping) or not isinstance(reason := reply.get("stopReason"), str):
+        raise RequestFailed("bedrock: unreadable reply")
+    if reason in ("content_filtered", "guardrail_intervened"):
+        raise ModelRefused(f"bedrock: {reason}")
+    if reason in ("max_tokens", "model_context_window_exceeded"):
+        raise ModelTruncated(f"bedrock: {reason}")
+    output = reply.get("output")
+    message = output.get("message") if isinstance(output, Mapping) else None
+    content = message.get("content") if isinstance(message, Mapping) else None
+    usage_raw = reply.get("usage")
+    input_tokens = usage_raw.get("inputTokens") if isinstance(usage_raw, Mapping) else None
+    output_tokens = usage_raw.get("outputTokens") if isinstance(usage_raw, Mapping) else None
+    if (
+        not isinstance(content, list)
+        or type(input_tokens) is not int
+        or type(output_tokens) is not int
+        or input_tokens < 0
+        or output_tokens < 0
+    ):
+        raise RequestFailed("bedrock: unreadable reply")
+    text = "".join(
+        block["text"] for block in content if isinstance(block, Mapping) and isinstance(block.get("text"), str)
+    )
+    if reason not in ("end_turn", "stop_sequence") or not text:
+        raise ModelInvalidOutput(f"bedrock: no answer, stop reason {reason}")
+    return PlatformReply(text=text, usage=Usage(input_tokens=input_tokens, output_tokens=output_tokens))

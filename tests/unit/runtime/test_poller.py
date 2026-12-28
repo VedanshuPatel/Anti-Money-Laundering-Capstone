@@ -497,3 +497,42 @@ async def test_until_healthy_rechecks_a_dependency_that_fails_while_another_reco
     await ready
 
     assert not returned_early
+
+
+async def test_poller_continues_when_bank_probe_raises_unexpected_error_while_alerts_wait():
+    first_probe = asyncio.Event()
+    attempts = 0
+
+    async def flaky_probe():
+        # Hold the first probe until alert A is waiting in ready(), then raise an unexpected bug; second probe succeeds.
+        nonlocal attempts
+        attempts += 1
+        if attempts == 1:
+            await first_probe.wait()
+            raise RuntimeError("probe bug")
+
+    bank = _breaker(flaky_probe)
+    bank.record_failure()
+    run = Run(_queue(A), ready=lambda: until_healthy([bank], []))
+    task = asyncio.create_task(run.to_the_end())
+    await asyncio.sleep(0.01)
+    first_probe.set()
+    await task
+    await bank.aclose()
+
+    assert (run.work.started, run.journal.exceptions) == ([A], [(A, "alert_failed", "RuntimeError")])
+
+
+async def test_poller_gives_up_alert_instead_of_stopping_run_when_ready_keeps_raising():
+    async def broken_ready():
+        raise RuntimeError("probe bug")
+
+    run = await Run(_queue(A), ready=broken_ready).to_the_end()
+
+    assert run.reasons == [(A, "alert_failed")]
+
+
+async def test_poller_keeps_polling_when_queue_read_raises_unexpected_error():
+    run = await Run(RuntimeError("unexpected probe bug"), _queue(A)).to_the_end()
+
+    assert run.work.started == [A]

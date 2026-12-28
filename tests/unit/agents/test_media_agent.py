@@ -419,3 +419,66 @@ async def test_independent_read_with_an_unsupported_quote_is_asked_once_more():
     result = await _review(world, model, previous=previous, second_read_ids=("N",))
 
     assert (result.disagreements, len(model.calls)) == ((), 2)
+
+
+@pytest.mark.parametrize("title", ["Ms", "Mr.", "Dr", "Mrs"], ids=["ms", "mr-dot", "dr", "mrs"])
+async def test_article_retry_merges_age_and_city_when_first_name_adds_honorific(title):
+    source, answer = story()
+    first = _with(answer, subject_name=(f"{title} Mira Holt", f"{title} Mira Holt"))
+    second = _with(answer, age=None, city=None)
+    model = FakeModelClient({"article_facts": [first, second]})
+
+    result = await _review(_world(source), model)
+
+    assert (result.articles[0].reading, result.media_outcome) == (answer, "relevant")
+
+
+async def test_article_second_read_ignores_honorific_difference_in_subject_name():
+    article, first = story(injection=" Also referred to as Ms Mira Holt.")
+    world = _world(article)
+    second = _with(first, subject_name=("Ms Mira Holt", "Also referred to as Ms Mira Holt."))
+    previous = await _review(world, FakeModelClient({"article_facts": [first]}))
+    model = FakeModelClient({"article_second_read": [second]})
+
+    result = await _review(world, model, previous=previous, second_read_ids=("N",))
+
+    assert result.disagreements == ()
+
+
+@pytest.mark.parametrize("title", ["Ms", "Dr.", "Mr"], ids=["ms", "dr-dot", "mr"])
+async def test_article_matching_ignores_honorific_present_in_article_text(title):
+    source, answer = story(name=f"{title} Mira Holt")
+    model = FakeModelClient({"article_facts": [answer]})
+
+    result = await _review(_world(source), model)
+
+    assert result.media_outcome == "relevant"
+
+
+async def test_company_article_matches_named_associate_with_honorific():
+    from aml_agent.contracts import Quoted, SubjectKind
+
+    firm = company("C", "Northmarsh Kilns Ltd")
+    director = person("P", "Mira Holt")
+    source, base = story(
+        name="Northmarsh Kilns Ltd",
+        injection=" Director Ms Mira Holt was also named in the filing.",
+    )
+    text = source.text.text
+    reading = _with(
+        base,
+        subject_name=("Northmarsh Kilns Ltd", text),
+        subject_kind=(SubjectKind.COMPANY, text),
+        age=None,
+        city=None,
+        jurisdiction=None,
+        registration_id=None,
+    ).model_copy(
+        update={"named_associates": (Quoted(value="Ms Mira Holt", quote="Director Ms Mira Holt was also named"),)}
+    )
+    model = FakeModelClient({"article_facts": [reading]})
+    requests = [party(firm, checks=("media",)), party(director, role="director", through=("C",), checks=())]
+
+    result = await exercise(_world(source), requests, [firm, director], reader=_reader(model))
+
+    assert result.media_outcome == "relevant"

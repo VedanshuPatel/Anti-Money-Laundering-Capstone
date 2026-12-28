@@ -1,10 +1,10 @@
 """Document and profile agent, plan sections 6.5 and 6.6."""
 
-import re
 from collections.abc import Callable
 from datetime import date
 from typing import Any
 
+from aml_agent.agents._names import normalize_person_name
 from aml_agent.contracts import (
     ActivityJudgment,
     AlertDetail,
@@ -111,19 +111,11 @@ _APPROVAL_FIELDS = (
 )
 
 
-_HONORIFICS = re.compile(r"^(?:mr|mrs|ms|miss|mx|dr|prof|sir|dame)\.?\s+", re.IGNORECASE)
-
-
-def _normalized_confirmer(value: str) -> str:
-    cleaned = " ".join(value.replace(",", " ").replace(".", " ").split())
-    return _HONORIFICS.sub("", cleaned).casefold()
-
-
 def _values_conflict(name: str, left: object, right: object) -> bool:
     if left is None or right is None:
         return False
     if name == "confirmed_by" and isinstance(left, str) and isinstance(right, str):
-        return _normalized_confirmer(left) != _normalized_confirmer(right)
+        return normalize_person_name(left) != normalize_person_name(right)
     return left != right
 
 
@@ -211,7 +203,7 @@ def _values(reading: DocReading, name: str) -> set[object]:
     if fact.value is None:
         return set()
     if name == "confirmed_by" and isinstance(fact.value, str):
-        return {_normalized_confirmer(fact.value)}
+        return {normalize_person_name(fact.value)}
     return {fact.value}
 
 

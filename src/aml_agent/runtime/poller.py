@@ -13,7 +13,6 @@ from collections.abc import Awaitable, Callable, Sequence
 from aml_agent.contracts import (
     AlertQueue,
     AlertSummary,
-    BankError,
     CallContext,
     InvalidRecord,
     RecordingMissing,
@@ -141,7 +140,7 @@ class Poller:
         """Read the queue and record each alert. False when it could not be read, which never ends a run."""
         try:
             found = await self._list_until_the_deadline()
-        except BankError as error:
+        except Exception as error:
             _log.warning("the queue could not be read: %s", type(error).__name__)
             return False
         if found is None:
@@ -225,19 +224,26 @@ class Poller:
     async def _finished(self, alert_id: str) -> bool:
         """Work the alert, once more if it fails. A shared outage is not a failure: `ready` waits for its end."""
         for _ in range(TRIES):
-            await self._ready()
+            try:
+                await self._ready()
+            except Exception as error:
+                await self._record_failure(alert_id, error)
+                continue
             await self._journal.mark_started(alert_id)
             try:
                 await self._work(alert_id)
             except Exception as error:
-                # The others go on. The error's text may hold case data, so only its type is kept.
-                _log.error("alert %s failed: %s", alert_id, type(error).__name__)
-                await self._journal.record_exception(alert_id, "alert_failed", type(error).__name__)
+                await self._record_failure(alert_id, error)
                 if isinstance(error, RecordingMissing):
                     return True  # Only a replay gets here. A made-up draft would hide the missing recording.
             else:
                 return True
         return False
+
+    async def _record_failure(self, alert_id: str, error: Exception) -> None:
+        # The others go on. The error's text may hold case data, so only its type is kept.
+        _log.error("alert %s failed: %s", alert_id, type(error).__name__)
+        await self._journal.record_exception(alert_id, "alert_failed", type(error).__name__)
 
     async def _stop(self) -> None:
         """Cancel what is still running. A restart resumes it from its last saved step."""

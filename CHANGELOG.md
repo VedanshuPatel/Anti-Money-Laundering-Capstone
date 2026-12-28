@@ -60,6 +60,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Settings and rulings**
 
+- BD-01 updated in `config/run.toml`, ADR 0002, and `docs/open-points.md`: primary is now Amazon Bedrock `global.moonshotai.kimi-k3.1` (`effort = "max"`) and fallback is Microsoft Foundry `claude-sonnet-5-6` (`effort = "medium"`).
 - `config/run.toml` adds optional per-model `effort` (`low`, `medium`, `high`, `xhigh`, `max`, overridable via `AML_LLM__PRIMARY__EFFORT` / `AML_LLM__FALLBACK__EFFORT`), sets `effort = "xhigh"` on primary Foundry `claude-sonnet-5-6` while keeping Bedrock `us.openai.gpt-6.2-sol` as fallback, and records optional pricing for Bedrock `global.moonshotai.kimi-k3.1` (`4.00` in / `20.00` out per million tokens). Prompt-level `effort` overrides the model default; Kimi on Bedrock passes `additionalModelRequestFields.reasoning_effort`.
 - `[prices]` added in `config/run.toml`, in US dollars per million tokens by model name. `claude-sonnet-5-6` is 2.00 in and 10.00 out, from Anthropic's price page. `us.openai.gpt-6.2-sol` is 2.20 in and 11.00 out, from a third party and not confirmed with AWS (BP-13).
 - BP-09 sets `writing.routing_2025` to `use_2026_routes` (OP-25) and `writing.review_scope` to `all_in_force` (OP-45).
@@ -121,6 +122,8 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Other**
 
+- Raised the per-request model API timeout (`CALL_SECONDS`) from 120 s to 150 s across Bedrock and Foundry (`docs/reliability-slo.md` §3).
+- Centralized person/entity name normalization in `aml_agent.agents._names` (stripping repeated leading person honorifics, accents, and punctuation while preserving company names) and applied it across document confirmations, article retry merging, Step 7 second reads, person article matching, and company-article associate matching; `Poller` now isolates unexpected bank/probe exceptions in `_ready()` and `_poll()` instead of stopping the entire run; and `BedrockModelClient` now handles unreadable HTTP 200 replies, malformed `ClientError` metadata, and `Retry-After` headers on 429s matching Foundry.
 - Expanded `README.md` (preserving the original participant package section at the top) with setup, `aml-agent` CLI, Docker, testing, evaluation, and documentation guides, and added the interactive terminal demo CLI (`python -m evals.demo`) with offline unit tests (`tests/evals/test_demo.py`).
 - `FailoverModelClient` now routes a primary `ModelRefused` to the fallback platform without counting toward the primary breaker, while keeping `ModelTruncated` and `ModelInvalidOutput` on the primary; bank `Retry-After` waits are capped at 120 seconds (`BANK_POLICY.longest_stated_wait = 120`).
 - Statement coverage across `src/aml_agent/` reached 100% on the fast test suite (0 missed lines across all 117 modules), and the 30-alert synthetic policy holdout evaluation suite (`evals/policy_holdout/`) and its test suite (`tests/evals/policy_holdout/`) are now tracked in the repository.

@@ -6,11 +6,11 @@ Each dependency has its own breaker: the bank service's read and write calls, th
 | --- | --- | --- | --- |
 | Bank service | Timeout, dropped connection, 5xx | `GET /health` | Reads and posts wait |
 | Screening | A search that could not reach the service or got no answer | `GET /health` | No search starts, so no attempt is used |
-| Model, one per platform | Timeout, dropped connection, 5xx, rate limit, an unreadable Foundry reply | One small call, the same as preflight's | Calls go to the other platform. If both are open, calls wait |
+| Model, one per platform | Timeout, dropped connection, 5xx, rate limit, an unreadable model reply | One small call, the same as preflight's | Calls go to the other platform. If both are open, calls wait |
 
 A refusal, a cut-off answer and invalid output never count: the platform answered.
 
-An unreadable Foundry reply does count. It has a success status, but its body is not a model message, such as a proxy's web page or JSON that stops halfway, so nothing shows that the model answered. This differs from the bank, where an unreadable body is retried but not counted (`docs/reliability-slo.md` §3): an open bank breaker pauses the queue, while an open Foundry breaker sends calls to the other platform.
+An unreadable model reply (on either Bedrock or Foundry) does count. It has a success status, but its body is not a valid model message, such as a proxy's web page, truncated JSON, or an object missing required fields, so nothing shows that the model answered. This differs from the bank, where an unreadable body is retried but not counted (`docs/reliability-slo.md` §3): an open bank breaker pauses the queue, while an open model breaker sends calls to the other platform.
 
 **Screening.** A `503 upstream_timeout` from the screening search never counts toward the breaker. It belongs to one name, and `POL-SCREEN-2026` §6 already says what to do: "Make at most three attempts in total for the same search. If the service still fails, record screening as unavailable". The breaker changes none of that. It never adds an attempt, never removes one already used, and never lets a party be called clear.
 

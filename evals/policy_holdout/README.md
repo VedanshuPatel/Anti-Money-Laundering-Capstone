@@ -12,7 +12,7 @@ This is a local, synthetic 30-alert evaluation for the Northmarsh API. It is sep
 uv run --no-sync --no-env-file python -m evals.policy_holdout.check
 ```
 
-**Run one fresh paid evaluation when ready.** The following command starts its own local bank, calls the configured primary model directly (Foundry by default, or Bedrock with `--platform bedrock --model ...`), saves artifacts under a new run directory and scores all 30 alerts. Only the person running it should load their credentials. Four concurrent alerts are the default.
+**Run one fresh paid evaluation when ready.** The following command starts its own local bank, calls the configured primary model directly (Bedrock Kimi K3.1 by default, or Foundry with `--platform foundry --model ...`), saves artifacts under a new run directory and scores all 30 alerts. Only the person running it should load their credentials. Four concurrent alerts are the default.
 
 ```sh
 uv run --no-sync --env-file .env python -m evals.policy_holdout.check --live --workers 4
@@ -21,7 +21,7 @@ uv run --no-sync --env-file .env python -m evals.policy_holdout.check --live --w
 You can override the primary platform, model ID or effort level for a live run with `--platform`, `--model` and `--effort`:
 
 ```sh
-uv run --no-sync --env-file .env python -m evals.policy_holdout.check --live --platform bedrock --model global.moonshotai.kimi-k3.1 --workers 4
+uv run --no-sync --env-file .env python -m evals.policy_holdout.check --live --platform foundry --model claude-sonnet-5-6 --workers 4
 ```
 
 Each run gets a fresh local SQLite state. The harness obtains the queue over HTTP, uses the production queue worker through a single configured model platform client, and invokes the original [checker](../../tools/evaluate.py) after the agent finishes. The checker keeps all 30 cases in the alert-level denominator. A missing submission fails that case. The checker uses separate denominators for some metrics, including citation validity.

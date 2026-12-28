@@ -259,3 +259,17 @@ async def test_foundry_prompt_effort_overrides_default_effort(service, clock):
         await sdk.close()
 
     assert json.loads(service.requests[0].content)["output_config"]["effort"] == "low"
+
+
+def test_foundry_client_sets_timeout_to_150_seconds(clock):
+    captured: dict[str, object] = {}
+
+    class _SpySdk:
+        # Capture with_options arguments without constructing a real HTTP client.
+        def with_options(self, **kwargs):
+            captured.update(kwargs)
+            return self
+
+    FoundryModelClient(_SpySdk(), "claude-test", probe_call=PROBE, clock=clock, breaker_failures=5, probe_seconds=30)
+
+    assert captured["timeout"] == 150

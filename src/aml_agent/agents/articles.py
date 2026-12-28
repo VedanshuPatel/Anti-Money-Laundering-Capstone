@@ -4,6 +4,7 @@ import dataclasses
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
+from aml_agent.agents._names import normalize_entity_name, normalize_person_name
 from aml_agent.agents.media import match_article, resolve_articles, same_allegation, unmatched_age
 from aml_agent.agents.screening_hits import DEFAULT_NAME_THRESHOLD, name_threshold, names_agree
 from aml_agent.contracts import (
@@ -30,6 +31,7 @@ from aml_agent.contracts import (
     Relevance,
     ScreeningFindings,
     Step,
+    SubjectKind,
     UntrustedText,
 )
 from aml_agent.guardrails.article_evidence import check_article
@@ -43,13 +45,21 @@ _CLAIM = ("allegation", "subject_role", "status")
 """What an article alleges. These describe one allegation, so they are never joined across two."""
 
 
+def _normalize_subject(name: str, kind: SubjectKind | None) -> str:
+    return normalize_entity_name(name) if kind is SubjectKind.COMPANY else normalize_person_name(name)
+
+
 def _different_subjects(first: ArticleReading, second: ArticleReading) -> bool:
     names = (first.subject_name.value, second.subject_name.value)
     kinds = (first.subject_kind.value, second.subject_kind.value)
     return (None not in kinds and kinds[0] != kinds[1]) or (
         names[0] is not None
         and names[1] is not None
-        and not names_agree(names[0].casefold(), names[1].casefold(), DEFAULT_NAME_THRESHOLD)
+        and not names_agree(
+            _normalize_subject(names[0], kinds[0]),
+            _normalize_subject(names[1], kinds[1]),
+            DEFAULT_NAME_THRESHOLD,
+        )
     )
 
 
@@ -136,6 +146,14 @@ def _changes(first: ArticleReading | None, second: ArticleReading | None) -> tup
             differs = not same_allegation(first, second)
         elif field == "named_associates":
             differs = {a.value for a in first.named_associates} != {a.value for a in second.named_associates}
+        elif field == "subject_name":
+            left, right = first.subject_name.value, second.subject_name.value
+            differs = (left is None) != (right is None) or (
+                left is not None
+                and right is not None
+                and _normalize_subject(left, first.subject_kind.value)
+                != _normalize_subject(right, second.subject_kind.value)
+            )
         else:
             differs = getattr(first, field).value != getattr(second, field).value
         if differs:
