@@ -1,6 +1,6 @@
 # Contracts: agents and adapter interfaces
 
-Contract version: **1.11.0**.
+Contract version: **1.12.0**.
 
 This document fixes what each agent takes and returns, what it may call, what it must never do, and what it does when it fails. It also fixes the five interfaces between our code and the outside world. The data shapes come from `docs/plans/plan.md` §3.1 and are not redesigned here.
 
@@ -65,7 +65,7 @@ Decision          policy_ids, verdicts[Verdict], reasons, disposition, failed_ch
 PolicyReview      checks[PolicyCheck], gaps[PolicyGap]
   PolicyCheck     code, view[agree | dispute], reason, quote
   PolicyGap       code, point, quote
-CaseProse         reasoning, innocent_explanation, next_check, follow_ups[FollowUp]
+CaseProse         reasoning, innocent_explanation, assumptions, next_check, follow_ups[FollowUp]
 QuoteSupport      checks[QuoteCheck]
   QuoteCheck      index, verdict[supported | contradicted | insufficient]
 NarrativeSupport  issues[NarrativeIssue]
@@ -109,7 +109,8 @@ ArticleFacts      article_id, subject_id, reading, matched_identifiers, relevanc
                   expected_age, age_match
 ArticleReading    subject_name, subject_kind[person | company], age, nationality, city, jurisdiction, registration_id,
                   named_associates, allegation, subject_role[accused | victim | other],
-                  status[alleged | charged | convicted | withdrawn | cleared]
+                  status[alleged | charged | convicted | withdrawn | cleared],
+                  offence[financial_crime | fraud | bribery | sanctions_evasion | other], uncovered_charges
 DocFacts          doc_id, reading, source
 DocReading        kind[invoice | callback_record | supplier_letter | customer_explanation | other],
                   made_by[bank | supplier | payee | customer], supplied_by[bank | supplier | payee | customer],
@@ -196,7 +197,7 @@ The "Open points" row lists the points the agent's ticket decides or meets. `doc
 | Must never | Report a failed search as clear. Drop a party. Make a search the procedure does not allow: each attempt is counted in the journal before the call |
 | On failure | The party is marked `unavailable` |
 | Model calls | `article_facts`, and `article_second_read` at step 7 |
-| Open points | OP-04, OP-09, OP-12, OP-13, OP-14, OP-15, OP-16, OP-17, OP-26, OP-28, OP-29, OP-32, OP-44, OP-48 |
+| Open points | OP-04, OP-09, OP-12, OP-13, OP-14, OP-15, OP-16, OP-17, OP-26, OP-28, OP-29, OP-32, OP-44, OP-48, OP-63 |
 
 Under OP-04 and client Q1, Ownership, the edition check and Screening use `POL-SCREEN-2026` for all in-scope reviews, including 2025. The alert procedure still follows the review date. If a review before 2025-01-01 reaches Screening, it records `review_date_out_of_range` in the journal and returns `None` before any search. The caller stops only that alert. OP-49 covers the submission entry.
 
@@ -213,6 +214,8 @@ Under OP-13 and OP-32, a company on the list must meet the name threshold and ha
 OP-15 compares age in completed years on the publication date with zero tolerance. An age mismatch contributes no identifier.
 
 Identifiers include alias, age, city and named associate. Articles retain their publication date for age and resolution checks. Flags identify gaps in coverage. An independent read preserves the first reading. A shorter description of the same recognised allegation, such as fraud for wire fraud, counts as agreement. Distinct subtypes, missing evidence and changed identifiers still count as disagreements. All new fields are optional for previously stored findings.
+
+The reader sorts the alleged offence into `offence`, with a quote. An allegation counts under `POL-SCREEN-2026` §7 when the category is any but `other`, or when the allegation names such a crime outright. Two reads agree when they give the same answer to that question. If the subject is identified, the accusation is open and neither the words nor a category settle it, `article_offence_unclear` names the article and the alert can't close (OP-63). A charge counts as resolved only when a later article withdraws or clears every charge in the allegation, including any that code has no word for. A charge listed in `uncovered_charges`, such as arson, is outside §7 and is left out, unless its words name a crime §7 covers.
 
 ### 3.4 Document and profile (model), BP-07
 
@@ -252,9 +255,9 @@ BP-12 saves the effective policy texts and the original documents and articles w
 
 | | |
 | --- | --- |
-| Job | Reasoning, the best innocent explanation, follow-ups (plan §8) |
+| Job | Reasoning, the best innocent explanation, the assumptions the conclusion depends on, follow-ups (plan §8) |
 | Input | `Decision`, checked `PolicyReview`, the findings listed in `agents/writer_fields.py` and the route for each reason (OP-25). Bank names and accounts arrive as placeholders (`docs/security-guardrails.md` section 6.1). On each repair, `findings.review_failures` carries the failed checks, fields and details from the previous review |
-| Output | `CaseProse` supplies the reasoning, innocent explanation, next check and follow-up questions. Code checks each question against the decision and routing table, writes the facts and builds `Draft` |
+| Output | `CaseProse` supplies the reasoning, innocent explanation, assumptions, next check and follow-up questions. Code checks each question against the decision and routing table, writes the facts and builds `Draft` |
 | May call | Nothing |
 | Must never | Change a reason. Add a fact |
 | On failure | A code-built note. The disposition and the reasons are unchanged |
@@ -262,6 +265,8 @@ BP-12 saves the effective policy texts and the original documents and articles w
 | Open points | OP-24, OP-25 |
 
 Under B-05, a retrieved document with fewer than 15 usable characters remains in the case file and has no citation. A missing source for a document recorded as read still fails the citation check.
+
+Every note has a line headed "Assumptions and limits" (`POL-ALERT-2026` §8). Code writes the limits from the findings: the ledger covers only Northmarsh accounts, where the path stops, both edges of the tracing window (client answer Q3) and the dates of the registry records. The model writes the assumptions. A note built by code says that they were not assessed.
 
 ### 3.7 Reviewer (code and model), BP-10
 

@@ -11,6 +11,8 @@ from aml_agent.contracts import (
     Disagreement,
     ModelRefused,
     ModelUnavailable,
+    OffenceKind,
+    Quoted,
     ServiceUnavailable,
     UntrustedText,
 )
@@ -482,3 +484,124 @@ async def test_company_article_matches_named_associate_with_honorific():
     result = await exercise(_world(source), requests, [firm, director], reader=_reader(model))
 
     assert result.media_outcome == "relevant"
+
+
+# ---------- OP-63: the kind of offence ----------
+UNCLEAR = {("article_offence_unclear", "N")}
+
+
+@pytest.mark.parametrize(
+    ("category", "outcome", "flags"),
+    [
+        pytest.param("financial_crime", "relevant", set(), id="covered"),
+        pytest.param("other", "discounted", set(), id="other"),
+        pytest.param(None, "discounted", UNCLEAR, id="unclear"),
+    ],
+)
+async def test_run_uses_the_category_and_flags_an_unclear_one(category, outcome, flags):
+    source, answer = story(offence="moving illicit cash", category=category)
+
+    result = await _review(_world(source), FakeModelClient({"article_facts": [answer]}))
+
+    assert (result.media_outcome, _flags(result)) == (outcome, flags)
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "fields"),
+    [
+        pytest.param("fraud", "financial_crime", None, id="both-covered"),
+        pytest.param("other", "fraud", ("offence",), id="now-covered"),
+        pytest.param("other", None, ("offence",), id="now-unclear"),
+    ],
+)
+async def test_reread_compares_only_whether_the_offence_is_covered(first, second, fields):
+    source, answer = story(offence="false invoicing", category=first)
+    again = story(offence="false invoicing", category=second)[1]
+    text = source.text.text
+    again = _with(again, **{name: text for name in type(again).model_fields if _stated(again, name)})
+    previous = await _review(_world(source), FakeModelClient({"article_facts": [answer]}))
+    model = FakeModelClient({"article_second_read": [again, again]})
+
+    result = await _review(_world(source), model, previous=previous, second_read_ids=("N",))
+
+    assert result.disagreements == ((Disagreement(source_id="N", fields=fields),) if fields else ())
+
+
+def _stated(reading, name):
+    return name not in ("named_associates", "uncovered_charges") and getattr(reading, name).value is not None
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "flags"),
+    [pytest.param("other", None, UNCLEAR, id="raised"), pytest.param(None, "other", set(), id="removed")],
+)
+async def test_reevaluate_articles_recomputes_the_unclear_offence(first, second, flags):
+    from aml_agent.agents.articles import reevaluate_articles
+
+    source, answer = story(offence="serious misconduct", category=first)
+    subject = person("P", "Mira Holt")
+    previous = await _review(_world(source), FakeModelClient({"article_facts": [answer]}))
+    replacement = story(offence="serious misconduct", category=second)
+
+    updated = reevaluate_articles(previous, {"N": replacement}, [party(subject)], {"P": subject})
+
+    assert _flags(updated) == flags
+
+
+async def test_article_keeps_its_complete_claim_when_only_the_category_is_missing():
+    source, answer = story(offence="bribery", injection=" An earlier theft case was withdrawn.")
+    text = source.text.text
+    first = _with(answer, city=INVENTED)
+    second = _with(
+        answer, allegation=("theft", text), status=(AllegationStatus.WITHDRAWN, text), offence=(OffenceKind.OTHER, text)
+    )
+    model = FakeModelClient({"article_facts": [first, second]})
+
+    result = await _review(_world(source), model)
+
+    assert result.articles[0].reading == answer
+
+
+async def test_article_second_answer_supplies_a_missing_category():
+    source, answer = story(offence="false invoicing", category="fraud")
+    model = FakeModelClient({"article_facts": [_with(answer, offence=INVENTED), answer]})
+
+    result = await _review(_world(source), model)
+
+    assert (result.media_outcome, _flags(result)) == ("relevant", set())
+
+
+def _uncovered(reading):
+    return [item.value for item in reading.uncovered_charges]
+
+
+@pytest.mark.parametrize(
+    ("allegation", "first", "second", "kept"),
+    [
+        pytest.param("arson and bribery", (), ("arson",), ["arson"], id="added-by-the-retry"),
+        pytest.param("arson and bribery", ("arson",), ("arson",), ["arson"], id="listed-once"),
+        pytest.param("theft and tax evasion", ("arson",), ("theft",), ["arson"], id="another-allegation"),
+    ],
+)
+async def test_article_uncovered_charges_stay_with_their_allegation(allegation, first, second, kept):
+    source, answer = story(offence="arson and bribery", uncovered=first, injection=" See theft and tax evasion.")
+    text = source.text.text
+    items = tuple(Quoted[str](value=charge, quote=text) for charge in second)
+    retry = _with(answer, allegation=(allegation, text)).model_copy(update={"uncovered_charges": items})
+    model = FakeModelClient({"article_facts": [_with(answer, city=INVENTED), retry]})
+
+    result = await _review(_world(source), model)
+
+    assert _uncovered(result.articles[0].reading) == kept
+
+
+async def test_article_replaced_claim_brings_its_own_uncovered_charges():
+    source, answer = story(offence="arson and bribery", uncovered=("arson",), injection=" See theft and tax evasion.")
+    text = source.text.text
+    theft = Quoted[str](value="theft", quote=text)
+    retry = _with(answer, allegation=("theft and tax evasion", text)).model_copy(update={"uncovered_charges": (theft,)})
+    model = FakeModelClient({"article_facts": [_with(answer, status=INVENTED), retry]})
+
+    result = await _review(_world(source), model)
+
+    assert _uncovered(result.articles[0].reading) == ["theft"]

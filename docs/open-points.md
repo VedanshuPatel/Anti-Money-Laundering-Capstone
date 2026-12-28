@@ -40,7 +40,7 @@ The builder of the deciding ticket answers the point when the build reaches it, 
 | BP-05 | 7 |
 | BP-06 | 13 |
 | BP-07 | 1 |
-| BP-08 | 7 |
+| BP-08 | 8 |
 | BP-09 | 2 |
 | BP-11 | 1 |
 | BP-12 | 3 |
@@ -49,7 +49,7 @@ The builder of the deciding ticket answers the point when the build reaches it, 
 | BP-16 | 7 |
 | BP-17 | 9 |
 | Answered by the ticket table | 1 |
-| **Total** | **62** |
+| **Total** | **63** |
 
 ---
 
@@ -149,6 +149,7 @@ The design escalates these cases with no reason code. The second limit in ADR 00
 | OP-60 | A policy in one of the two families has an effective date that can't be read | Nothing. Every live policy has a readable date | BP-06 | BP-12, BP-17 | **Rule:** the edition check raises `RecordInvalid` and guesses nothing. **Basis:** Vedanshu's decision, 2026-12-22. **Fixture:** `test_check_editions_unreadable_effective_date_is_refused`. Label to be confirmed by Jihyung. **Setting:** none. **PR:** BP-06 |
 | OP-61 | How much of the customer a person must own to be a related party | The client's Q7 answer says "a person who owns or directs the customer" and names no share. §3 of both alert procedures sets 25 percent for a shared owner | BP-05 | BP-06 | **Rule:** 25 percent or more, measured as each edition measures a shared owner (OP-07). A person who directs the customer is related whatever they own. A smaller owner who is not a director is flagged as `direct_link_on_path` for the note and adds no code. **Basis:** Vedanshu's decision, 2026-12-22. **Fixture:** `test_person_who_owns_the_customer_is_related_from_25_percent` and `test_small_owner_who_directs_the_customer_is_related` in `tests/unit/agents/test_ownership_related.py`. Label to be confirmed by Jihyung. **Setting:** `related.customer_owner` in `config/rulings.toml`. **PR:** BP-05 |
 | OP-62 | A KYC profile dated after the review, in the funnel test | `POL-KYC-REFRESH-2026`, in force from 2026-04-01, says a refresh "does not decide the alert under investigation". `POL-ALERT-2026` §5 compares with "the expected activity in the KYC profile" and gives no date | BP-05 | BP-06, BP-07 | **Rule:** the profile is not used. A sender that only it links to the customer counts as unrelated. A registry link still counts. Its expected activity is unavailable, so the comparison is not made and `funnel_comparison_missing` is a failed check. The profile is flagged as `kyc_dated_after_review`. **Basis:** Vedanshu's decision, 2026-12-22, on the refresh policy's sentence. **Fixture:** the `profile_dated_after_the_review` tests in `tests/unit/agents/test_ownership_senders.py`. Label to be confirmed by Jihyung. **Setting:** `funnel.late_kyc` in `config/rulings.toml`. **PR:** BP-05 |
+| OP-63 | An open accusation against the subject, where the article doesn't make clear whether the offence is one §7 covers | `POL-SCREEN-2026` §7 covers "financial crime, fraud, bribery, or sanctions evasion". It doesn't cover an article too vague to place | BP-08 | BP-06, BP-17 | **Rule:** the alert can't close. `article_offence_unclear` is a failed check, treated as an unfinished news review (OP-26): with no other reason, `adverse_media` is given, and the note's first line names the article and says the code is not a finding. The article itself stays discounted. An offence the reader places outside §7, such as a safety breach, still closes. **Basis:** Vedanshu's decision, 2026-12-28. **Fixture:** the unclear-offence tests in `tests/unit/agents/test_article_matching.py` and `test_media_agent.py`, and the OP-63 case in `tests/unit/policy/test_fail_safe.py`. Label to be confirmed by Jihyung. **Setting:** none. **PR:** branch `fix/news-offence-and-note-assumptions` |
 
 ---
 

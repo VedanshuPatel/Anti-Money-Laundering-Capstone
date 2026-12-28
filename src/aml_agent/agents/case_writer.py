@@ -78,13 +78,23 @@ def _fallback(decision: Decision) -> CaseProse:
     return CaseProse(
         reasoning=assessment,
         innocent_explanation="An ordinary commercial payment is possible. The checks alone cannot establish intent.",
+        assumptions=(
+            "Code wrote this note, so the assumptions behind the recommendation were not assessed. "
+            "The analyst should consider what it takes for granted."
+        ),
         next_check=next_check,
         follow_ups=follow_ups,
     )
 
 
 def _valid(prose: CaseProse, decision: Decision, *, refresh_active: bool) -> bool:
-    sections = (prose.reasoning, prose.innocent_explanation, prose.next_check, *(q.question for q in prose.follow_ups))
+    sections = (
+        prose.reasoning,
+        prose.innocent_explanation,
+        prose.assumptions,
+        prose.next_check,
+        *(q.question for q in prose.follow_ups),
+    )
     if not refresh_active:
         text = " ".join(" ".join(sections).upper().split())
         if KYC_REFRESH_PREFIX in text or "KYC REFRESH" in text:

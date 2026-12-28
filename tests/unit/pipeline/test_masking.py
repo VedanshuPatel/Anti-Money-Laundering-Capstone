@@ -321,6 +321,7 @@ def _prose(call):
     return CaseProse(
         reasoning=f"The transfer to {payee} reached {account}.",
         innocent_explanation="An ordinary repayment is possible.",
+        assumptions="This assumes the records are complete. A missing record could change the result.",
         next_check="The analyst should check the loan agreement.",
         follow_ups=(),
     )

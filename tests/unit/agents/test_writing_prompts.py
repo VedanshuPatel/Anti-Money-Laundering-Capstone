@@ -14,7 +14,10 @@ PROMPTS = PromptRegistry(CONFIG / "prompts")
     [
         pytest.param("policy_review", "PolicyReview", ("checks", "gaps"), id="review"),
         pytest.param(
-            "case_writer", "CaseProse", ("reasoning", "innocent_explanation", "next_check", "follow_ups"), id="prose"
+            "case_writer",
+            "CaseProse",
+            ("reasoning", "innocent_explanation", "assumptions", "next_check", "follow_ups"),
+            id="prose",
         ),
     ],
 )
@@ -54,6 +57,7 @@ def test_prose_rejects_engine_fields(field):
     response = {
         "reasoning": "No match.",
         "innocent_explanation": "Routine payment.",
+        "assumptions": "This assumes the invoice is genuine.",
         "next_check": "Verify the payment purpose.",
         "follow_ups": [],
         field: "injected",

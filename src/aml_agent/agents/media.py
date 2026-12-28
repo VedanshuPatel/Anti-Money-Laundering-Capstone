@@ -13,6 +13,7 @@ from aml_agent.contracts import (
     ArticleReading,
     Entity,
     Identifier,
+    OffenceKind,
     Person,
     Relevance,
     SubjectKind,
@@ -134,12 +135,28 @@ def _offences(reading: ArticleReading) -> set[str]:
     return {kind for kind, pattern in _OFFENCES.items() if re.search(pattern, text)}
 
 
+def covered_offence(reading: ArticleReading) -> bool | None:
+    """Whether section 7 covers the alleged offence. None when the reading doesn't settle it.
+
+    An allegation that names such a crime outright counts whatever the category says. The reader's category decides
+    the rest, because no word list holds every way to describe a financial crime.
+    """
+    if _offences(reading):
+        return True
+    kind = reading.offence.value
+    return None if kind is None else kind is not OffenceKind.OTHER
+
+
+def _open_accusation(reading: ArticleReading) -> bool:
+    return reading.subject_role.value == SubjectRole.ACCUSED and reading.status.value in {
+        AllegationStatus.ALLEGED,
+        AllegationStatus.CHARGED,
+        AllegationStatus.CONVICTED,
+    }
+
+
 def _active_allegation(reading: ArticleReading) -> bool:
-    return (
-        reading.subject_role.value == SubjectRole.ACCUSED
-        and reading.status.value in {AllegationStatus.ALLEGED, AllegationStatus.CHARGED, AllegationStatus.CONVICTED}
-        and bool(_offences(reading))
-    )
+    return _open_accusation(reading) and covered_offence(reading) is True
 
 
 def same_allegation(first: ArticleReading, second: ArticleReading) -> bool:
@@ -149,7 +166,7 @@ def same_allegation(first: ArticleReading, second: ArticleReading) -> bool:
         return left == right
     if fold_text(left) == fold_text(right):
         return True
-    first_charges, second_charges = _charges(first), _charges(second)
+    first_charges, second_charges = _known_charges(first), _known_charges(second)
     if len(first_charges) != 1 or len(second_charges) != 1:
         return bool(first_charges and first_charges == second_charges)
     # A shorter phrase can describe one charge in a reread of the same article.
@@ -208,8 +225,20 @@ _FRAUD_MODIFIERS = frozenset(
 
 
 def _charges(reading: ArticleReading) -> set[str]:
-    """A later article must resolve the specific charge. A shared crime category is insufficient."""
-    text = fold_text((reading.allegation.value or "").replace("-", " "))
+    """The charges a later article must resolve, including those we have no word for.
+
+    Section 7 leaves out an offence such as arson, so an open one doesn't keep an article relevant.
+    """
+    uncovered = {phrase for item in reading.uncovered_charges for phrase in _phrases(item.value) if not _named(phrase)}
+    return _phrases(reading.allegation.value or "") - uncovered
+
+
+def _named(phrase: str) -> bool:
+    return any(re.search(pattern, phrase) for pattern in _OFFENCES.values())
+
+
+def _phrases(allegation: str) -> set[str]:
+    text = fold_text(allegation.replace("-", " "))
     # Keep subtypes across articles. A generic fraud withdrawal cannot identify a wire fraud case.
     text = re.sub(r"\b(?:all|(?:charges?|offen[cs]es?|counts?)(?: of)?)\b", "", text)
     charges = set()
@@ -221,14 +250,20 @@ def _charges(reading: ArticleReading) -> set[str]:
         if shared_fraud and phrase in _FRAUD_MODIFIERS:
             phrase += " fraud"
         shared_fraud = phrase == "fraud" or phrase.endswith(" fraud")
-        if any(re.search(pattern, phrase) for pattern in _OFFENCES.values()):
-            charges.add(phrase)
+        charges.add(phrase)
     return charges
 
 
-def resolve_articles(articles: Sequence[ArticleFacts], *, min_identifiers: int = 2) -> tuple[ArticleFacts, ...]:
-    """Resolve charges by subject and offence, independent of search order or the review date."""
-    closed: dict[tuple[str, str], date] = {}
+def _known_charges(reading: ArticleReading) -> set[str]:
+    return {phrase for phrase in _charges(reading) if _named(phrase)}
+
+
+type _Closed = dict[tuple[str, str], date]
+"""The latest day each subject's charge was reported as withdrawn or cleared."""
+
+
+def _closed_charges(articles: Sequence[ArticleFacts], min_identifiers: int) -> _Closed:
+    closed: _Closed = {}
     for article in articles:
         reading = article.reading
         if (
@@ -241,12 +276,38 @@ def resolve_articles(articles: Sequence[ArticleFacts], *, min_identifiers: int =
             for kind in _charges(reading):
                 key = (article.subject_id, kind)
                 closed[key] = max(closed.get(key, date.min), article.published)
+    return closed
 
-    results = []
-    for article in articles:
-        if article.relevance == Relevance.RELEVANT and article.reading and article.published:
-            offences = _charges(article.reading)
-            if offences and all(closed.get((article.subject_id, k), date.min) > article.published for k in offences):
-                article = article.model_copy(update={"relevance": Relevance.DISCOUNTED})
-        results.append(article)
-    return tuple(results)
+
+def _resolved(article: ArticleFacts, closed: _Closed) -> bool:
+    if article.reading is None or article.published is None:
+        return False
+    charges = _charges(article.reading)
+    published = article.published
+    return bool(charges) and all(closed.get((article.subject_id, k), date.min) > published for k in charges)
+
+
+def resolve_articles(articles: Sequence[ArticleFacts], *, min_identifiers: int = 2) -> tuple[ArticleFacts, ...]:
+    """Resolve charges by subject and offence, independent of search order or the review date."""
+    closed = _closed_charges(articles, min_identifiers)
+    return tuple(
+        article.model_copy(update={"relevance": Relevance.DISCOUNTED})
+        if article.relevance == Relevance.RELEVANT and _resolved(article, closed)
+        else article
+        for article in articles
+    )
+
+
+def unclear_offences(articles: Sequence[ArticleFacts], *, min_identifiers: int = 2) -> tuple[str, ...]:
+    """OP-63: articles with an open accusation against the subject and no telling whether section 7 covers it."""
+    closed = _closed_charges(articles, min_identifiers)
+    unclear = (
+        article.article_id
+        for article in articles
+        if article.reading
+        and _open_accusation(article.reading)
+        and covered_offence(article.reading) is None
+        and _identified(article.matched_identifiers, article.reading, min_identifiers=min_identifiers)
+        and not _resolved(article, closed)
+    )
+    return tuple(dict.fromkeys(unclear))

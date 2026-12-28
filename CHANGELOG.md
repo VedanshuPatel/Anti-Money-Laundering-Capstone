@@ -16,6 +16,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Contract**
 
+- Contract version 1.11.0 to 1.12.0. `ArticleReading` adds the optional `offence`, one of the new `OffenceKind` values with its quote, and `uncovered_charges`, the charges outside `POL-SCREEN-2026` §7, so older saved findings still load. `CaseProse` adds `assumptions`, which the writer must supply. `CaseProse` is never saved, so nothing older has to load. The output contract and the reason codes are untouched. The new snapshot is `tests/contract/snapshots/contracts-1.12.0.json`.
 - Contract version 1.10.0 to 1.11.0, one optional field: `TraceEntry.sent`, the data blocks of a model call after masking. Older traces still load. The output contract is untouched. The new snapshot is `tests/contract/snapshots/contracts-1.11.0.json`.
 - In contract 1.10.0, `ArticleFacts` adds optional `expected_age` and `age_match` fields. The reviewer can check a reported age against the age at publication without receiving the registry birth date.
 - BP-10 adds `NarrativeSupport` and `NarrativeIssue` in contract 1.9.0. The reviewer reports the exact passage and reason for a narrative or conduct objection.
@@ -38,6 +39,8 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Prompts**
 
+- `article_facts` and `article_second_read` 0.1.0 to 0.2.0 ask for the category of the alleged offence, explain each one, and list any charge outside the policy.
+- `case_writer` 0.5.0 to 0.6.0 asks for up to two assumptions the conclusion depends on, in at most 50 words. `narrative_support` 0.3.0 to 0.4.0 accepts a premise worded as an assumption and the limits that code writes.
 - `document_facts` 0.8.0 to 0.9.0 and `document_second_read` 0.6.0 to 0.7.0 restrict `stated_purpose` to the outgoing payment (treating supplier bank-detail change requests as `supplier_invoice` and distinguishing explicit non-invoice `other` purposes from unstated), limit `result`/`confirmed_by`/`confirmed_by_role` to `callback_record` and `supplier_letter`, and clarify multi-line `invoice_accounts` quoting. Added fixture `A-12a` for a supplier account-change payment with no invoice attached.
 - `case_writer` 0.4.0 to 0.5.0 targets 150 words across the assessment, innocent explanation and next check. The note groups repeated facts and retains each dated transfer.
 - `document_facts` 0.7.0 to 0.8.0 and `document_second_read` 0.5.0 to 0.6.0 require `confirmed_by` to copy the name or stated role verbatim from its quote, without adding an inferred affiliation.
@@ -81,6 +84,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Open points answered**
 
+- OP-63: an open accusation whose offence can't be placed under `POL-SCREEN-2026` §7 stops a closure and gives `adverse_media` as an unfinished check. Fixture: the OP-63 case in `tests/unit/policy/test_fail_safe.py`.
 - OP-38: stopped alerts have their own table at the top of the operations page and are left out of its escalation and completion figures. Fixture in `tests/unit/observability/test_signals.py` (BP-13).
 - OP-40: the 10-minute target is judged from `started`. The time from `first_seen` is shown with no target. Fixture in the same file (BP-13).
 - OP-17: each alert has its own screening attempts, whatever another alert used for the same name. Fixture in `tests/unit/agents/test_screening_search.py` (BP-12).
@@ -122,6 +126,8 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Other**
 
+- News relevance no longer depends on a list of words. A financial crime described in other words, such as laundering the proceeds of drug sales, now counts, and a charge that code has no word for is no longer dropped when another charge is withdrawn. Added fixtures `M-09a` to `M-09c`, which need a model.
+- Every case note has a line headed "Assumptions and limits" (`POL-ALERT-2026` §8). Code writes the limits and the model writes the assumptions.
 - Raised the per-request model API timeout (`CALL_SECONDS`) from 120 s to 150 s across Bedrock and Foundry (`docs/reliability-slo.md` §3).
 - Centralized person/entity name normalization in `aml_agent.agents._names` (stripping repeated leading person honorifics, accents, and punctuation while preserving company names) and applied it across document confirmations, article retry merging, Step 7 second reads, person article matching, and company-article associate matching; `Poller` now isolates unexpected bank/probe exceptions in `_ready()` and `_poll()` instead of stopping the entire run; and `BedrockModelClient` now handles unreadable HTTP 200 replies, malformed `ClientError` metadata, and `Retry-After` headers on 429s matching Foundry.
 - Expanded `README.md` (preserving the original participant package section at the top) with setup, `aml-agent` CLI, Docker, testing, evaluation, and documentation guides, and added the interactive terminal demo CLI (`python -m evals.demo`) with offline unit tests (`tests/evals/test_demo.py`).

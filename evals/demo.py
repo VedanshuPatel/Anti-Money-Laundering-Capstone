@@ -589,7 +589,7 @@ class AlertRenderer:
                 stripped = raw.strip()
                 if not stripped:
                     continue
-                for prefix in ("Assessment.", "Innocent explanation.", "Next check."):
+                for prefix in ("Assessment.", "Innocent explanation.", "Assumptions and limits.", "Next check."):
                     if stripped.startswith(prefix):
                         rest = stripped[len(prefix) :].strip()
                         wrapped = _wrap_lines(rest, self.width - 8, indent="    ")

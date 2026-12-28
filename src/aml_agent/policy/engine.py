@@ -24,7 +24,7 @@ from aml_agent.policy.funnel import recount
 from aml_agent.policy.rules import RULES, failed_service_attempts, numbers, related_on_path
 from aml_agent.policy.settings_table import Alert2026Parameters
 
-NEWS_GAPS = frozenset({"media_search_incomplete", "article_unreadable"})
+NEWS_GAPS = frozenset({"media_search_incomplete", "article_unreadable", "article_offence_unclear"})
 """Screening's flags for news that was not fully read."""
 
 

@@ -501,3 +501,91 @@ def test_undisclosed_related_party_routes_under_newer_kyc_refresh_policy_id():
     draft = _draft(facts, sources=CaseSources(policies))
 
     assert "POL-KYC-REFRESH-2027" in draft.follow_ups[0].question
+
+
+# ---------- Assumptions and limits, POL-ALERT-2026 section 8 ----------
+def _assumptions(draft):
+    (line,) = [line for line in draft.narrative.splitlines() if line.startswith("Assumptions and limits. ")]
+    return line
+
+
+@pytest.mark.parametrize(
+    ("stop", "said"),
+    [
+        pytest.param("other_bank", "The path stops at X, whose account is at another bank.", id="other-bank"),
+        pytest.param("returned_to_customer", "Tracing stops where the funds return to X", id="returned"),
+        pytest.param("no_qualifying_transfer", "no onward transfer met the tracing rule", id="nothing-qualifies"),
+        pytest.param("loop", "Tracing stops at X, where the path loops", id="loop"),
+        pytest.param("incomplete", "was not fully traced and may continue past X", id="incomplete"),
+    ],
+)
+def test_note_says_where_the_path_stops_and_why(stop, said):
+    from tests.unit.policy._facts import flow
+
+    assert said in _assumptions(_draft(case(flow=flow("CUST", "X", stop_reason=stop))))
+
+
+@pytest.mark.parametrize("facts", [pytest.param(case(), id="closure"), pytest.param(outage(), id="escalation")])
+def test_note_built_by_code_states_the_limits_and_that_assumptions_were_not_assessed(facts):
+    line = _assumptions(_draft(facts))
+
+    assert (
+        "activity at other banks is not visible" in line,
+        "assumptions behind the recommendation were not assessed" in line,
+    ) == (True, True)
+
+
+def test_note_holds_the_writers_assumptions_after_the_limits():
+    from tests.unit.agents._writing import prose_for_outage
+
+    prose = prose_for_outage()
+
+    assert _assumptions(_draft(outage(), prose=prose)).endswith(prose.assumptions)
+
+
+@pytest.mark.parametrize(
+    ("days", "said"),
+    [
+        pytest.param(["2026-02-10"], "dated 2026-02-10, so", id="one-date"),
+        pytest.param(["2026-03-01", "2026-02-10"], "dated between 2026-02-10 and 2026-03-01, so", id="two-dates"),
+    ],
+)
+def test_note_dates_the_registry_records(days, said):
+    dates = [{**source(f"REG-{i}"), "as_of": day} for i, day in enumerate(days)]
+
+    assert said in _assumptions(_draft(case(as_of_dates=dates)))
+
+
+def test_note_has_no_registry_limit_without_a_registry_date():
+    line = _assumptions(_draft(case(as_of_dates=[{**source("KYC", "kyc"), "as_of": "2026-01-16"}])))
+
+    assert "registry records" not in line
+
+
+@pytest.mark.parametrize(("path", "stated"), [(("CUST", "X"), False), (("CUST", "X", "Y"), True)])
+def test_note_states_the_tracing_window_when_it_was_used(path, stated):
+    assert ("The tracing window includes both" in _assumptions(_draft(case(path=path)))) is stated
+
+
+def test_note_withholds_a_prohibited_assumption():
+    from tests.unit.agents._writing import prose_for_outage
+
+    claim = "This assumes a SAR will be filed."
+
+    draft = _draft(outage(), prose=prose_for_outage().model_copy(update={"assumptions": claim}))
+
+    assert claim not in draft.narrative
+
+
+def test_opening_names_an_article_with_an_unclear_offence():
+    facts = case()
+    flag = Flag(code="article_offence_unclear", subject_id="MED-1")
+    facts = facts.model_copy(update={"screening": facts.screening.model_copy(update={"flags": (flag,)})})
+
+    draft = _draft(facts)
+
+    assert (
+        draft.reasons,
+        "article MED-1 accuses the subject, but not clearly" in draft.narrative.splitlines()[0],
+        "It is not a finding." in draft.narrative.splitlines()[0],
+    ) == (("adverse_media",), True, True)

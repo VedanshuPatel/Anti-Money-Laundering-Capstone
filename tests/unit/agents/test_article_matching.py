@@ -148,6 +148,74 @@ def test_match_article_requires_an_unresolved_financial_allegation(role, status,
 
 
 @pytest.mark.parametrize(
+    ("offence", "category"),
+    [
+        pytest.param("laundering the proceeds of drug sales", "financial_crime", id="laundering"),
+        pytest.param("misappropriating client funds", "financial_crime", id="misappropriation"),
+        pytest.param("false invoicing", "fraud", id="false-invoices"),
+        pytest.param("corruption", "bribery", id="corruption"),
+        pytest.param("violating U.S. sanctions", "sanctions_evasion", id="sanctions"),
+    ],
+)
+def test_match_article_counts_a_covered_offence_however_it_is_worded(offence, category):
+    from aml_agent.agents.media import match_article
+
+    facts = match_article(person("P", "Mira Holt"), *story(offence=offence, category=category), set())
+
+    assert facts.relevance == "relevant"
+
+
+@pytest.mark.parametrize(
+    ("offence", "category", "expected"),
+    [
+        pytest.param("wire fraud", None, True, id="word-without-category"),
+        pytest.param("wire fraud", "other", True, id="word-over-category"),
+        pytest.param("safety violations", "other", False, id="other"),
+        pytest.param("serious misconduct", None, None, id="unclear"),
+        pytest.param(None, None, None, id="no-offence"),
+    ],
+)
+def test_covered_offence_uses_the_words_first_and_then_the_category(offence, category, expected):
+    from aml_agent.agents.media import covered_offence
+
+    _, reading = story(offence=offence, category=category)
+
+    assert covered_offence(reading) is expected
+
+
+@pytest.mark.parametrize(
+    ("details", "unclear"),
+    [
+        pytest.param({}, ("N",), id="open"),
+        pytest.param({"offence": None}, ("N",), id="offence-not-named"),
+        pytest.param({"category": "other"}, (), id="other-offence"),
+        pytest.param({"category": "fraud"}, (), id="covered"),
+        pytest.param({"role": "victim"}, (), id="victim"),
+        pytest.param({"status": "cleared"}, (), id="cleared"),
+        pytest.param({"status": None}, (), id="no-accusation"),
+        pytest.param({"age": 60}, (), id="someone-else"),
+    ],
+)
+def test_unclear_offence_needs_an_open_accusation_against_the_subject(details, unclear):
+    from aml_agent.agents.media import match_article, unclear_offences
+
+    source, reading = story(**{"offence": "serious misconduct", **details})
+    facts = match_article(person("P", "Mira Holt"), source, reading, set())
+
+    assert unclear_offences([facts]) == unclear
+
+
+def test_unclear_offence_is_settled_by_a_later_withdrawal():
+    from aml_agent.agents.media import match_article, unclear_offences
+
+    subject = person("P", "Mira Holt")
+    first = match_article(subject, *story(offence="serious misconduct"), set())
+    later = story(key="R", offence="serious misconduct", status="withdrawn", published="2027-05-15", age=44)
+
+    assert unclear_offences([first, match_article(subject, *later, set())]) == ()
+
+
+@pytest.mark.parametrize(
     ("resolution", "expected"),
     [
         pytest.param({"status": "cleared"}, "discounted", id="M-02-acquitted"),
@@ -179,13 +247,22 @@ def test_resolve_articles_requires_a_later_resolution_of_the_same_allegation(res
         pytest.param("wire fraud", "wire and mail fraud charges", "discounted", id="joint-withdrawal"),
         pytest.param("wire, tax and mail fraud", "tax and mail fraud", "relevant", id="partial-withdrawal"),
         pytest.param("bribery and mail fraud", "mail fraud", "relevant", id="separate-offences"),
-        pytest.param("arson and mail fraud", "mail fraud", "discounted", id="unrelated-offence"),
+        pytest.param("arson and mail fraud", "mail fraud", "relevant", id="charge-not-marked-as-uncovered"),
         pytest.param("wire fraud", "all wire fraud charges", "discounted", id="specific-fraud"),
         pytest.param("mail fraud offences", "mail fraud", "discounted", id="offences-in-original"),
         pytest.param("wire fraud", "charges of wire fraud", "discounted", id="charges-of"),
         pytest.param("wire fraud", "fraud", "relevant", id="unspecific-withdrawal"),
         pytest.param("fraud", "wire fraud", "relevant", id="unspecific-original"),
         pytest.param("tax fraud", "all wire fraud charges", "relevant", id="unrelated-subtype"),
+        pytest.param(
+            "wire fraud and laundering the proceeds of drug sales", "wire fraud", "relevant", id="reworded-charge-open"
+        ),
+        pytest.param(
+            "wire fraud and laundering the proceeds of drug sales",
+            "wire fraud and laundering the proceeds of drug sales",
+            "discounted",
+            id="reworded-charge-withdrawn",
+        ),
     ],
 )
 def test_later_withdrawal_must_identify_the_same_charge(charged, withdrawn, expected):
@@ -199,6 +276,26 @@ def test_later_withdrawal_must_identify_the_same_charge(charged, withdrawn, expe
     result = resolve_articles([later, original])
 
     assert result[1].relevance == expected
+
+
+@pytest.mark.parametrize(
+    ("charged", "uncovered", "expected"),
+    [
+        pytest.param("arson and mail fraud", ("arson",), "discounted", id="unrelated-offence"),
+        pytest.param("arson, bribery and mail fraud", ("arson",), "relevant", id="covered-charge-still-open"),
+        pytest.param("wire fraud and mail fraud", ("wire fraud",), "relevant", id="named-crime-cannot-be-dropped"),
+    ],
+)
+def test_open_charge_outside_section_7_does_not_keep_an_article_relevant(charged, uncovered, expected):
+    from aml_agent.agents.media import match_article, resolve_articles
+
+    subject = person("P", "Mira Holt")
+    original = match_article(subject, *story(offence=charged, uncovered=uncovered), set())
+    update = story(key="R", offence="mail fraud", status="withdrawn", published="2027-05-15", age=44)
+
+    result = resolve_articles([original, match_article(subject, *update, set())])
+
+    assert result[0].relevance == expected
 
 
 def test_joint_charges_are_resolved_by_two_separate_withdrawals():

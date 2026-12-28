@@ -36,6 +36,11 @@ FAILED = [
         "adverse_media",
         id="OP-26-article",
     ),
+    pytest.param(
+        _with_screening(case(), flags=(Flag(code="article_offence_unclear", subject_id="MED-1"),)),
+        "adverse_media",
+        id="OP-63-article",
+    ),
     pytest.param(_with_document(case(documents=[UNREAD])), "payee_authority", id="OP-27-document"),
     pytest.param(case(flags=[NO_KYC]), "undisclosed_related_party", id="OP-27-kyc"),
     pytest.param(

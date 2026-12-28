@@ -12,6 +12,7 @@ UNSTATED = {"value": None, "quote": None}
 PROSE = {
     "reasoning": "The records support this.",
     "innocent_explanation": "An ordinary payment.",
+    "assumptions": "This assumes the records are complete.",
     "next_check": "Read the file.",
     "follow_ups": [],
 }

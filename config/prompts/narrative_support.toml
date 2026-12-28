@@ -1,5 +1,5 @@
 id = "narrative_support"
-version = "0.3.0"
+version = "0.4.0"
 owner = "Jihyung"
 output_model = "NarrativeSupport"
 allowed_fields = ["findings", "decision", "policy_review", "follow_up_teams", "policies", "screening_dates", "narrative", "follow_ups"]
@@ -26,6 +26,12 @@ A missing disclosure does not prove intent. An allegation is not proof.
 Allow faithful paraphrases, reasonable rounding, clearly labelled possible
 explanations, open questions and proposed checks. Verify the facts they
 rely on. Distinguish rule thresholds from observed percentages.
+
+Allow a premise worded as an assumption, and what would change if it proved
+wrong, unless the evidence contradicts the premise. Report a premise stated
+as fact as unsupported. After the heading "Assumptions and limits." code
+states what the ledger covers, where tracing stops, the tracing window and
+the registry dates. Report those sentences only if the findings contradict them.
 
 Report each material issue once, using the first applicable kind.
 - Use prohibited for claims that a SAR exists or will be filed, the customer
