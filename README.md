@@ -72,9 +72,9 @@ Store provider secrets in a local, untracked `.env` file (never commit secrets) 
 | Microsoft Foundry (primary) | `ANTHROPIC_FOUNDRY_RESOURCE`, `ANTHROPIC_FOUNDRY_API_KEY` |
 | Amazon Bedrock (fallback) | `AWS_REGION` and `AWS_BEARER_TOKEN_BEDROCK` (or standard AWS credentials) |
 
-## Running the Agent (Docker — Default)
+## Running the Agent
 
-Docker is the standard runtime unit (ADR 0007). The image bundles only `src/` and `config/` and writes persistent run artifacts (`submissions.json`, `journal.sqlite`, `traces/*.jsonl`, `operations.html`, `trace.html`, `submissions.html`) to the mounted `/app/runs` volume.
+The agent is packaged and run with Docker (ADR 0007). The image bundles only `src/` and `config/` and writes persistent run artifacts (`submissions.json`, `journal.sqlite`, `traces/*.jsonl`, `operations.html`, `trace.html`, `submissions.html`) to the mounted `/app/runs` volume.
 
 ```sh
 # 1. Build the container image
