@@ -80,7 +80,7 @@ There is one retry layer. The model SDK's own retries and the HTTP client's are 
 | --- | --- | --- | --- | --- |
 | Bank reads | 20 s | Up to 4 | Timeouts, dropped connections, 5xx. A 429 is retried after the wait the service states, up to 120 s (G-03) | Any other 4xx |
 | Screening search | 20 s | Exactly the attempts the procedure in force allows: 3 under `POL-SCREEN-2026`, 2 under `POL-SCREEN-2024` | Nothing automatically. The agent makes each attempt and records it first | Not applicable |
-| Model call | 120 s | Up to 4 on each platform | Timeouts, dropped connections, 5xx, rate limits, an unreadable model reply | A refusal, a cut-off answer, invalid output |
+| Model call | 150 s | Up to 4 on each platform | Timeouts, dropped connections, 5xx, rate limits, an unreadable model reply | A refusal, a cut-off answer, invalid output |
 | Posting a draft | 60 s | Up to 4 [Assumed] | Only when the connection was never made or the service returned an error other than 502 or 504 | Any other silence, and a 502 or 504, which a proxy can send after the review was queued. The alert is held for the operator |
 | Health probe | 5 s [Assumed] | 1 | Not applicable | Not applicable |
 
@@ -160,7 +160,7 @@ ADR 0002 has the decision.
 | Both breakers open | The queue pauses. Nothing is drafted until a probe succeeds |
 | One call fails on both platforms while other calls succeed | The failure belongs to that call. The read has failed and section 6 applies |
 
-The worst case for one call on one platform is four timeouts of 120 seconds plus the waits, about 8.5 minutes. The breaker exists so that a platform outage is noticed after five requests, not paid for on every call.
+The worst case for one call on one platform is four timeouts of 150 seconds plus the waits, about 10.5 minutes. The breaker exists so that a platform outage is noticed after five requests, not paid for on every call.
 
 ---
 

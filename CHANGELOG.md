@@ -122,6 +122,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Other**
 
+- Raised the per-request model API timeout (`CALL_SECONDS`) from 120 s to 150 s across Bedrock and Foundry (`docs/reliability-slo.md` §3).
 - Centralized person/entity name normalization in `aml_agent.agents._names` (stripping repeated leading person honorifics, accents, and punctuation while preserving company names) and applied it across document confirmations, article retry merging, Step 7 second reads, person article matching, and company-article associate matching; `Poller` now isolates unexpected bank/probe exceptions in `_ready()` and `_poll()` instead of stopping the entire run; and `BedrockModelClient` now handles unreadable HTTP 200 replies, malformed `ClientError` metadata, and `Retry-After` headers on 429s matching Foundry.
 - Expanded `README.md` (preserving the original participant package section at the top) with setup, `aml-agent` CLI, Docker, testing, evaluation, and documentation guides, and added the interactive terminal demo CLI (`python -m evals.demo`) with offline unit tests (`tests/evals/test_demo.py`).
 - `FailoverModelClient` now routes a primary `ModelRefused` to the fallback platform without counting toward the primary breaker, while keeping `ModelTruncated` and `ModelInvalidOutput` on the primary; bank `Retry-After` waits are capped at 120 seconds (`BANK_POLICY.longest_stated_wait = 120`).

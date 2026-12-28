@@ -32,7 +32,7 @@ MAX_RECOVERIES = 3
 """How often one call waits out an open breaker and starts its tries again, as in the bank gateway."""
 
 
-CALL_SECONDS = 120
+CALL_SECONDS = 150
 CONNECT_SECONDS = 10
 
 DEFAULT_MAX_TOKENS = 16_000
