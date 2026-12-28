@@ -80,10 +80,22 @@ class BedrockModelClient(PlatformModelClient):
             # The AWS SDK blocks, so it runs in a thread and the other alerts carry on.
             reply: object = await asyncio.to_thread(self._sdk.converse, **body)
         except ClientError as error:
-            raise rejected("bedrock", error.response["ResponseMetadata"]["HTTPStatusCode"]) from error
+            raise _client_error(error) from error
         except (BotoCoreError, UnicodeDecodeError, AttributeError, TypeError, ValueError) as error:
             raise RequestFailed(f"bedrock: {type(error).__name__}") from error
         return _parse_reply(reply)
+
+
+def _client_error(error: ClientError) -> RequestFailed:
+    metadata = error.response.get("ResponseMetadata")
+    status = metadata.get("HTTPStatusCode") if isinstance(metadata, Mapping) else None
+    if type(status) is not int:
+        return RequestFailed("bedrock: unreadable error")
+    headers = metadata.get("HTTPHeaders")
+    stated = ""
+    if isinstance(headers, Mapping):
+        stated = next((str(v).strip() for k, v in headers.items() if str(k).casefold() == "retry-after"), "")
+    return rejected("bedrock", status, float(stated) if stated.isdecimal() else None)
 
 
 def _parse_reply(reply: object) -> PlatformReply:

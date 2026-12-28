@@ -20,10 +20,17 @@ from aml_agent.contracts import (
 )
 from aml_agent.guardrails.article_evidence import check_article
 
+_HONORIFICS = re.compile(r"^(?:mr|mrs|ms|miss|mx|dr|prof|sir|dame)\.?\s+", re.IGNORECASE)
+
 
 def _key(name: str) -> str:
     letters = unicodedata.normalize("NFD", name.casefold())
     return " ".join("".join(c for c in letters if not unicodedata.combining(c)).split())
+
+
+def _subject_key(name: str, is_person: bool) -> str:
+    cleaned = _key(name)
+    return _HONORIFICS.sub("", cleaned) if is_person else cleaned
 
 
 def _identifiers(
@@ -36,8 +43,11 @@ def _identifiers(
     age_tolerance: int = 0,
 ) -> tuple[list[Identifier], int | None]:
     """Return the matches and the age used for comparison, keeping the birth date local."""
+    is_person = isinstance(entity, Person)
     if entity.type != reading.subject_kind.value or not names_agree(
-        _key(entity.name.text), _key(reading.subject_name.value or ""), threshold
+        _subject_key(entity.name.text, is_person),
+        _subject_key(reading.subject_name.value or "", is_person),
+        threshold,
     ):
         return [], None
     ids = [Identifier.NAME]
