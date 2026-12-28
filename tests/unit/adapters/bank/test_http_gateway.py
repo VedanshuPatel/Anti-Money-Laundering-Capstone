@@ -265,6 +265,15 @@ async def test_rate_limit_is_retried_after_the_wait_the_service_states(gateway, 
     assert clock.sleeps == [seconds]
 
 
+async def test_rate_limit_wait_over_cap_fails_without_sleeping(gateway, service, clock):
+    service.replies = [httpx.Response(429, headers={"Retry-After": "86400"})]
+
+    with pytest.raises(ServiceUnavailable):
+        await gateway.get_transaction(CTX, "TX-1")
+
+    assert clock.sleeps == []
+
+
 # ---------- the bank breaker ----------
 async def test_read_during_an_outage_waits_and_then_completes(gateway, service):
     service.replies = [*[httpx.Response(500, json={})] * 5, httpx.Response(200, json=TX)]

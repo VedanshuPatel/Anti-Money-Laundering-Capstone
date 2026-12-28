@@ -189,9 +189,25 @@ async def test_retry_model_wait_at_the_limit_is_waited_for(clock, breaker):
     assert clock.sleeps == [20]
 
 
-async def test_retry_bank_waits_however_long_the_service_states(clock, breaker):
-    request = Request(RequestFailed("HTTP 429", retry_after=3600, counts=False))
+async def test_retry_bank_wait_at_the_limit_is_waited_for(clock, breaker):
+    request = Request(RequestFailed("HTTP 429", retry_after=120, counts=False))
 
     await call_with_retry(request, policy=BANK_POLICY, breaker=breaker, clock=clock)
 
-    assert clock.sleeps == [3600]
+    assert clock.sleeps == [120]
+
+
+@pytest.mark.parametrize(
+    "seconds",
+    [
+        pytest.param(121, id="just-over-limit"),
+        pytest.param(86400, id="one-day"),
+    ],
+)
+async def test_retry_bank_wait_longer_than_the_limit_is_not_waited_for(clock, breaker, seconds):
+    request = Request(RequestFailed("HTTP 429", retry_after=seconds, counts=False))
+
+    with pytest.raises(RequestFailed):
+        await call_with_retry(request, policy=BANK_POLICY, breaker=breaker, clock=clock)
+
+    assert (request.sent, clock.sleeps) == (1, [])
