@@ -126,6 +126,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Other**
 
+- `normalize_person_name` in `aml_agent.agents._names` now flips surname-first person names (`"Holt, Mira"` → `"mira holt"`, preserving generational/professional suffixes such as `Jr.` and `Ph.D.`) across article retry merging, article matching, Step 7 second reads, and document `confirmed_by` comparisons; `aml_agent.agents.media` now matches exact state qualifiers inside parenthesised company jurisdictions (`"United States (Virginia)"` against `"Virginia"` or `"Virginia, United States"`, preserving OP-16) and strips leading determiners/prepositions (`a`, `an`, `the`, `all`, `every`, `any`, `single`, `with`, `of`) when comparing charge phrases for withdrawal/acquittal resolution; and `evals/fixtures/news.py` corrects the 2025 publication-date ages in `M-02`, `M-03`, and `M-09c` from 48 to 47.
 - News relevance no longer depends on a list of words. A financial crime described in other words, such as laundering the proceeds of drug sales, now counts, and a charge that code has no word for is no longer dropped when another charge is withdrawn or when only the second read finds it. Added fixtures `M-09a` to `M-09c`, which need a model.
 - Every case note has a line headed "Assumptions and limits" (`POL-ALERT-2026` §8). Code writes the limits and the model writes the assumptions.
 - Raised the per-request model API timeout (`CALL_SECONDS`) from 120 s to 150 s across Bedrock and Foundry (`docs/reliability-slo.md` §3).

@@ -52,6 +52,8 @@ def test_normalize_person_name_flips_surname_first_names(raw: str, expected: str
         pytest.param("Mira Holt, Sr.", "mira holt sr", id="suffix-sr"),
         pytest.param("Mira Holt, III", "mira holt iii", id="suffix-roman"),
         pytest.param("Mira Holt, Ph.D.", "mira holt ph d", id="suffix-phd"),
+        pytest.param("Acme Corp, LLC", "acme corp llc", id="corporate-suffix-when-kind-unstated"),
+        pytest.param("Mira Holt, 43", "mira holt 43", id="trailing-age-number"),
         pytest.param("Mira Holt,", "mira holt", id="trailing-comma"),
         pytest.param(", Mira Holt", "mira holt", id="leading-comma"),
         pytest.param("Holt, Mira, Jr.", "holt mira jr", id="multiple-commas"),

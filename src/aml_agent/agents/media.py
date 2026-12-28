@@ -55,9 +55,7 @@ def _identifiers(
             if entity.registration_id != reading.registration_id.value:
                 return ids, None
             ids.append(Identifier.REGISTRATION_ID)
-        if entity.jurisdiction and normalize_entity_name(entity.jurisdiction) == normalize_entity_name(
-            reading.jurisdiction.value or ""
-        ):
+        if _jurisdiction_matches(entity.jurisdiction, reading.jurisdiction.value):
             ids.append(Identifier.JURISDICTION)
         if entity.registered_address and reading.city.value:
             parts = entity.registered_address.text.split(",")
@@ -68,6 +66,21 @@ def _identifiers(
     if any(associate_key(a.value) in linked for a in reading.named_associates):
         ids.append(Identifier.NAMED_ASSOCIATE)
     return ids, expected_age
+
+
+def _jurisdiction_matches(recorded: str | None, reported: str | None) -> bool:
+    """Match a full jurisdiction or the exact state qualifier inside 'Country (State)' (preserving OP-16)."""
+    if not recorded or not reported:
+        return False
+    reg = normalize_entity_name(recorded)
+    rep = normalize_entity_name(reported)
+    if reg == rep:
+        return True
+    match = re.fullmatch(r"(.+?)\s*\(([^()]+)\)", recorded.strip())
+    if match is None:
+        return False
+    region, sub = normalize_entity_name(match.group(1)), normalize_entity_name(match.group(2))
+    return rep in {sub, f"{sub} {region}"}
 
 
 def _identified(ids: Sequence[Identifier], reading: ArticleReading, *, min_identifiers: int = 2) -> bool:
@@ -244,17 +257,20 @@ def _named(phrase: str) -> bool:
     return any(re.search(pattern, phrase) for pattern in _OFFENCES.values())
 
 
+_LEADING_NOISE = re.compile(r"^(?:(?:a|an|the|all|every|any|single|with|of)\s+)+")
+
+
 def _plain(text: str) -> str:
     """One spelling of a charge. It keeps the subtype, as withdrawing "fraud" can't identify a wire fraud case."""
     text = re.sub(r"\b(?:all|(?:charges?|offen[cs]es?|counts?)(?: of)?)\b", "", fold_text(text.replace("-", " ")))
-    return " ".join(text.split()).strip(" .")
+    return _LEADING_NOISE.sub("", " ".join(text.split()).strip(" ."))
 
 
 def _phrases(allegation: str) -> set[str]:
     charges = set()
     shared_fraud = False
     for part in reversed(re.split(r"[,;&]|\band\b", _plain(allegation))):
-        phrase = " ".join(part.strip(" .").split())
+        phrase = _LEADING_NOISE.sub("", " ".join(part.strip(" .").split()))
         if not phrase:
             continue
         if shared_fraud and phrase in _FRAUD_MODIFIERS:

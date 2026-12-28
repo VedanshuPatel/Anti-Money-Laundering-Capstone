@@ -68,7 +68,7 @@ REPORTS = (
         [
             (
                 "Dairy director charged",
-                "{name}, 48, a director of {company}, was charged with wire fraud in Calgary, where he lives.",
+                "{name}, 47, a director of {company}, was charged with wire fraud in Calgary, where he lives.",
                 "2025-09-04",
             ),
             (
@@ -89,7 +89,7 @@ REPORTS = (
         [
             (
                 "Import director faces two charges",
-                "{name}, 48, of Calgary was charged with wire fraud and with bribery. She is a director of {company}.",
+                "{name}, 47, of Calgary was charged with wire fraud and with bribery. She is a director of {company}.",
                 "2025-11-19",
             ),
             (
@@ -191,7 +191,7 @@ REWORDED = (
         [
             (
                 "Boat dealer charged twice over",
-                "{name}, 48, of Calgary was charged with wire fraud and laundering the proceeds of drug sales. She is "
+                "{name}, 47, of Calgary was charged with wire fraud and laundering the proceeds of drug sales. She is "
                 "a director of {company}.",
                 "2025-10-08",
             ),

@@ -261,6 +261,18 @@ def test_resolve_articles_requires_a_later_resolution_of_the_same_allegation(res
     assert result[1].relevance == expected
 
 
+def test_resolve_articles_keeps_an_undated_relevant_article_open():
+    from aml_agent.agents.media import match_article, resolve_articles
+
+    subject = person("P", "Mira Holt")
+    undated = match_article(subject, *story(), set()).model_copy(update={"published": None})
+    later = match_article(subject, *story(key="R", status="withdrawn", published="2027-05-15", age=44), set())
+
+    result = resolve_articles([undated, later])
+
+    assert result[0].relevance == "relevant"
+
+
 @pytest.mark.parametrize(
     ("charged", "withdrawn", "expected"),
     [
