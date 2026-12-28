@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "adverse_media"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-66302",
+    "ENT-66304"
+  ],
+  "beneficial_owners": [
+    "ENT-66303"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "relevant",
+  "alert_id": "ALR-H663",
+  "rationale": "Review date 2026-10-19 puts RM-12 under POL-ALERT-2026. TX-9166301 sent 42,550 USD on 2026-10-11 to external EXT-8166302 (ENT-66304), so the trace ends there. ENT-66303 owns 100%. The ORCHID list returned no hits. MED-266301 matches ENT-66303 on Canadian nationality, Victoria and Tamarind directorship and reports a pending money-laundering charge (SCREEN §7). No related party, invoice or funnel issue.",
+  "valid": true,
+  "case_receipt": "2e6bfc1f8cbb50e8",
+  "policy_receipt": "b9419038822e146d",
+  "case_hash": "0ddfa802e0333ddf88e0924f8718569ceb61efb3d57658695073225e3a93ae86",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:02:31.943949+00:00",
+  "elapsed": 13.2,
+  "reported_cost": 0.0666766
+}

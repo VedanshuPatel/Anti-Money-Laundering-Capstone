@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-84802",
+    "ENT-84805"
+  ],
+  "beneficial_owners": [
+    "ENT-84804"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H848",
+  "rationale": "Review 2026-10-19 applies POL-ALERT-2026. TX-9184801 sent 78,250 USD on 2026-10-11 to external EXT-8184802 (ENT-84805), so the trace stops. Dudley owns 91%. Listed Orellano owns 9%, below the 10% screening and interest threshold. ENT-84805 shares no director, owner or address with the customer. No invoice claim, credits or news.",
+  "valid": true,
+  "case_receipt": "9c99b8b854d72d57",
+  "policy_receipt": "06a7f3aacf04b4d3",
+  "case_hash": "4fd447f939a3221336a6ae5b9b7ac174b4a54c1cba5c32e807a85811eaa1c051",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:01:22.885623+00:00",
+  "elapsed": 8.3,
+  "reported_cost": 0.06799619999999999
+}

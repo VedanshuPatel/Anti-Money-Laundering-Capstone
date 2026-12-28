@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-19202",
+    "ENT-19204"
+  ],
+  "beneficial_owners": [
+    "ENT-19203"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H192",
+  "rationale": "Valid RM-07 review (2026-10-19) under POL-ALERT-2026 and POL-SCREEN-2026. POL-ALERT-2026 s.5 funnel_activity fails despite 8 credits ($10,000, 2026-10-02 to 2026-10-10), KYC mismatch, and $8,800 (88%) outflow TX-9119209 (2026-10-11): EXT-8119203 and EXT-8119208 share holder ENT-19205, leaving 5 unrelated individuals (<6). Trace ends at unrelated external ENT-19204 (BO ENT-19203); no invoice claim, screening clear, media none; close (s.6).",
+  "valid": true,
+  "case_receipt": "14142d8962b3f5c9",
+  "policy_receipt": "5cfc6c5db5212e87",
+  "case_hash": "852c85067720093bc7791dbf42cabd9fb2aec231ff49c04dbc433af68c5b3807",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:09:21.165007+00:00",
+  "elapsed": 151.2,
+  "reported_cost": null
+}

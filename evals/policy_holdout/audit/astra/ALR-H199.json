@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "adverse_media"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-19902",
+    "ENT-19904"
+  ],
+  "beneficial_owners": [
+    "ENT-19903"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "relevant",
+  "alert_id": "ALR-H199",
+  "rationale": "The 2026-10-19 RM-12 review falls under POL-ALERT-2026. Section 2 ends the $42,550 transfer TX-9119901 at external beneficiary ENT-19904, wholly owned by ENT-19903. Screening is clear. Under POL-SCREEN-2026 §7, VA-19904’s bribery case BR-604 remains open despite the 2026-10-16 acquittal in VF-207. No other escalation reason applies.",
+  "valid": true,
+  "case_receipt": "ed069120b6891ebe",
+  "policy_receipt": "301e28cbe0af0835",
+  "case_hash": "b2e508a4474ced8d828043f9b4bf8761908dbb94e74609ad295b036740b1346d",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:01:18.818820+00:00",
+  "elapsed": 10.9,
+  "reported_cost": null
+}

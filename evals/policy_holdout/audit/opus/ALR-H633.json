@@ -1,0 +1,33 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "round_tripping"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-63302",
+    "ENT-63304",
+    "ENT-63306"
+  ],
+  "beneficial_owners": [
+    "ENT-63305"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H633",
+  "rationale": "Review on 2026-10-19 under RM-12, so POL-ALERT-2026 applies. TX-9163301 sent 100,000 on 10-08. Two 87,000 debits followed on 10-13 (day 5); the tie goes to the lower ID, TX-9163302, which went outside the bank to Silkford. Silkford shares director ENT-63301 with the customer, so §5 round_tripping applies, but KYC discloses Silkford. No screening hits, faults or articles.",
+  "valid": true,
+  "case_receipt": "0ff1434a2bcc5240",
+  "policy_receipt": "1fb8ee52b23f112a",
+  "case_hash": "eab3080b3fcb784a7c7910262981cc39405a65750d0782bd1f8bae0394807a82",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:01:32.970856+00:00",
+  "elapsed": 10.1,
+  "reported_cost": 0.0753116
+}

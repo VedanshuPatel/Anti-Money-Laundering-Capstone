@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-86902",
+    "ENT-86904"
+  ],
+  "beneficial_owners": [
+    "ENT-86903"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H869",
+  "rationale": "Review on 2026-10-19 applies POL-ALERT-2026 (RM-12). Eight tuition credits from eight unrelated individuals (2026-10-02 to 10-10) total USD 1,800. TX-9186909 sent USD 1,584 (88%) to external ENT-86904. This matches KYC expected household fees, so §5 funnel fails. ENT-86904 is not related and no invoice is claimed. The list and news are empty with no faults.",
+  "valid": true,
+  "case_receipt": "212310be7fa22143",
+  "policy_receipt": "e195ae6475edb542",
+  "case_hash": "609cd76bdd9ee41f128257e81c4f245f3f113d5c60aad7885bbd1a71cfb070e7",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:01:53.884092+00:00",
+  "elapsed": 9.5,
+  "reported_cost": 0.07853160000000001
+}

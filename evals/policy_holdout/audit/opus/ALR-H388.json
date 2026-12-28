@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "payee_authority"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2025",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-38802",
+    "ENT-38806"
+  ],
+  "beneficial_owners": [
+    "ENT-38805"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H388",
+  "rationale": "Review date 2026-05-29 means POL-ALERT-2025 applies. TX-9138801 sent USD 25,080 on 2026-05-20 to EXT-8138803, an outside-bank account. The customer says it settled INV-388-81, but that invoice names EXT-8138802. The letterhead authority (DOC-648803) is valid only 2026-05-22 to 06-01, so it did not cover the payment date (§4–5). There were no screening hits, no news and no related parties.",
+  "valid": true,
+  "case_receipt": "ef97b38d1885e1bd",
+  "policy_receipt": "a4b689849c1300b0",
+  "case_hash": "266759e28573b293ccbfeb44a0f04e1c494949d9d2462852869780dcc4f4f00c",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:02:50.187697+00:00",
+  "elapsed": 7.7,
+  "reported_cost": 0.0710462
+}

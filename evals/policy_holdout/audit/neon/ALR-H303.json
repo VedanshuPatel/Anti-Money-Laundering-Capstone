@@ -1,0 +1,31 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-30302",
+    "ENT-30304",
+    "ENT-30306"
+  ],
+  "beneficial_owners": [
+    "ENT-30305"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H303",
+  "rationale": "Coherent RM-07 review (2026-10-19) applies POL-ALERT-2026 and POL-SCREEN-2026. Under POL-ALERT-2026 s.2 (days 0 to 5), TX-9130301 ($100,000, 2026-10-08) traces through ENT-30304 via TX-9130302 ($87,000, 87%, 2026-10-08) to ENT-30306 (ENT-30305 100%), excluding TX-9130303 ($99,000, 2026-10-14, day 6). No related parties, invoice claim, funnel, hits, or media apply (POL-ALERT-2026 s.3-6; POL-SCREEN-2026 s.1-7); close.",
+  "valid": true,
+  "case_receipt": "341176c6d17b2cd7",
+  "policy_receipt": "a13a6237f5328629",
+  "case_hash": "9ec1aa02f8f868aa5321f191fed316397f8b4933920d53b99573f9334cf276d6",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:32:13.951475+00:00",
+  "elapsed": 124.1,
+  "reported_cost": null
+}

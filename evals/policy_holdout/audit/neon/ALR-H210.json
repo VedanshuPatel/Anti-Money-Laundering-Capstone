@@ -1,0 +1,33 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "round_tripping"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-21002",
+    "ENT-21004",
+    "ENT-21006"
+  ],
+  "beneficial_owners": [
+    "ENT-21005"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H210",
+  "rationale": "RM-12 review on 2026-10-19 applies POL-ALERT-2026 and POL-SCREEN-2026. Per POL-ALERT-2026 s.2, TX-9121001 ($100,000, 2026-10-08) traces via TX-9121002 ($85,000, 85%, day 5, 2026-10-13) to ENT-21006. Per s.3 and s.5, shared director ENT-21001 makes ENT-21006 related, triggering round_tripping (3 holders), though KYC disclosure excludes undisclosed_related_party. ENT-21005 owns 100% of ENT-21006; screening clear, media none.",
+  "valid": true,
+  "case_receipt": "4539053f1f8f0161",
+  "policy_receipt": "ebf0e666b182815b",
+  "case_hash": "ff829eb806e8c6b0f5403799702e0092ad87349124814cd0beafce515952b305",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:19:30.736689+00:00",
+  "elapsed": 145.6,
+  "reported_cost": null
+}

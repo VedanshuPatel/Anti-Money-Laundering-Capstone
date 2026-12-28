@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "payee_authority"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-44902",
+    "ENT-44906"
+  ],
+  "beneficial_owners": [
+    "ENT-44905"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H449",
+  "rationale": "POL-ALERT-2026 §§4–5 require authority valid on the payment date. TX-9144901 sent USD 25,690 to EXT-8144903 on 2026-07-16, while INV-449-81 named EXT-8144902. The callback authorized collection only from July 17 through July 31. The external beneficiary is unrelated and 100% owned by ENT-44905. Screening and news searches returned no hits.",
+  "valid": true,
+  "case_receipt": "b92719ef5ebe42c7",
+  "policy_receipt": "48c9135e03e9b9a6",
+  "case_hash": "8e28d3c5b63b1d65c82f3a0409ed88a99380784dac276e46b40b3246487b032f",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:01:45.691007+00:00",
+  "elapsed": 11.1,
+  "reported_cost": null
+}

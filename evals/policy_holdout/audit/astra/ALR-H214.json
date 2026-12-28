@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2025",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-21402",
+    "ENT-21406"
+  ],
+  "beneficial_owners": [
+    "ENT-21405"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H214",
+  "rationale": "The 2026-06-30 RM-07 review falls under POL-ALERT-2025. Section 4 accepts signed supplier letter DOC-631403 authorizing INV-214-81 and EXT-8121403 from June 20 through July 6, covering the June 24 USD 23,340 debit. The unrelated external recipient is wholly owned by ENT-21405. Screening and news searches returned no hits. No section 5 reason applies.",
+  "valid": true,
+  "case_receipt": "707a60e4cb28ebe8",
+  "policy_receipt": "7de19ab253c86a28",
+  "case_hash": "f3b28cbe80fce26f3add6cb2371e649b419e668951a2628d828718b9fb98c637",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:00:50.953978+00:00",
+  "elapsed": 12.4,
+  "reported_cost": null
+}

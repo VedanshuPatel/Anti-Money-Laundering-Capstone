@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "payee_authority"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-35802",
+    "ENT-35806"
+  ],
+  "beneficial_owners": [
+    "ENT-35805"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H358",
+  "rationale": "Review date 2026-07-01 puts POL-ALERT-2026 in force. TX-9135801 sent USD 24,780 on 2026-06-24 for INV-358-81 to EXT-8135803, which is held by Windquill. The invoice names EXT-8135802. Under section 4, only a bank callback counts as authority. DOC-645803 is a letter, so it does not qualify. Windquill is unrelated to the customer. The screening list and news are empty.",
+  "valid": true,
+  "case_receipt": "c0f687d805a2b186",
+  "policy_receipt": "b1494b10ea9a6aad",
+  "case_hash": "afbd02d7300079b1d1823898a7fcc4fa565a0f881d93658f3b7a20ea1caa56e7",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:00:56.986363+00:00",
+  "elapsed": 8.6,
+  "reported_cost": 0.0714962
+}

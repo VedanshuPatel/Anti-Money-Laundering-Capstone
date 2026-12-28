@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2025",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-21402",
+    "ENT-21406"
+  ],
+  "beneficial_owners": [
+    "ENT-21405"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H214",
+  "rationale": "Review date 2026-06-30 means POL-ALERT-2025 applies to this RM-07 alert. TX-9121401 sent USD 23,340 on 2026-06-24 to external account EXT-8121403. Section 4 allows a signed letter on supplier letterhead. DOC-631403 covers INV-214-81 and EXT-8121403 from 2026-06-20 to 2026-07-06. There is no relationship, list hit, news article or fault.",
+  "valid": true,
+  "case_receipt": "ddea98181bda506a",
+  "policy_receipt": "cc9bad94dfc3b53e",
+  "case_hash": "f3b28cbe80fce26f3add6cb2371e649b419e668951a2628d828718b9fb98c637",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:00:43.585056+00:00",
+  "elapsed": 8.5,
+  "reported_cost": 0.0709312
+}

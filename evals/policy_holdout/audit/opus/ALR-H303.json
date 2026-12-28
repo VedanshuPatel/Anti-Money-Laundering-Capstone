@@ -1,0 +1,31 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-30302",
+    "ENT-30304",
+    "ENT-30306"
+  ],
+  "beneficial_owners": [
+    "ENT-30305"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H303",
+  "rationale": "Review date 2026-10-19, so POL-ALERT-2026 §2 applies. TX-9130301 (100,000 USD, 2026-10-08) went to ENT-30304. TX-9130302 (87,000 USD, 87%, same day) went to the external account EXT-8130303 held by ENT-30306, owned 100% by ENT-30305. TX-9130303 on 2026-10-14 falls outside day 5. Parties are unrelated, there is no invoice claim or funnel, the screening list is empty and there is no news.",
+  "valid": true,
+  "case_receipt": "5602fc4fff38b863",
+  "policy_receipt": "c200452a40e445a5",
+  "case_hash": "9ec1aa02f8f868aa5321f191fed316397f8b4933920d53b99573f9334cf276d6",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:02:08.112691+00:00",
+  "elapsed": 8.7,
+  "reported_cost": 0.0727212
+}

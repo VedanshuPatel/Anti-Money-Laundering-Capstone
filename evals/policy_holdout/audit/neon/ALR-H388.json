@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "payee_authority"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2025",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-38802",
+    "ENT-38806"
+  ],
+  "beneficial_owners": [
+    "ENT-38805"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H388",
+  "rationale": "Review date 2026-05-29 puts RM-07 alert ALR-H388 under POL-ALERT-2025 and POL-SCREEN-2026. ENT-38802 paid USD 25,080 (TX-9138801) on 2026-05-20 to EXT-8138803 (ENT-38806) for INV-388-81 (invoice account EXT-8138802). Under POL-ALERT-2025 sections 4-5, supplier letter DOC-648803 is valid only 2026-05-22 to 2026-06-01, not on payment date 2026-05-20, requiring payee_authority escalation. Unrelated counterparty; ENT-38806 and ENT-38805 screening clear, media none.",
+  "valid": true,
+  "case_receipt": "31313af6dae73152",
+  "policy_receipt": "def82fceffd7249d",
+  "case_hash": "266759e28573b293ccbfeb44a0f04e1c494949d9d2462852869780dcc4f4f00c",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:15:24.490463+00:00",
+  "elapsed": 178.2,
+  "reported_cost": null
+}

@@ -1,0 +1,31 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-35102",
+    "ENT-35108"
+  ],
+  "beneficial_owners": [
+    "ENT-35103",
+    "ENT-35105"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H351",
+  "rationale": "The 2026-10-19 review falls under POL-ALERT-2026. Under §§2–5, TX-9135101 sent $100,000 on 2026-10-08 directly to an unrelated external holder. No invoice claim or funnel activity exists. POL-SCREEN-2026 §2 yields effective ownership of 25%, 15% and 60% for ENT-35103, ENT-35104 and ENT-35105 respectively. Screening and news returned no hits.",
+  "valid": true,
+  "case_receipt": "f7d488bce21d8672",
+  "policy_receipt": "0d5e5a0fde93cf3f",
+  "case_hash": "7c25d9da52794b64e36d19f865937fac03ae90c08c122c986d84374270540619",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:01:14.295817+00:00",
+  "elapsed": 12.3,
+  "reported_cost": null
+}

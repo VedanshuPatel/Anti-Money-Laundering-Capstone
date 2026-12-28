@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-25702",
+    "ENT-25704"
+  ],
+  "beneficial_owners": [
+    "ENT-25703"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "discounted",
+  "alert_id": "ALR-H257",
+  "rationale": "Valid RM-07 alert ALR-H257 (review 2026-10-19) falls under POL-ALERT-2026 and POL-SCREEN-2026. TX-9125701 ($42,550 on 2026-10-11) flows ENT-25702 to external ENT-25704 (100% owner ENT-25703). Parties are unrelated (POL-ALERT-2026 Sec. 3), no Sec. 5 flags apply, and screening is clear. MED-225701 (2026-10-05) is discounted under POL-SCREEN-2026 Sec. 7 (Scotland SC771622 vs Virginia VA-25704); close (POL-ALERT-2026 Sec. 6).",
+  "valid": true,
+  "case_receipt": "d2618a2695cc90ca",
+  "policy_receipt": "ae727a505304f30a",
+  "case_hash": "a5e1b8734564c3e440cfbfed514a63e92a6fbdb7477187fe3bc6a887d06cea51",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:26:08.454924+00:00",
+  "elapsed": 124.3,
+  "reported_cost": null
+}

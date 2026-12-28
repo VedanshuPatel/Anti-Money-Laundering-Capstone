@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "adverse_media"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-19902",
+    "ENT-19904"
+  ],
+  "beneficial_owners": [
+    "ENT-19903"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "relevant",
+  "alert_id": "ALR-H199",
+  "rationale": "Review date 2026-10-19, so POL-ALERT-2026 applies, and it covers RM-12. TX-9119901 sent 42,550 USD on 2026-10-11 to external account EXT-8119902, which ends the trace at ENT-19904. ENT-19903 owns 100% of it. Screening against ORCHID 2026-01-02 found no hits. The 2026-10-16 acquittal covered only VF-207, so bribery case BR-604 is still open. VA-19904 confirms the subject, making the media relevant under SCREEN-2026 §7. No other reasons apply.",
+  "valid": true,
+  "case_receipt": "3cbc4ad07a5abe85",
+  "policy_receipt": "fb0db103888788ef",
+  "case_hash": "b2e508a4474ced8d828043f9b4bf8761908dbb94e74609ad295b036740b1346d",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:01:06.706016+00:00",
+  "elapsed": 9.7,
+  "reported_cost": 0.07024659999999999
+}

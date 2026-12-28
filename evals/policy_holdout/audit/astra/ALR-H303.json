@@ -1,0 +1,31 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-30302",
+    "ENT-30304",
+    "ENT-30306"
+  ],
+  "beneficial_owners": [
+    "ENT-30305"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H303",
+  "rationale": "Under POL-ALERT-2026 §2, TX-9130302 transferred 87% of $100,000 on October 8. The $99,000 transfer on October 14 falls outside five days. ENT-30305 owns 100% under POL-SCREEN-2026 §2. No related parties, invoice claim, funnel credits, screening hits or adverse articles exist. No §5 escalation reason applies.",
+  "valid": true,
+  "case_receipt": "ecf0332c30cf5bfa",
+  "policy_receipt": "e4133a2cc5274dc3",
+  "case_hash": "9ec1aa02f8f868aa5321f191fed316397f8b4933920d53b99573f9334cf276d6",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:02:23.152114+00:00",
+  "elapsed": 10.3,
+  "reported_cost": null
+}

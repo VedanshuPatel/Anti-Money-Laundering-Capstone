@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-36602",
+    "ENT-36606"
+  ],
+  "beneficial_owners": [
+    "ENT-36605"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H366",
+  "rationale": "The 2026-07-01 review activates POL-ALERT-2026. Under §4, DOC-646603 independently authorized INV-366-81 and EXT-8136603 through 2026-06-26 inclusive, covering the $24,860 debit that day. The external payee is unrelated and wholly owned by ENT-36605. No other §5 flags, screening hits or adverse articles exist.",
+  "valid": true,
+  "case_receipt": "6a4c9d87fbdbc3c8",
+  "policy_receipt": "16fb1791cb4a99bd",
+  "case_hash": "d307e51d59f21406e10fec971eba4b03494b505fb2153faf42c1e188cccb20ac",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:01:26.035609+00:00",
+  "elapsed": 10.7,
+  "reported_cost": null
+}

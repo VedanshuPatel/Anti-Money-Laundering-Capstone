@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-58102",
+    "ENT-58104"
+  ],
+  "beneficial_owners": [
+    "ENT-58103"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "discounted",
+  "alert_id": "ALR-H581",
+  "rationale": "RM-07 review on 2026-10-19 applies POL-ALERT-2026 and POL-SCREEN-2026. TX-9158101 ($42,550, 2026-10-11) went from ENT-58102 to unrelated external ENT-58104 (100% owner ENT-58103); no invoice claim, funnel credits, or screening hits exist. Per POL-SCREEN-2026 s.7, MED-258101 (VA-58104) is discounted because the waste fine is not financial crime and fraud involves Plume Quarry SA. Close per POL-ALERT-2026 s.6.",
+  "valid": true,
+  "case_receipt": "6ec81a828b345829",
+  "policy_receipt": "b5b1ef30f997d7d7",
+  "case_hash": "9ab82ebbbea2df53e8d606899558bca73436395e132de008d3153006d076f4f6",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:12:26.256008+00:00",
+  "elapsed": 110.3,
+  "reported_cost": null
+}

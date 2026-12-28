@@ -1,0 +1,34 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "round_tripping"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-29802",
+    "ENT-29804",
+    "ENT-29806",
+    "ENT-29802"
+  ],
+  "beneficial_owners": [
+    "ENT-29801"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H298",
+  "rationale": "POL-ALERT-2026 applies for the 2026-10-19 review of RM-12. The flow runs TX-9129801 at 100,000 on 10-08, then 95,000 and 90,000 within ENT-29804, then 87,000 on 10-11 back to NMB-8129801. That path has four holders and returns to the customer, so §5 round_tripping applies. No shared directors, owners or addresses. Screening list and media were empty.",
+  "valid": true,
+  "case_receipt": "66b15f321f0e657e",
+  "policy_receipt": "f2330457548840ab",
+  "case_hash": "c4e833d77c3fc48fb70e39eb0ab31b508fdba387db81a878e07ac6e6d278f39c",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:00:47.871219+00:00",
+  "elapsed": 10.7,
+  "reported_cost": 0.07616700000000001
+}

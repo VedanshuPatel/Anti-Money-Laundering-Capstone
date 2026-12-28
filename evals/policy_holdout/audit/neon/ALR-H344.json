@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "funnel_activity"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-34402",
+    "ENT-34404"
+  ],
+  "beneficial_owners": [
+    "ENT-34403"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H344",
+  "rationale": "Valid RM-12 case reviewed 2026-10-19 under POL-ALERT-2026 section 5 and POL-SCREEN-2026. NMB-8134401 (ENT-34402) received 9 credits ($10,500) from 7 unrelated individuals (ENT-34405 to ENT-34411) during 2026-10-01 to 2026-10-10, contradicting KYC barring personal remittances; TX-9134410 sent $9,240 (88%) on 2026-10-11 to external ENT-34404 (owner ENT-34403), establishing funnel_activity. Unrelated payee; no invoice claim, screening hits, or media.",
+  "valid": true,
+  "case_receipt": "e2bb3fe925da01de",
+  "policy_receipt": "6dabe981ce48817b",
+  "case_hash": "ae917afe98e5a9212ed3329ab63f27fc02f88b4c31e69effc984406be27807d6",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:29:43.347770+00:00",
+  "elapsed": 158.1,
+  "reported_cost": null
+}

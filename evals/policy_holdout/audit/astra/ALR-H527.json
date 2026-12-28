@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "payee_authority"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-52702",
+    "ENT-52706"
+  ],
+  "beneficial_owners": [
+    "ENT-52705"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H527",
+  "rationale": "POL-ALERT-2026 §§4–5 require authority valid on the payment date. The USD 26,470 debit on 2026-09-05 went to EXT-8152703 instead of invoice INV-527-81’s EXT-8152702. Callback authority began 2026-09-07. The external beneficiary is unrelated and wholly owned by ENT-52705. Screening and news searches returned no hits. No other escalation reason applies.",
+  "valid": true,
+  "case_receipt": "14644cfd4f01baa2",
+  "policy_receipt": "a829aeb5edb77ef2",
+  "case_hash": "0cfafdeedfdc9dc558b09802943e3137ad80814d7dd3e9ba55bda70cc428be47",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:02:21.949055+00:00",
+  "elapsed": 10.4,
+  "reported_cost": null
+}

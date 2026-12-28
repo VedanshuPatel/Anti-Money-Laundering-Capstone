@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-82202",
+    "ENT-82204"
+  ],
+  "beneficial_owners": [
+    "ENT-82203"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H822",
+  "rationale": "Valid RM-12 review (2026-10-19) under POL-ALERT-2026 and POL-SCREEN-2026. POL-ALERT-2026 s.5 funnel_activity fails: the 8 credits (TX-9182201 to TX-9182208, $10,000, 6 individuals) span 11 elapsed days (2026-09-29 to 2026-10-10), with at most 7 in any 10-day span. TX-9182209 ($8,800) ends at external unrelated ENT-82204 (owner ENT-82203); no invoice claim, screening clear, no media; close per s.6.",
+  "valid": true,
+  "case_receipt": "f6b1d8b95d495f50",
+  "policy_receipt": "3cc0bfa42933026c",
+  "case_hash": "a50134812cb09b6d7224408cd1e03def88a8d0d1bc4c5b4bc3ee8a1aa6b15c95",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:16:07.536792+00:00",
+  "elapsed": 181.2,
+  "reported_cost": null
+}

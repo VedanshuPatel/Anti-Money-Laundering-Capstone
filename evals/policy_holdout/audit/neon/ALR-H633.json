@@ -1,0 +1,33 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "round_tripping"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-63302",
+    "ENT-63304",
+    "ENT-63306"
+  ],
+  "beneficial_owners": [
+    "ENT-63305"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H633",
+  "rationale": "Review 2026-10-19 (RM-12) uses POL-ALERT-2026 and POL-SCREEN-2026. From TX-9163301 ($100,000, 2026-10-08), tied $87,000 transfers on 2026-10-13 (TX-9163302, TX-9163303) break by lower ID to TX-9163302 (§2, clarifications), reaching ENT-63306 (100% owner ENT-63305). Three holders ending at related party ENT-63306 (shared director ENT-63301, KYC-disclosed) trigger round_tripping (§3, §5); screening clear, media none (POL-SCREEN-2026 §4, §7).",
+  "valid": true,
+  "case_receipt": "505e1b0e9a09c491",
+  "policy_receipt": "336e73e56924e9b7",
+  "case_hash": "eab3080b3fcb784a7c7910262981cc39405a65750d0782bd1f8bae0394807a82",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:23:39.238414+00:00",
+  "elapsed": 206.5,
+  "reported_cost": null
+}

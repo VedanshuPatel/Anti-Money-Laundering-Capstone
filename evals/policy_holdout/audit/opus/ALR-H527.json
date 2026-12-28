@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "payee_authority"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-52702",
+    "ENT-52706"
+  ],
+  "beneficial_owners": [
+    "ENT-52705"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H527",
+  "rationale": "Review date 2026-09-13, so POL-ALERT-2026 applies. On 2026-09-05, TX-9152701 sent USD 26,470 to EXT-8152703, held at an outside bank by Alderstair. The customer says this settled INV-527-81, but that invoice names EXT-8152702. The bank callback (DOC-662703) only covers 2026-09-07 to 2026-09-25, so payment day is not covered (§4/§5). No related party, funnel, list hits or news.",
+  "valid": true,
+  "case_receipt": "062fa6dc22ef425e",
+  "policy_receipt": "08df6750f9eaedb6",
+  "case_hash": "0cfafdeedfdc9dc558b09802943e3137ad80814d7dd3e9ba55bda70cc428be47",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:02:01.688342+00:00",
+  "elapsed": 7.8,
+  "reported_cost": 0.070227
+}

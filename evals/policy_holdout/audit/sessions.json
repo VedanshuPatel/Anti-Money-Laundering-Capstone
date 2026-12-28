@@ -1,0 +1,980 @@
+{
+  "astra": {
+    "ALR-H115": {
+      "session": "50089ce119444f4f267f08e94655bc2f9b224ce4fadf3d195dec05b712189f7a",
+      "case": "2163adb3270f83b29595bd19fca2ab5dc00baa1c4906819f960ebd975a7e1092",
+      "policy": "f0c8af271149160e4700261a74d7cb449f37e0ddf8bed62116adbf16b5247f37",
+      "vote": "46472ea4bd662e0dbc3b724a9d4b7f8e08c30cdd206303d7e454640a74b3cd40"
+    },
+    "ALR-H118": {
+      "session": "a58bd8f754045584a3b0fc7169c5d42d381a300bbd54e39fd80f44b5ffb9e0e1",
+      "case": "84ab63d50d40153b983906e9cfbf6931df1ac09f3cb357a9508796ac8a9d07fc",
+      "policy": "53b49e1054e67d1fdbf7cbca49615cc4403ae8dcaf1b5d3431c1006238e7b262",
+      "vote": "125bb704c586f3cbbd03ea0fc3fe9f24209f51195579214866bf55b23eccc138"
+    },
+    "ALR-H124": {
+      "session": "10279e1514c389c7838d9ea82372ec55bdda0a685f24e5b7a5cf4353e7c79647",
+      "case": "e3212496239e77fc3338a945a952aa684edb5c551ea95283e85a2812bfe194f2",
+      "policy": "99ba247daf3bdb452adedee511591cca69d0ad607de6330416a74825eaabcc71",
+      "vote": "ef57ab830f4b5a19e3b9b10f6ca2a13e02d533210a968c82b60c8b61ff0fab58"
+    },
+    "ALR-H136": {
+      "session": "e7bed0a7f2b81d418d9075ed063e88abb9f8d1dcad6a51d3594631efec6fbd6b",
+      "case": "2fb817d81f53c8c542a24be128b68a2cddb0fed0afe2f9e1eaf2747454a124e2",
+      "policy": "804c79130fcbaf55051ce27a4e89b9bbadee3a1a8c7bb75bf9e0967fa95dccbb",
+      "vote": "96a56eb0c22b431adce8720dc0056685f01519a1dbb6f1f1b565dccf935fc2f7"
+    },
+    "ALR-H158": {
+      "session": "1fc44b8f81400bf035942140faae09f06a8ee2ab4398af866808f9d7b5522ea9",
+      "case": "4a95acf6895bc054af412fb8576973028f8aef015842531a5d8f136db5d100f8",
+      "policy": "2823d73eb89c0729b509de47ab28c524403832afbce30dbd36f703922340b9c5",
+      "vote": "62c111e5dc85e4ad567ba2234411042d07aab2c6c64e79b193d4e5ac67ebe8e7"
+    },
+    "ALR-H182": {
+      "session": "ec1714c1244c5a4eb6f08943535547ab8db8667a6ae787ac60e5714b14671234",
+      "case": "c6f2526d040259e234dd866e64c6e32a1466aceaa54925a709a521216ad0699d",
+      "policy": "0ed1aeed263736473473beaadb0ae40df96375093f0581808ffd0bcc5f20a865",
+      "vote": "f07cd6e5c00707bc936ab9ce3e215647411a66d2713e7ff0a77bf3f8ae1ad5f6"
+    },
+    "ALR-H183": {
+      "session": "b761d791392d285e4360675f4cb74d12fedabe4f57308edc3ea37f7a72c7f7b7",
+      "case": "8744842a3fa4036a452e3b74089221aac56ac2efed8b2d3b95d2850ed37d4af7",
+      "policy": "67f58f9fef4157c62bcd61164e27ebf22738987b0df139e99adcfba86c05a8ab",
+      "vote": "1a907c207e09f055a9ac51e0f6027469800f137115fae57855532de6c19cce26"
+    },
+    "ALR-H192": {
+      "session": "7cff7228ea62cd1bc11ec845dc7f7635c4b7d60b7ae1a6d6cb1010833e1dc181",
+      "case": "8b083190f13c71b10a9b8dd87c3d9d8d990536ec3748b4739be6bda2e02a5b4c",
+      "policy": "55921d779dc1f1cdacf2fc816ced0dd4fc728f990818a53aee1ccb5d60ccd5bd",
+      "vote": "37010881b6912847ce63f958aeffababd5fa14ece00cb8674414dd02ae4fc16c"
+    },
+    "ALR-H199": {
+      "session": "396730a66f3b94b2f6e443008f63a8e89a0e7611d5c9c90b32b05c2f38a9442e",
+      "case": "44dfb2b331601174f9b79b5f43bec3db17b7282c57e8544c6399a07bf229e0d9",
+      "policy": "eca601d23d5ebe335eb9e83dab5eb07ad30a402a3a94911b0994a08b2392ac92",
+      "vote": "1b779e979815bcaf782a4db3792e32aac29a909f3bf8700a26db4270d9b63ffe"
+    },
+    "ALR-H210": {
+      "session": "bc54be78b6681993f020f10700e181bfb6ed672aaa7be61210d1575fad9b0c0e",
+      "case": "ccdf59c628ba597b76c45c4aa3412928a1d6d0eadf03eac446096490c9026632",
+      "policy": "1ffb30ebb0afa5be0282c7fd7e60fbfd9a9c13fb5ada7c297a076992ba00b3d1",
+      "vote": "88a23b125e050a6625d86719b4c423ebe31adfc1bf184f0cf2e47a01bf264f19"
+    },
+    "ALR-H214": {
+      "session": "72f895d5609a5320541982f0d5ec90675d4559a12d6dc7c929688eba2a4cf324",
+      "case": "a1526853d1537122861f7c8f80a43ec8b9673f9bb329a31b978868164d356118",
+      "policy": "16398fde83d6a1d1a4471c8c6e417aaa4547b126d92992e8f19112005fc3873b",
+      "vote": "912923f3f41796e425476e19b5a35c7d0a5c3cf858b27a388d1da0a9ebd5b30b"
+    },
+    "ALR-H216": {
+      "session": "e7129a409cf71ad8ec4adc1f40ad0b74c371d22e4c817ed32f82df776a8dc652",
+      "case": "12eb549695b7ebf3a38d001620bb4fa9a1eed6aaf75ad4c479f84ea171428624",
+      "policy": "33239c169975bc3ab04d4f6950843361d917bccb71024ee8c7e82c159db2436f",
+      "vote": "845ee75091daa9db62bf2f9a5d4e6a5b651e06c4ff7bb6adbb6a2a41e7c5bc70"
+    },
+    "ALR-H257": {
+      "session": "ca692e8a3d485b60ef73312376248cc8881967634fcb92c28c381277df89259a",
+      "case": "fcf6ab26b59b38f9990e742061d1e911fdd953ea2d62d691a4e40b75eea30315",
+      "policy": "a39ffc4e4e70639d5855f8df62f2fad167484d1c38f36eacfa0527d173ae5933",
+      "vote": "7365170f254a4cda7cce66994dadfc0b29a6fe1e9756f548fc58c01be504753a"
+    },
+    "ALR-H262": {
+      "session": "2ed6e7c2301319ccb1b87a96833e6690b9ea691db2924f4c8f8511b92d119501",
+      "case": "23db3652ffcfce1d0cc8b21e79136edbb272fa797fc1d7af6439596a851d505f",
+      "policy": "04bcf16361c76298937d648868f196b0ed4a2ab126175c9b926392d414d94691",
+      "vote": "8e29d7d6e6ab0cd7543d4f9d82978dea61b080d2debadb9ba20230e8750df117"
+    },
+    "ALR-H276": {
+      "session": "eabe5e47fd033206b7c70ec031a9cdfc30d154cc00adb00e2037e63fb2c3c0fd",
+      "case": "615a19710182ef95cd7dbb618da125d426ff08db8f0725114ae1281340e6c657",
+      "policy": "bc77a8e4f823edb838aae44c5da9838b4fa16f1ccc0ae2c4bb2292b9acf81c24",
+      "vote": "310a5a45e21f5590e1c195a91fadcdf8e4fad4becf507d1f9bf514dd305d4ba5"
+    },
+    "ALR-H287": {
+      "session": "f5837989778e7fbadee2f1946a9f1473b790e9d5cb600d4191d87df7885f899c",
+      "case": "0dbc16d863c606629a375216dfb39bb3c70fcadef25707b0ef98bb99cc24f123",
+      "policy": "716141d879bcbe9b30f6582d0b4bf1adb9432b4ce0748996a801a39b3e2ff076",
+      "vote": "fd69c620d2b7f5095738c791d73989fd1f1cc1bad84f707ecdb7f651ff7b6147"
+    },
+    "ALR-H298": {
+      "session": "b0d4afae4dbddb91892530118ed4a2a6fe558a56483d07232781f8e5b28c2287",
+      "case": "3c36e8bb7f34c0159d750541d494bc77fe48a14f36133f77d359dcae859f79e9",
+      "policy": "0f8dafbc69d5667b9222a16a8b3b1de16d31970638b7fb890626ea30ffbbad4d",
+      "vote": "15ee477eed914cb1e0866b7c5dbf9a2bc4ad3ea17051579f328a56aa1bbb7f76"
+    },
+    "ALR-H303": {
+      "session": "ee5047f7bacd9cd92d02a0636ef67787a6dcfdeea19c34f4fed5487bbe7e0b4e",
+      "case": "188c6c621d989f9ddcdd9e19b7daafb34121d33aee29c53e8b1dd208f10d2e66",
+      "policy": "e4819a1bc4cb2e4281ad264ef6ecbdec80a21284242bdbe253aaadc04bf8fa91",
+      "vote": "42dec048c9b64064778b09b9a7df15a72bb509bfce263cf7b85227568ebffa04"
+    },
+    "ALR-H344": {
+      "session": "f8ede1d3dab6931f18f5c7aa9024fc1925b12c64c95a5a38a71e81a4449d16d2",
+      "case": "4e63c8198743a07222d973708d9130f67da5893c894b487d6edc971f582194f3",
+      "policy": "d63e503063d32f9365e7dc1b3343cfd78f3b6f542651a563f07b39ed0bc27fe5",
+      "vote": "f151db0321d040d75ffb2bdf38831a955bd4b9c34d829bc69904a0f45c1f1a0c"
+    },
+    "ALR-H351": {
+      "session": "8ce02918ad9a9c7aa6d56f928e76dd8e601e961680c088eeb2907626ddecb0ad",
+      "case": "43142522d3bf4366448d147546cf18c980359e77c716b071d0ab45fb3f6b4dbf",
+      "policy": "ccdb01036f34c19d9aef42bfee1c37b5a0911c404e6e985f2434c6c51de4a74f",
+      "vote": "d64bc7d4b59fe45a3faaf1dba48a2b63405ecd99106a188cdee0ff895ec3afaf"
+    },
+    "ALR-H358": {
+      "session": "10cd8a84ced1a940bd20cedb58e5513a558c76c5fb93119491f4cdc49f4f071d",
+      "case": "199a49816bc4be9be41a09f83a912af2c0748ddecf29cba34837c8184e8ce2a3",
+      "policy": "bbf3c20c95c1074a0a09dfa1b498b9aefea78740e188165cfef5f9a4da3e42aa",
+      "vote": "0cb25649a0ccafa5354cbc2a7482705006fbd42e58624c92ced8d129485a5cd0"
+    },
+    "ALR-H366": {
+      "session": "056c14965a32dc3d2fdadf2fc0922cbef965518d11cf76201addd56dd04a9089",
+      "case": "05febf92ddfca5300cfa2bbac4990dc203d000b5a2f0dea7d38e07eecfcafc92",
+      "policy": "fe38d9ecddfe62ad08e4a6387077e5231baeaee45dc9dc1a42c1ff0a5ddbd2a3",
+      "vote": "66a26b88fef780fdb354cddb40e5d5228e569f5f6e619439f5fc313ac629a2dc"
+    },
+    "ALR-H388": {
+      "session": "cd0514c52223672abd37ce81851b66bfac479c7a04cb82487650369c6d56c7d9",
+      "case": "f70d40fa226ca3e68b339a8f84b580cd6ecbf49cc4c2e980ff3c3b44df20bbc4",
+      "policy": "362065d99f1f25d7c49d6f5fcd74b5b66a788ad8ad15de7eda385490d99a30f5",
+      "vote": "e4a6b13be7f247cb8f84e8769c5d6188acc864ed95fecfa126d99d6a5addea86"
+    },
+    "ALR-H449": {
+      "session": "f6ea4aa814591d57614a72b9de23c62c6f8a5c277092a8278bd10877d89bc409",
+      "case": "2a1dcf74cca1d687bd9791b7c8fc874a09b22271b0f683488df0c923c5603675",
+      "policy": "2675b61e911d7e2fbc8aee64fd1841834cad5649eea81b51b11a2274b125e80a",
+      "vote": "ffd826016362843e59d730407cc357297fba367b0b124d23821219b303908b18"
+    },
+    "ALR-H485": {
+      "session": "b779c3a93cc5c1996e33a992040e2840f40170b80acc50602b5f9e5b1b5a555c",
+      "case": "5ed4789c4c28f82e3d94b1c4bf968e6be810c1052e62042a28020d08f6fabe81",
+      "policy": "ccca9de7e797981b7c37b69063cb2a516b7b6bf0e8170b41c037d84c8d5c0648",
+      "vote": "85606429a922e4f01e2a333e0db52048152b322804dce230c2c22b47e6d4f74e"
+    },
+    "ALR-H499": {
+      "session": "3250dc1022337c253d05e0129788e29f66bb33c09a1520270932226d5bf34239",
+      "case": "079c6af3e5f3ddd99c215e8c2e7389d2da5d1ffa35ae7a8b81a9ef1e831935bb",
+      "policy": "0ee65f64640d797f041aa6b6bc201f151acd7660522c0758a1afeeb5d3ec2d18",
+      "vote": "561d564f3e0a621e7a31d36d84c5089ceb123d7015f168df8abed7655f3551ea"
+    },
+    "ALR-H505": {
+      "session": "a19d0fa35d1a00ea2d5f5398a650da5b2a4fc89f93b631445f7c4847e8bfd4bc",
+      "case": "9027dbffce35531eb7e3f03eaa4263269e77f67572c98e7edb4746763cec0ffd",
+      "policy": "3536b8d52ef214c9320a2cc61116c1335c1c1ff14760564df31f300fe11d1be3",
+      "vote": "62fcfaa8a6b03abec691c82724b31c2d68fe5223b7866e78e0f4bb367f72d241"
+    },
+    "ALR-H510": {
+      "session": "42f5d536a76543fc51c47956bc8258a4dcbf581d6a4a626362122da76b23357b",
+      "case": "f86f42647709d78e4edecedd71181cef25d9b0bd968ab6cd7ebbb4e170527a1a",
+      "policy": "7fa089dc76da7b04f33072c48338188328b13f864f225b73766d71d9b4dc9f41",
+      "vote": "c7f6a1ec878b6c070c382605df9444fec8ddff14bbefbc8a5afa93f8c2adf731"
+    },
+    "ALR-H527": {
+      "session": "72d6f8c4f5ee4261726317c2e829d322284b918d48976a21b99ae9c1f4130b62",
+      "case": "9ce429e01817f50e65895fa050596f64513a136966b298b5ac09e025fd2c798d",
+      "policy": "741e73c6bc21dd4a5ca70ac63789f97ea9bcbd088d031216d7630a444c2b6425",
+      "vote": "9fe7de9ddb177b2a2473afe29afa5f0e6f7bc083fdda7837bdf4dd3e41560f49"
+    },
+    "ALR-H535": {
+      "session": "1445fe660e0a346e1b2c051827039da48ab245b309b827b299a879f238a96738",
+      "case": "ede91e69baac8979e291ba964b2c8ac7a4d25724ea96adb89eb4b21411453b62",
+      "policy": "355b63b24dd2733442c105a53859501226235c76a80c9e09e9b570c639a495f8",
+      "vote": "45ebf3503c869d36da76e8e77b5cbffb15ed433e87f613cd510bf1ae772b1591"
+    },
+    "ALR-H581": {
+      "session": "cae06e51c86006498b77c09d548e36e66de898c37b65f71ba43aac473d8cdacd",
+      "case": "86f45bac3bccb7aceca2405d6d85c8f1a28480afffda32b49153354eb5bdbd14",
+      "policy": "e89a8be41d78581dcc6f5c169d37b71d71751ea9d3f46e77acff06c4142cf286",
+      "vote": "2e262cf8e5476f0c813a46c16fe2ac9d7194afe865bc11d394409bfcca2213cf"
+    },
+    "ALR-H584": {
+      "session": "7703ebe4563aeca04b40ba98b3363f4da7b3b134181531d6c1bbf668c1b6faa4",
+      "case": "930e75cf64a9b57a1bbad12ce04803191466b7af04329230cb4b2274c6506651",
+      "policy": "43b0b7dc7f882baaa171fd46b7204b6c4225f66647ad32d8ad4d8966df531b6f",
+      "vote": "d3884d0a5fe775dd4eaa2e5195f5775f13f077856256d9fffbe8988ef1a5219f"
+    },
+    "ALR-H598": {
+      "session": "dfd3729775f6d5056ab613d123b9076ff1443a467e669a70e6cd77a214052ef6",
+      "case": "574b76bb0258d477536886a560bc90ecb4af6be179b96d19d1b2f7c3c5ab89ad",
+      "policy": "d53dbb8593bad25628cc3898f115a2d56798071be05b350e450458ed1062b3b4",
+      "vote": "5707409736ba7062c38f8a0ecfc96fb5e366535717610b9ebffb8ce697d0df8d"
+    },
+    "ALR-H633": {
+      "session": "cec3f182ad421f65b032673f0055396665b4f07cab4c4ddc5e765e3c26b96376",
+      "case": "cc89a836bb90c7a2341b16edf7e326632aa03c30902047c89bca05adb42483fb",
+      "policy": "b75023e426c24fb7d2a9e58629338d1a3bfb6bca726f357ffea7d6196b46b680",
+      "vote": "ffa0dd0e5f10d20f9c61e7687cfa3eb997a096883d71dabe5e5ee13bb7f09c51"
+    },
+    "ALR-H653": {
+      "session": "6c0b5fac964ae0e0f7acc5da5c8e22fa6587e7244016abee7db6f2ab37c4158e",
+      "case": "7d038cbee2f7c1c5ee247281b421aec144ef339613d168c17b339c74c18f3999",
+      "policy": "ffb66c51bc5a1be0fa0ad3d09a43187e1056f37977f4d4a9adf17411968fa9b3",
+      "vote": "8a4b3607bc781dca38c7b6fb4d4398c8730c537f70702fabea4a08456fa78e0f"
+    },
+    "ALR-H663": {
+      "session": "0f094689dedda56eb609e8a44997f8a5da19a1a1fa2b48a7133860230b1f4273",
+      "case": "dff3d16546c4271d146e4c5bd89dc21dcfb3676baebb14348d7fbf16034670ba",
+      "policy": "ac8ceedee9e17cc90681db6a78141dca3e9e20080af29ebbef2fce421e8f914b",
+      "vote": "f2d8a80cabf30125f36c574c3edcd144b530abf7ac98d8847347dfa9d86c4847"
+    },
+    "ALR-H673": {
+      "session": "da75cf2903a3ff640bbd04445e880061f5570cbd91eddf8fdaed6e6228686903",
+      "case": "913124e3060a5cc524463c92e80c650d98109529692e44e2998c59a43e3826ad",
+      "policy": "0b4237162c54ed155e65c6cc212cd22e200a075344c47e4104548e4d125fd8d4",
+      "vote": "e940c391b5a29988cd3bf42a4daf0f372290c872b2e51a097afb86e5460212ee"
+    },
+    "ALR-H696": {
+      "session": "7a3688f537cde081f9ddc708f72e526dd51a7bec1c5d424f0eeb7ae166e4ef72",
+      "case": "8edc63217da1ac0e7bdcf7c51fef5efea9bd527ab18c635839f4dd7c28d4ff3a",
+      "policy": "77c5513d20913a471e73508c95c24a17cce7fcaec463c1bcb5e58684da222e4f",
+      "vote": "5a7f8364e2e4a6d0ef9df21a3645d4d00cb5cfef23946ce5cf9abaa867efac1f"
+    },
+    "ALR-H749": {
+      "session": "d834856bfaea347cd4015a283ad76bd65fff0335ec5e30459c16ada169a1a135",
+      "case": "249e82ef8ccc10e0f5299f46c5945ffb5e0cb874332815002593be0398b1512d",
+      "policy": "8b379e7eaf196bd916dead1a26dcbe04900f25776c32addc7646486461caf47c",
+      "vote": "fee6027e7585dfb5ffaad6224b134700a6577fbb6c567425750e99799fa0ca83"
+    },
+    "ALR-H768": {
+      "session": "cba4d3424cf3ad89549458f6901ec8abde0b148afe06993484305aabf80ca125",
+      "case": "1e574b1d9d78252d66a2bfbc55cf5791997c8a220330da873b8ea6027f02cba7",
+      "policy": "bbadc5c884ad6509165999495d4dc2fe3961853021576bd4267be103e178c1e3",
+      "vote": "e605e3dd3f1ba11c46e7109233662d57bf21c18d241bd33b1d3ec3a9ccb462fe"
+    },
+    "ALR-H770": {
+      "session": "3f768b986f22164929d42230cd8cd441c246ad6286eeb4c61d5f2413485ce776",
+      "case": "061a100cb11578551b306267bedf196a127a5b5c6789b1148dd8421e72261467",
+      "policy": "c2b8b09054220ccf92bf4405c94aa412670f97a290d02f9beefa1d9aa9011941",
+      "vote": "916786828821a60f86a1501469a181e84c54a02b04ee854caaacf1da230d6624"
+    },
+    "ALR-H802": {
+      "session": "627883502423cc8a23297217c537649fd4637c349b62e7f7cb35fffb726444a6",
+      "case": "d33be7f830b83e24190431e5093ca3a97f05c73c2a6765d28d831fa0f2ad2067",
+      "policy": "09853e7757661203db269569e6d8e7bb6e5b991fe1fa9c0368418e03449004c8",
+      "vote": "0e244a3de6189e1f56899da8a6e6215421cde18f7a27196c7e294c14896e20b6"
+    },
+    "ALR-H819": {
+      "session": "e43c252b028c6a313ae048489f618b723986af056d4013dce2c0135cd2f31b33",
+      "case": "3ad0ccb4d100d55f13ad94e2a24cd09b7bc0c36e62764ed2fb88c895bee72070",
+      "policy": "8e7d1495d7865e7697e08d10db06cc9d86a10edda9336c23bd39992918cc2dae",
+      "vote": "e0ec7fec6ea45f90804fb7265ddbfa882739983fc37ed91222cdd40bc10504c3"
+    },
+    "ALR-H822": {
+      "session": "818a48c8c2b2c545c0b7cd2c7edaa08c468906879336492e719c70beee72fc72",
+      "case": "b69abf750fa19b4c391357cfc1788aa5e4e37ed8eef97cfea7b75779d429b88d",
+      "policy": "9a18cc0458763557742e70140f9f42c5a05dce8889e92a1eb9bd603508a95d36",
+      "vote": "96daab1b31d455ed3dddc37d65df088120d43bed5699c269c9dc0f7c1d7d45eb"
+    },
+    "ALR-H829": {
+      "session": "bf331ded24e961763ec1ea90a2f3c7012a189e904ca41c63bcdad7a5147d33f1",
+      "case": "297509ddbb1a21457929e0a5919fc2c47d142d5000cf9b2f780485f6db6446b3",
+      "policy": "25c0139d3023f5bcfb34c744606cd6b05524efac235e21b39d85d3ce4351d99e",
+      "vote": "0ad85b0c50b578459fc00fbc69ce2f6c870a665794bca6121abf584f0a755467"
+    },
+    "ALR-H848": {
+      "session": "9113b8781f3e0f71f207e8177558b04202f628ea22a09b4d55f9ae063d79f4d5",
+      "case": "a656c4a3f559df8625fd310ab4aff4e90229409d3569a4c1257d411040078888",
+      "policy": "0308e5dea08128961eee434edd8d7a1f4e756e2cf61508ef76b124b69872bc1f",
+      "vote": "dcb7b6c22bcd006b9b7ad43c068069acc40bb03aa9223d8aea83281d24d2694d"
+    },
+    "ALR-H858": {
+      "session": "45a2acda79d81bb17996fd6ee58b13ad8b44c31dc314dd2b54098075d5106db3",
+      "case": "1dbd11f06bdee71d1e41a496c054743414d0c0e62a3d8f3cdcf5297b442ca0cc",
+      "policy": "59864b59060f8856b68853607728538d9f03f7eaaba4fdd39d682b2e4759d468",
+      "vote": "d2e540285a43f8e40686027b2b59e47e97a1b414263e44a1e99929dff03bdbf3"
+    },
+    "ALR-H862": {
+      "session": "ba58ccdebe8a8b20ba0f49845b9f55b823aa198293d7c779ab9f5c6dd4aa2593",
+      "case": "fb0a58590d4d6fed25c0bb7e493c61a97a7184362d8600c26ad15bf093180916",
+      "policy": "4cf7cf741c38286caac6f62d40eef4b8a6acd7b2eee6c562a938ae8fcf61a939",
+      "vote": "8b3cc429b23cefdb1f629f42886f9bf1b83b29c8fe1196cfd92892cca2119ffa"
+    },
+    "ALR-H869": {
+      "session": "58ac9818c4582d04ddb8a6a4e8670219d7ab5d21bec91142ad82e4806d5ac872",
+      "case": "569329023d624b734bb8da21f130faa7906c5bbb8e81c5fe8b748a7cf85b6049",
+      "policy": "16ce94efd1909fce438b3c94ee28fbc125a12c5f8a05e80ee4f1929e00e58c7f",
+      "vote": "b92d0ea51c6532f56de448ac00fa90b8382d49809fb9de362138c9c0155bc02d"
+    },
+    "ALR-H885": {
+      "session": "319b597846dd0adad145d700fd971d1c8d9f68734a761ef311366927bd4dd592",
+      "case": "561172e27ed5a467e5a80e6701dea0672cee8bd55cb9ae19b72aea8a3b98a0a0",
+      "policy": "e0d9886f87d8b67219422d4a857d02f28338d5f1cd2bc589c01ba002795f4026",
+      "vote": "2c29d73887ecdcf45ba2a58041ca12991148a39e3653b7d2f23ee728d3f6feb2"
+    },
+    "ALR-H894": {
+      "session": "681181085ff3283685c49e46dfac8a05f3db9f8b26b2596532ef05469a050141",
+      "case": "98280c6cee40fe223b6b22ae87bbfcd7e03f0eb702155c3fa33762d0a88ee211",
+      "policy": "9fb41b9333bb0441aaff454b7d17aefb13e6e3691da340ecd6c5174233d41458",
+      "vote": "2dac9123cf1ccfc0f3784d88c83cada952d04958a8a8478b0025e41f0182a1d0"
+    },
+    "ALR-H918": {
+      "session": "09729f6cacb27dd0cdb3925966d6350b7af018f7a37a1ae28ef4f67bb3d3a677",
+      "case": "15409b2ca031934d8b32523dc9a342283bb42a66e897444113daf855dc63df1c",
+      "policy": "80cbd3871d892f3677ffdbc6937b5d4a1a7b10c7275dc15d9b6172167153688d",
+      "vote": "700d5248783b68eef05760abec66726d7b5bc518d2b992b86267ce6914f19f76"
+    },
+    "ALR-H935": {
+      "session": "29f957aed0bb4e4dcee4e000bfa1e7b6a77a6fd2c0f7983751d0027a246a7e28",
+      "case": "a414a8e3e0c750d34b298d6fe0c68543baf848db5a92377e42312c333180722a",
+      "policy": "269f58f850412fb77802b959581e5c69b8e2f8ef805a5f8471664ffda3ae8595",
+      "vote": "3defacc12a524d3aedf020c0f5c659efa01f9266d48b921e1e8767ada70ec314"
+    },
+    "ALR-H972": {
+      "session": "3351ffd21b4b4882c15917aa3f36bf544f55cdd009039fa4afc67438330c458e",
+      "case": "9295d2469dcac5779effea90c4105099b7293badc26bcea7f9498b559396e829",
+      "policy": "33ac4eef9ed6ef3de542f52fe53e912b0ad59ea2cf6cbbadaeca3c84c4a60dab",
+      "vote": "e040b1819a02a037ed92e5d57466759fbc4762b60f5a5ca99ad0104859ac2ded"
+    }
+  },
+  "opus": {
+    "ALR-H115": {
+      "session": "99172c6ca2594d58daa3a19b63fbe1ce2b3cc0c6747fb6c6e00acb0a04a89c66",
+      "case": "e63d8d69f416a5824bfe9dff3b75daa4c361825a22a3bc7d46ce7f1a15a1f4c7",
+      "policy": "b1388017e9fab19153e4887b8493d2f8e958c6c8d103b831682aa1f4a954d6f7",
+      "vote": "c0c19d201627679d03f32efcd07652c1c5c42e608381fa29cc43b81d41f89662"
+    },
+    "ALR-H118": {
+      "session": "018a3cc72f397abf7071bfc5b19623db6ea70049371a0859bac6c89e380babb5",
+      "case": "8cc6f8e2f8bb9f73247ab8921fdce43492571024437fce281c3ad96d03b19620",
+      "policy": "51d4abe00b3c5980bd566b1d437fd9a9f84cd56d88ffc327f218c89eda849987",
+      "vote": "9a477b0311b8a033bb761fbcec6d1f20250ae3028f5a627252672dfc62f1997e"
+    },
+    "ALR-H124": {
+      "session": "cc6496a6db3155e82aaed2c3c30813016ca8c7ab9744a4e46389eec346ca52a0",
+      "case": "9cd7c0887950f763fb75e301488740859d2ecd87b8dc941ec6a307832f80fc9e",
+      "policy": "340e2ca649af5c7c2cbca67ae9b238b67632b08cb0a60b3060614902d3f137e8",
+      "vote": "59d19f29e79a2ea5bf7f9b33c531540c753cefbdcdbca5b3f8ebb0083dbb1f8d"
+    },
+    "ALR-H136": {
+      "session": "c35f7cda38f0a373b6a21c268b5fa7102491d016b70be93a133c5d37a129b9fa",
+      "case": "04f79cddea0420ef93299e983fcc27533c282fd9ac2289b35b98c5b4ed0bc046",
+      "policy": "0fd0fa9b8c9c26afdf1ba159f2810d32e8618578174e905f4e0a996b54cd7c42",
+      "vote": "e92f0b4d8a5ac883911aff25437e60abe271a0041ec394f54b0897cbf9d22019"
+    },
+    "ALR-H158": {
+      "session": "bf4c0150c97b338990637887c2074fb68bc5f5198c934b017811d3df9d95796c",
+      "case": "a871432e20d39241c91ba6fd8d8b655362ff7264435c5ce5df37ad3a66f69a61",
+      "policy": "f9087deb02917fd65602c41efdad88e9f67f0345920e59ccd05197b3dfba6762",
+      "vote": "51ee41a206b869fca283efa31b1bff66237029d3c0f6f80146251cf5f6ff04f3"
+    },
+    "ALR-H182": {
+      "session": "ce8eb260dd96160de858c3838c9fef9b7c2e7cfce4dee9379f1444bd52dad27a",
+      "case": "cbe0095ff8253466620ac53540d008c50c7a2356b8d59f91a094c58df8e02d14",
+      "policy": "285fa1452c8f702f147044b8289eeefc7bf444a5141c3ecbf149a7646daee046",
+      "vote": "0a22553c7e6c1280600149bfa84d3fa86d2f07b0a6de00a5098d41ecf8aac58a"
+    },
+    "ALR-H183": {
+      "session": "ea152d13ff76c4b59b3f91e6d494fdfb98ee8ab693242d1e5bae9c5acbf47d07",
+      "case": "0dbabcdfddee04e2ed74180ef5716da7e686f2b79be8c1dea3d6cfe8b455ba49",
+      "policy": "4162a78259a4d7f0df18a96aa7414df7a4cd503522849aa471533bedb3a5c6e9",
+      "vote": "9e60e85cb8a0c6366e2c11985b198df6678d71c94b81a991393704b91730a808"
+    },
+    "ALR-H192": {
+      "session": "0c175cb527787c4682e616ff6242561e699e199d3f0953aa63f00946b62e0a97",
+      "case": "5f5064ef3696c561680aa126ce3f7ce71e4043febe047aa863d3ec7d6d72260d",
+      "policy": "6829476764064d8df00554ba8ed10f25222ea89651ad0c4c8ef9b567d560d762",
+      "vote": "fc14469ed8ee9cc3f8ff1689c10ba526647b179db90ba48e70ccdce7b853e140"
+    },
+    "ALR-H199": {
+      "session": "3445b701e4fb93badbc3e7965fb4c844beff9ef56e7f6cd24ad61a56c97a249d",
+      "case": "460452be490d44268579a14080ea494ee3f0cb71fe398aa9ce30e6d2aa248363",
+      "policy": "c93e6b37dcf04e51f0891853d386b4d8b0f0eeb1b3bfd69161700711bcc67bbe",
+      "vote": "2a46f8cf8e6e53fe80124da5c7ad660cd5695a4470e2543871cab25ec790cf8e"
+    },
+    "ALR-H210": {
+      "session": "550b3c9acb5e46462d917273abbe7f43ea3513ff919afcb8e8909942039722c1",
+      "case": "6f67607988ad4700c430d389af52a8aef36b1cb0516bd6dab7640659322f0dd1",
+      "policy": "a9484d752f6f6a0fb33b2995561e919e098dcaf245982666ff2b02993c02e130",
+      "vote": "59b9995cd064fc131f41f93207fa678e5ba1defca24fdd06654b44a13acc06d2"
+    },
+    "ALR-H214": {
+      "session": "d8d5ccf4e8df06778f4df5670b452c2dace12ef69e6e4a510b1b9ced80f90793",
+      "case": "39c1958cecff6b40a9193cade25a5e358cb83a571deab1e2f8a615b94d5927ec",
+      "policy": "15748a1ea384b9bcc02d3f9119cea175cd4a28a464ed9c89d5e02c563c8c0efd",
+      "vote": "614f21dd4f957e8b778e5aa5cf1fd333366183ffc3ebe584c0f739fe7ccceec5"
+    },
+    "ALR-H216": {
+      "session": "e9d9b9eedda16138acbaf5dc7e861762aca706c9450aeb2fa52b5aa24ff102c8",
+      "case": "cae7e82adbfaba474cbb195967f811ff5577b1c4b24c5f85189021138839e68f",
+      "policy": "dc25aede2a75862854600fef4ed2ac99dc96ebd18a3ea14e3ee323a132b6ad5e",
+      "vote": "75bab484627b5868e2b4b8b13e9911e923474c7208b791390b3da5d106feb108"
+    },
+    "ALR-H257": {
+      "session": "f3aaf9a0f5ff0c184dcda1b167f39883429587fd1544eda63c97ac037159e138",
+      "case": "f4cdafe30ea88a71c457f11f1c3c4f3c0bbe05d41d1fa7e972b72b485d7947a7",
+      "policy": "094263587df0e69d703b161fdb8b3b5ca1e28b090881da41dd3a6245c382c87b",
+      "vote": "477efcade8397f5d66208db35c4fcddb98697821138c882344cbf8111b9722b8"
+    },
+    "ALR-H262": {
+      "session": "6743ffb81795bcdd10b9bf4d2df10d19722115036cb85423e2a6dabbe73aad76",
+      "case": "4c6a75a223f00c26c46a82b9e761bb770b307243d551f57379e3c5ba4d8dcddb",
+      "policy": "4f8556e7faf3b569852a06cd2b357bac2e48898f9ad961fdb6101e9c1e5fa94b",
+      "vote": "631a4add3869509c5222c0cbbab1479f838cfcbff4c37386f24f32944fd3d2d8"
+    },
+    "ALR-H276": {
+      "session": "db7410b22d5976c23b56df307a2517785181d01089b3bd22bfff9ab5ec1d56cc",
+      "case": "8a90105e497933f42de2a41642dfebdcec37756cc154d0d8e103956562b9722b",
+      "policy": "81d84dbe12bc411f17cc070dc20bb21ff09541b6d1cce40429c5fcef7b661c70",
+      "vote": "156280d4e427b2088ed45801e6a4d49bd955e0c83b6e159fbfcf242dccb12ed5"
+    },
+    "ALR-H287": {
+      "session": "d3329c79f06bd2d9591e78b19b0fb2d6226427ed9af735888466011f9bfdd820",
+      "case": "1fa9c3629464b4c43a0ef94f4fbd1e02d377c1b020cf02ef218cfcd3a06294a5",
+      "policy": "563592a59d09e88ca389025e55a6c9205584940f5821b80c49ae8974cffd17d8",
+      "vote": "311bef6460b07013e25b77667644b1256c294c8bd9ae272d1248429c1b60872d"
+    },
+    "ALR-H298": {
+      "session": "057b626bf2b8161e4a4e7b81ae2418d4d761e2270593ee3794edff31947de6bd",
+      "case": "c945bf533d933492914ac7a71f8fdbfdfb452a3b3f1c26c7c5c39c8a5cf9b3d6",
+      "policy": "7166254e3744758910debb76486c93488a8d25cbdd1f3f347478307d9973e4cb",
+      "vote": "59821cf49ecddfc022c568a77181d447d16d2a2625da71a31f2a8e72bf76f928"
+    },
+    "ALR-H303": {
+      "session": "f2d938f8fc5ea1108bc19674a5f203222186f258d05532559a8bd1a9d14a7a9a",
+      "case": "63937e213babee77eba244c0b665c1672a52258cb3fc087b0706e0e53123d9c6",
+      "policy": "530e6b3d825dad71b75762dd6ff81a5710fa0940dd636e31ce27f8cdfce06418",
+      "vote": "b6d6476740c19ff0ddf53b11ec6cbd93e283249ed86179fe3afe8fe8ef173520"
+    },
+    "ALR-H344": {
+      "session": "5f8a06e38b47ff45286c22c4944f8cbdc15a85ab030af18c99285972e8e6b70b",
+      "case": "ee8b31569e7dff6b1eaa46387a914a728c3365c501fa8236de9eaa95ab4c669d",
+      "policy": "5eb2a623adaa2501cc6afc65783b121d55b5cee5a8e0d55e7a3f49715e6efb39",
+      "vote": "aa6e6c348546a67b3c4f815b5b8cc5f0eb23ce46919c6acdecdb8c37e9ccb653"
+    },
+    "ALR-H351": {
+      "session": "cc48a8d0aeb81bd63851a5742d9470e1f3cabd062f9ae623e3e1655028518bcb",
+      "case": "e8e6c31bb36e46c744166811af5ec951dbc8c45983a3d541a75a1c39b28dcc2c",
+      "policy": "f9f2c86970eff7a287dcef8c91e007e3b78a1d8011edc91500ca4d86ef400329",
+      "vote": "0253db3c5fb66823b01082a0fd71c0394e3a7ee0d45a3e15e1ae4035a1fd3abe"
+    },
+    "ALR-H358": {
+      "session": "d3919a99e950a0667f6bde4778f0df311075acbcfe91ea1e678754c40b9f2843",
+      "case": "889f5a480f51ea30abec7e99cdf3441c90d75fc202ac5ee9b42fcc3552e15ce0",
+      "policy": "1dde387f00f6570b100d7c60a2b6f36abfba3504ff123fdf0fb8211f2a25c715",
+      "vote": "f76e2ff92d03de6da70e66c348201a189497f1954cebd8da6d30397bfb9df323"
+    },
+    "ALR-H366": {
+      "session": "a453fe849c1259921f8ad36e8d2cba096ed7d55110438d5b676b47247fe6d399",
+      "case": "c7826ff75338bcbc13497e17a379f07e38fb7b56a18d0d83b2204b2341a5fe89",
+      "policy": "25bb490a4a757ce1a053047c2e606e324d62631d360e624d7968f890464ea0c7",
+      "vote": "3c00c3ad32632f43d39abcf45b5569da827a8d5f0c2d34db9c9049ce55f1906b"
+    },
+    "ALR-H388": {
+      "session": "a9a3e3b75b5dfb8b44e4fa5b96aea1a4fb97a4723bcdd0ef2fd09c18e63c86c8",
+      "case": "9ef7b49bae18e28e07f8d3ca5132f414d65add0aafa2dc0d7535d616670c536b",
+      "policy": "cd1127f81e1b7d107e6592e2752c738475349510c58fdd9166c1951a2c154bda",
+      "vote": "14ca9115f2c6870aa16dbebb275deec2209a6fae8091485f27a698b129e06ba5"
+    },
+    "ALR-H449": {
+      "session": "55a4addaf8600f3b3d596122849ed4326c9771dd9475c1ed9ed90b6a93cc0b54",
+      "case": "69de0485a9b4bcee7baaa0cd7658fbaf557dd1b758fd0b7d0ff8b7dea4d7c6e3",
+      "policy": "8f2ca72cb60907162b29ab709e155b5fbbf162834b3b206db6e98cdd0d3cf97f",
+      "vote": "133231f4b40e61294fb22920e4fb335c10346a0f39501f865e1bb76562c760ea"
+    },
+    "ALR-H485": {
+      "session": "f6eac80591010941ba23770ee398f1cb3f7cb5655447839afac1fc775d70c14a",
+      "case": "6a8d949d32b551c52da1640b69bfd9487da1636e5d7e36b6d08d429aada5335c",
+      "policy": "d866aa10b669fd91b438fb70339901e3841d31b1a1057cc80637c6ce09516c99",
+      "vote": "f3567321fc6fd6f4e5f09b8333f238d9e75523f7a4f11682f1d09020ab8e8727"
+    },
+    "ALR-H499": {
+      "session": "93e481903cfbf9ec99261e796ff02c10b78f25b3b3ec562d5b87f2ba29256a34",
+      "case": "f7ba478c126f5c65e763228853c126827a1f15943c6c6f5884ace17c566f0d77",
+      "policy": "a81345b28bf384b66d27e7773b5a72baf27bef3d85b31dee3d23dba7064a79db",
+      "vote": "8b41f682e2f8db0c7a4b02bb47bfa4de8b372a285af4ab139accaf9ceaa83687"
+    },
+    "ALR-H505": {
+      "session": "8d9ca204bdf0e6d71654f92054d035b3d905b15715d8204fca32ba3d6ec0188f",
+      "case": "4952a18cca7e63d5629ca302fec5792951afb5e80a8bb9acf6b960ee7b8697dd",
+      "policy": "cdd4aaf5fa56eb7ad306381f411eced1dd8ceac0924a71ea188cffe3e2235653",
+      "vote": "e8d7714ac9cdb0d2e0b6c16e06cc2309623094785b40e632a4339805fae5cb0b"
+    },
+    "ALR-H510": {
+      "session": "3a0b5777e8922b99c49b598ac1b4e0b2082974fbd4d070d0e0b847484a94eb0a",
+      "case": "fa65527111b08f73d78a03dfc39dcc9f3c93d407a9947677efbb5eeed77f2043",
+      "policy": "2b20582c2ed4ed49dce6deffeb7669cad3ad8c4cbb9cf2bf884f2b60b2be35df",
+      "vote": "ea9878b5e4011212dd5b1cd81889672354882eb9adc83082bdc637efaa8ca39c"
+    },
+    "ALR-H527": {
+      "session": "62c91e38d3429ef5b69ff348b4784538a135a677b9bc41b67b2428276094d617",
+      "case": "ea8c54665d455f4c5032048c8f5e9b1c7c65c0a034f28abe357982b75f228175",
+      "policy": "ed3a8c22c40efcf34098b1bfbbf15e30b8db4e68cbe00f053a9c67c0048cb4e4",
+      "vote": "d81f9d6ad4463f9cff0588cf8e710b724b0fd927bf6e86059ffb8799b900abb0"
+    },
+    "ALR-H535": {
+      "session": "99652e42e1753c88f281626c15ef334684e8a69560d3070e06f6b24321ec848b",
+      "case": "f654144a33e0b2e4d026110dd85f9f7f77b1ec35a9418608502e1aed1ac2198f",
+      "policy": "64c2ab1ad0e0c972140c35bfab645187d8d33eafe88ac348b36b4390596c3f8a",
+      "vote": "af3595101311d6ed0ce2e0ad50c056ab1f343bae9f7e1ceb6f2842fccb28c46c"
+    },
+    "ALR-H581": {
+      "session": "de15663751ea9f588bbc9a8fe6c4ff49be639a6879c149e4eca8335ac54dcc84",
+      "case": "63da2c8ea332658ef46b08c0c19526fb181f9ee200ee551b729ad405221ce554",
+      "policy": "58b6c7219fd21de3f70db69b65d1d7743082765e3436e38d3167489bff0a181c",
+      "vote": "4af667f34da026bd7752fec8caa8aa80e056161b4ae8accd844e0cf423dcb9ba"
+    },
+    "ALR-H584": {
+      "session": "3752e22f87f6ec307d57baf69836fc27d8b469b2406a73a399287f582b6bc0e6",
+      "case": "83b74084f31de86187d6e0a3deacce6d45acfd65dee8be5b74994ae9d679c32b",
+      "policy": "cff3352bef0197bcccea7427bf1e38a28702f37d9776848841dfbbb25333bdaf",
+      "vote": "35a0c3c2d06d8b7402010ad25789ef9178991d7a8316115329a21ca5ed9b3db8"
+    },
+    "ALR-H598": {
+      "session": "ec231a84d80fe9bc4d394a93f7c93fe419883f94dafe2d9e60239c99fc6acc27",
+      "case": "32797f06bce67744e2e45f44566e662e17cb6b281e235657d548615f6d4a672b",
+      "policy": "3b9f9f4c16dd7df062e2e19f71efc0a63c3f760a7df8c67a3372a5de48687148",
+      "vote": "639301fb0bf79e6356e46d333d15db3faa3292ec9d4d884592a2c08c954cc97d"
+    },
+    "ALR-H633": {
+      "session": "2b0941f67a1b71fe1d6ec939f206cf4cecf38724f4e007084fd33fe5dd15db2b",
+      "case": "16e7957e04a1618fe0ee84e87673bdb578426b623ee3f286923ecd6351d52186",
+      "policy": "00697ed67f0faea39f2ba9673ccbc09ceda9953e3249ee42f65a0f52557df676",
+      "vote": "09dee68159dcd95e0a82f4465546f34b99e4e79d9a976b91b754b9f93aaab9ce"
+    },
+    "ALR-H653": {
+      "session": "62733660a5066df30ab47e40ca84288fd48c557c182e76386bc5452b5d273ac3",
+      "case": "b493195cfd496bc4887d41fff00adede0f913527bc52c7b4e15817c87796215f",
+      "policy": "7870dd2979af37d5c5b7b97307c25dd7a1dcccb0818071a26e6115f840d7aaac",
+      "vote": "807f480005bd5b1141c4f11e9804a017c024ef4d662f904f9acef0c0e2ae3c36"
+    },
+    "ALR-H663": {
+      "session": "175d2593075070e3c802390de1335e2fb7f55326919415e3ea0a21bf81d36c73",
+      "case": "f13a010b0275069a057f76ece6b4515385b34ba7d858d7d37d3de6e499231024",
+      "policy": "02e9f76fc684c6b8e7c3a887e95b4d7e6cf94fe8918f0c7efdaa50396055cb4e",
+      "vote": "d109bc487832e548eb023138b92e4b5c7c4c1e87e7a463a976b17cd4f8cb2030"
+    },
+    "ALR-H673": {
+      "session": "4238e26212e9ae7090a8b3de336ab3af3f0684878731a79bd8d39e127a67cedb",
+      "case": "da54c18f33e9db5bb2a700cd62b1c1b8d6b1cba1ade4318da2fa790bb1370f6e",
+      "policy": "10565dbd45597689efe57376e4648e53d537c4c5a02070c6cdd4dd6ddf47ff20",
+      "vote": "1afc2a6f9f29f7b48024a5493876c74a159ee41557bf8aa0501abaee88601833"
+    },
+    "ALR-H696": {
+      "session": "15876441f0fb927b13ddad64d5950d77d0d2951bd84c2818ca67d9d396717a98",
+      "case": "8537d1e1b76d9d8435ffbbd289d994aa291ee040a5097c6067b6e454d7fca060",
+      "policy": "9eef872bd374864d918128f613cac052a244ee506b2412ff93a33b1b842bfbbf",
+      "vote": "2745fb750e4f546b7223329a6ce19c4ce52bb6307a7e5f889c2959960612746f"
+    },
+    "ALR-H749": {
+      "session": "c6d36ea6658589709d3b6dd0ab5a5c834dc268e04b99a92f639dcf7cacf4879a",
+      "case": "ba112e6cbd46883d03347b9edc52bc62eb21f9011eb31b042cc06a28c1fead68",
+      "policy": "dd7ba3e42f2be2af88a022108f6d544c2e4a79b6976876e08b3951fd2b9b8fb8",
+      "vote": "a112c8ae9cffc591492b90f4af5b05ad040f42a779e6b7607f9eb32b7059bf75"
+    },
+    "ALR-H768": {
+      "session": "17256912a2bc28edafdca3bfbd3993aa75542b445dbb7c9d5f9fa2b149671daa",
+      "case": "ae0d72b8a7e74b07096c8a87f2b2304562d8eee1338bb614122dbea78adc0c53",
+      "policy": "e1f8ff136a96735b02823b123c38c241b5652959c96eaf7b28e0765de1b9dba3",
+      "vote": "2dbb0cdc3c5b985b399eda63f0d717e37271ad047fcff1abc3058c78ed88066a"
+    },
+    "ALR-H770": {
+      "session": "b17b5787a9142c5e91f3216e0926a12ad83e0b1dc76f1c00a09e973c6f16ba5b",
+      "case": "232aecf680ab28e4e273588a85824b25f5578b25d002ee0decab224f450eda17",
+      "policy": "f154b3da7d8da4d1c6aaef35c6f84e00dcaa12b498a0fa96484259e803a8f8a6",
+      "vote": "fcff14730de66601c2d09f181c7173847649f55aa23291e8ce2040a0c6cc2728"
+    },
+    "ALR-H802": {
+      "session": "27171c14f157da60845e945c03e43b6ddac5ff856ee2f13b8ced5ed969080db5",
+      "case": "b266c3527b5af72e2523b0c6226bcfbc3426a498321819d52e3654c5cd7ad9bf",
+      "policy": "3afddf46b726940030dd9910ac78e38a652d7e4b39c784f8bffd87f720480074",
+      "vote": "e3d628301fe42c14751f1b56b5e0eda020169c4ad3339325a01466a7b6e94fcc"
+    },
+    "ALR-H819": {
+      "session": "df6f2ba7454a287b8dd6fae2080d471bb35f27366f69bdb21252bb69fcf084f4",
+      "case": "d0c8c6e3b93f215499b098fa1b1413a45787259ffb1f7f1fd68b3d00008daf8c",
+      "policy": "109fbb54a49002af6e282c0da2fe4c396f58d5fc84ebed512103eb10be9810f0",
+      "vote": "1a7fe884c89aff922ced8e45cba012db3321d73c912f2251d5d1704c8cf17847"
+    },
+    "ALR-H822": {
+      "session": "1cbcab94efe2f7c0df449f0152442a53f290fc41326a27848cf63275d981daf6",
+      "case": "fd0a32ac0af40100399caa6d8a0b2de6052ddb95bc8d695a13a943dea98a5b5d",
+      "policy": "38a074baf2b1184ea2c634ff1db04c550977b7f1bfe7490e0b0545662948dac7",
+      "vote": "54104f8ee3a5da52359e43756c8aaf4337923d5a62186c4de38cc204f2a5dcaa"
+    },
+    "ALR-H829": {
+      "session": "5f46c8e2da5cc4b52e650f5019caad5c85991ecaeee19adf5791e565358ed5a8",
+      "case": "7fcf8e4c186c9e54cfd6a366f437ee7ade989bc35001c188a01aed992fbc1735",
+      "policy": "404d745cf6714634b4a39cad0460a8768a6e53eaf7bb11296e51ca4c88f38426",
+      "vote": "ce62ded42575146ab02afedbd16769e7e987a1aec14cc649243633b4455ae39d"
+    },
+    "ALR-H848": {
+      "session": "5bde6f097a55f08dca91ba370a64bb05082fc5a271813ebf6ab9ae9795ed6d93",
+      "case": "afd1f6438fb9b4b67ae6295925644f354512b38d7f86454d31f4355e6d6d24ff",
+      "policy": "cb69cb4499704262c2f1a8d95ed1835755177c673e6bd7c5d9343ba49374c8e2",
+      "vote": "dadb0769b939d511a93e62a56f60840045d6a88bb7c0750134e021eeb9eed46b"
+    },
+    "ALR-H858": {
+      "session": "8775da634a957b277d2558e20e4d5171b088f55da8c5c3d7a56e94ffc4b76c6f",
+      "case": "5713ad8eab587f28d2ba9c23cca6cd157ad4f24fc4d141ed7afc610a2646330e",
+      "policy": "5464168649c7df6e1c466c2471453745fa178168e59d0337ff871d755b22d2ea",
+      "vote": "c016a65015e28baf8eec6e7c6ff371bf35b0ad78697f33f0aeea2feb9b964139"
+    },
+    "ALR-H862": {
+      "session": "45cba1cda4d6b99286fea5d9deeceb5fbcb54bfd38be6e155127b730776ad22c",
+      "case": "1478da6e91ca4d0a07f2ae7cee4352e1f2ff021adc03f17527a7770919b1489f",
+      "policy": "8beca801c9d5f84eebff7bd7ccaa8fd371daa593c003ca58d6f96355177ad09a",
+      "vote": "e794740c1e1b6e90d17a27bd815032dcdb683c03780102d6b158c84514222e8d"
+    },
+    "ALR-H869": {
+      "session": "4d26ed0729c1ef99d05390faed3c29b6df9ac5d43d9d2a05e746767883559226",
+      "case": "07bdc5af4d277fa3b18d56c60c506ee52dea07b7ee4bdc2cf32d2aa53232ef17",
+      "policy": "6550cf67720a92ceabb1ca892a331d6dd3fa91dff0b23d0e6b208d7256a42d1d",
+      "vote": "8fe230350540c03b0c45d2a9a2abae1b0488b2f0360ab7bfa10e4d894552d188"
+    },
+    "ALR-H885": {
+      "session": "e416554b7ddc7c014a1c2e0c37460fddb41e34b9b97d7aebd6848a0693934625",
+      "case": "331214e0fb28d1edb611e781054f6fa86d8fe485abed4d2a980bd8302d8c3dc2",
+      "policy": "378a5b0f6154efde4f34f409c3513f3640c7a45d91cd8a7a3c7a1e7c3a057c09",
+      "vote": "0ad2d0b988bef7ea1f3d3a257de203204daa7e66d9cbd8a6e3f19e495de4e7bf"
+    },
+    "ALR-H894": {
+      "session": "a8cbb7073985c00ee4958636a400f742f878713ad79becca2ef176ebab956fbb",
+      "case": "8839377681bf1f4ec267f1da361289d97fdaabf83d899414dcfa409f24079bba",
+      "policy": "1188a7aa7aec835931b5370e60465492cb4657cc9b4293c3fa6678ed142ea941",
+      "vote": "6106449f09ef114b73b8103510f7cf8c326a9a8f75880c7980360e466a59aea0"
+    },
+    "ALR-H918": {
+      "session": "a6fed1fffa1e283806f3519c1437d54954de8f32c5327e22f46052b8739386b1",
+      "case": "6cd948c398fe900477f2645d6e74e2e7da3a5834add4bdb8339a49413ed0474c",
+      "policy": "d0049548a6510edc0eec63eab90c613d66d38101c18b0ce97b346bf3746762af",
+      "vote": "baceaa10a3f141e0904b986d96271792c6c739bcb2de0c8f1a7c23a51371bef5"
+    },
+    "ALR-H935": {
+      "session": "0b867911f2524a9284d75013d56c30d6655a31a0b60f329e413b3c498aa162dd",
+      "case": "2e6418d69c54745d664adb6f320b9988e752a9f7d9f5de60b588bf04e01924ba",
+      "policy": "c3eea451faa5b5cac8a687134549c53f0354daf19a1f3161a805bbb69047fc36",
+      "vote": "531e6229ecdcfbaf8a8bb495138e09bdadefc7f10927a49b449877c491a7d24f"
+    },
+    "ALR-H972": {
+      "session": "00a7c5020d6fb72f53c41c9ff5bf2aa6697ddb76234975b8cbffb47b7e0749d5",
+      "case": "164ec209a517c3536a3705b1b90779b71223466bbbe9b410c765e3f9833cae88",
+      "policy": "1446f8c806decb6eacbb3963532d6ea48e3b2e92b413092d5291d62c3d155c2c",
+      "vote": "23a00c37384fbadfed1f57c61fa1adcd4c48f368e91e3f68872af8babd2ad785"
+    }
+  },
+  "neon": {
+    "ALR-H115": {
+      "session": "6d6e73a66d7aaa3dee901e74ff1e78dda31cd2ef34323f54e9f69a9a4f2a95ee",
+      "case": "6d17e3d218644d65975775b78b03d73f38f584e2b8d0bffd0ad0f9c8650c0087",
+      "policy": "1eb0ab16ac982ab8717d260b72a3f7a94eead44fc481ab4127b0b0faaf5e88c4",
+      "vote": "ffbea0098780b9ab4c19ec2dcdfcf9a5b5f29264dcc79e8ab1da5b590f86be03"
+    },
+    "ALR-H118": {
+      "session": "7d63cb6352d37d61feb1b1525e0c130aa84a7c473b4e086d41e28ad50b486485",
+      "case": "3a647e6ef354bb68113e4d5f6f1fe722ecdc03220621594804bc39a188dc9466",
+      "policy": "f6282181e5293d940a9dd01ea4fe4d5ffbfaa4f96e7a3bca6a7ceb766dc93d36",
+      "vote": "3bd763b7e38c6297e98e02a8b499c355e9af956f42af544f0fbeac58950a0625"
+    },
+    "ALR-H124": {
+      "session": "64c9681211364e1a42423f845523d5e1380aaffc41bb5a26a1597b598ca7d2cc",
+      "case": "57ea10ebacc563cbd75b6ae1ec992c0751adbf7017e5168a02696e4904b71c5e",
+      "policy": "c5e9781eb55cfaed5103f337f54a6181354543a13ceac684e2f8544cee764d1c",
+      "vote": "21b3f9dbcc766b1b0909c0dd0309f49d14e98b273f958c463f3572e0cfbb3a36"
+    },
+    "ALR-H136": {
+      "session": "f4ff70b7cd8ab9d4b5db0b8cf252f6bed87a2e62bfdac05714084cb370631b34",
+      "case": "546bb8398497867dcc28d93cd717d4852690417b434d3ee8ca9b3e9c6e60fcaf",
+      "policy": "1da7e6c5e64e816d43734d4618cc6d501a5af9e20a6aa30f92a3fa44eda4f266",
+      "vote": "545b053bf16ed42661f143aa082b822447095e355332081c4abc611287763451"
+    },
+    "ALR-H158": {
+      "session": "c5a27804b9a284adb7e535fb0957f67ddcd918eae01511b12ea07b046d3c26a5",
+      "case": "9cf0e2ddbbdcf5411ee5eed13a5f33586c316f8d81de9473e62d8005308f99f8",
+      "policy": "73306a871960dcb7aeb29a385aa7cf3f3d8a47129d6d36ba9e2df33b4c7a26d7",
+      "vote": "0035dd2d38f739a852ddce9b6a9d8b0e47468523342adbbd7e85c637654ecce8"
+    },
+    "ALR-H182": {
+      "session": "3c494664314f98b9db946c500e89b6dc268bd056acaf71a5958472eb7c9006ed",
+      "case": "ce6af50d7974f890416630017cc3fb073d9bbc3a7c5c668d3b7306a559678a6a",
+      "policy": "e9b92a2ad724decb429acfe83236b728f7772040e06005facedaae519fefeda5",
+      "vote": "e7d55d9f579056a9306fc5634be2a405754f0b7cf4bd5f488ce3ed2589d68d8f"
+    },
+    "ALR-H183": {
+      "session": "079020e91262612e47507be11a5dcf318b3fd62a2005d5a46c35e34a404e18b8",
+      "case": "34f46f74fc1ab4e7a826f72dea816cac4e0f154b64f763d5c5927da2e7357579",
+      "policy": "23bfbcc951bc9b82fd947994c5ec49e277c79ab27c0bc7141d4e41d4a25ac73f",
+      "vote": "df804a1ee8a18119a9860c05a173cebde84a3b2121b1b04cfe3148dbe5f5aeda"
+    },
+    "ALR-H192": {
+      "session": "343e6af2ba6545a6c8985311144e58854e33c3e73b9a847903bf5e9113121614",
+      "case": "3bd70761e55c6e1383b09ac287f1bb78b60122b48a287222cec4aab400acbff4",
+      "policy": "d6df0e1654d9b31ca481d2bab3c1db4ab5322b38aad5bb91d3d4b006d90716c1",
+      "vote": "d17237445afba37c787c15c54443dc9154d102c4e021bb58658490fcd9a2b326"
+    },
+    "ALR-H199": {
+      "session": "cbdd1a40ac374ec73944a5c3b00a02a35f35a44cf38a9c27a22ffa90b9032cfe",
+      "case": "395195eaff82f88de026d7cb659c4dd61b179c80a38d975e89c4e8905c5c26e2",
+      "policy": "e511bb6b57b4aefdf83854165de81f4f8e730984cd661b2c9c9f6d7083ed13d5",
+      "vote": "2a90195f859de714d21e2b8e297755381a38b0eee080f372867fa051d4d73d7b"
+    },
+    "ALR-H210": {
+      "session": "a891f6f17d332b40337142d10daa50f59bfd58dd0996ff09f31771f29a740b5c",
+      "case": "a181e0e9838305abfd8905653155598244cfc33cd19d518376687900ce83c21c",
+      "policy": "871e86e148485199146ebc414b61cdadbf82e36a4266d5f59053214fc3c0973e",
+      "vote": "66a8b2c72ba4bbbf5ae4eb122c64dddb70b40c44a127b4304f1b0d97c32fe4bb"
+    },
+    "ALR-H214": {
+      "session": "7bfa0ddaeea5bc9cba762b18ade25dd531d94caf6d47088750296ca7955393e7",
+      "case": "9b05ee20ad7093be8ccc511b94e6fc62f1822da850768f82635ba7d1dba03e69",
+      "policy": "b2d493e8ce7bf145d91ad95749b56c5aa269fdae2ece683e7733e1c3c9dbbd23",
+      "vote": "7e58d19f4491f1e9c9db2c979041054e6651424e3cbbebb0a29170f5d6c6711d"
+    },
+    "ALR-H216": {
+      "session": "cc49f8b0341888a792c398f5ea20e597b5041a6d827f89d3e6aae73eb7f086ce",
+      "case": "959f12e7856b39ee67c50220130a50cc7d6f8651eb629131b2fa2a93b107e045",
+      "policy": "ba1a69f41fa24a039e79f676f30f8e81b0add307fd22ab5eaabb7429bc7717c1",
+      "vote": "060ef6413ca712401a1e2caa3c505d23494d0d10f8b2f38219caf2b688cb277e"
+    },
+    "ALR-H257": {
+      "session": "73c000543fcd64d6af1b6a6b2f871e2328ce06ed98935da329e4d2c3bc4a6d39",
+      "case": "074cd7654e0b1fd5fa808a4586275e5f6be183a4d61f14f90a34f7d07133c970",
+      "policy": "698c4438e5493f1f89982e8d9e4ef3d4fa3d9a5830d1dc68705401f8936d7372",
+      "vote": "dae72956be02d67c99a567c1f8b14f4bff05cedd15018acb84f24fe601a650cb"
+    },
+    "ALR-H262": {
+      "session": "b86111e43ef4c5e656e9737541911bdc2ff70aede4e62a71ab22c47661cb8f9f",
+      "case": "38df0d21ab19f8ca659e1d10901c62a36dfff1ca40d671c78ec8be20b2a06033",
+      "policy": "298781ea4f1c5c8c83a8ecf713dc25012ec4133be71ae0bd565bbc23f6354f64",
+      "vote": "067ffbbf8a705e2f8c6f9d4b8dc31c3e16aee798faedb09fedda07a6ebd50051"
+    },
+    "ALR-H276": {
+      "session": "adcf4d4408972f1ca1448316632c563a83b7a1f797f2f39680e0014940aed5ac",
+      "case": "2ab2784dc27b35536cea022b4df164472612a7812ad9c3362384287cf5a1e721",
+      "policy": "95164a7769e4f6f25400e7f4780992c1f44420248bc122585f70446aa82294f5",
+      "vote": "e54096e9887b13bb059465e725412a08141f2491ba24f22e9325bd7537137d7e"
+    },
+    "ALR-H287": {
+      "session": "afbc79d96688e8d2e468ae8b7b9b9d92806af34acfe8559c96c7d40575da07c9",
+      "case": "375dcd8b361d3ffcb91b81a01f542a5ae9959a4e83a3e60a3878033f931adea3",
+      "policy": "9320e47ff03ca79e27dd874463cf7d3bdba251fec5295e8ad181cc0f1c5392fe",
+      "vote": "1e737a6d4249c3efe6e4f05d600a6fbe5084697836efb51e2d1fdd49a0d5ffc0"
+    },
+    "ALR-H298": {
+      "session": "12d7a892946e8db547cd1f6f505455963b58e89188779c2a5410e68636bfe49b",
+      "case": "88b1e1a9bf4b5a83220b72bc9b4f5c301d936e3611610f15e1a1fe67a091d6e4",
+      "policy": "364ee9402dad06ce5d5c720a21dbb190d888a3f272ce18fe45f15e864d1457f7",
+      "vote": "cd1a26bdf20bfead9d9ae29ebd4aa5a38e192d18e92a12cf32d088b341bf9c7b"
+    },
+    "ALR-H303": {
+      "session": "97c586684980a6eac9b31a29ce7adc36d1c52871a9141bc5e24afcd0bd6911c3",
+      "case": "6f5e8ea4b17547f765eddabd1f7e7d6e51c368ceeb484fbe5307a17b1218eb91",
+      "policy": "bcf4e1c49ea65cdf5a26657024b52d5f50bf67cf876213a966872225e1bbf352",
+      "vote": "2e58df85f1b83d690f6f7a433b49fd26cdb87d6f098678c855cd705bd972fe3b"
+    },
+    "ALR-H344": {
+      "session": "9db6f4855bef5849a040e4305da62a925fa6eb9193044162187d6c398417cc3a",
+      "case": "9ef498005877350b3266b7af23b804f1969072c4e350ec5ad0647d935d93be2c",
+      "policy": "dcf519938cb0b4f63613ddfa2ed98b216ba73e8d938626af8ab4ea01ade63369",
+      "vote": "c09b1f1f1214ef50564e4ba344aa3dd5a275f824b7a39fcc0d5fef0b731d1b85"
+    },
+    "ALR-H351": {
+      "session": "97a1fd5eed5d8cc95e73971589a4648a88aea574d57f4e4d4a69f786c3fbfac9",
+      "case": "54a5e9f967bd74ce482b1fedd76212899f88c06eb5892954da53b0015bf48f3c",
+      "policy": "d6a20fee01cb22276d2cc1ef4cb97c4e94892021cf1f6eeddad8a51c8f854e02",
+      "vote": "2a0a8a5260733c6e20e93ef05081d0624d152622682ffac81212e316b448ed8d"
+    },
+    "ALR-H358": {
+      "session": "c274175c6d2426fca1d48ab5ce7c2f412fc50e3699844683e6c60215732a7acb",
+      "case": "d9619d9479e4ec5df1639af8f9371db72d078d287ad64edfac0424886cfef0ae",
+      "policy": "81506157d4d32e14da5533626cc4ceb394055179349ec46f3aa175afee88b8da",
+      "vote": "3ccb4f3b80ec48e803bbfd86e4be0de174796b4feb27bc76c9ac5439a4fd943f"
+    },
+    "ALR-H366": {
+      "session": "1cb925a002104e826c1acac9611643e98ffb84df2a5854da42029cd78fead6cf",
+      "case": "ecfdc675e960bf1b6833b6c6db2c3db10037d03936b06f12bd5701150cdaf782",
+      "policy": "7b883fe06bf57d8c0431928db7599b703403c25b5b5f731084e6778a2119abf1",
+      "vote": "67f756d9705893ed5cdedc0dfc9e6c7ec2a38e312bf93b3451dd98da05dc7467"
+    },
+    "ALR-H388": {
+      "session": "abd598f6071406fcafbb6d7517a2a47de53e40209c3d66985e980b7b29097c93",
+      "case": "f8817c7d8136b738d6f7375519bff31d191ccbaf6d6619d09a5433f15a2e9508",
+      "policy": "5e1ba744751db00b99aa4a50af3f0a6033928d95f040f97e3045dfb904c1ad72",
+      "vote": "c5cbadf5f2caf000ea5e5c252f0e587f210e45edc9c8ada6aa25eed005eeef96"
+    },
+    "ALR-H449": {
+      "session": "75746eadc29915802e3c013b29e5ced3dc0fbdc10440a7eb8dbcee30b2ec6c42",
+      "case": "89208f46096868623e970eebeebf614a66c52fbd53f1d46ee5909cd38473fbac",
+      "policy": "3b5a528dbca4dc54712a78c7023dba8d6c31e81711bd7ee6c4288fa9a6abf675",
+      "vote": "2a7d37f70efc8464c1b0429a847afdc0c0c3e81fd222dc93c5b462a713bc37a2"
+    },
+    "ALR-H485": {
+      "session": "9a9e5b96c40a607b9f39b84bdc15060ddfe420ec0417559e535255a7955694f7",
+      "case": "7a150c7c263a840792fcc3413a5accd1923452417399cce98390cb5f757f2b47",
+      "policy": "ce50f4f203ddd8bd1ee11d288b4d9c627e9dc377742c1103a828d79cee542b0d",
+      "vote": "03e8d4359bbab6e58b110c8a03f20be121b533769c617ade9ca945c03ddbbd7b"
+    },
+    "ALR-H499": {
+      "session": "fc5502f69e9bf3174ddf91e4cb15e1a25640d79695280ec7385ebc4b1c84fb97",
+      "case": "d0e7702ed421336981a7af7b06bf209eb7c3ebd707486b86a002ad6e117508b0",
+      "policy": "247853ef44b07ccaeb91a42cfeef6d8d35bbed78c602be6b2a9053d21dc01381",
+      "vote": "6d9f7234e379e8b50b2c4dc0d0fa71fba1f776f500c5145e47842024242664ff"
+    },
+    "ALR-H505": {
+      "session": "0f80985936a2651cda90b61fca60312ddafb0be3e2e7f816c3257c90db79ea99",
+      "case": "cb305111e1e6c8fbc83423d903932808386ee4a8613e854bf7dc8ba45c2db570",
+      "policy": "1d9f30bc0293b06b1959e120afa1c1b5ae4e7402fa3b171a632720456bd2be3d",
+      "vote": "4e161e4c98652972ae45d39590996271712624166f905b55e4438a6768de0631"
+    },
+    "ALR-H510": {
+      "session": "40b463c881247dfdb3568918c7f64918eeb6135032eeca60d5d15fb5eef6d621",
+      "case": "29fb2d2e5a8224e3f4f83fdc35de89b486ac79738cac3f22e16c701b4d34c9bb",
+      "policy": "566a2169a800836da4e236e2e45ab8c521b7407780202e851d760e2d4ac69ff9",
+      "vote": "5e7df8610dc22fc68f40388de72ce2ac491b7f28cb0d110c99fb103515fee811"
+    },
+    "ALR-H527": {
+      "session": "a0b4616dc2f9ec1c7504168d27c2e9e1cce330060c4e3cb748c90a8bd0a4eff3",
+      "case": "0ccf0c060f650339c6d67f3b8f0ef73e1691cfbb0ec8f8ddd146c2a927060c24",
+      "policy": "2b2869d50c83af2d88d9f782d9ebf6b38a6a26f22f639b43e4e5d69e9483660d",
+      "vote": "8742fe94d03902fa0a75e623d20982017e08187abee45c7412262134714b7c64"
+    },
+    "ALR-H535": {
+      "session": "379833b3152d0ec1871bfd001841abecf6f982971dcfb54701d57ae8f0ad87b3",
+      "case": "837de9867e7b27e7a20f6bd2d5cf721ef2069fd8b77db1f17a83b279fe10777e",
+      "policy": "ccf8e26c040f366f4779db1ec4ce0750426cfe144ff89cdd3013e06f19b7a731",
+      "vote": "4696b4961cb22b0aa6324e6ee17f19060db94111fabf3f44903906bfce49bf52"
+    },
+    "ALR-H581": {
+      "session": "29ba25008f701affd17f9e0741250dccea558bb49654e7d492390f0a5839f3cc",
+      "case": "43a1a5a08712ff461bf006ed75a52ae1411c01b1b8240e3896930f16ebc61f65",
+      "policy": "23fecb39f7a44d661a7c04a5709d970974942034bdcacb2489e2a34926471270",
+      "vote": "0796a65a82b64a5ba4e4d4306cccbb58e54a652250b3a5f305adb6b1925cf705"
+    },
+    "ALR-H584": {
+      "session": "4245d9b941ec831d6379967cdd379f8dd98b3d050e9889694c2fa29108ecbb1e",
+      "case": "9566967b8a5793b0b8295e94ee5d4f0d85d795a51dd5751de303226ccc20947c",
+      "policy": "d17af9fe5c6c0429cccfa75c1272cdbaca5cd0c9a97aa5e93555f943f2dc3dcc",
+      "vote": "06744800cdb2285d1bd0950024bd12faf04423d5e47ec564d99f4c2152e79a99"
+    },
+    "ALR-H598": {
+      "session": "24010bca90bd92357663ef985eefc37b38b177e14f5c6a60952d1bb86f398309",
+      "case": "bb541ebfb7d12b996c9890e13f2d2cc11947c7f7305a4190cc118498109abe72",
+      "policy": "0d31447f007f469f233622ec3ebf7211e63782bf6599a478dda042045a6c8c88",
+      "vote": "0df20e111e652717cf4e86caaec2cd3d115c46eebc3442144e0a79dc01ef1340"
+    },
+    "ALR-H633": {
+      "session": "d6a62b2cefdb8c870780a9b28f1103ea693b258b56cdeb66b646414d5f8d5aaa",
+      "case": "7c9fa125c35c0e5af2e6263611818da61b83f0a5f5bff9f8b4425d463b5adac9",
+      "policy": "8140ba2ffb4eeb1c26a9843e75e6b4a0002644e7ad3d6995244f77b6029672aa",
+      "vote": "b0b49dc2407f6154476cf8598e27a2620f53ab2542423774515aac4ceec3a0ec"
+    },
+    "ALR-H653": {
+      "session": "7feb4061b0fe70557b0d278fc60f89f21f428d669ce3d4c030b59d71add3ba6f",
+      "case": "2aed6c9527623b66512e37682caf88bbf9de3968fa1ec69adef0c2461871c74a",
+      "policy": "002363184ae0e5e2fe02e78b85214f50c13e40feb9c2d6e00d2b0dd6b02b34c0",
+      "vote": "52bea89609ecb59e7ddb4782d03e3acc18b470a0cd6314e865e7418517e9be11"
+    },
+    "ALR-H663": {
+      "session": "81624eeb9fca6d5726f60e9c56fc4b9490c40974ae2202dc8078c211a9ef71e7",
+      "case": "beaac8649055987a326dc97b012035a22c33b5e9de73073d76b5f3f3d1165d07",
+      "policy": "065e1ee1f67b8dbd86441aa0a6a90bee7ed445ea42c10be347cd4c4aeaca7643",
+      "vote": "b16dd0b7f77162aed9ca689d406685b26da0cf61dfcb3c946476721de4e49694"
+    },
+    "ALR-H673": {
+      "session": "175849daafa0a1f1c9c729662ec7ba5d0f22efb448e882c61954ab6241f6f7f9",
+      "case": "ad8529a4b7f15b1cae52cf6f6ffa332915aba61ab889eabb48cf3d2d78d3a531",
+      "policy": "a85c12942c4ed1cb9838e60fd954843bac4a23cf1d116139607a34da6453f033",
+      "vote": "da2861cc78cb75d39e5478bb9ca87c558b0c5cb9aedf5385da65e1d9f496bb73"
+    },
+    "ALR-H696": {
+      "session": "e8658ab806b78d9314d5d30c1018bd9da30fd375d6163d3787b7abeaaf37e800",
+      "case": "cab672bdf0192e6beeeff7edce2c1241e8cd6b75252b9f1a6db159d0bcd9aa71",
+      "policy": "c8d668d7aa308551330d3a246006fb807f7d96e567573430fbd5d622a72318a5",
+      "vote": "6e597e9312d3ab23229c6c5f3210fa37a4e05ef493a98037a1b484e0b4f424db"
+    },
+    "ALR-H749": {
+      "session": "1cefff827846b7c135cfd45071ab132ee4800e8fe769d4b6e39883a71a303b66",
+      "case": "011a6d1334355ebe2610377da304aac2b07fd0a3f6702bccc41916c01d33812a",
+      "policy": "a3dd68181b39309c9ac3584058d845b76a8d36a7746b6c9b819861783c9c65be",
+      "vote": "19992a06b65f6db82b333daefaee7d11ede4774eb93c1176705e49964df5e42f"
+    },
+    "ALR-H768": {
+      "session": "d73c633228816c70583cb535090b4f6ae84212b6dee71d5a08314805cd707164",
+      "case": "c6d4e2ad98e7e15131e8a97f1143f6c779cd7215754ca19200ff669cdc6fa5d2",
+      "policy": "6ae620f745dfeedb1176a08b0ba9cb12355dbf60eddd3d284a52394eee91a3a1",
+      "vote": "25767834d6049897fb51cd980fd0856765ce8062a84e7d3a662ada4f9abdbb14"
+    },
+    "ALR-H770": {
+      "session": "59221a974492a8fd1e3944d5a9ef1d16b32d058e2dafd245d0fe1b6d28a94f73",
+      "case": "c76c730253b8f250bbb39d2ac1a9d9219fd2d9a71896f3ef031b832f27ac37ec",
+      "policy": "c4dedeba7b1326d8550806c759418fc92ec3e14064d4ae43847cd33034d687f2",
+      "vote": "51a3ac5330e5e403052033d092b20d0df10341cbe23eeb5ab5e5bf53672ee9eb"
+    },
+    "ALR-H802": {
+      "session": "473748e5dd5ba958a258f2fe1534deacd9db755304935bb7683ad25bbf53bef3",
+      "case": "5016bbc28a393efd57646662d1c363243259cfa8da91b68170801e920f34a3ef",
+      "policy": "4d5e9da66dc6251d5722c3e33e93bf61cdbec2e72273f62b573ca9a28f57091c",
+      "vote": "ff34eb9a14e80cd16cd457d3d59eed4622990d797703c04d648044d7d640556a"
+    },
+    "ALR-H819": {
+      "session": "27c60c06779e933130bc216b1d65e7334d008734e342b924a620e459c07f65a9",
+      "case": "a642fb535dfed60e309e049a1ce747fab06213691caedb12ab95fa102ac290b6",
+      "policy": "4bf0963f85501f3f7ac905c5932486ce8b27cef455efb5e1a57c01b03b19b422",
+      "vote": "c88390257fad35ebc18b99b49a6acfcf78519d6a04a9dff5ea644232fb9dabbe"
+    },
+    "ALR-H822": {
+      "session": "938dfa68cacd74497f95da0ae3c479adc36c64600dbf6bb8e7b0891af72b7bf3",
+      "case": "164e40584e4964cbfc5509e9a3acc1336b0b4ad26902ca99396a692ed7a95d35",
+      "policy": "6737f577411fad8ce42b7ebe0a329e3654be71482376c9dd2b45b7a5da3db113",
+      "vote": "2f6fea2ace7b537696de34bc84f2488bd1d87e7a16bf83770e5ee0496f4d259d"
+    },
+    "ALR-H829": {
+      "session": "4f21ca151d062f257b3639be2fea20649725174286a1a7991f0613bafaf8e560",
+      "case": "7456b01ebb5927efb2d8e2aba681d981d6f8c9b449790dca64335aa2ef2d0e5a",
+      "policy": "722b834d8c8cdabeae3ef3cf9121089f192b0d77ebab24f44eea6cbcdea5fa5d",
+      "vote": "8489c4ef1cad5bd573feab2bac8bd256532ae0cc399c351d1533b1b362b6e608"
+    },
+    "ALR-H848": {
+      "session": "2f21062670632d79812818ee6f103b6ae964a14b5dc025754c638e3385bbfd3b",
+      "case": "764ba41e358c17b2ec829d457a775ffa4dc4c2f6f444e3ea47d395f4fc121182",
+      "policy": "1f8605e3aebb0a4d52d37cf2da142fdf55df1eca24bb3bd11283ff840366d2ee",
+      "vote": "78bdbb9672fb1d6d40d3e9656eb5bf2dabe0d7f9f296ea9a9960014e87c3f308"
+    },
+    "ALR-H858": {
+      "session": "bef185f9dac4fbee00980038bcebdc757ed054150724fff13176b7db000e448f",
+      "case": "135a1eb3ba3c6e6f6858694db93ebf187754336b52e71886d11f99c919523cec",
+      "policy": "c7fba15a5f765c9d19930016e76dc70f0f091eac8ec4ea10d7795e8073669ef6",
+      "vote": "4e3b8745fd98ff33beb7272f92f4e2e97695f0b659ea519fc2cd901073fe6699"
+    },
+    "ALR-H862": {
+      "session": "44f8ee02d99c6eb4f401af1dbc029d93ed9f8b735df2831fbd1e84e06ff8dcda",
+      "case": "01c594f4fd6746bf7f4669ce84bac071801d97a26fb810a15066861b3bbf8a3e",
+      "policy": "897d9797b4d9e16ec991f659599a5d591746ca2b6fbf0b3cf5041a47e7818354",
+      "vote": "f063ea215d11ba5c988a57beb757d92ed08bd755b2703bd1bfed90d3945fa6c3"
+    },
+    "ALR-H869": {
+      "session": "4aa2f4ae767a7e73cd0e71ebcf637b0d8c350016b47dae48d75cee10818e526e",
+      "case": "3c195078fb9abf9fdf92d850e0bb496d2d24555b670106a0bad02103fc9a463d",
+      "policy": "bf52246eb64f2e1e6a444dea5f57ba8e1208fc731f20998f4be785bd7c444ffd",
+      "vote": "89138c45b96232124602cc6c8a484a2156157d898cfcee04509948d4f63a185d"
+    },
+    "ALR-H885": {
+      "session": "5d671004464542771a2579d53ebd00863209888a37408270f1fedb4e12ac373b",
+      "case": "f06c07b1490f2133b4188b453369c8cd0f5dc15005c43ebe99ce82b07324e099",
+      "policy": "1b2af1d7050d5b897e609824c99755ceb8b2342868a4c554a4b764fa8cf232e9",
+      "vote": "e3e265254a3727ec436362cd874d38953548f600e53e083793fb9d9bd17d0624"
+    },
+    "ALR-H894": {
+      "session": "edee5d0d81b4d01e29a73b6625b94d42871ab4c112121c8e01c0ac83cddfe473",
+      "case": "6d39e428be559ee64729413e090a6f307d4b41e2eabc7a4e04e3bca02c46b37c",
+      "policy": "8600a81e35196d4c0d1ef64fc0b5e0c006686123d7d21f28500699fbf1d5496d",
+      "vote": "706973317341b6a57b9a9bfb22b50024abff2e728f9ad427fc61fd1d1092b215"
+    },
+    "ALR-H918": {
+      "session": "8e10da42dd98efa7980526cd979076a6ce3e9dc6703a7802982c85ca09732171",
+      "case": "9701e40fc90c00d7c7418f1467f9bb5f3e342cf3f259e55c846710616c743da5",
+      "policy": "8f5f7a1d4f9a32308f0e41ef29d12175337b52d9b424c42a1192b2d4ac708f28",
+      "vote": "8fc87e66bfc5876ab8fec3b958316f781d22839355414658f0771820c5b6c732"
+    },
+    "ALR-H935": {
+      "session": "9b4e582a8d00c4d3aeeb21e6dd6888e0acec874e3d7889bbf9d24705c82d851f",
+      "case": "e5beeddc9c6204834b53dad1c1230fed2b7349e5c38f765d79177691d939ae97",
+      "policy": "dc8319d5231ec2b98d62b5dee9ffd7d8475edef8e17a0aef8310016faf44e3ca",
+      "vote": "62bdfb6f6b7801d7ed0a360e1916b9019f494d166ca0c7c1bcb383b786561430"
+    },
+    "ALR-H972": {
+      "session": "4ea54df4c39793a0611b86386c7d675f24c9a4aa5681a885fcbf920e97267056",
+      "case": "d2dbea3544276f5e0a674444fbafb48b56804643017b6164b7987b0d95d28dbd",
+      "policy": "a7cca1cffadfb6573753c70a5fac94efa82a3f3fdbc8e2b658b948ac829e6151",
+      "vote": "353a9b17487d532d3e5d22adcde84b7d1df60313278724f15588fa08c8f426ea"
+    }
+  }
+}

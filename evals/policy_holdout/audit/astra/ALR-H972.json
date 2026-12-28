@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-97202",
+    "ENT-97204"
+  ],
+  "beneficial_owners": [
+    "ENT-97203"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H972",
+  "rationale": "POL-ALERT-2026 §5 requires 80% outflow. Eight KYC-inconsistent credits from six unrelated individuals totaled $10,000 October 1–9. Only $4,700 (47%) left by October 12. The October 13 debit of $3,600 falls outside the window and reaches unrelated external holder ENT-97204, wholly owned by ENT-97203. Screening and news returned no hits. No other reason applies.",
+  "valid": true,
+  "case_receipt": "c593f00fcc6e7d6f",
+  "policy_receipt": "d95aa1bb5f8d00ee",
+  "case_hash": "7daded77d8cc961226e2df0c91c44468e6c381d7d058ba4980545201918c43ca",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:02:12.804237+00:00",
+  "elapsed": 10.5,
+  "reported_cost": null
+}

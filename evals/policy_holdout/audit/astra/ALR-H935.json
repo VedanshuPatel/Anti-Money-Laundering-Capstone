@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "funnel_activity"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-93502",
+    "ENT-93504"
+  ],
+  "beneficial_owners": [
+    "ENT-93503"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H935",
+  "rationale": "POL-ALERT-2026 §5 applies on the September 12 review. Eight credits from six unrelated individuals totaled $10,000 from August 23 through September 1, contradicting KYC. TX-9193509 transferred $8,800 (88%) externally on September 4, exactly three days later. ENT-93503 owns 100% of the beneficiary. Screening and news returned no hits. No other reason applies.",
+  "valid": true,
+  "case_receipt": "0bb09d54439012ac",
+  "policy_receipt": "6337bf09be1b2ee7",
+  "case_hash": "f42ec83d2d41fe566eb3fdb6a0109cd491a3989810bc8d2252b9af92b0ecb154",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:03:30.115629+00:00",
+  "elapsed": 10.5,
+  "reported_cost": null
+}

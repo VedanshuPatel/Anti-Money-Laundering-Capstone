@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "payee_authority"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-53502",
+    "ENT-53506"
+  ],
+  "beneficial_owners": [
+    "ENT-53505"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H535",
+  "rationale": "RM-12 is in scope on 2026-09-24. Under POL-ALERT-2026 §§4–5, the September 17 debit of $26,550 reached external account EXT-8153503 instead of EXT-8153502 on INV-535-81. The September 15 callback covered the payment date but authorized INV-535-18. ENT-53505 owns 100% of the unrelated recipient. Screening and news returned no hits. No other reason applies.",
+  "valid": true,
+  "case_receipt": "1447b3d1d94e24d3",
+  "policy_receipt": "3ebd04a4c5a015a0",
+  "case_hash": "03e0c0c62b69dbe095d08702750a839fc1e8c41902286c8d01fe3ad5627e76ec",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:03:32.858572+00:00",
+  "elapsed": 11.8,
+  "reported_cost": null
+}

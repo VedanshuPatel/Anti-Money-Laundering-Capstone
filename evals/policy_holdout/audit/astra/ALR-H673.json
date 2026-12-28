@@ -1,0 +1,33 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "funnel_activity",
+    "sanctions_exposure"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-67302",
+    "ENT-67304"
+  ],
+  "beneficial_owners": [
+    "ENT-67303"
+  ],
+  "screening_result": "confirmed_match",
+  "adverse_media": "none",
+  "alert_id": "ALR-H673",
+  "rationale": "Alert §5 applies. Eight credits from six unrelated individuals totaled $10,000 on October 2–10, contrary to KYC. TX-9167309 sent 88% externally on October 11. Screening §§3–5 confirm Lodestar against EXR-67301 by name, registration VA-67304 and jurisdiction. Bella Novak owns 100%. No adverse media or other escalation reasons apply.",
+  "valid": true,
+  "case_receipt": "8c63ea8f40b209da",
+  "policy_receipt": "eda412e2fb880537",
+  "case_hash": "d78644e70cd38d5c937247c5cffe7fa6d63d3913104c8667fa9444c626b3b926",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:01:40.702346+00:00",
+  "elapsed": 10.2,
+  "reported_cost": null
+}

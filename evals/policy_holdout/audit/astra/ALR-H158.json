@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-15802",
+    "ENT-15806"
+  ],
+  "beneficial_owners": [
+    "ENT-15805"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H158",
+  "rationale": "Under POL-ALERT-2026 §§2–5, the October 11 bank callback explicitly authorized INV-158-81 and EXT-8115803 for October 7–17, covering the October 8 debit of $22,780. The external beneficiary is unrelated and wholly owned by ENT-15805. No funnel or round-tripping occurred. POL-SCREEN-2026 §§1–7 yielded no hits, faults or articles.",
+  "valid": true,
+  "case_receipt": "f823dd6ba4df5d5a",
+  "policy_receipt": "04ad035b15bb7767",
+  "case_hash": "fe80fd99782568ed80b9362e9c561774bf467924d7b063eae071c00e11dc73d2",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:00:14.023940+00:00",
+  "elapsed": 13.2,
+  "reported_cost": null
+}

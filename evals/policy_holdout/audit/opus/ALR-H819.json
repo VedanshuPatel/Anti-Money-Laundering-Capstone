@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2025",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-81902",
+    "ENT-81906"
+  ],
+  "beneficial_owners": [
+    "ENT-81905"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H819",
+  "rationale": "Review date 2026-04-01 falls under POL-ALERT-2025 §4, which accepts a signed supplier letterhead letter. DOC-691903 covers INV-819-81 and EXT-8181903 from 2026-03-20 through 2026-03-27 inclusive. It covers the USD 29,390 debit TX-9181901 on 2026-03-27. EXT-8181903 is external, so the path ends at Arbordell. No related parties. Screening list and media are empty, with no faults.",
+  "valid": true,
+  "case_receipt": "9512024b16cff7ab",
+  "policy_receipt": "c3323b0d016fa21b",
+  "case_hash": "3629947721a437457e9f10d0ca0786fdc8030380172b78d5dd1edd55dd4dd064",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:02:17.707438+00:00",
+  "elapsed": 8.2,
+  "reported_cost": 0.07131660000000001
+}

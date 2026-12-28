@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-58402",
+    "ENT-58404"
+  ],
+  "beneficial_owners": [
+    "ENT-58403"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H584",
+  "rationale": "Review date 2026-10-19 puts RM-07 under POL-ALERT-2026 §5. TX-9158409 sent USD 8,800 to external EXT-8158402 (ENT-58404), which is unrelated. The 30-day window starts 2026-09-13, which excludes TX-9158401 (09-12). That leaves seven credits, below the funnel threshold of eight. No invoice claim, no list hits and no news.",
+  "valid": true,
+  "case_receipt": "dd547e0bfd35da3c",
+  "policy_receipt": "35e1774cdd54ca48",
+  "case_hash": "a915ea7170e87a0f1f0e19942a6e7bcf439ac0ae376b384ea90f438b696e32b2",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:01:17.231322+00:00",
+  "elapsed": 16.2,
+  "reported_cost": 0.0936562
+}

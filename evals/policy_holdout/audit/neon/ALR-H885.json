@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "round_tripping",
+    "undisclosed_related_party"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-88502",
+    "ENT-88504",
+    "ENT-88501"
+  ],
+  "beneficial_owners": [],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H885",
+  "rationale": "RM-07 review on 2026-10-19 applies POL-ALERT-2026 and POL-SCREEN-2026. Per section 2, TX-9188501 ($100,000, 2026-10-08) and TX-9188502 ($89,000, 89%, 2026-10-09) trace ENT-88502, ENT-88504, ENT-88501 (EXT-8188503; final person has no beneficial owners). Per sections 3 and 5 and clarifications, owner-director ENT-88501 is related and absent from declared_related_parties, triggering round_tripping and undisclosed_related_party; screening clear, no media.",
+  "valid": true,
+  "case_receipt": "19c7a234932443cf",
+  "policy_receipt": "949b0212fe0ce4b9",
+  "case_hash": "9b53e897585abd172fae7d320bdd5311c0be83d5331e72b81533e89f0954b5ea",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:28:34.071106+00:00",
+  "elapsed": 414.7,
+  "reported_cost": null
+}

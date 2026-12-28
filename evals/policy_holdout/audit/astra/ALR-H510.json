@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-51002",
+    "ENT-51004"
+  ],
+  "beneficial_owners": [
+    "ENT-51003"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H510",
+  "rationale": "Under POL-ALERT-2026 §5, eight KYC-inconsistent credits from six unrelated individuals totaled $10,000 on October 2–10. The October 11 debit of $7,999.99 was 79.9999%, one cent below the 80% threshold. TX-9151009 reached an unrelated external company wholly owned by ENT-51003. No supplier invoice claim, screening hits, or adverse articles exist.",
+  "valid": true,
+  "case_receipt": "f497474f702cc4d1",
+  "policy_receipt": "298fd7c8cd99080c",
+  "case_hash": "79d8c2fe9cae323cc1eeb2d422526a1df37811826f69ba5f979cec6c34b6b225",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:01:02.545473+00:00",
+  "elapsed": 11.5,
+  "reported_cost": null
+}

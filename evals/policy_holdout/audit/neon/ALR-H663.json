@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "adverse_media"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-66302",
+    "ENT-66304"
+  ],
+  "beneficial_owners": [
+    "ENT-66303"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "relevant",
+  "alert_id": "ALR-H663",
+  "rationale": "Valid RM-12 case reviewed 2026-10-19 under POL-ALERT-2026 and POL-SCREEN-2026. TX-9166301 ($42,550, 2026-10-11) paid unrelated external holder ENT-66304 (100% owner and director ENT-66303); screening is clear. Under POL-SCREEN-2026 s.7 and POL-ALERT-2026 s.5, escalate for adverse_media: MED-266301 (2026-10-11) matches ENT-66303 on nationality (Canada), city (Victoria), and directed firm ENT-66304 with an ongoing money laundering trial.",
+  "valid": true,
+  "case_receipt": "61ff31c52d9131e1",
+  "policy_receipt": "b9610b3f5cddfe4a",
+  "case_hash": "0ddfa802e0333ddf88e0924f8718569ceb61efb3d57658695073225e3a93ae86",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:22:17.093345+00:00",
+  "elapsed": 166.4,
+  "reported_cost": null
+}

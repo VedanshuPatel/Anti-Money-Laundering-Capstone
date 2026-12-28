@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "listed_party_interest"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-21602",
+    "ENT-21605"
+  ],
+  "beneficial_owners": [
+    "ENT-21604"
+  ],
+  "screening_result": "confirmed_match",
+  "adverse_media": "none",
+  "alert_id": "ALR-H216",
+  "rationale": "The 2026-10-19 review falls under POL-ALERT-2026. Section 2 ends the $78,250 trace at external holder ENT-21605. Under POL-SCREEN-2026 §§2–5, director Caspian Trompeter matches EXR-21601 by name, birth date (1985-04-04) and Canadian nationality. His 7% stake triggers listed_party_interest through directorship. Vera Dudley owns 93%. No other flags or news apply.",
+  "valid": true,
+  "case_receipt": "eda6c5a3af2fd3a8",
+  "policy_receipt": "6b015099539e99ed",
+  "case_hash": "0ee48e4a0f91efaf0162628fe07da1328d290d974717c33560a999d8de8c3735",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:02:33.021963+00:00",
+  "elapsed": 11.5,
+  "reported_cost": null
+}

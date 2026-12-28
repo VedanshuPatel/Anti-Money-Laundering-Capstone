@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-76802",
+    "ENT-76804"
+  ],
+  "beneficial_owners": [
+    "ENT-76803"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H768",
+  "rationale": "Valid in-scope RM-12 review (2026-11-13) under POL-ALERT-2026 sections 5-6 and POL-SCREEN-2026. Eight tuition credits ($1,800) from 6 unrelated individuals (2026-10-28 to 2026-11-04) and $1,584 (88%) facilities outflow TX-9176809 (2026-11-05) match ENT-76802 KYC ($42,000/month), so funnel_activity fails. Unrelated ENT-76804 (owner ENT-76803) is clear with no media or invoice claim; close.",
+  "valid": true,
+  "case_receipt": "c45b77900740e4c0",
+  "policy_receipt": "515aebcc03b927b1",
+  "case_hash": "288f8a7777c48f9056259123668d70658ecb59d0f3e7d9c4d4dd7c3ca503980e",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:10:19.291034+00:00",
+  "elapsed": 182.2,
+  "reported_cost": null
+}

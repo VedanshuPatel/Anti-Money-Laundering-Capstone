@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "payee_authority"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2025",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-85802",
+    "ENT-85806"
+  ],
+  "beneficial_owners": [
+    "ENT-85805"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H858",
+  "rationale": "Valid RM-07 case reviewed 2026-06-26 under POL-ALERT-2025 and POL-SCREEN-2026. TX-9185801 (USD 29,780, 2026-06-19) settled INV-858-81 to EXT-8185803 (ENT-85806; 100% owner ENT-85805) instead of invoice account EXT-8185802. Under POL-ALERT-2025 sections 4-5, letterhead authority DOC-695803 (valid 2026-06-11 to 2026-06-17) was expired, triggering payee_authority. Unrelated entities; screening clear; no media.",
+  "valid": true,
+  "case_receipt": "8c5222cc63a39b55",
+  "policy_receipt": "6ca4d76b20193de8",
+  "case_hash": "34d75aecb9f87206367adab64956ee1be0885f85149590ac0a39246ac6d81e94",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:19:57.999537+00:00",
+  "elapsed": 105.3,
+  "reported_cost": null
+}

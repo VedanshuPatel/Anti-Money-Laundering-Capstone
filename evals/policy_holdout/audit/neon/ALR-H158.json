@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-15802",
+    "ENT-15806"
+  ],
+  "beneficial_owners": [
+    "ENT-15805"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H158",
+  "rationale": "POL-ALERT-2026 (review 2026-10-18) and POL-SCREEN-2026 apply. TX-9115801 (USD 22,780, 2026-10-08) paid EXT-8115803 (ENT-15806; owner ENT-15805) for INV-158-81 instead of EXT-8115802. Per POL-ALERT-2026 s.4 and clarifications, bank callback DOC-625803 (2026-10-11) to supplier ENT-15804 via directory details explicitly covered 2026-10-07 through 2026-10-17, validating payment-date authority. Unrelated parties, clear screening, no media; close.",
+  "valid": true,
+  "case_receipt": "9fa1e0ef97e76969",
+  "policy_receipt": "9ab24194ede7e269",
+  "case_hash": "fe80fd99782568ed80b9362e9c561774bf467924d7b063eae071c00e11dc73d2",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:06:50.368308+00:00",
+  "elapsed": 144.3,
+  "reported_cost": null
+}

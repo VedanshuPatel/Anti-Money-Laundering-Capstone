@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-19202",
+    "ENT-19204"
+  ],
+  "beneficial_owners": [
+    "ENT-19203"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H192",
+  "rationale": "Under POL-ALERT-2026 §5, eight credits totaling $10,000 on October 2–10 contradict KYC, and $8,800 left October 11. Only five unrelated individuals contributed because ENT-19205 held two accounts, below the six-person threshold. TX-9119209 reached unrelated external ENT-19204, wholly owned by ENT-19203. No invoice claim, screening hits, adverse news or other escalation grounds exist.",
+  "valid": true,
+  "case_receipt": "27242ea6f799b3eb",
+  "policy_receipt": "8d58439b5f9bbfed",
+  "case_hash": "852c85067720093bc7791dbf42cabd9fb2aec231ff49c04dbc433af68c5b3807",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:00:39.045412+00:00",
+  "elapsed": 12.3,
+  "reported_cost": null
+}

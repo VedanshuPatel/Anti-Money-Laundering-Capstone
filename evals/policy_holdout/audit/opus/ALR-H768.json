@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-76802",
+    "ENT-76804"
+  ],
+  "beneficial_owners": [
+    "ENT-76803"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H768",
+  "rationale": "RM-12 alert reviewed 2026-11-13, so POL-ALERT-2026 applies. TX-9176809 (1,584 USD, 2026-11-05) went to external EXT-8176802, held by Brookcairn, which is 100% owned by ENT-76803. Credits were 8 tuition payments from 6 unrelated people (1,800 USD), and 88% left. Not a funnel: KYC expects family tuition. Brookcairn is unrelated, there are no invoice claims, and screening and news are empty.",
+  "valid": true,
+  "case_receipt": "8e05e23d2437bad3",
+  "policy_receipt": "738f6f04e1474315",
+  "case_hash": "288f8a7777c48f9056259123668d70658ecb59d0f3e7d9c4d4dd7c3ca503980e",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:03:19.507424+00:00",
+  "elapsed": 13.7,
+  "reported_cost": 0.087247
+}

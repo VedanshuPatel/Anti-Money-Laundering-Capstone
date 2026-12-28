@@ -1,0 +1,33 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "sanctions_exposure",
+    "adverse_media"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-80202",
+    "ENT-80204"
+  ],
+  "beneficial_owners": [
+    "ENT-80203"
+  ],
+  "screening_result": "confirmed_match",
+  "adverse_media": "relevant",
+  "alert_id": "ALR-H802",
+  "rationale": "Valid RM-12 review (2026-10-19) under POL-ALERT-2026 s.2, s.5 and POL-SCREEN-2026 s.3, s.5, s.7. TX-9180201 ($42,550, 2026-10-11) traces ENT-80202 to external payee ENT-80204. 100% owner ENT-80203 matches EXR-80201 (DOB 1964-08-14, Canada), triggering sanctions_exposure (excluding listed_party_interest). MED-280201 (2026-10-04) links ENT-80204 (Virginia, VA-80204) to pending sanctions evasion charges, triggering adverse_media.",
+  "valid": true,
+  "case_receipt": "11874bc6ac8f9b63",
+  "policy_receipt": "f14145dd4a1b97c3",
+  "case_hash": "8560d1855efa9e7da0013eb14a9e066ee82810950e6dacc5411e96b26c02c7e0",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:18:12.678399+00:00",
+  "elapsed": 168.2,
+  "reported_cost": null
+}

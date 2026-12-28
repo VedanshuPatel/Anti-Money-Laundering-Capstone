@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "funnel_activity"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-93502",
+    "ENT-93504"
+  ],
+  "beneficial_owners": [
+    "ENT-93503"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H935",
+  "rationale": "Review date 2026-09-12 puts POL-ALERT-2026 §5 in force. From 2026-08-23 to 09-01, the account got eight 1,250 USD credits from six unrelated individuals. KYC excludes personal remittances. TX-9193509 sent 8,800 USD (88%) on 09-04 to outside-bank ENT-93504, wholly owned by ENT-93503. Nothing links them to the customer. Screening and news returned nothing. No invoice claim was made.",
+  "valid": true,
+  "case_receipt": "8047b361795448cf",
+  "policy_receipt": "a886603df297dd04",
+  "case_hash": "f42ec83d2d41fe566eb3fdb6a0109cd491a3989810bc8d2252b9af92b0ecb154",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:03:00.652045+00:00",
+  "elapsed": 9.7,
+  "reported_cost": 0.07794140000000001
+}

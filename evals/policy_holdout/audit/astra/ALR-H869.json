@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-86902",
+    "ENT-86904"
+  ],
+  "beneficial_owners": [
+    "ENT-86903"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H869",
+  "rationale": "The October 19, 2026 RM-12 review is in scope. Under POL-ALERT-2026 §5, eight unrelated individuals paid $1,800 on October 2–10 and $1,584 (88%) left October 11, but household tuition matches KYC. TX-9186909 reached an unrelated external company wholly owned by ENT-86903. No invoice claim, screening hit, service failure or adverse article supports escalation.",
+  "valid": true,
+  "case_receipt": "e3e128db4f0e4040",
+  "policy_receipt": "c478781f35ea7e26",
+  "case_hash": "609cd76bdd9ee41f128257e81c4f245f3f113d5c60aad7885bbd1a71cfb070e7",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:02:11.585786+00:00",
+  "elapsed": 12.8,
+  "reported_cost": null
+}

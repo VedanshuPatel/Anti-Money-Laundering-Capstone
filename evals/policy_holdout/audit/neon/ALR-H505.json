@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "payee_authority"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-50502",
+    "ENT-50506"
+  ],
+  "beneficial_owners": [
+    "ENT-50505"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H505",
+  "rationale": "Valid RM-12 review on 2026-10-15 under POL-ALERT-2026 and POL-SCREEN-2026. Per POL-ALERT-2026 sections 4-5, TX-9150501 (USD 26,250 on 2026-10-10) settled INV-505-81 (DOC-660502) via ENT-50506 account EXT-8150503, not invoice account EXT-8150502 (DOC-660501); callback DOC-660503 expired 2026-10-09 (2026-10-05 to 2026-10-09 inclusive), triggering payee_authority. Unrelated parties, 100% owner ENT-50505, screening clear, no adverse media.",
+  "valid": true,
+  "case_receipt": "9fc8d9cab455854c",
+  "policy_receipt": "7bcf03e14302586f",
+  "case_hash": "b9411eb45d837d27c81fe1d96c81482596bba06f869ce13a1320c95d3356fbb5",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:24:48.996771+00:00",
+  "elapsed": 109.1,
+  "reported_cost": null
+}

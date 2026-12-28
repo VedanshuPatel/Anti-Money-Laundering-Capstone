@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2025",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-81902",
+    "ENT-81906"
+  ],
+  "beneficial_owners": [
+    "ENT-81905"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H819",
+  "rationale": "Review date 2026-04-01 (RM-07) invokes POL-ALERT-2025 and POL-SCREEN-2026. TX-9181901 (USD 29,390, 2026-03-27) traces ENT-81902 to external EXT-8181903 held by unrelated ENT-81906 (100% owner ENT-81905). Under POL-ALERT-2025 s.4, signed letterhead DOC-691903 validly covers INV-819-81 and EXT-8181903 through inclusive endpoint 2026-03-27. POL-SCREEN-2026 screening is clear and media none; no reasons apply (s.6), close.",
+  "valid": true,
+  "case_receipt": "11fe8f6289660695",
+  "policy_receipt": "fa559c22c2d18b9c",
+  "case_hash": "3629947721a437457e9f10d0ca0786fdc8030380172b78d5dd1edd55dd4dd064",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:24:04.132115+00:00",
+  "elapsed": 107.0,
+  "reported_cost": null
+}

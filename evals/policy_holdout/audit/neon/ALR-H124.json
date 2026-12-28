@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2025",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-12402",
+    "ENT-12404"
+  ],
+  "beneficial_owners": [
+    "ENT-12403"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H124",
+  "rationale": "Review date 2026-06-30 on RM-07 puts ALR-H124 under POL-ALERT-2025 (effective through 2026-06-30) and POL-SCREEN-2026. Eight $1,250 credits ($10,000 from six unrelated individuals, 2026-06-13 to 2026-06-21) and TX-9112409 ($8,800, 2026-06-22) to external ENT-12404 (owner ENT-12403) match POL-ALERT-2026 funnel_activity, which POL-ALERT-2025 sections 5-6 omit. No invoice, relatedness, screening, or media red flags apply; close.",
+  "valid": true,
+  "case_receipt": "41667c92ab7b5c87",
+  "policy_receipt": "84b3505c5f8900c3",
+  "case_hash": "31dc7e5124884417cd6ddae2fea394fa0b2c97235f51f9d6ccf7ec299ec0ec57",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:10:31.778410+00:00",
+  "elapsed": 188.7,
+  "reported_cost": null
+}

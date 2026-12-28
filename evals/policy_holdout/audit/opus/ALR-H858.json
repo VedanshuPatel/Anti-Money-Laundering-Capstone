@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "payee_authority"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2025",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-85802",
+    "ENT-85806"
+  ],
+  "beneficial_owners": [
+    "ENT-85805"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H858",
+  "rationale": "Review date 2026-06-26 means POL-ALERT-2025 applies. TX-9185801 paid USD 29,780 on 2026-06-19 to EXT-8185803 (Eastgrove, at another bank). Invoice INV-858-81 names EXT-8185802, and DOC-695802 says the payment settled that invoice. The Cranepond letter is acceptable but only covered 11-17 June, so it had expired (section 4/5). No relationship to the customer, no list hits, no news.",
+  "valid": true,
+  "case_receipt": "29f229257bd9369a",
+  "policy_receipt": "f2553ff550d52723",
+  "case_hash": "34d75aecb9f87206367adab64956ee1be0885f85149590ac0a39246ac6d81e94",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:02:40.028780+00:00",
+  "elapsed": 8.1,
+  "reported_cost": 0.06986619999999999
+}

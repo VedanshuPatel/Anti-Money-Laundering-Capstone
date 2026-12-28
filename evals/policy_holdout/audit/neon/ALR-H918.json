@@ -1,0 +1,31 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-91802",
+    "ENT-91805"
+  ],
+  "beneficial_owners": [
+    "ENT-91803",
+    "ENT-91804"
+  ],
+  "screening_result": "possible_match_discounted",
+  "adverse_media": "none",
+  "alert_id": "ALR-H918",
+  "rationale": "Valid RM-07 review (2026-10-19) under POL-ALERT-2026 and POL-SCREEN-2026. TX-9191801 ($78,250, 2026-10-11) paid unrelated external payee ENT-91805 (owners ENT-91803 55%, ENT-91804 45%). Under POL-SCREEN-2026 Section 3, hit EXR-91801 on ENT-91803 is discounted (DOB 1966-04-04 vs 1941-11-17; Canada vs Finland). No invoice claim, funnel, round-tripping, or media applies; close per POL-ALERT-2026 Section 6.",
+  "valid": true,
+  "case_receipt": "886e274dff9495cd",
+  "policy_receipt": "ca014bb1bc0dd56e",
+  "case_hash": "ff55ade19f9a87f4c864ba701dd509f3a542cfbf65c4ee0cab74c2668c7199c9",
+  "model": "gemini-4-neon-xhigh",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "agy",
+  "finished_utc": "2026-12-23T18:21:39.402946+00:00",
+  "elapsed": 101.4,
+  "reported_cost": null
+}

@@ -1,0 +1,33 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "undisclosed_related_party",
+    "funnel_activity"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-11802",
+    "ENT-11804"
+  ],
+  "beneficial_owners": [
+    "ENT-11803"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H118",
+  "rationale": "POL-ALERT-2026 §§3–5 apply. Both companies share director ENT-11801, but KYC declares no related parties. Eight credits from six unrelated individuals totaled $10,000 during October 2–10, contrary to KYC. TX-9111809 transferred $8,800 (88%) externally on October 11. ENT-11803 owns 100% of the beneficiary. Screening and news searches returned no hits.",
+  "valid": true,
+  "case_receipt": "bb4122b97f95ccdb",
+  "policy_receipt": "9d741ae4527a6730",
+  "case_hash": "20f3ea12ad7f3234cba2cef76f0c8f5c73a5e0aaa06ca6134492c0da59ef129f",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:00:14.727078+00:00",
+  "elapsed": 13.9,
+  "reported_cost": null
+}

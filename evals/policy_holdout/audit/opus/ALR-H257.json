@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-25702",
+    "ENT-25704"
+  ],
+  "beneficial_owners": [
+    "ENT-25703"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "discounted",
+  "alert_id": "ALR-H257",
+  "rationale": "Review on 2026-10-19 applies POL-ALERT-2026. TX-9125701 (42,550 USD, 2026-10-11) went to external EXT-8125702, held by ENT-25704, owned 100% by ENT-25703. There are no related parties, no invoice claim and no credits, so no funnel. The screening list is empty. MED-225701 is discounted: it concerns a Scottish company, SC771622, not Virginia VA-25704.",
+  "valid": true,
+  "case_receipt": "05b3ff582ebdb558",
+  "policy_receipt": "dbec332d0bf90583",
+  "case_hash": "a5e1b8734564c3e440cfbfed514a63e92a6fbdb7477187fe3bc6a887d06cea51",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:02:09.460213+00:00",
+  "elapsed": 7.8,
+  "reported_cost": 0.0660062
+}

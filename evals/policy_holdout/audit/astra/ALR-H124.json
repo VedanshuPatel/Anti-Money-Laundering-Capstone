@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2025",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-12402",
+    "ENT-12404"
+  ],
+  "beneficial_owners": [
+    "ENT-12403"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H124",
+  "rationale": "The 2026-06-30 review falls under POL-ALERT-2025 §5, which excludes funnel_activity despite eight KYC-inconsistent credits totaling $10,000 from six individuals and an 88% outflow. TX-9112409 ends at unrelated external holder ENT-12404, wholly owned by ENT-12403. No supplier invoice claim, screening hits, service failures or adverse news exist.",
+  "valid": true,
+  "case_receipt": "6c51140696103569",
+  "policy_receipt": "0a5464ebd64e4286",
+  "case_hash": "31dc7e5124884417cd6ddae2fea394fa0b2c97235f51f9d6ccf7ec299ec0ec57",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:03:38.315189+00:00",
+  "elapsed": 10.8,
+  "reported_cost": null
+}

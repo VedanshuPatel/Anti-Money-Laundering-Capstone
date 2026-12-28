@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-13602",
+    "ENT-13604"
+  ],
+  "beneficial_owners": [
+    "ENT-13603"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "discounted",
+  "alert_id": "ALR-H136",
+  "rationale": "The 2026-10-19 review uses POL-ALERT-2026. TX-9113601 sent 42,550 USD on 2026-10-11 to EXT-8113602 at an outside bank, so the trace ends at ENT-13604, owned 100% by ENT-13603. No shared director, owner or address with the customer. No invoice claim and no credits. The screening list is empty. MED-213601's bribery charge ended in acquittal on 2026-10-16 (MED-213602).",
+  "valid": true,
+  "case_receipt": "c9eaa6406542ce57",
+  "policy_receipt": "6d960edfab262878",
+  "case_hash": "5171a967f3f3b7e9f4992a9a3c3151bc5fdfe85b9c267d0f74038d1bc6cbfa2d",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:00:35.034643+00:00",
+  "elapsed": 8.3,
+  "reported_cost": 0.067097
+}

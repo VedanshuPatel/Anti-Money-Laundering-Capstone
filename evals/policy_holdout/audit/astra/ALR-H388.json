@@ -1,0 +1,32 @@
+{
+  "disposition": "escalate",
+  "reasons": [
+    "payee_authority"
+  ],
+  "policy_ids": [
+    "POL-ALERT-2025",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-38802",
+    "ENT-38806"
+  ],
+  "beneficial_owners": [
+    "ENT-38805"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H388",
+  "rationale": "The 2026-05-29 RM-07 review falls under POL-ALERT-2025 §§4–5. TX-9138801 paid USD 25,080 to external account EXT-8138803 on 2026-05-20. Invoice INV-388-81 specified EXT-8138802. The signed supplier letter became effective on 2026-05-22, leaving payment unauthorized. ENT-38805 owns 100% of the unrelated recipient. Screening and news searches returned no hits.",
+  "valid": true,
+  "case_receipt": "cb49ad6498be362d",
+  "policy_receipt": "de9cf1758fbdc2c5",
+  "case_hash": "266759e28573b293ccbfeb44a0f04e1c494949d9d2462852869780dcc4f4f00c",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:03:19.592605+00:00",
+  "elapsed": 11.9,
+  "reported_cost": null
+}

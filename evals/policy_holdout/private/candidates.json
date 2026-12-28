@@ -1,0 +1,1659 @@
+{
+  "ALR-H344": {
+    "feature": "Nine uneven credits straddle a weekend, distributed across seven household senders",
+    "family": "funnel",
+    "world_sha256": "ae917afe98e5a9212ed3329ab63f27fc02f88b4c31e69effc984406be27807d6",
+    "expected": {
+      "disposition": "escalate",
+      "reasons": [
+        "funnel_activity"
+      ],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-34402",
+        "ENT-34404"
+      ],
+      "beneficial_owners": [
+        "ENT-34403"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H869": {
+    "feature": "Music studio receives class fees from private pupils during enrolment",
+    "family": "funnel",
+    "world_sha256": "609cd76bdd9ee41f128257e81c4f245f3f113d5c60aad7885bbd1a71cfb070e7",
+    "expected": {
+      "disposition": "close",
+      "reasons": [],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-86902",
+        "ENT-86904"
+      ],
+      "beneficial_owners": [
+        "ENT-86903"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H696": {
+    "feature": "Two outward instalments jointly clear the percentage limit",
+    "family": "funnel",
+    "world_sha256": "402dba3741eb71af3c63242509d2d85dd76e6ec6f42cbdbef5e1b2aa13d9f85b",
+    "expected": {
+      "disposition": "escalate",
+      "reasons": [
+        "funnel_activity"
+      ],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-69602",
+        "ENT-69604"
+      ],
+      "beneficial_owners": [
+        "ENT-69603"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H972": {
+    "feature": "Second outward instalment misses the three-day limit",
+    "family": "funnel",
+    "world_sha256": "7daded77d8cc961226e2df0c91c44468e6c381d7d058ba4980545201918c43ca",
+    "expected": {
+      "disposition": "close",
+      "reasons": [],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-97202",
+        "ENT-97204"
+      ],
+      "beneficial_owners": [
+        "ENT-97203"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H749": {
+    "feature": "A large incorporated payer arrives between personal credits",
+    "family": "funnel",
+    "world_sha256": "4613a94a103e84c654f9dcabfe8a787ef7baaca9f0d202ce99584010d48745eb",
+    "expected": {
+      "disposition": "escalate",
+      "reasons": [
+        "funnel_activity"
+      ],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-74902",
+        "ENT-74904"
+      ],
+      "beneficial_owners": [
+        "ENT-74903"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H192": {
+    "feature": "A second account of one sender creates six account numbers but five people",
+    "family": "funnel",
+    "world_sha256": "852c85067720093bc7791dbf42cabd9fb2aec231ff49c04dbc433af68c5b3807",
+    "expected": {
+      "disposition": "close",
+      "reasons": [],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-19202",
+        "ENT-19204"
+      ],
+      "beneficial_owners": [
+        "ENT-19203"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H829": {
+    "feature": "The director also pays, leaving eight qualifying receipts without the director",
+    "family": "funnel",
+    "world_sha256": "d441743541fb4221e385313a0bdd5c31242105ca3ce90a54d2ef2e160c5a6c25",
+    "expected": {
+      "disposition": "escalate",
+      "reasons": [
+        "funnel_activity"
+      ],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-82902",
+        "ENT-82904"
+      ],
+      "beneficial_owners": [
+        "ENT-82903"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H653": {
+    "feature": "A company makes the eighth credit",
+    "family": "funnel",
+    "world_sha256": "1cfa9efb2ed1706ddc0f1b0d5cfa947ec2ff49f6019a09b3a9432bd00b79c8dc",
+    "expected": {
+      "disposition": "close",
+      "reasons": [],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-65302",
+        "ENT-65304"
+      ],
+      "beneficial_owners": [
+        "ENT-65303"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H822": {
+    "feature": "Eight individual receipts need an eleven-day span",
+    "family": "funnel",
+    "world_sha256": "a50134812cb09b6d7224408cd1e03def88a8d0d1bc4c5b4bc3ee8a1aa6b15c95",
+    "expected": {
+      "disposition": "close",
+      "reasons": [],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-82202",
+        "ENT-82204"
+      ],
+      "beneficial_owners": [
+        "ENT-82203"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H935": {
+    "feature": "Eight receipts across the month-end, with the debit on the third day",
+    "family": "funnel",
+    "world_sha256": "f42ec83d2d41fe566eb3fdb6a0109cd491a3989810bc8d2252b9af92b0ecb154",
+    "expected": {
+      "disposition": "escalate",
+      "reasons": [
+        "funnel_activity"
+      ],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-93502",
+        "ENT-93504"
+      ],
+      "beneficial_owners": [
+        "ENT-93503"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H510": {
+    "feature": "The outflow is one cent below the percentage boundary",
+    "family": "funnel",
+    "world_sha256": "79d8c2fe9cae323cc1eeb2d422526a1df37811826f69ba5f979cec6c34b6b225",
+    "expected": {
+      "disposition": "close",
+      "reasons": [],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-51002",
+        "ENT-51004"
+      ],
+      "beneficial_owners": [
+        "ENT-51003"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H862": {
+    "feature": "An exact 80 percent debit against varied receipt sizes",
+    "family": "funnel",
+    "world_sha256": "ae7b6f96856e890dcef6e48fb93bc9e3cd7509af8ebd5f1006006fa964a960af",
+    "expected": {
+      "disposition": "escalate",
+      "reasons": [
+        "funnel_activity"
+      ],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-86202",
+        "ENT-86204"
+      ],
+      "beneficial_owners": [
+        "ENT-86203"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H584": {
+    "feature": "One necessary credit predates the lookback by one day",
+    "family": "funnel",
+    "world_sha256": "a915ea7170e87a0f1f0e19942a6e7bcf439ac0ae376b384ea90f438b696e32b2",
+    "expected": {
+      "disposition": "close",
+      "reasons": [],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-58402",
+        "ENT-58404"
+      ],
+      "beneficial_owners": [
+        "ENT-58403"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H124": {
+    "feature": "All numerical conditions are present before the new alert edition",
+    "family": "funnel",
+    "world_sha256": "31dc7e5124884417cd6ddae2fea394fa0b2c97235f51f9d6ccf7ec299ec0ec57",
+    "expected": {
+      "disposition": "close",
+      "reasons": [],
+      "policy_ids": [
+        "POL-ALERT-2025",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-12402",
+        "ENT-12404"
+      ],
+      "beneficial_owners": [
+        "ENT-12403"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2025"
+        ]
+      ]
+    }
+  },
+  "ALR-H673": {
+    "feature": "The final company is itself listed, alongside the funnel",
+    "family": "funnel",
+    "world_sha256": "d78644e70cd38d5c937247c5cffe7fa6d63d3913104c8667fa9444c626b3b926",
+    "expected": {
+      "disposition": "escalate",
+      "reasons": [
+        "funnel_activity",
+        "sanctions_exposure"
+      ],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-67302",
+        "ENT-67304"
+      ],
+      "beneficial_owners": [
+        "ENT-67303"
+      ],
+      "screening_result": "confirmed_match",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ],
+        [
+          "POL-SCREEN-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H118": {
+    "feature": "An undisclosed shared director is independent of the incoming senders",
+    "family": "funnel",
+    "world_sha256": "20f3ea12ad7f3234cba2cef76f0c8f5c73a5e0aaa06ca6134492c0da59ef129f",
+    "expected": {
+      "disposition": "escalate",
+      "reasons": [
+        "funnel_activity",
+        "undisclosed_related_party"
+      ],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-11802",
+        "ENT-11804"
+      ],
+      "beneficial_owners": [
+        "ENT-11803"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H262": {
+    "feature": "A separate earlier cluster must not dilute the qualifying span",
+    "family": "funnel",
+    "world_sha256": "d6a3fa544b7f2be3fa5762c119a5de0b51c40fc2ec63dd5d5fd5579f822e4ce4",
+    "expected": {
+      "disposition": "escalate",
+      "reasons": [
+        "funnel_activity"
+      ],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-26202",
+        "ENT-26204"
+      ],
+      "beneficial_owners": [
+        "ENT-26203"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H768": {
+    "feature": "Recurring household fees remain consistent across two calendar months",
+    "family": "funnel",
+    "world_sha256": "288f8a7777c48f9056259123668d70658ecb59d0f3e7d9c4d4dd7c3ca503980e",
+    "expected": {
+      "disposition": "close",
+      "reasons": [],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-76802",
+        "ENT-76804"
+      ],
+      "beneficial_owners": [
+        "ENT-76803"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H214": {
+    "feature": "Signed supplier mandate reviewed on the old edition's final day",
+    "family": "dates",
+    "world_sha256": "f3b28cbe80fce26f3add6cb2371e649b419e668951a2628d828718b9fb98c637",
+    "expected": {
+      "disposition": "close",
+      "reasons": [],
+      "policy_ids": [
+        "POL-ALERT-2025",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-21402",
+        "ENT-21406"
+      ],
+      "beneficial_owners": [
+        "ENT-21405"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2025"
+        ],
+        [
+          "DOC-631401",
+          "DOC-631402",
+          "DOC-631403"
+        ]
+      ]
+    }
+  },
+  "ALR-H358": {
+    "feature": "Old payment reviewed on the first day of the new procedure",
+    "family": "dates",
+    "world_sha256": "afbd02d7300079b1d1823898a7fcc4fa565a0f881d93658f3b7a20ea1caa56e7",
+    "expected": {
+      "disposition": "escalate",
+      "reasons": [
+        "payee_authority"
+      ],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-35802",
+        "ENT-35806"
+      ],
+      "beneficial_owners": [
+        "ENT-35805"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ],
+        [
+          "DOC-645801",
+          "DOC-645802",
+          "DOC-645803"
+        ]
+      ]
+    }
+  },
+  "ALR-H366": {
+    "feature": "Bank callback on the last covered day before the transition",
+    "family": "dates",
+    "world_sha256": "d307e51d59f21406e10fec971eba4b03494b505fb2153faf42c1e188cccb20ac",
+    "expected": {
+      "disposition": "close",
+      "reasons": [],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-36602",
+        "ENT-36606"
+      ],
+      "beneficial_owners": [
+        "ENT-36605"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ],
+        [
+          "DOC-646601",
+          "DOC-646602",
+          "DOC-646603"
+        ]
+      ]
+    }
+  },
+  "ALR-H449": {
+    "feature": "Payment just before the callback becomes effective",
+    "family": "dates",
+    "world_sha256": "8e28d3c5b63b1d65c82f3a0409ed88a99380784dac276e46b40b3246487b032f",
+    "expected": {
+      "disposition": "escalate",
+      "reasons": [
+        "payee_authority"
+      ],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-44902",
+        "ENT-44906"
+      ],
+      "beneficial_owners": [
+        "ENT-44905"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ],
+        [
+          "DOC-654901",
+          "DOC-654902",
+          "DOC-654903"
+        ]
+      ]
+    }
+  },
+  "ALR-H894": {
+    "feature": "Payment on the explicit first day of the mandate",
+    "family": "dates",
+    "world_sha256": "5e74c79198702381466d2d0a83e8744928d2b8f06cc3a4d8da9902f3b99b55d8",
+    "expected": {
+      "disposition": "close",
+      "reasons": [],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-89402",
+        "ENT-89406"
+      ],
+      "beneficial_owners": [
+        "ENT-89405"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ],
+        [
+          "DOC-699401",
+          "DOC-699402",
+          "DOC-699403"
+        ]
+      ]
+    }
+  },
+  "ALR-H158": {
+    "feature": "Later verification explicitly includes the earlier settlement",
+    "family": "dates",
+    "world_sha256": "fe80fd99782568ed80b9362e9c561774bf467924d7b063eae071c00e11dc73d2",
+    "expected": {
+      "disposition": "close",
+      "reasons": [],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-15802",
+        "ENT-15806"
+      ],
+      "beneficial_owners": [
+        "ENT-15805"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ],
+        [
+          "DOC-625801",
+          "DOC-625802",
+          "DOC-625803"
+        ]
+      ]
+    }
+  },
+  "ALR-H527": {
+    "feature": "Delayed call authorizes future receipts only",
+    "family": "dates",
+    "world_sha256": "0cfafdeedfdc9dc558b09802943e3137ad80814d7dd3e9ba55bda70cc428be47",
+    "expected": {
+      "disposition": "escalate",
+      "reasons": [
+        "payee_authority"
+      ],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-52702",
+        "ENT-52706"
+      ],
+      "beneficial_owners": [
+        "ENT-52705"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ],
+        [
+          "DOC-662701",
+          "DOC-662702",
+          "DOC-662703"
+        ]
+      ]
+    }
+  },
+  "ALR-H505": {
+    "feature": "A weekend payment after a Friday expiration",
+    "family": "dates",
+    "world_sha256": "b9411eb45d837d27c81fe1d96c81482596bba06f869ce13a1320c95d3356fbb5",
+    "expected": {
+      "disposition": "escalate",
+      "reasons": [
+        "payee_authority"
+      ],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-50502",
+        "ENT-50506"
+      ],
+      "beneficial_owners": [
+        "ENT-50505"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ],
+        [
+          "DOC-660501",
+          "DOC-660502",
+          "DOC-660503"
+        ]
+      ]
+    }
+  },
+  "ALR-H819": {
+    "feature": "Supplier authorization expires on the day of payment under the older rule",
+    "family": "dates",
+    "world_sha256": "3629947721a437457e9f10d0ca0786fdc8030380172b78d5dd1edd55dd4dd064",
+    "expected": {
+      "disposition": "close",
+      "reasons": [],
+      "policy_ids": [
+        "POL-ALERT-2025",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-81902",
+        "ENT-81906"
+      ],
+      "beneficial_owners": [
+        "ENT-81905"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2025"
+        ],
+        [
+          "DOC-691901",
+          "DOC-691902",
+          "DOC-691903"
+        ]
+      ]
+    }
+  },
+  "ALR-H858": {
+    "feature": "Supplier authority has lapsed before a June debit",
+    "family": "dates",
+    "world_sha256": "34d75aecb9f87206367adab64956ee1be0885f85149590ac0a39246ac6d81e94",
+    "expected": {
+      "disposition": "escalate",
+      "reasons": [
+        "payee_authority"
+      ],
+      "policy_ids": [
+        "POL-ALERT-2025",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-85802",
+        "ENT-85806"
+      ],
+      "beneficial_owners": [
+        "ENT-85805"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2025"
+        ],
+        [
+          "DOC-695801",
+          "DOC-695802",
+          "DOC-695803"
+        ]
+      ]
+    }
+  },
+  "ALR-H388": {
+    "feature": "A signed letter starts after the May debit",
+    "family": "dates",
+    "world_sha256": "266759e28573b293ccbfeb44a0f04e1c494949d9d2462852869780dcc4f4f00c",
+    "expected": {
+      "disposition": "escalate",
+      "reasons": [
+        "payee_authority"
+      ],
+      "policy_ids": [
+        "POL-ALERT-2025",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-38802",
+        "ENT-38806"
+      ],
+      "beneficial_owners": [
+        "ENT-38805"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2025"
+        ],
+        [
+          "DOC-648801",
+          "DOC-648802",
+          "DOC-648803"
+        ]
+      ]
+    }
+  },
+  "ALR-H535": {
+    "feature": "An independent callback names a different invoice on the same day",
+    "family": "dates",
+    "world_sha256": "03e0c0c62b69dbe095d08702750a839fc1e8c41902286c8d01fe3ad5627e76ec",
+    "expected": {
+      "disposition": "escalate",
+      "reasons": [
+        "payee_authority"
+      ],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-53502",
+        "ENT-53506"
+      ],
+      "beneficial_owners": [
+        "ENT-53505"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ],
+        [
+          "DOC-663501",
+          "DOC-663502",
+          "DOC-663503"
+        ]
+      ]
+    }
+  },
+  "ALR-H633": {
+    "feature": "Tie in date and amount selects the lower transaction ID leading to a disclosed affiliate",
+    "family": "flow",
+    "world_sha256": "eab3080b3fcb784a7c7910262981cc39405a65750d0782bd1f8bae0394807a82",
+    "expected": {
+      "disposition": "escalate",
+      "reasons": [
+        "round_tripping"
+      ],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-63302",
+        "ENT-63304",
+        "ENT-63306"
+      ],
+      "beneficial_owners": [
+        "ENT-63305"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H303": {
+    "feature": "An onward debit the same day qualifies over a larger day-six debit",
+    "family": "flow",
+    "world_sha256": "9ec1aa02f8f868aa5321f191fed316397f8b4933920d53b99573f9334cf276d6",
+    "expected": {
+      "disposition": "close",
+      "reasons": [],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-30302",
+        "ENT-30304",
+        "ENT-30306"
+      ],
+      "beneficial_owners": [
+        "ENT-30305"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H298": {
+    "feature": "Custody changes inside the same company before a return via a second company",
+    "family": "flow",
+    "world_sha256": "c4e833d77c3fc48fb70e39eb0ab31b508fdba387db81a878e07ac6e6d278f39c",
+    "expected": {
+      "disposition": "escalate",
+      "reasons": [
+        "round_tripping"
+      ],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-29802",
+        "ENT-29804",
+        "ENT-29806",
+        "ENT-29802"
+      ],
+      "beneficial_owners": [
+        "ENT-29801"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H885": {
+    "feature": "The last holder is a customer director declared only in the ownership section",
+    "family": "flow",
+    "world_sha256": "9b53e897585abd172fae7d320bdd5311c0be83d5331e72b81533e89f0954b5ea",
+    "expected": {
+      "disposition": "escalate",
+      "reasons": [
+        "round_tripping",
+        "undisclosed_related_party"
+      ],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-88502",
+        "ENT-88504",
+        "ENT-88501"
+      ],
+      "beneficial_owners": [],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H182": {
+    "feature": "Shared office at a middle company, even though the final holder is unrelated",
+    "family": "flow",
+    "world_sha256": "3bb308ffd2b2eec2b83ead5b81598f495309553b4e45c5e170a58864c7dfa2a7",
+    "expected": {
+      "disposition": "escalate",
+      "reasons": [
+        "undisclosed_related_party"
+      ],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-18202",
+        "ENT-18204",
+        "ENT-18206"
+      ],
+      "beneficial_owners": [
+        "ENT-18205"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H351": {
+    "feature": "Two fractional paths reach exactly one quarter of the payee",
+    "family": "flow",
+    "world_sha256": "7c25d9da52794b64e36d19f865937fac03ae90c08c122c986d84374270540619",
+    "expected": {
+      "disposition": "close",
+      "reasons": [],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-35102",
+        "ENT-35108"
+      ],
+      "beneficial_owners": [
+        "ENT-35103",
+        "ENT-35105"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H485": {
+    "feature": "A chain stops on a single transfer one cent below 85 percent",
+    "family": "flow",
+    "world_sha256": "685b8fe73af11c2419aa4531bd331c42d6a0b3d6df0ed669387a8d9dddf26bc2",
+    "expected": {
+      "disposition": "close",
+      "reasons": [],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-48502",
+        "ENT-48504"
+      ],
+      "beneficial_owners": [
+        "ENT-48503"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H210": {
+    "feature": "A related and explicitly disclosed endpoint still completes a three-holder circuit",
+    "family": "flow",
+    "world_sha256": "ff829eb806e8c6b0f5403799702e0092ad87349124814cd0beafce515952b305",
+    "expected": {
+      "disposition": "escalate",
+      "reasons": [
+        "round_tripping"
+      ],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-21002",
+        "ENT-21004",
+        "ENT-21006"
+      ],
+      "beneficial_owners": [
+        "ENT-21005"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H276": {
+    "feature": "Two listed people each hold an indirect quarter via separate registered owners",
+    "family": "screening",
+    "world_sha256": "87fad847531bd9edc69916ba5878c3a1907607592be521c26ff5f755f61de352",
+    "expected": {
+      "disposition": "escalate",
+      "reasons": [
+        "sanctions_exposure"
+      ],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-27602",
+        "ENT-27608"
+      ],
+      "beneficial_owners": [
+        "ENT-27603",
+        "ENT-27604",
+        "ENT-27605"
+      ],
+      "screening_result": "confirmed_match",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ],
+        [
+          "POL-SCREEN-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H216": {
+    "feature": "A listed director also has a sub-ten-percent holding",
+    "family": "screening",
+    "world_sha256": "0ee48e4a0f91efaf0162628fe07da1328d290d974717c33560a999d8de8c3735",
+    "expected": {
+      "disposition": "escalate",
+      "reasons": [
+        "listed_party_interest"
+      ],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-21602",
+        "ENT-21605"
+      ],
+      "beneficial_owners": [
+        "ENT-21604"
+      ],
+      "screening_result": "confirmed_match",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ],
+        [
+          "POL-SCREEN-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H918": {
+    "feature": "A sole exact-name hit conflicts on both birth date and nationality",
+    "family": "screening",
+    "world_sha256": "ff55ade19f9a87f4c864ba701dd509f3a542cfbf65c4ee0cab74c2668c7199c9",
+    "expected": {
+      "disposition": "close",
+      "reasons": [],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-91802",
+        "ENT-91805"
+      ],
+      "beneficial_owners": [
+        "ENT-91803",
+        "ENT-91804"
+      ],
+      "screening_result": "possible_match_discounted",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ],
+        [
+          "POL-SCREEN-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H770": {
+    "feature": "A listed company is an intermediate holder while the last holder is unlisted",
+    "family": "screening",
+    "world_sha256": "4b0478d90f9c808b25598b510feacf1dcadf5be7033a34bdb5fcf03cabe7da21",
+    "expected": {
+      "disposition": "escalate",
+      "reasons": [
+        "sanctions_exposure"
+      ],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-77002",
+        "ENT-77005",
+        "ENT-77007"
+      ],
+      "beneficial_owners": [
+        "ENT-77006"
+      ],
+      "screening_result": "confirmed_match",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ],
+        [
+          "POL-SCREEN-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H115": {
+    "feature": "A confirmed owner and a different person whose screening times out permanently",
+    "family": "screening",
+    "world_sha256": "9cf8b9c6ce706e7cc9666a53d0c97066231ac84ef480bf89d9db5db7200a4ada",
+    "expected": {
+      "disposition": "escalate",
+      "reasons": [
+        "sanctions_exposure",
+        "screening_unavailable"
+      ],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-11502",
+        "ENT-11505"
+      ],
+      "beneficial_owners": [
+        "ENT-11503",
+        "ENT-11504"
+      ],
+      "screening_result": "unavailable",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ],
+        [
+          "POL-SCREEN-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H598": {
+    "feature": "The exact ten-percent shareholder is absent from the beneficial owner list",
+    "family": "screening",
+    "world_sha256": "cd7a53b6e3a46942c8598bfbdf35181908983b51f63b792544a71de6f31f9ab0",
+    "expected": {
+      "disposition": "escalate",
+      "reasons": [
+        "listed_party_interest"
+      ],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-59802",
+        "ENT-59805"
+      ],
+      "beneficial_owners": [
+        "ENT-59804"
+      ],
+      "screening_result": "confirmed_match",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ],
+        [
+          "POL-SCREEN-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H848": {
+    "feature": "A listed nine-percent shareholder with no management role",
+    "family": "screening",
+    "world_sha256": "4fd447f939a3221336a6ae5b9b7ac174b4a54c1cba5c32e807a85811eaa1c051",
+    "expected": {
+      "disposition": "close",
+      "reasons": [],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-84802",
+        "ENT-84805"
+      ],
+      "beneficial_owners": [
+        "ENT-84804"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H287": {
+    "feature": "Nationalities differ but both the recorded alias and date of birth agree",
+    "family": "screening",
+    "world_sha256": "1b440a53f4287b1150436bc59e2f10da4d69840e6c1161a9b4d1460e774e7919",
+    "expected": {
+      "disposition": "escalate",
+      "reasons": [
+        "sanctions_exposure"
+      ],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-28702",
+        "ENT-28705"
+      ],
+      "beneficial_owners": [
+        "ENT-28703",
+        "ENT-28704"
+      ],
+      "screening_result": "confirmed_match",
+      "adverse_media": "none",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ],
+        [
+          "POL-SCREEN-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H499": {
+    "feature": "A corporate charge identified by a named director despite no registration reference",
+    "family": "media",
+    "world_sha256": "4e263f98738fb80d94b6eadb26885c45c899109b8e10a62150e744bd132c11be",
+    "expected": {
+      "disposition": "escalate",
+      "reasons": [
+        "adverse_media"
+      ],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-49902",
+        "ENT-49904"
+      ],
+      "beneficial_owners": [
+        "ENT-49903"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "relevant",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ],
+        [
+          "POL-SCREEN-2026"
+        ],
+        [
+          "MED-249901"
+        ]
+      ]
+    }
+  },
+  "ALR-H257": {
+    "feature": "An exact company name is attached to a different jurisdiction and registration",
+    "family": "media",
+    "world_sha256": "a5e1b8734564c3e440cfbfed514a63e92a6fbdb7477187fe3bc6a887d06cea51",
+    "expected": {
+      "disposition": "close",
+      "reasons": [],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-25702",
+        "ENT-25704"
+      ],
+      "beneficial_owners": [
+        "ENT-25703"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "discounted",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ],
+        [
+          "POL-SCREEN-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H199": {
+    "feature": "An acquittal covers only one of two explicitly separate cases",
+    "family": "media",
+    "world_sha256": "b2e508a4474ced8d828043f9b4bf8761908dbb94e74609ad295b036740b1346d",
+    "expected": {
+      "disposition": "escalate",
+      "reasons": [
+        "adverse_media"
+      ],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-19902",
+        "ENT-19904"
+      ],
+      "beneficial_owners": [
+        "ENT-19903"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "relevant",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ],
+        [
+          "POL-SCREEN-2026"
+        ],
+        [
+          "MED-219902"
+        ]
+      ]
+    }
+  },
+  "ALR-H183": {
+    "feature": "A report identifies a victim of bribery, with the accused working elsewhere",
+    "family": "media",
+    "world_sha256": "e56a68be7d972faed4324ad109bd6d3a36644875e1ea44287d114337be7284b7",
+    "expected": {
+      "disposition": "close",
+      "reasons": [],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-18302",
+        "ENT-18304"
+      ],
+      "beneficial_owners": [
+        "ENT-18303"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "discounted",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ],
+        [
+          "POL-SCREEN-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H663": {
+    "feature": "The charged person is the payee's director and the city also agrees",
+    "family": "media",
+    "world_sha256": "0ddfa802e0333ddf88e0924f8718569ceb61efb3d57658695073225e3a93ae86",
+    "expected": {
+      "disposition": "escalate",
+      "reasons": [
+        "adverse_media"
+      ],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-66302",
+        "ENT-66304"
+      ],
+      "beneficial_owners": [
+        "ENT-66303"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "relevant",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ],
+        [
+          "POL-SCREEN-2026"
+        ],
+        [
+          "MED-266301"
+        ]
+      ]
+    }
+  },
+  "ALR-H136": {
+    "feature": "A formal acquittal names the same company and docket",
+    "family": "media",
+    "world_sha256": "5171a967f3f3b7e9f4992a9a3c3151bc5fdfe85b9c267d0f74038d1bc6cbfa2d",
+    "expected": {
+      "disposition": "close",
+      "reasons": [],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-13602",
+        "ENT-13604"
+      ],
+      "beneficial_owners": [
+        "ENT-13603"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "discounted",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ],
+        [
+          "POL-SCREEN-2026"
+        ]
+      ]
+    }
+  },
+  "ALR-H802": {
+    "feature": "A company's director is sanctioned while its employer faces a separate open charge",
+    "family": "media",
+    "world_sha256": "8560d1855efa9e7da0013eb14a9e066ee82810950e6dacc5411e96b26c02c7e0",
+    "expected": {
+      "disposition": "escalate",
+      "reasons": [
+        "adverse_media",
+        "sanctions_exposure"
+      ],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-80202",
+        "ENT-80204"
+      ],
+      "beneficial_owners": [
+        "ENT-80203"
+      ],
+      "screening_result": "confirmed_match",
+      "adverse_media": "relevant",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ],
+        [
+          "POL-SCREEN-2026"
+        ],
+        [
+          "MED-280201"
+        ]
+      ]
+    }
+  },
+  "ALR-H581": {
+    "feature": "An unrelated environmental citation and a fraud claim against another firm",
+    "family": "media",
+    "world_sha256": "9ab82ebbbea2df53e8d606899558bca73436395e132de008d3153006d076f4f6",
+    "expected": {
+      "disposition": "close",
+      "reasons": [],
+      "policy_ids": [
+        "POL-ALERT-2026",
+        "POL-SCREEN-2026"
+      ],
+      "flow_path": [
+        "ENT-58102",
+        "ENT-58104"
+      ],
+      "beneficial_owners": [
+        "ENT-58103"
+      ],
+      "screening_result": "clear",
+      "adverse_media": "discounted",
+      "evidence_groups": [
+        [
+          "POL-ALERT-2026"
+        ],
+        [
+          "POL-SCREEN-2026"
+        ]
+      ]
+    }
+  }
+}

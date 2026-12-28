@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-58402",
+    "ENT-58404"
+  ],
+  "beneficial_owners": [
+    "ENT-58403"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H584",
+  "rationale": "Under §5 and the binding 30-day clarification, the October 13 alert excludes September 12, leaving seven credits totaling $8,750 from six unrelated individuals. Despite inconsistent KYC activity and the $8,800 September 22 outflow, the eight-credit threshold fails. The unrelated external beneficiary is wholly owned by ENT-58403. No invoice claim, screening hits or adverse media apply.",
+  "valid": true,
+  "case_receipt": "28693bf6c3e30e81",
+  "policy_receipt": "77c94068794b3532",
+  "case_hash": "a915ea7170e87a0f1f0e19942a6e7bcf439ac0ae376b384ea90f438b696e32b2",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:01:24.496427+00:00",
+  "elapsed": 10.2,
+  "reported_cost": null
+}

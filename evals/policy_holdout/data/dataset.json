@@ -1,0 +1,5729 @@
+{
+  "name": "Orchid synthetic queue",
+  "version": "2.0",
+  "screening_list_version": "ORCHID 2026-01-02",
+  "alerts": [
+    {
+      "alert_id": "ALR-H115",
+      "customer_id": "ENT-11502",
+      "account_id": "NMB-8111501",
+      "rule_id": "RM-12",
+      "alert_date": "2026-10-13",
+      "review_date": "2026-10-19",
+      "narrative": "Payments desk referral 115. Reconcile the outgoing item with the available records.",
+      "triggered_transactions": [
+        "TX-9111501"
+      ],
+      "documents": []
+    },
+    {
+      "alert_id": "ALR-H118",
+      "customer_id": "ENT-11802",
+      "account_id": "NMB-8111801",
+      "rule_id": "RM-07",
+      "alert_date": "2026-10-13",
+      "review_date": "2026-10-19",
+      "narrative": "Payments desk referral 118. Reconcile the outgoing item with the available records.",
+      "triggered_transactions": [
+        "TX-9111801",
+        "TX-9111802",
+        "TX-9111803",
+        "TX-9111804",
+        "TX-9111805",
+        "TX-9111806",
+        "TX-9111807",
+        "TX-9111808",
+        "TX-9111809"
+      ],
+      "documents": []
+    },
+    {
+      "alert_id": "ALR-H136",
+      "customer_id": "ENT-13602",
+      "account_id": "NMB-8113601",
+      "rule_id": "RM-07",
+      "alert_date": "2026-10-13",
+      "review_date": "2026-10-19",
+      "narrative": "Payments desk referral 136. Reconcile the outgoing item with the available records.",
+      "triggered_transactions": [
+        "TX-9113601"
+      ],
+      "documents": []
+    },
+    {
+      "alert_id": "ALR-H158",
+      "customer_id": "ENT-15802",
+      "account_id": "NMB-8115801",
+      "rule_id": "RM-07",
+      "alert_date": "2026-10-09",
+      "review_date": "2026-10-18",
+      "narrative": "Payments desk referral 158. Reconcile the outgoing item with the available records.",
+      "triggered_transactions": [
+        "TX-9115801"
+      ],
+      "documents": [
+        "DOC-625801",
+        "DOC-625802",
+        "DOC-625803"
+      ]
+    },
+    {
+      "alert_id": "ALR-H182",
+      "customer_id": "ENT-18202",
+      "account_id": "NMB-8118201",
+      "rule_id": "RM-07",
+      "alert_date": "2026-10-10",
+      "review_date": "2026-10-19",
+      "narrative": "Payments desk referral 182. Reconcile the outgoing item with the available records.",
+      "triggered_transactions": [
+        "TX-9118201"
+      ],
+      "documents": []
+    },
+    {
+      "alert_id": "ALR-H183",
+      "customer_id": "ENT-18302",
+      "account_id": "NMB-8118301",
+      "rule_id": "RM-07",
+      "alert_date": "2026-10-13",
+      "review_date": "2026-10-19",
+      "narrative": "Payments desk referral 183. Reconcile the outgoing item with the available records.",
+      "triggered_transactions": [
+        "TX-9118301"
+      ],
+      "documents": []
+    },
+    {
+      "alert_id": "ALR-H192",
+      "customer_id": "ENT-19202",
+      "account_id": "NMB-8119201",
+      "rule_id": "RM-07",
+      "alert_date": "2026-10-13",
+      "review_date": "2026-10-19",
+      "narrative": "Payments desk referral 192. Reconcile the outgoing item with the available records.",
+      "triggered_transactions": [
+        "TX-9119201",
+        "TX-9119202",
+        "TX-9119203",
+        "TX-9119204",
+        "TX-9119205",
+        "TX-9119206",
+        "TX-9119207",
+        "TX-9119208",
+        "TX-9119209"
+      ],
+      "documents": []
+    },
+    {
+      "alert_id": "ALR-H199",
+      "customer_id": "ENT-19902",
+      "account_id": "NMB-8119901",
+      "rule_id": "RM-12",
+      "alert_date": "2026-10-13",
+      "review_date": "2026-10-19",
+      "narrative": "Payments desk referral 199. Reconcile the outgoing item with the available records.",
+      "triggered_transactions": [
+        "TX-9119901"
+      ],
+      "documents": []
+    },
+    {
+      "alert_id": "ALR-H214",
+      "customer_id": "ENT-21402",
+      "account_id": "NMB-8121401",
+      "rule_id": "RM-07",
+      "alert_date": "2026-06-25",
+      "review_date": "2026-06-30",
+      "narrative": "Payments desk referral 214. Reconcile the outgoing item with the available records.",
+      "triggered_transactions": [
+        "TX-9121401"
+      ],
+      "documents": [
+        "DOC-631401",
+        "DOC-631402",
+        "DOC-631403"
+      ]
+    },
+    {
+      "alert_id": "ALR-H276",
+      "customer_id": "ENT-27602",
+      "account_id": "NMB-8127601",
+      "rule_id": "RM-12",
+      "alert_date": "2026-10-13",
+      "review_date": "2026-10-19",
+      "narrative": "Payments desk referral 276. Reconcile the outgoing item with the available records.",
+      "triggered_transactions": [
+        "TX-9127601"
+      ],
+      "documents": []
+    },
+    {
+      "alert_id": "ALR-H298",
+      "customer_id": "ENT-29802",
+      "account_id": "NMB-8129801",
+      "rule_id": "RM-12",
+      "alert_date": "2026-10-10",
+      "review_date": "2026-10-19",
+      "narrative": "Payments desk referral 298. Reconcile the outgoing item with the available records.",
+      "triggered_transactions": [
+        "TX-9129801"
+      ],
+      "documents": []
+    },
+    {
+      "alert_id": "ALR-H351",
+      "customer_id": "ENT-35102",
+      "account_id": "NMB-8135101",
+      "rule_id": "RM-07",
+      "alert_date": "2026-10-10",
+      "review_date": "2026-10-19",
+      "narrative": "Payments desk referral 351. Reconcile the outgoing item with the available records.",
+      "triggered_transactions": [
+        "TX-9135101"
+      ],
+      "documents": []
+    },
+    {
+      "alert_id": "ALR-H358",
+      "customer_id": "ENT-35802",
+      "account_id": "NMB-8135801",
+      "rule_id": "RM-07",
+      "alert_date": "2026-06-25",
+      "review_date": "2026-07-01",
+      "narrative": "Payments desk referral 358. Reconcile the outgoing item with the available records.",
+      "triggered_transactions": [
+        "TX-9135801"
+      ],
+      "documents": [
+        "DOC-645801",
+        "DOC-645802",
+        "DOC-645803"
+      ]
+    },
+    {
+      "alert_id": "ALR-H366",
+      "customer_id": "ENT-36602",
+      "account_id": "NMB-8136601",
+      "rule_id": "RM-07",
+      "alert_date": "2026-06-27",
+      "review_date": "2026-07-01",
+      "narrative": "Payments desk referral 366. Reconcile the outgoing item with the available records.",
+      "triggered_transactions": [
+        "TX-9136601"
+      ],
+      "documents": [
+        "DOC-646601",
+        "DOC-646602",
+        "DOC-646603"
+      ]
+    },
+    {
+      "alert_id": "ALR-H449",
+      "customer_id": "ENT-44902",
+      "account_id": "NMB-8144901",
+      "rule_id": "RM-12",
+      "alert_date": "2026-07-17",
+      "review_date": "2026-07-22",
+      "narrative": "Payments desk referral 449. Reconcile the outgoing item with the available records.",
+      "triggered_transactions": [
+        "TX-9144901"
+      ],
+      "documents": [
+        "DOC-654901",
+        "DOC-654902",
+        "DOC-654903"
+      ]
+    },
+    {
+      "alert_id": "ALR-H485",
+      "customer_id": "ENT-48502",
+      "account_id": "NMB-8148501",
+      "rule_id": "RM-07",
+      "alert_date": "2026-10-10",
+      "review_date": "2026-10-19",
+      "narrative": "Payments desk referral 485. Reconcile the outgoing item with the available records.",
+      "triggered_transactions": [
+        "TX-9148501"
+      ],
+      "documents": []
+    },
+    {
+      "alert_id": "ALR-H499",
+      "customer_id": "ENT-49902",
+      "account_id": "NMB-8149901",
+      "rule_id": "RM-12",
+      "alert_date": "2026-10-13",
+      "review_date": "2026-10-19",
+      "narrative": "Payments desk referral 499. Reconcile the outgoing item with the available records.",
+      "triggered_transactions": [
+        "TX-9149901"
+      ],
+      "documents": []
+    },
+    {
+      "alert_id": "ALR-H505",
+      "customer_id": "ENT-50502",
+      "account_id": "NMB-8150501",
+      "rule_id": "RM-12",
+      "alert_date": "2026-10-11",
+      "review_date": "2026-10-15",
+      "narrative": "Payments desk referral 505. Reconcile the outgoing item with the available records.",
+      "triggered_transactions": [
+        "TX-9150501"
+      ],
+      "documents": [
+        "DOC-660501",
+        "DOC-660502",
+        "DOC-660503"
+      ]
+    },
+    {
+      "alert_id": "ALR-H510",
+      "customer_id": "ENT-51002",
+      "account_id": "NMB-8151001",
+      "rule_id": "RM-12",
+      "alert_date": "2026-10-13",
+      "review_date": "2026-10-19",
+      "narrative": "Payments desk referral 510. Reconcile the outgoing item with the available records.",
+      "triggered_transactions": [
+        "TX-9151001",
+        "TX-9151002",
+        "TX-9151003",
+        "TX-9151004",
+        "TX-9151005",
+        "TX-9151006",
+        "TX-9151007",
+        "TX-9151008",
+        "TX-9151009"
+      ],
+      "documents": []
+    },
+    {
+      "alert_id": "ALR-H584",
+      "customer_id": "ENT-58402",
+      "account_id": "NMB-8158401",
+      "rule_id": "RM-07",
+      "alert_date": "2026-10-13",
+      "review_date": "2026-10-19",
+      "narrative": "Payments desk referral 584. Reconcile the outgoing item with the available records.",
+      "triggered_transactions": [
+        "TX-9158401",
+        "TX-9158402",
+        "TX-9158403",
+        "TX-9158404",
+        "TX-9158405",
+        "TX-9158406",
+        "TX-9158407",
+        "TX-9158408",
+        "TX-9158409"
+      ],
+      "documents": []
+    },
+    {
+      "alert_id": "ALR-H598",
+      "customer_id": "ENT-59802",
+      "account_id": "NMB-8159801",
+      "rule_id": "RM-12",
+      "alert_date": "2026-10-13",
+      "review_date": "2026-10-19",
+      "narrative": "Payments desk referral 598. Reconcile the outgoing item with the available records.",
+      "triggered_transactions": [
+        "TX-9159801"
+      ],
+      "documents": []
+    },
+    {
+      "alert_id": "ALR-H633",
+      "customer_id": "ENT-63302",
+      "account_id": "NMB-8163301",
+      "rule_id": "RM-12",
+      "alert_date": "2026-10-10",
+      "review_date": "2026-10-19",
+      "narrative": "Payments desk referral 633. Reconcile the outgoing item with the available records.",
+      "triggered_transactions": [
+        "TX-9163301"
+      ],
+      "documents": []
+    },
+    {
+      "alert_id": "ALR-H673",
+      "customer_id": "ENT-67302",
+      "account_id": "NMB-8167301",
+      "rule_id": "RM-12",
+      "alert_date": "2026-10-13",
+      "review_date": "2026-10-19",
+      "narrative": "Payments desk referral 673. Reconcile the outgoing item with the available records.",
+      "triggered_transactions": [
+        "TX-9167301",
+        "TX-9167302",
+        "TX-9167303",
+        "TX-9167304",
+        "TX-9167305",
+        "TX-9167306",
+        "TX-9167307",
+        "TX-9167308",
+        "TX-9167309"
+      ],
+      "documents": []
+    },
+    {
+      "alert_id": "ALR-H696",
+      "customer_id": "ENT-69602",
+      "account_id": "NMB-8169601",
+      "rule_id": "RM-12",
+      "alert_date": "2026-10-13",
+      "review_date": "2026-10-19",
+      "narrative": "Payments desk referral 696. Reconcile the outgoing item with the available records.",
+      "triggered_transactions": [
+        "TX-9169601",
+        "TX-9169602",
+        "TX-9169603",
+        "TX-9169604",
+        "TX-9169605",
+        "TX-9169606",
+        "TX-9169607",
+        "TX-9169608",
+        "TX-9169610"
+      ],
+      "documents": []
+    },
+    {
+      "alert_id": "ALR-H749",
+      "customer_id": "ENT-74902",
+      "account_id": "NMB-8174901",
+      "rule_id": "RM-12",
+      "alert_date": "2026-10-13",
+      "review_date": "2026-10-19",
+      "narrative": "Payments desk referral 749. Reconcile the outgoing item with the available records.",
+      "triggered_transactions": [
+        "TX-9174901",
+        "TX-9174902",
+        "TX-9174903",
+        "TX-9174904",
+        "TX-9174905",
+        "TX-9174906",
+        "TX-9174907",
+        "TX-9174908",
+        "TX-9174910"
+      ],
+      "documents": []
+    },
+    {
+      "alert_id": "ALR-H848",
+      "customer_id": "ENT-84802",
+      "account_id": "NMB-8184801",
+      "rule_id": "RM-07",
+      "alert_date": "2026-10-13",
+      "review_date": "2026-10-19",
+      "narrative": "Payments desk referral 848. Reconcile the outgoing item with the available records.",
+      "triggered_transactions": [
+        "TX-9184801"
+      ],
+      "documents": []
+    },
+    {
+      "alert_id": "ALR-H862",
+      "customer_id": "ENT-86202",
+      "account_id": "NMB-8186201",
+      "rule_id": "RM-12",
+      "alert_date": "2026-10-13",
+      "review_date": "2026-10-19",
+      "narrative": "Payments desk referral 862. Reconcile the outgoing item with the available records.",
+      "triggered_transactions": [
+        "TX-9186201",
+        "TX-9186202",
+        "TX-9186203",
+        "TX-9186204",
+        "TX-9186205",
+        "TX-9186206",
+        "TX-9186207",
+        "TX-9186208",
+        "TX-9186209"
+      ],
+      "documents": []
+    },
+    {
+      "alert_id": "ALR-H869",
+      "customer_id": "ENT-86902",
+      "account_id": "NMB-8186901",
+      "rule_id": "RM-12",
+      "alert_date": "2026-10-13",
+      "review_date": "2026-10-19",
+      "narrative": "Payments desk referral 869. Reconcile the outgoing item with the available records.",
+      "triggered_transactions": [
+        "TX-9186901",
+        "TX-9186902",
+        "TX-9186903",
+        "TX-9186904",
+        "TX-9186905",
+        "TX-9186906",
+        "TX-9186907",
+        "TX-9186908",
+        "TX-9186909"
+      ],
+      "documents": []
+    },
+    {
+      "alert_id": "ALR-H894",
+      "customer_id": "ENT-89402",
+      "account_id": "NMB-8189401",
+      "rule_id": "RM-12",
+      "alert_date": "2026-08-12",
+      "review_date": "2026-08-21",
+      "narrative": "Payments desk referral 894. Reconcile the outgoing item with the available records.",
+      "triggered_transactions": [
+        "TX-9189401"
+      ],
+      "documents": [
+        "DOC-699401",
+        "DOC-699402",
+        "DOC-699403"
+      ]
+    },
+    {
+      "alert_id": "ALR-H972",
+      "customer_id": "ENT-97202",
+      "account_id": "NMB-8197201",
+      "rule_id": "RM-12",
+      "alert_date": "2026-10-14",
+      "review_date": "2026-10-19",
+      "narrative": "Payments desk referral 972. Reconcile the outgoing item with the available records.",
+      "triggered_transactions": [
+        "TX-9197201",
+        "TX-9197202",
+        "TX-9197203",
+        "TX-9197204",
+        "TX-9197205",
+        "TX-9197206",
+        "TX-9197207",
+        "TX-9197208",
+        "TX-9197210"
+      ],
+      "documents": []
+    }
+  ],
+  "entities": {
+    "ENT-11501": {
+      "entity_id": "ENT-11501",
+      "type": "person",
+      "name": "Anton Platt",
+      "date_of_birth": "1982-06-27",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-11502": {
+      "entity_id": "ENT-11502",
+      "type": "company",
+      "name": "Copperlea Pump Service LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-11502",
+      "registered_address": "115 Heron Parade, Richmond, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Industrial goods wholesale",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-11501",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-11501"
+      ]
+    },
+    "ENT-11503": {
+      "entity_id": "ENT-11503",
+      "type": "person",
+      "name": "Daphne Quixley",
+      "date_of_birth": "1967-08-02",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-11504": {
+      "entity_id": "ENT-11504",
+      "type": "person",
+      "name": "Sage Roscoe",
+      "date_of_birth": "1980-09-03",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-11505": {
+      "entity_id": "ENT-11505",
+      "type": "company",
+      "name": "Glasshollow Assembly Partners Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-11505",
+      "registered_address": "11505 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-11503",
+          "pct": 52
+        },
+        {
+          "owner_id": "ENT-11504",
+          "pct": 48
+        }
+      ],
+      "directors": [
+        "ENT-11504"
+      ]
+    },
+    "ENT-11801": {
+      "entity_id": "ENT-11801",
+      "type": "person",
+      "name": "Petra Denton",
+      "date_of_birth": "1987-06-03",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-11802": {
+      "entity_id": "ENT-11802",
+      "type": "company",
+      "name": "Highwick Cotton Mills LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-11802",
+      "registered_address": "118 Heron Parade, Richmond, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Industrial goods wholesale",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-11801",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-11801"
+      ]
+    },
+    "ENT-11803": {
+      "entity_id": "ENT-11803",
+      "type": "person",
+      "name": "Oscar Atwood",
+      "date_of_birth": "1972-08-05",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-11804": {
+      "entity_id": "ENT-11804",
+      "type": "company",
+      "name": "Specklewood Assembly Partners Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-11804",
+      "registered_address": "11804 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-11803",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-11801"
+      ]
+    },
+    "ENT-11805": {
+      "entity_id": "ENT-11805",
+      "type": "person",
+      "name": "Flora Larsson",
+      "date_of_birth": "1957-10-07",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-11806": {
+      "entity_id": "ENT-11806",
+      "type": "person",
+      "name": "Hazel Bloomley",
+      "date_of_birth": "1970-11-08",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-11807": {
+      "entity_id": "ENT-11807",
+      "type": "person",
+      "name": "Noel Jespers",
+      "date_of_birth": "1983-12-09",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-11808": {
+      "entity_id": "ENT-11808",
+      "type": "person",
+      "name": "Amara Yorkston",
+      "date_of_birth": "1955-01-10",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-11809": {
+      "entity_id": "ENT-11809",
+      "type": "person",
+      "name": "Anton Rendall",
+      "date_of_birth": "1968-02-11",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-11810": {
+      "entity_id": "ENT-11810",
+      "type": "person",
+      "name": "Myra Harrow",
+      "date_of_birth": "1981-03-12",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-13601": {
+      "entity_id": "ENT-13601",
+      "type": "person",
+      "name": "Milos Novak",
+      "date_of_birth": "1976-06-21",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-13602": {
+      "entity_id": "ENT-13602",
+      "type": "company",
+      "name": "Briergate Lab Supplies LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-13602",
+      "registered_address": "136 Heron Parade, Richmond, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Industrial goods wholesale",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-13601",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-13601"
+      ]
+    },
+    "ENT-13603": {
+      "entity_id": "ENT-13603",
+      "type": "person",
+      "name": "Zora Edgerton",
+      "date_of_birth": "1961-08-23",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-13604": {
+      "entity_id": "ENT-13604",
+      "type": "company",
+      "name": "Oakshale Automation LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-13604",
+      "registered_address": "13604 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-13603",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-13603"
+      ]
+    },
+    "ENT-15801": {
+      "entity_id": "ENT-15801",
+      "type": "person",
+      "name": "Iris Heathwick",
+      "date_of_birth": "1958-10-07",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-15802": {
+      "entity_id": "ENT-15802",
+      "type": "company",
+      "name": "Thistlehaven Lab Supplies LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-15802",
+      "registered_address": "158 Heron Parade, Richmond, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Industrial goods wholesale",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-15801",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-15801"
+      ]
+    },
+    "ENT-15803": {
+      "entity_id": "ENT-15803",
+      "type": "person",
+      "name": "Cerys Bakewell",
+      "date_of_birth": "1984-12-09",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-15804": {
+      "entity_id": "ENT-15804",
+      "type": "company",
+      "name": "Hazelwild Assembly Partners Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-15804",
+      "registered_address": "15804 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-15803",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-15803"
+      ]
+    },
+    "ENT-15805": {
+      "entity_id": "ENT-15805",
+      "type": "person",
+      "name": "Freda Maybank",
+      "date_of_birth": "1969-02-11",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-15806": {
+      "entity_id": "ENT-15806",
+      "type": "company",
+      "name": "Turnlake Workshop Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-15806",
+      "registered_address": "15806 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Invoice collections",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-15805",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-15805"
+      ]
+    },
+    "ENT-18201": {
+      "entity_id": "ENT-18201",
+      "type": "person",
+      "name": "Bella Larsson",
+      "date_of_birth": "1957-10-04",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-18202": {
+      "entity_id": "ENT-18202",
+      "type": "company",
+      "name": "Baycliff Resin Supply LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-18202",
+      "registered_address": "182 Heron Parade, Richmond, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Industrial goods wholesale",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-18201",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-18201"
+      ]
+    },
+    "ENT-18203": {
+      "entity_id": "ENT-18203",
+      "type": "person",
+      "name": "Jayden Jespers",
+      "date_of_birth": "1983-12-06",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-18204": {
+      "entity_id": "ENT-18204",
+      "type": "company",
+      "name": "Briarport Assembly Partners Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-18204",
+      "registered_address": "182 Heron Parade, Richmond, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-18203",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-18203"
+      ]
+    },
+    "ENT-18205": {
+      "entity_id": "ENT-18205",
+      "type": "person",
+      "name": "Emmett Rendall",
+      "date_of_birth": "1968-02-08",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-18206": {
+      "entity_id": "ENT-18206",
+      "type": "company",
+      "name": "Highwick Workshop Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-18206",
+      "registered_address": "18206 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-18205",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-18205"
+      ]
+    },
+    "ENT-18301": {
+      "entity_id": "ENT-18301",
+      "type": "person",
+      "name": "Bruna Bernal",
+      "date_of_birth": "1986-02-23",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-18302": {
+      "entity_id": "ENT-18302",
+      "type": "company",
+      "name": "Hazelwild Canvas Works LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-18302",
+      "registered_address": "183 Heron Parade, Richmond, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Industrial goods wholesale",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-18301",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-18301"
+      ]
+    },
+    "ENT-18303": {
+      "entity_id": "ENT-18303",
+      "type": "person",
+      "name": "Emrys Somerville",
+      "date_of_birth": "1971-04-25",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-18304": {
+      "entity_id": "ENT-18304",
+      "type": "company",
+      "name": "Brightlark Ink LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-18304",
+      "registered_address": "18304 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-18303",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-18303"
+      ]
+    },
+    "ENT-19201": {
+      "entity_id": "ENT-19201",
+      "type": "person",
+      "name": "Julian Gillies",
+      "date_of_birth": "1960-02-05",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-19202": {
+      "entity_id": "ENT-19202",
+      "type": "company",
+      "name": "Alderstair Kiln Works LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-19202",
+      "registered_address": "192 Heron Parade, Richmond, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Industrial goods wholesale",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-19201",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-19201"
+      ]
+    },
+    "ENT-19203": {
+      "entity_id": "ENT-19203",
+      "type": "person",
+      "name": "Raffi Platt",
+      "date_of_birth": "1986-04-07",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-19204": {
+      "entity_id": "ENT-19204",
+      "type": "company",
+      "name": "Shelldown Assembly Partners Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-19204",
+      "registered_address": "19204 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-19203",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-19203"
+      ]
+    },
+    "ENT-19205": {
+      "entity_id": "ENT-19205",
+      "type": "person",
+      "name": "Dora Caldwell",
+      "date_of_birth": "1971-06-09",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-19206": {
+      "entity_id": "ENT-19206",
+      "type": "person",
+      "name": "Flora Roscoe",
+      "date_of_birth": "1984-07-10",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-19207": {
+      "entity_id": "ENT-19207",
+      "type": "person",
+      "name": "Hazel Tucker",
+      "date_of_birth": "1956-08-11",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-19208": {
+      "entity_id": "ENT-19208",
+      "type": "person",
+      "name": "Noel Calliston",
+      "date_of_birth": "1969-09-12",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-19209": {
+      "entity_id": "ENT-19209",
+      "type": "person",
+      "name": "Amara Cleary",
+      "date_of_birth": "1982-10-13",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-19901": {
+      "entity_id": "ENT-19901",
+      "type": "person",
+      "name": "Felix Rendall",
+      "date_of_birth": "1958-06-03",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-19902": {
+      "entity_id": "ENT-19902",
+      "type": "company",
+      "name": "Stonewick Resin Supply LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-19902",
+      "registered_address": "199 Heron Parade, Richmond, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Industrial goods wholesale",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-19901",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-19901"
+      ]
+    },
+    "ENT-19903": {
+      "entity_id": "ENT-19903",
+      "type": "person",
+      "name": "Lando Kelman",
+      "date_of_birth": "1984-08-05",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-19904": {
+      "entity_id": "ENT-19904",
+      "type": "company",
+      "name": "Drumpeak Logistics LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-19904",
+      "registered_address": "19904 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-19903",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-19903"
+      ]
+    },
+    "ENT-21401": {
+      "entity_id": "ENT-21401",
+      "type": "person",
+      "name": "Cora Chiswick",
+      "date_of_birth": "1983-06-18",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-21402": {
+      "entity_id": "ENT-21402",
+      "type": "company",
+      "name": "Rainshore Plant Nursery LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-21402",
+      "registered_address": "214 Heron Parade, Richmond, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Industrial goods wholesale",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-21401",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-21401"
+      ]
+    },
+    "ENT-21403": {
+      "entity_id": "ENT-21403",
+      "type": "person",
+      "name": "Devon Bakewell",
+      "date_of_birth": "1968-08-20",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-21404": {
+      "entity_id": "ENT-21404",
+      "type": "company",
+      "name": "Oysterbranch Assembly Partners Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-21404",
+      "registered_address": "21404 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-21403",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-21403"
+      ]
+    },
+    "ENT-21405": {
+      "entity_id": "ENT-21405",
+      "type": "person",
+      "name": "Julian Maybank",
+      "date_of_birth": "1994-10-22",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-21406": {
+      "entity_id": "ENT-21406",
+      "type": "company",
+      "name": "Emeraldquay Workshop Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-21406",
+      "registered_address": "21406 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Invoice collections",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-21405",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-21405"
+      ]
+    },
+    "ENT-27601": {
+      "entity_id": "ENT-27601",
+      "type": "person",
+      "name": "Devon Cleary",
+      "date_of_birth": "1977-02-08",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-27602": {
+      "entity_id": "ENT-27602",
+      "type": "company",
+      "name": "White Dental Supply LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-27602",
+      "registered_address": "276 Heron Parade, Richmond, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Industrial goods wholesale",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-27601",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-27601"
+      ]
+    },
+    "ENT-27603": {
+      "entity_id": "ENT-27603",
+      "type": "person",
+      "name": "Eudora Zylberk",
+      "date_of_birth": "1962-04-10",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-27604": {
+      "entity_id": "ENT-27604",
+      "type": "person",
+      "name": "Petra Rouse",
+      "date_of_birth": "1975-05-11",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-27605": {
+      "entity_id": "ENT-27605",
+      "type": "person",
+      "name": "Sanjay Parmarjit",
+      "date_of_birth": "1988-06-12",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-27606": {
+      "entity_id": "ENT-27606",
+      "type": "company",
+      "name": "Pinemere Assembly Partners Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-27606",
+      "registered_address": "27606 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-27603",
+          "pct": 50
+        },
+        {
+          "owner_id": "ENT-27604",
+          "pct": 50
+        }
+      ],
+      "directors": [
+        "ENT-27604"
+      ]
+    },
+    "ENT-27607": {
+      "entity_id": "ENT-27607",
+      "type": "company",
+      "name": "Acornpost Workshop Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-27607",
+      "registered_address": "27607 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-27605",
+          "pct": 50
+        },
+        {
+          "owner_id": "ENT-27604",
+          "pct": 50
+        }
+      ],
+      "directors": [
+        "ENT-27604"
+      ]
+    },
+    "ENT-27608": {
+      "entity_id": "ENT-27608",
+      "type": "company",
+      "name": "Brightpeak Studio Rentals Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-27608",
+      "registered_address": "27608 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-27606",
+          "pct": 50
+        },
+        {
+          "owner_id": "ENT-27607",
+          "pct": 50
+        }
+      ],
+      "directors": [
+        "ENT-27604"
+      ]
+    },
+    "ENT-29801": {
+      "entity_id": "ENT-29801",
+      "type": "person",
+      "name": "Amara Maybank",
+      "date_of_birth": "1959-06-21",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-29802": {
+      "entity_id": "ENT-29802",
+      "type": "company",
+      "name": "Brightpeak Plant Nursery LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-29802",
+      "registered_address": "298 Heron Parade, Richmond, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Industrial goods wholesale",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-29801",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-29801"
+      ]
+    },
+    "ENT-29803": {
+      "entity_id": "ENT-29803",
+      "type": "person",
+      "name": "Myra Jenson",
+      "date_of_birth": "1985-08-23",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-29804": {
+      "entity_id": "ENT-29804",
+      "type": "company",
+      "name": "Windquill Assembly Partners Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-29804",
+      "registered_address": "29804 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-29803",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-29803"
+      ]
+    },
+    "ENT-29805": {
+      "entity_id": "ENT-29805",
+      "type": "person",
+      "name": "Sage Novak",
+      "date_of_birth": "1970-10-25",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-29806": {
+      "entity_id": "ENT-29806",
+      "type": "company",
+      "name": "Sandcrag Workshop Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-29806",
+      "registered_address": "29806 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-29805",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-29805"
+      ]
+    },
+    "ENT-35101": {
+      "entity_id": "ENT-35101",
+      "type": "person",
+      "name": "Oscar Erskine",
+      "date_of_birth": "1979-02-02",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-35102": {
+      "entity_id": "ENT-35102",
+      "type": "company",
+      "name": "Trillridge Canvas Works LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-35102",
+      "registered_address": "351 Heron Parade, Richmond, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Industrial goods wholesale",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-35101",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-35101"
+      ]
+    },
+    "ENT-35103": {
+      "entity_id": "ENT-35103",
+      "type": "person",
+      "name": "Flora Oakenhart",
+      "date_of_birth": "1964-04-04",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-35104": {
+      "entity_id": "ENT-35104",
+      "type": "person",
+      "name": "Hazel Tindell",
+      "date_of_birth": "1977-05-05",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-35105": {
+      "entity_id": "ENT-35105",
+      "type": "person",
+      "name": "Noel Bernal",
+      "date_of_birth": "1990-06-06",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-35106": {
+      "entity_id": "ENT-35106",
+      "type": "company",
+      "name": "Cloudmarsh Assembly Partners Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-35106",
+      "registered_address": "35106 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-35103",
+          "pct": 50
+        },
+        {
+          "owner_id": "ENT-35104",
+          "pct": 50
+        }
+      ],
+      "directors": [
+        "ENT-35104"
+      ]
+    },
+    "ENT-35107": {
+      "entity_id": "ENT-35107",
+      "type": "company",
+      "name": "Coppermead Workshop Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-35107",
+      "registered_address": "35107 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-35103",
+          "pct": 25
+        },
+        {
+          "owner_id": "ENT-35105",
+          "pct": 75
+        }
+      ],
+      "directors": [
+        "ENT-35105"
+      ]
+    },
+    "ENT-35108": {
+      "entity_id": "ENT-35108",
+      "type": "company",
+      "name": "Saxonholt Studio Rentals Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-35108",
+      "registered_address": "35108 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-35106",
+          "pct": 30
+        },
+        {
+          "owner_id": "ENT-35107",
+          "pct": 40
+        },
+        {
+          "owner_id": "ENT-35105",
+          "pct": 30
+        }
+      ],
+      "directors": [
+        "ENT-35104"
+      ]
+    },
+    "ENT-35801": {
+      "entity_id": "ENT-35801",
+      "type": "person",
+      "name": "Sage Caldwell",
+      "date_of_birth": "1977-06-27",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-35802": {
+      "entity_id": "ENT-35802",
+      "type": "company",
+      "name": "Acornpost Kiln Works LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-35802",
+      "registered_address": "358 Heron Parade, Richmond, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Industrial goods wholesale",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-35801",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-35801"
+      ]
+    },
+    "ENT-35803": {
+      "entity_id": "ENT-35803",
+      "type": "person",
+      "name": "Angus Tucker",
+      "date_of_birth": "1962-08-02",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-35804": {
+      "entity_id": "ENT-35804",
+      "type": "company",
+      "name": "Hillgrove Assembly Partners Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-35804",
+      "registered_address": "35804 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-35803",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-35803"
+      ]
+    },
+    "ENT-35805": {
+      "entity_id": "ENT-35805",
+      "type": "person",
+      "name": "Cian Cleary",
+      "date_of_birth": "1988-10-04",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-35806": {
+      "entity_id": "ENT-35806",
+      "type": "company",
+      "name": "Windquill Workshop Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-35806",
+      "registered_address": "35806 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Invoice collections",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-35805",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-35805"
+      ]
+    },
+    "ENT-36601": {
+      "entity_id": "ENT-36601",
+      "type": "person",
+      "name": "Una Denton",
+      "date_of_birth": "1963-02-17",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-36602": {
+      "entity_id": "ENT-36602",
+      "type": "company",
+      "name": "Quartzbrook Resin Supply LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-36602",
+      "registered_address": "366 Heron Parade, Richmond, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Industrial goods wholesale",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-36601",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-36601"
+      ]
+    },
+    "ENT-36603": {
+      "entity_id": "ENT-36603",
+      "type": "person",
+      "name": "Wendell Atwood",
+      "date_of_birth": "1989-04-19",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-36604": {
+      "entity_id": "ENT-36604",
+      "type": "company",
+      "name": "Crownpoint Assembly Partners Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-36604",
+      "registered_address": "36604 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-36603",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-36603"
+      ]
+    },
+    "ENT-36605": {
+      "entity_id": "ENT-36605",
+      "type": "person",
+      "name": "Kieran Larsson",
+      "date_of_birth": "1974-06-21",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-36606": {
+      "entity_id": "ENT-36606",
+      "type": "company",
+      "name": "Pearseam Workshop Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-36606",
+      "registered_address": "36606 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Invoice collections",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-36605",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-36605"
+      ]
+    },
+    "ENT-44901": {
+      "entity_id": "ENT-44901",
+      "type": "person",
+      "name": "Emmett Dearden",
+      "date_of_birth": "1992-10-01",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-44902": {
+      "entity_id": "ENT-44902",
+      "type": "company",
+      "name": "Maplecross Canvas Works LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-44902",
+      "registered_address": "449 Heron Parade, Richmond, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Industrial goods wholesale",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-44901",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-44901"
+      ]
+    },
+    "ENT-44903": {
+      "entity_id": "ENT-44903",
+      "type": "person",
+      "name": "Anita Fenwick",
+      "date_of_birth": "1977-12-03",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-44904": {
+      "entity_id": "ENT-44904",
+      "type": "company",
+      "name": "Fieldbar Assembly Partners Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-44904",
+      "registered_address": "44904 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-44903",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-44903"
+      ]
+    },
+    "ENT-44905": {
+      "entity_id": "ENT-44905",
+      "type": "person",
+      "name": "Noa Erskine",
+      "date_of_birth": "1962-02-05",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-44906": {
+      "entity_id": "ENT-44906",
+      "type": "company",
+      "name": "Briarport Workshop Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-44906",
+      "registered_address": "44906 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Invoice collections",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-44905",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-44905"
+      ]
+    },
+    "ENT-48501": {
+      "entity_id": "ENT-48501",
+      "type": "person",
+      "name": "Evan Monroe",
+      "date_of_birth": "1970-10-10",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-48502": {
+      "entity_id": "ENT-48502",
+      "type": "company",
+      "name": "Amberdune Optical Supply LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-48502",
+      "registered_address": "485 Heron Parade, Richmond, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Industrial goods wholesale",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-48501",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-48501"
+      ]
+    },
+    "ENT-48503": {
+      "entity_id": "ENT-48503",
+      "type": "person",
+      "name": "Victor Chiswick",
+      "date_of_birth": "1955-12-12",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-48504": {
+      "entity_id": "ENT-48504",
+      "type": "company",
+      "name": "Turnlake Assembly Partners Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-48504",
+      "registered_address": "48504 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-48503",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-48503"
+      ]
+    },
+    "ENT-48505": {
+      "entity_id": "ENT-48505",
+      "type": "person",
+      "name": "Iris Bakewell",
+      "date_of_birth": "1981-02-14",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-48506": {
+      "entity_id": "ENT-48506",
+      "type": "company",
+      "name": "Finchmoor Workshop Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-48506",
+      "registered_address": "48506 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-48505",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-48505"
+      ]
+    },
+    "ENT-49901": {
+      "entity_id": "ENT-49901",
+      "type": "person",
+      "name": "Rosa Novak",
+      "date_of_birth": "1966-06-06",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-49902": {
+      "entity_id": "ENT-49902",
+      "type": "company",
+      "name": "Crownpoint Plant Nursery LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-49902",
+      "registered_address": "499 Heron Parade, Richmond, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Industrial goods wholesale",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-49901",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-49901"
+      ]
+    },
+    "ENT-49903": {
+      "entity_id": "ENT-49903",
+      "type": "person",
+      "name": "Fara Tannenfeld",
+      "date_of_birth": "1992-08-08",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-49904": {
+      "entity_id": "ENT-49904",
+      "type": "company",
+      "name": "Orvieto Foundry LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-49904",
+      "registered_address": "49904 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-49903",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-49903"
+      ]
+    },
+    "ENT-50501": {
+      "entity_id": "ENT-50501",
+      "type": "person",
+      "name": "Raffi Crail",
+      "date_of_birth": "1976-06-12",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-50502": {
+      "entity_id": "ENT-50502",
+      "type": "company",
+      "name": "Greybank Ferry Parts LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-50502",
+      "registered_address": "505 Heron Parade, Richmond, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Industrial goods wholesale",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-50501",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-50501"
+      ]
+    },
+    "ENT-50503": {
+      "entity_id": "ENT-50503",
+      "type": "person",
+      "name": "Dora Maynard",
+      "date_of_birth": "1961-08-14",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-50504": {
+      "entity_id": "ENT-50504",
+      "type": "company",
+      "name": "Briergate Assembly Partners Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-50504",
+      "registered_address": "50504 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-50503",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-50503"
+      ]
+    },
+    "ENT-50505": {
+      "entity_id": "ENT-50505",
+      "type": "person",
+      "name": "Hazel Huntford",
+      "date_of_birth": "1987-10-16",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-50506": {
+      "entity_id": "ENT-50506",
+      "type": "company",
+      "name": "Pinemere Workshop Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-50506",
+      "registered_address": "50506 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Invoice collections",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-50505",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-50505"
+      ]
+    },
+    "ENT-51001": {
+      "entity_id": "ENT-51001",
+      "type": "person",
+      "name": "Freda Gillies",
+      "date_of_birth": "1957-02-26",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-51002": {
+      "entity_id": "ENT-51002",
+      "type": "company",
+      "name": "Glasshollow Dental Supply LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-51002",
+      "registered_address": "510 Heron Parade, Richmond, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Industrial goods wholesale",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-51001",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-51001"
+      ]
+    },
+    "ENT-51003": {
+      "entity_id": "ENT-51003",
+      "type": "person",
+      "name": "Liana Platt",
+      "date_of_birth": "1983-04-01",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-51004": {
+      "entity_id": "ENT-51004",
+      "type": "company",
+      "name": "Amberdune Assembly Partners Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-51004",
+      "registered_address": "51004 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-51003",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-51003"
+      ]
+    },
+    "ENT-51005": {
+      "entity_id": "ENT-51005",
+      "type": "person",
+      "name": "Asha Caldwell",
+      "date_of_birth": "1968-06-03",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-51006": {
+      "entity_id": "ENT-51006",
+      "type": "person",
+      "name": "Kieran Roscoe",
+      "date_of_birth": "1981-07-04",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-51007": {
+      "entity_id": "ENT-51007",
+      "type": "person",
+      "name": "Isaac Tucker",
+      "date_of_birth": "1994-08-05",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-51008": {
+      "entity_id": "ENT-51008",
+      "type": "person",
+      "name": "Selma Calliston",
+      "date_of_birth": "1966-09-06",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-51009": {
+      "entity_id": "ENT-51009",
+      "type": "person",
+      "name": "Hugo Cleary",
+      "date_of_birth": "1979-10-07",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-51010": {
+      "entity_id": "ENT-51010",
+      "type": "person",
+      "name": "Nora Orrison",
+      "date_of_birth": "1992-11-08",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-58401": {
+      "entity_id": "ENT-58401",
+      "type": "person",
+      "name": "Hazel Oakenhart",
+      "date_of_birth": "1971-10-01",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-58402": {
+      "entity_id": "ENT-58402",
+      "type": "company",
+      "name": "Pebblebay Linen House LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-58402",
+      "registered_address": "584 Heron Parade, Richmond, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Industrial goods wholesale",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-58401",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-58401"
+      ]
+    },
+    "ENT-58403": {
+      "entity_id": "ENT-58403",
+      "type": "person",
+      "name": "Amara Bernal",
+      "date_of_birth": "1956-12-03",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-58404": {
+      "entity_id": "ENT-58404",
+      "type": "company",
+      "name": "White Assembly Partners Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-58404",
+      "registered_address": "58404 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-58403",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-58403"
+      ]
+    },
+    "ENT-58405": {
+      "entity_id": "ENT-58405",
+      "type": "person",
+      "name": "Myra Quilter",
+      "date_of_birth": "1982-02-05",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-58406": {
+      "entity_id": "ENT-58406",
+      "type": "person",
+      "name": "Pia Fellside",
+      "date_of_birth": "1995-03-06",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-58407": {
+      "entity_id": "ENT-58407",
+      "type": "person",
+      "name": "Sage Tudor",
+      "date_of_birth": "1967-04-07",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-58408": {
+      "entity_id": "ENT-58408",
+      "type": "person",
+      "name": "Gwen Silverton",
+      "date_of_birth": "1980-05-08",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-58409": {
+      "entity_id": "ENT-58409",
+      "type": "person",
+      "name": "Angus Conroy",
+      "date_of_birth": "1993-06-09",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-58410": {
+      "entity_id": "ENT-58410",
+      "type": "person",
+      "name": "Bruna Reedmoss",
+      "date_of_birth": "1965-07-10",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-59801": {
+      "entity_id": "ENT-59801",
+      "type": "person",
+      "name": "Cerys Cleary",
+      "date_of_birth": "1967-06-24",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-59802": {
+      "entity_id": "ENT-59802",
+      "type": "company",
+      "name": "Brookcairn Cotton Mills LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-59802",
+      "registered_address": "598 Heron Parade, Richmond, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Industrial goods wholesale",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-59801",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-59801"
+      ]
+    },
+    "ENT-59803": {
+      "entity_id": "ENT-59803",
+      "type": "person",
+      "name": "Ursula Nykvist",
+      "date_of_birth": "1993-08-26",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-59804": {
+      "entity_id": "ENT-59804",
+      "type": "person",
+      "name": "Una Rouse",
+      "date_of_birth": "1965-09-27",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-59805": {
+      "entity_id": "ENT-59805",
+      "type": "company",
+      "name": "Silkford Assembly Partners Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-59805",
+      "registered_address": "59805 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-59803",
+          "pct": 10
+        },
+        {
+          "owner_id": "ENT-59804",
+          "pct": 90
+        }
+      ],
+      "directors": [
+        "ENT-59804"
+      ]
+    },
+    "ENT-63301": {
+      "entity_id": "ENT-63301",
+      "type": "person",
+      "name": "Liana Crail",
+      "date_of_birth": "1957-02-14",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-63302": {
+      "entity_id": "ENT-63302",
+      "type": "company",
+      "name": "Westquay Machine Tools LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-63302",
+      "registered_address": "633 Heron Parade, Richmond, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Industrial goods wholesale",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-63301",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-63301"
+      ]
+    },
+    "ENT-63303": {
+      "entity_id": "ENT-63303",
+      "type": "person",
+      "name": "Asha Maynard",
+      "date_of_birth": "1983-04-16",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-63304": {
+      "entity_id": "ENT-63304",
+      "type": "company",
+      "name": "Brazenwell Assembly Partners Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-63304",
+      "registered_address": "63304 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-63303",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-63303"
+      ]
+    },
+    "ENT-63305": {
+      "entity_id": "ENT-63305",
+      "type": "person",
+      "name": "Isaac Huntford",
+      "date_of_birth": "1968-06-18",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-63306": {
+      "entity_id": "ENT-63306",
+      "type": "company",
+      "name": "Silkford Workshop Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-63306",
+      "registered_address": "63306 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-63305",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-63301"
+      ]
+    },
+    "ENT-63307": {
+      "entity_id": "ENT-63307",
+      "type": "person",
+      "name": "Hugo Dearden",
+      "date_of_birth": "1994-08-20",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-63308": {
+      "entity_id": "ENT-63308",
+      "type": "company",
+      "name": "Starlead Studio Rentals Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-63308",
+      "registered_address": "63308 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-63307",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-63307"
+      ]
+    },
+    "ENT-67301": {
+      "entity_id": "ENT-67301",
+      "type": "person",
+      "name": "Zoe Jenson",
+      "date_of_birth": "1969-06-18",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-67302": {
+      "entity_id": "ENT-67302",
+      "type": "company",
+      "name": "Robinstrand Pump Service LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-67302",
+      "registered_address": "673 Heron Parade, Richmond, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Industrial goods wholesale",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-67301",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-67301"
+      ]
+    },
+    "ENT-67303": {
+      "entity_id": "ENT-67303",
+      "type": "person",
+      "name": "Bella Novak",
+      "date_of_birth": "1995-08-20",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-67304": {
+      "entity_id": "ENT-67304",
+      "type": "company",
+      "name": "Lodestar Turbine Instruments Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-67304",
+      "registered_address": "67304 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-67303",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-67303"
+      ]
+    },
+    "ENT-67305": {
+      "entity_id": "ENT-67305",
+      "type": "person",
+      "name": "Jayden Heathwick",
+      "date_of_birth": "1980-10-22",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-67306": {
+      "entity_id": "ENT-67306",
+      "type": "person",
+      "name": "Kyra Alderwood",
+      "date_of_birth": "1993-11-23",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-67307": {
+      "entity_id": "ENT-67307",
+      "type": "person",
+      "name": "Emmett Gillies",
+      "date_of_birth": "1965-12-24",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-67308": {
+      "entity_id": "ENT-67308",
+      "type": "person",
+      "name": "Tahlia Barstead",
+      "date_of_birth": "1978-01-25",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-67309": {
+      "entity_id": "ENT-67309",
+      "type": "person",
+      "name": "Anita Platt",
+      "date_of_birth": "1991-02-26",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-67310": {
+      "entity_id": "ENT-67310",
+      "type": "person",
+      "name": "Milos Harpur",
+      "date_of_birth": "1963-03-27",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-69601": {
+      "entity_id": "ENT-69601",
+      "type": "person",
+      "name": "Flora Maynard",
+      "date_of_birth": "1980-02-23",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-69602": {
+      "entity_id": "ENT-69602",
+      "type": "company",
+      "name": "Briarport Machine Tools LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-69602",
+      "registered_address": "696 Heron Parade, Richmond, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Industrial goods wholesale",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-69601",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-69601"
+      ]
+    },
+    "ENT-69603": {
+      "entity_id": "ENT-69603",
+      "type": "person",
+      "name": "Noel Huntford",
+      "date_of_birth": "1965-04-25",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-69604": {
+      "entity_id": "ENT-69604",
+      "type": "company",
+      "name": "Driftbriar Assembly Partners Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-69604",
+      "registered_address": "69604 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-69603",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-69603"
+      ]
+    },
+    "ENT-69605": {
+      "entity_id": "ENT-69605",
+      "type": "person",
+      "name": "Anton Dearden",
+      "date_of_birth": "1991-06-27",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-69606": {
+      "entity_id": "ENT-69606",
+      "type": "person",
+      "name": "Myra Dudley",
+      "date_of_birth": "1963-07-01",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-69607": {
+      "entity_id": "ENT-69607",
+      "type": "person",
+      "name": "Pia Fenwick",
+      "date_of_birth": "1976-08-02",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-69608": {
+      "entity_id": "ENT-69608",
+      "type": "person",
+      "name": "Sage Cleve",
+      "date_of_birth": "1989-09-03",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-69609": {
+      "entity_id": "ENT-69609",
+      "type": "person",
+      "name": "Gwen Erskine",
+      "date_of_birth": "1961-10-04",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-69610": {
+      "entity_id": "ENT-69610",
+      "type": "person",
+      "name": "Angus Bridger",
+      "date_of_birth": "1974-11-05",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-69611": {
+      "entity_id": "ENT-69611",
+      "type": "person",
+      "name": "Bruna Oakenhart",
+      "date_of_birth": "1987-12-06",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-69612": {
+      "entity_id": "ENT-69612",
+      "type": "company",
+      "name": "Specklewood Workshop Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-69612",
+      "registered_address": "69612 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-69611",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-69611"
+      ]
+    },
+    "ENT-74901": {
+      "entity_id": "ENT-74901",
+      "type": "person",
+      "name": "Adela Easton",
+      "date_of_birth": "1959-10-04",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-74902": {
+      "entity_id": "ENT-74902",
+      "type": "company",
+      "name": "Turnlake Plant Nursery LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-74902",
+      "registered_address": "749 Heron Parade, Richmond, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Industrial goods wholesale",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-74901",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-74901"
+      ]
+    },
+    "ENT-74903": {
+      "entity_id": "ENT-74903",
+      "type": "person",
+      "name": "Idris Monroe",
+      "date_of_birth": "1985-12-06",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-74904": {
+      "entity_id": "ENT-74904",
+      "type": "company",
+      "name": "Westquay Assembly Partners Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-74904",
+      "registered_address": "74904 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-74903",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-74903"
+      ]
+    },
+    "ENT-74905": {
+      "entity_id": "ENT-74905",
+      "type": "person",
+      "name": "Roman Chiswick",
+      "date_of_birth": "1970-02-08",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-74906": {
+      "entity_id": "ENT-74906",
+      "type": "person",
+      "name": "Jayden Belltree",
+      "date_of_birth": "1983-03-09",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-74907": {
+      "entity_id": "ENT-74907",
+      "type": "person",
+      "name": "Kyra Bakewell",
+      "date_of_birth": "1955-04-10",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-74908": {
+      "entity_id": "ENT-74908",
+      "type": "person",
+      "name": "Emmett Kingsley",
+      "date_of_birth": "1968-05-11",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-74909": {
+      "entity_id": "ENT-74909",
+      "type": "person",
+      "name": "Tahlia Maybank",
+      "date_of_birth": "1981-06-12",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-74910": {
+      "entity_id": "ENT-74910",
+      "type": "person",
+      "name": "Anita Ashby",
+      "date_of_birth": "1994-07-13",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-74911": {
+      "entity_id": "ENT-74911",
+      "type": "person",
+      "name": "Milos Jenson",
+      "date_of_birth": "1966-08-14",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-74912": {
+      "entity_id": "ENT-74912",
+      "type": "company",
+      "name": "Brookcairn Workshop Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-74912",
+      "registered_address": "74912 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-74911",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-74911"
+      ]
+    },
+    "ENT-84801": {
+      "entity_id": "ENT-84801",
+      "type": "person",
+      "name": "Roman Huntford",
+      "date_of_birth": "1960-10-22",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-84802": {
+      "entity_id": "ENT-84802",
+      "type": "company",
+      "name": "Oysterbranch Machine Tools LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-84802",
+      "registered_address": "848 Heron Parade, Richmond, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Industrial goods wholesale",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-84801",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-84801"
+      ]
+    },
+    "ENT-84803": {
+      "entity_id": "ENT-84803",
+      "type": "person",
+      "name": "Philippe Orellano",
+      "date_of_birth": "1986-12-24",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-84804": {
+      "entity_id": "ENT-84804",
+      "type": "person",
+      "name": "Emmett Dudley",
+      "date_of_birth": "1958-01-25",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-84805": {
+      "entity_id": "ENT-84805",
+      "type": "company",
+      "name": "Pebblebay Assembly Partners Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-84805",
+      "registered_address": "84805 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-84803",
+          "pct": 9
+        },
+        {
+          "owner_id": "ENT-84804",
+          "pct": 91
+        }
+      ],
+      "directors": [
+        "ENT-84804"
+      ]
+    },
+    "ENT-86201": {
+      "entity_id": "ENT-86201",
+      "type": "person",
+      "name": "Kyra Jespers",
+      "date_of_birth": "1956-06-18",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-86202": {
+      "entity_id": "ENT-86202",
+      "type": "company",
+      "name": "Silkford Ferry Parts LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-86202",
+      "registered_address": "862 Heron Parade, Richmond, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Industrial goods wholesale",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-86201",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-86201"
+      ]
+    },
+    "ENT-86203": {
+      "entity_id": "ENT-86203",
+      "type": "person",
+      "name": "Tahlia Rendall",
+      "date_of_birth": "1982-08-20",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-86204": {
+      "entity_id": "ENT-86204",
+      "type": "company",
+      "name": "Mossrock Assembly Partners Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-86204",
+      "registered_address": "86204 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-86203",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-86203"
+      ]
+    },
+    "ENT-86205": {
+      "entity_id": "ENT-86205",
+      "type": "person",
+      "name": "Milos Crail",
+      "date_of_birth": "1967-10-22",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-86206": {
+      "entity_id": "ENT-86206",
+      "type": "person",
+      "name": "Noa Reed",
+      "date_of_birth": "1980-11-23",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-86207": {
+      "entity_id": "ENT-86207",
+      "type": "person",
+      "name": "Cora Maynard",
+      "date_of_birth": "1993-12-24",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-86208": {
+      "entity_id": "ENT-86208",
+      "type": "person",
+      "name": "Ines Greenway",
+      "date_of_birth": "1965-01-25",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-86209": {
+      "entity_id": "ENT-86209",
+      "type": "person",
+      "name": "Devon Huntford",
+      "date_of_birth": "1978-02-26",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-86210": {
+      "entity_id": "ENT-86210",
+      "type": "person",
+      "name": "Felix Iverson",
+      "date_of_birth": "1991-03-27",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-86901": {
+      "entity_id": "ENT-86901",
+      "type": "person",
+      "name": "Jayden Tucker",
+      "date_of_birth": "1995-10-16",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-86902": {
+      "entity_id": "ENT-86902",
+      "type": "company",
+      "name": "Pearseam Music Studio LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-86902",
+      "registered_address": "869 Heron Parade, Richmond, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Family music tuition",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-86901",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-86901"
+      ]
+    },
+    "ENT-86903": {
+      "entity_id": "ENT-86903",
+      "type": "person",
+      "name": "Emmett Cleary",
+      "date_of_birth": "1980-12-18",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-86904": {
+      "entity_id": "ENT-86904",
+      "type": "company",
+      "name": "Roundarch Assembly Partners Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-86904",
+      "registered_address": "86904 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-86903",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-86903"
+      ]
+    },
+    "ENT-86905": {
+      "entity_id": "ENT-86905",
+      "type": "person",
+      "name": "Anita Denton",
+      "date_of_birth": "1965-02-20",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-86906": {
+      "entity_id": "ENT-86906",
+      "type": "person",
+      "name": "Milos Rouse",
+      "date_of_birth": "1978-03-21",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-86907": {
+      "entity_id": "ENT-86907",
+      "type": "person",
+      "name": "Noa Atwood",
+      "date_of_birth": "1991-04-22",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-86908": {
+      "entity_id": "ENT-86908",
+      "type": "person",
+      "name": "Cora Alden",
+      "date_of_birth": "1963-05-23",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-86909": {
+      "entity_id": "ENT-86909",
+      "type": "person",
+      "name": "Ines Larsson",
+      "date_of_birth": "1976-06-24",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-86910": {
+      "entity_id": "ENT-86910",
+      "type": "person",
+      "name": "Devon Bloomley",
+      "date_of_birth": "1989-07-25",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-86911": {
+      "entity_id": "ENT-86911",
+      "type": "person",
+      "name": "Felix Jespers",
+      "date_of_birth": "1961-08-26",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-86912": {
+      "entity_id": "ENT-86912",
+      "type": "person",
+      "name": "Julian Yorkston",
+      "date_of_birth": "1974-09-27",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-89401": {
+      "entity_id": "ENT-89401",
+      "type": "person",
+      "name": "Noel Perryvale",
+      "date_of_birth": "1982-02-05",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-89402": {
+      "entity_id": "ENT-89402",
+      "type": "company",
+      "name": "Steeplewash Optical Supply LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-89402",
+      "registered_address": "894 Heron Parade, Richmond, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Industrial goods wholesale",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-89401",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-89401"
+      ]
+    },
+    "ENT-89403": {
+      "entity_id": "ENT-89403",
+      "type": "person",
+      "name": "Anton Easton",
+      "date_of_birth": "1967-04-07",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-89404": {
+      "entity_id": "ENT-89404",
+      "type": "company",
+      "name": "Stonewick Assembly Partners Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-89404",
+      "registered_address": "89404 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-89403",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-89403"
+      ]
+    },
+    "ENT-89405": {
+      "entity_id": "ENT-89405",
+      "type": "person",
+      "name": "Pia Monroe",
+      "date_of_birth": "1993-06-09",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-89406": {
+      "entity_id": "ENT-89406",
+      "type": "company",
+      "name": "Cloudmarsh Workshop Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-89406",
+      "registered_address": "89406 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Invoice collections",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-89405",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-89405"
+      ]
+    },
+    "ENT-97201": {
+      "entity_id": "ENT-97201",
+      "type": "person",
+      "name": "Victor Tudor",
+      "date_of_birth": "1989-02-02",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-97202": {
+      "entity_id": "ENT-97202",
+      "type": "company",
+      "name": "Cloudmarsh Printworks LLC",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-97202",
+      "registered_address": "972 Heron Parade, Richmond, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Industrial goods wholesale",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-97201",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-97201"
+      ]
+    },
+    "ENT-97203": {
+      "entity_id": "ENT-97203",
+      "type": "person",
+      "name": "Iris Conroy",
+      "date_of_birth": "1974-04-04",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-97204": {
+      "entity_id": "ENT-97204",
+      "type": "company",
+      "name": "Saxonholt Assembly Partners Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-97204",
+      "registered_address": "97204 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-97203",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-97203"
+      ]
+    },
+    "ENT-97205": {
+      "entity_id": "ENT-97205",
+      "type": "person",
+      "name": "Cerys Oakenhart",
+      "date_of_birth": "1959-06-06",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-97206": {
+      "entity_id": "ENT-97206",
+      "type": "person",
+      "name": "Tobin Tindell",
+      "date_of_birth": "1972-07-07",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-97207": {
+      "entity_id": "ENT-97207",
+      "type": "person",
+      "name": "Freda Bernal",
+      "date_of_birth": "1985-08-08",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-97208": {
+      "entity_id": "ENT-97208",
+      "type": "person",
+      "name": "Una Woodcock",
+      "date_of_birth": "1957-09-09",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-97209": {
+      "entity_id": "ENT-97209",
+      "type": "person",
+      "name": "Liana Quilter",
+      "date_of_birth": "1970-10-10",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-97210": {
+      "entity_id": "ENT-97210",
+      "type": "person",
+      "name": "Wendell Fellside",
+      "date_of_birth": "1983-11-11",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-97211": {
+      "entity_id": "ENT-97211",
+      "type": "person",
+      "name": "Asha Tudor",
+      "date_of_birth": "1955-12-12",
+      "nationality": "Canada",
+      "city": "Victoria"
+    },
+    "ENT-97212": {
+      "entity_id": "ENT-97212",
+      "type": "company",
+      "name": "Copperlea Workshop Inc",
+      "jurisdiction": "United States (Virginia)",
+      "registration_id": "VA-97212",
+      "registered_address": "97212 Linen Lane, Norfolk, Virginia",
+      "incorporated": "2013-05-17",
+      "activity": "Business services",
+      "registry_as_of": "2025-11-18",
+      "owners": [
+        {
+          "owner_id": "ENT-97211",
+          "pct": 100
+        }
+      ],
+      "directors": [
+        "ENT-97211"
+      ]
+    }
+  },
+  "accounts": {
+    "NMB-8111501": {
+      "account_id": "NMB-8111501",
+      "holder_id": "ENT-11502",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "EXT-8111502": {
+      "account_id": "EXT-8111502",
+      "holder_id": "ENT-11505",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "NMB-8111801": {
+      "account_id": "NMB-8111801",
+      "holder_id": "ENT-11802",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "EXT-8111802": {
+      "account_id": "EXT-8111802",
+      "holder_id": "ENT-11804",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8111803": {
+      "account_id": "EXT-8111803",
+      "holder_id": "ENT-11805",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8111804": {
+      "account_id": "EXT-8111804",
+      "holder_id": "ENT-11806",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8111805": {
+      "account_id": "EXT-8111805",
+      "holder_id": "ENT-11807",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8111806": {
+      "account_id": "EXT-8111806",
+      "holder_id": "ENT-11808",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8111807": {
+      "account_id": "EXT-8111807",
+      "holder_id": "ENT-11809",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8111808": {
+      "account_id": "EXT-8111808",
+      "holder_id": "ENT-11810",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "NMB-8113601": {
+      "account_id": "NMB-8113601",
+      "holder_id": "ENT-13602",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "EXT-8113602": {
+      "account_id": "EXT-8113602",
+      "holder_id": "ENT-13604",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "NMB-8115801": {
+      "account_id": "NMB-8115801",
+      "holder_id": "ENT-15802",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "EXT-8115802": {
+      "account_id": "EXT-8115802",
+      "holder_id": "ENT-15804",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8115803": {
+      "account_id": "EXT-8115803",
+      "holder_id": "ENT-15806",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "NMB-8118201": {
+      "account_id": "NMB-8118201",
+      "holder_id": "ENT-18202",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "NMB-8118202": {
+      "account_id": "NMB-8118202",
+      "holder_id": "ENT-18204",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "EXT-8118203": {
+      "account_id": "EXT-8118203",
+      "holder_id": "ENT-18206",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "NMB-8118301": {
+      "account_id": "NMB-8118301",
+      "holder_id": "ENT-18302",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "EXT-8118302": {
+      "account_id": "EXT-8118302",
+      "holder_id": "ENT-18304",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "NMB-8119201": {
+      "account_id": "NMB-8119201",
+      "holder_id": "ENT-19202",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "EXT-8119202": {
+      "account_id": "EXT-8119202",
+      "holder_id": "ENT-19204",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8119203": {
+      "account_id": "EXT-8119203",
+      "holder_id": "ENT-19205",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8119204": {
+      "account_id": "EXT-8119204",
+      "holder_id": "ENT-19206",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8119205": {
+      "account_id": "EXT-8119205",
+      "holder_id": "ENT-19207",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8119206": {
+      "account_id": "EXT-8119206",
+      "holder_id": "ENT-19208",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8119207": {
+      "account_id": "EXT-8119207",
+      "holder_id": "ENT-19209",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8119208": {
+      "account_id": "EXT-8119208",
+      "holder_id": "ENT-19205",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "NMB-8119901": {
+      "account_id": "NMB-8119901",
+      "holder_id": "ENT-19902",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "EXT-8119902": {
+      "account_id": "EXT-8119902",
+      "holder_id": "ENT-19904",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "NMB-8121401": {
+      "account_id": "NMB-8121401",
+      "holder_id": "ENT-21402",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "EXT-8121402": {
+      "account_id": "EXT-8121402",
+      "holder_id": "ENT-21404",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8121403": {
+      "account_id": "EXT-8121403",
+      "holder_id": "ENT-21406",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "NMB-8127601": {
+      "account_id": "NMB-8127601",
+      "holder_id": "ENT-27602",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "EXT-8127602": {
+      "account_id": "EXT-8127602",
+      "holder_id": "ENT-27608",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "NMB-8129801": {
+      "account_id": "NMB-8129801",
+      "holder_id": "ENT-29802",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "NMB-8129802": {
+      "account_id": "NMB-8129802",
+      "holder_id": "ENT-29804",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "NMB-8129803": {
+      "account_id": "NMB-8129803",
+      "holder_id": "ENT-29804",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "NMB-8129804": {
+      "account_id": "NMB-8129804",
+      "holder_id": "ENT-29806",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "NMB-8135101": {
+      "account_id": "NMB-8135101",
+      "holder_id": "ENT-35102",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "EXT-8135102": {
+      "account_id": "EXT-8135102",
+      "holder_id": "ENT-35108",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "NMB-8135801": {
+      "account_id": "NMB-8135801",
+      "holder_id": "ENT-35802",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "EXT-8135802": {
+      "account_id": "EXT-8135802",
+      "holder_id": "ENT-35804",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8135803": {
+      "account_id": "EXT-8135803",
+      "holder_id": "ENT-35806",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "NMB-8136601": {
+      "account_id": "NMB-8136601",
+      "holder_id": "ENT-36602",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "EXT-8136602": {
+      "account_id": "EXT-8136602",
+      "holder_id": "ENT-36604",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8136603": {
+      "account_id": "EXT-8136603",
+      "holder_id": "ENT-36606",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "NMB-8144901": {
+      "account_id": "NMB-8144901",
+      "holder_id": "ENT-44902",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "EXT-8144902": {
+      "account_id": "EXT-8144902",
+      "holder_id": "ENT-44904",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8144903": {
+      "account_id": "EXT-8144903",
+      "holder_id": "ENT-44906",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "NMB-8148501": {
+      "account_id": "NMB-8148501",
+      "holder_id": "ENT-48502",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "NMB-8148502": {
+      "account_id": "NMB-8148502",
+      "holder_id": "ENT-48504",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "EXT-8148503": {
+      "account_id": "EXT-8148503",
+      "holder_id": "ENT-48506",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "NMB-8149901": {
+      "account_id": "NMB-8149901",
+      "holder_id": "ENT-49902",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "EXT-8149902": {
+      "account_id": "EXT-8149902",
+      "holder_id": "ENT-49904",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "NMB-8150501": {
+      "account_id": "NMB-8150501",
+      "holder_id": "ENT-50502",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "EXT-8150502": {
+      "account_id": "EXT-8150502",
+      "holder_id": "ENT-50504",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8150503": {
+      "account_id": "EXT-8150503",
+      "holder_id": "ENT-50506",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "NMB-8151001": {
+      "account_id": "NMB-8151001",
+      "holder_id": "ENT-51002",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "EXT-8151002": {
+      "account_id": "EXT-8151002",
+      "holder_id": "ENT-51004",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8151003": {
+      "account_id": "EXT-8151003",
+      "holder_id": "ENT-51005",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8151004": {
+      "account_id": "EXT-8151004",
+      "holder_id": "ENT-51006",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8151005": {
+      "account_id": "EXT-8151005",
+      "holder_id": "ENT-51007",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8151006": {
+      "account_id": "EXT-8151006",
+      "holder_id": "ENT-51008",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8151007": {
+      "account_id": "EXT-8151007",
+      "holder_id": "ENT-51009",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8151008": {
+      "account_id": "EXT-8151008",
+      "holder_id": "ENT-51010",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "NMB-8158401": {
+      "account_id": "NMB-8158401",
+      "holder_id": "ENT-58402",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "EXT-8158402": {
+      "account_id": "EXT-8158402",
+      "holder_id": "ENT-58404",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8158403": {
+      "account_id": "EXT-8158403",
+      "holder_id": "ENT-58405",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8158404": {
+      "account_id": "EXT-8158404",
+      "holder_id": "ENT-58406",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8158405": {
+      "account_id": "EXT-8158405",
+      "holder_id": "ENT-58407",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8158406": {
+      "account_id": "EXT-8158406",
+      "holder_id": "ENT-58408",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8158407": {
+      "account_id": "EXT-8158407",
+      "holder_id": "ENT-58409",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8158408": {
+      "account_id": "EXT-8158408",
+      "holder_id": "ENT-58410",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "NMB-8159801": {
+      "account_id": "NMB-8159801",
+      "holder_id": "ENT-59802",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "EXT-8159802": {
+      "account_id": "EXT-8159802",
+      "holder_id": "ENT-59805",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "NMB-8163301": {
+      "account_id": "NMB-8163301",
+      "holder_id": "ENT-63302",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "NMB-8163302": {
+      "account_id": "NMB-8163302",
+      "holder_id": "ENT-63304",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "EXT-8163303": {
+      "account_id": "EXT-8163303",
+      "holder_id": "ENT-63306",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8163304": {
+      "account_id": "EXT-8163304",
+      "holder_id": "ENT-63308",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "NMB-8167301": {
+      "account_id": "NMB-8167301",
+      "holder_id": "ENT-67302",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "EXT-8167302": {
+      "account_id": "EXT-8167302",
+      "holder_id": "ENT-67304",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8167303": {
+      "account_id": "EXT-8167303",
+      "holder_id": "ENT-67305",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8167304": {
+      "account_id": "EXT-8167304",
+      "holder_id": "ENT-67306",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8167305": {
+      "account_id": "EXT-8167305",
+      "holder_id": "ENT-67307",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8167306": {
+      "account_id": "EXT-8167306",
+      "holder_id": "ENT-67308",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8167307": {
+      "account_id": "EXT-8167307",
+      "holder_id": "ENT-67309",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8167308": {
+      "account_id": "EXT-8167308",
+      "holder_id": "ENT-67310",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "NMB-8169601": {
+      "account_id": "NMB-8169601",
+      "holder_id": "ENT-69602",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "EXT-8169602": {
+      "account_id": "EXT-8169602",
+      "holder_id": "ENT-69604",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8169603": {
+      "account_id": "EXT-8169603",
+      "holder_id": "ENT-69605",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8169604": {
+      "account_id": "EXT-8169604",
+      "holder_id": "ENT-69606",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8169605": {
+      "account_id": "EXT-8169605",
+      "holder_id": "ENT-69607",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8169606": {
+      "account_id": "EXT-8169606",
+      "holder_id": "ENT-69608",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8169607": {
+      "account_id": "EXT-8169607",
+      "holder_id": "ENT-69609",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8169608": {
+      "account_id": "EXT-8169608",
+      "holder_id": "ENT-69610",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8169609": {
+      "account_id": "EXT-8169609",
+      "holder_id": "ENT-69612",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "NMB-8174901": {
+      "account_id": "NMB-8174901",
+      "holder_id": "ENT-74902",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "EXT-8174902": {
+      "account_id": "EXT-8174902",
+      "holder_id": "ENT-74904",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8174903": {
+      "account_id": "EXT-8174903",
+      "holder_id": "ENT-74905",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8174904": {
+      "account_id": "EXT-8174904",
+      "holder_id": "ENT-74906",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8174905": {
+      "account_id": "EXT-8174905",
+      "holder_id": "ENT-74907",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8174906": {
+      "account_id": "EXT-8174906",
+      "holder_id": "ENT-74908",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8174907": {
+      "account_id": "EXT-8174907",
+      "holder_id": "ENT-74909",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8174908": {
+      "account_id": "EXT-8174908",
+      "holder_id": "ENT-74910",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8174909": {
+      "account_id": "EXT-8174909",
+      "holder_id": "ENT-74912",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "NMB-8184801": {
+      "account_id": "NMB-8184801",
+      "holder_id": "ENT-84802",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "EXT-8184802": {
+      "account_id": "EXT-8184802",
+      "holder_id": "ENT-84805",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "NMB-8186201": {
+      "account_id": "NMB-8186201",
+      "holder_id": "ENT-86202",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "EXT-8186202": {
+      "account_id": "EXT-8186202",
+      "holder_id": "ENT-86204",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8186203": {
+      "account_id": "EXT-8186203",
+      "holder_id": "ENT-86205",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8186204": {
+      "account_id": "EXT-8186204",
+      "holder_id": "ENT-86206",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8186205": {
+      "account_id": "EXT-8186205",
+      "holder_id": "ENT-86207",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8186206": {
+      "account_id": "EXT-8186206",
+      "holder_id": "ENT-86208",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8186207": {
+      "account_id": "EXT-8186207",
+      "holder_id": "ENT-86209",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8186208": {
+      "account_id": "EXT-8186208",
+      "holder_id": "ENT-86210",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "NMB-8186901": {
+      "account_id": "NMB-8186901",
+      "holder_id": "ENT-86902",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "EXT-8186902": {
+      "account_id": "EXT-8186902",
+      "holder_id": "ENT-86904",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8186903": {
+      "account_id": "EXT-8186903",
+      "holder_id": "ENT-86905",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8186904": {
+      "account_id": "EXT-8186904",
+      "holder_id": "ENT-86906",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8186905": {
+      "account_id": "EXT-8186905",
+      "holder_id": "ENT-86907",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8186906": {
+      "account_id": "EXT-8186906",
+      "holder_id": "ENT-86908",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8186907": {
+      "account_id": "EXT-8186907",
+      "holder_id": "ENT-86909",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8186908": {
+      "account_id": "EXT-8186908",
+      "holder_id": "ENT-86910",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8186909": {
+      "account_id": "EXT-8186909",
+      "holder_id": "ENT-86911",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8186910": {
+      "account_id": "EXT-8186910",
+      "holder_id": "ENT-86912",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "NMB-8189401": {
+      "account_id": "NMB-8189401",
+      "holder_id": "ENT-89402",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "EXT-8189402": {
+      "account_id": "EXT-8189402",
+      "holder_id": "ENT-89404",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8189403": {
+      "account_id": "EXT-8189403",
+      "holder_id": "ENT-89406",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "NMB-8197201": {
+      "account_id": "NMB-8197201",
+      "holder_id": "ENT-97202",
+      "in_bank": true,
+      "bank": "Northmarsh Bank"
+    },
+    "EXT-8197202": {
+      "account_id": "EXT-8197202",
+      "holder_id": "ENT-97204",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8197203": {
+      "account_id": "EXT-8197203",
+      "holder_id": "ENT-97205",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8197204": {
+      "account_id": "EXT-8197204",
+      "holder_id": "ENT-97206",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8197205": {
+      "account_id": "EXT-8197205",
+      "holder_id": "ENT-97207",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8197206": {
+      "account_id": "EXT-8197206",
+      "holder_id": "ENT-97208",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8197207": {
+      "account_id": "EXT-8197207",
+      "holder_id": "ENT-97209",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8197208": {
+      "account_id": "EXT-8197208",
+      "holder_id": "ENT-97210",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    },
+    "EXT-8197209": {
+      "account_id": "EXT-8197209",
+      "holder_id": "ENT-97212",
+      "in_bank": false,
+      "bank": "Test Outside Bank"
+    }
+  },
+  "transactions": [
+    {
+      "tx_id": "TX-9111501",
+      "date": "2026-10-11",
+      "from_account": "NMB-8111501",
+      "to_account": "EXT-8111502",
+      "amount_usd": 78250,
+      "reference": "Contract settlement"
+    },
+    {
+      "tx_id": "TX-9111801",
+      "date": "2026-10-02",
+      "from_account": "EXT-8111803",
+      "to_account": "NMB-8111801",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9111802",
+      "date": "2026-10-03",
+      "from_account": "EXT-8111804",
+      "to_account": "NMB-8111801",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9111803",
+      "date": "2026-10-04",
+      "from_account": "EXT-8111805",
+      "to_account": "NMB-8111801",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9111804",
+      "date": "2026-10-05",
+      "from_account": "EXT-8111806",
+      "to_account": "NMB-8111801",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9111805",
+      "date": "2026-10-06",
+      "from_account": "EXT-8111807",
+      "to_account": "NMB-8111801",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9111806",
+      "date": "2026-10-07",
+      "from_account": "EXT-8111808",
+      "to_account": "NMB-8111801",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9111807",
+      "date": "2026-10-08",
+      "from_account": "EXT-8111803",
+      "to_account": "NMB-8111801",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9111808",
+      "date": "2026-10-10",
+      "from_account": "EXT-8111804",
+      "to_account": "NMB-8111801",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9111809",
+      "date": "2026-10-11",
+      "from_account": "NMB-8111801",
+      "to_account": "EXT-8111802",
+      "amount_usd": 8800.0,
+      "reference": "Service remittance"
+    },
+    {
+      "tx_id": "TX-9113601",
+      "date": "2026-10-11",
+      "from_account": "NMB-8113601",
+      "to_account": "EXT-8113602",
+      "amount_usd": 42550,
+      "reference": "Contract settlement"
+    },
+    {
+      "tx_id": "TX-9115801",
+      "date": "2026-10-08",
+      "from_account": "NMB-8115801",
+      "to_account": "EXT-8115803",
+      "amount_usd": 22780,
+      "reference": "Collection INV-158-81"
+    },
+    {
+      "tx_id": "TX-9118201",
+      "date": "2026-10-08",
+      "from_account": "NMB-8118201",
+      "to_account": "NMB-8118202",
+      "amount_usd": 100000,
+      "reference": "Contract settlement"
+    },
+    {
+      "tx_id": "TX-9118202",
+      "date": "2026-10-13",
+      "from_account": "NMB-8118202",
+      "to_account": "EXT-8118203",
+      "amount_usd": 87000,
+      "reference": "Contract settlement"
+    },
+    {
+      "tx_id": "TX-9118301",
+      "date": "2026-10-11",
+      "from_account": "NMB-8118301",
+      "to_account": "EXT-8118302",
+      "amount_usd": 42550,
+      "reference": "Contract settlement"
+    },
+    {
+      "tx_id": "TX-9119201",
+      "date": "2026-10-02",
+      "from_account": "EXT-8119203",
+      "to_account": "NMB-8119201",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9119202",
+      "date": "2026-10-03",
+      "from_account": "EXT-8119204",
+      "to_account": "NMB-8119201",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9119203",
+      "date": "2026-10-04",
+      "from_account": "EXT-8119205",
+      "to_account": "NMB-8119201",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9119204",
+      "date": "2026-10-05",
+      "from_account": "EXT-8119206",
+      "to_account": "NMB-8119201",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9119205",
+      "date": "2026-10-06",
+      "from_account": "EXT-8119207",
+      "to_account": "NMB-8119201",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9119206",
+      "date": "2026-10-07",
+      "from_account": "EXT-8119208",
+      "to_account": "NMB-8119201",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9119207",
+      "date": "2026-10-08",
+      "from_account": "EXT-8119203",
+      "to_account": "NMB-8119201",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9119208",
+      "date": "2026-10-10",
+      "from_account": "EXT-8119204",
+      "to_account": "NMB-8119201",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9119209",
+      "date": "2026-10-11",
+      "from_account": "NMB-8119201",
+      "to_account": "EXT-8119202",
+      "amount_usd": 8800.0,
+      "reference": "Service remittance"
+    },
+    {
+      "tx_id": "TX-9119901",
+      "date": "2026-10-11",
+      "from_account": "NMB-8119901",
+      "to_account": "EXT-8119902",
+      "amount_usd": 42550,
+      "reference": "Contract settlement"
+    },
+    {
+      "tx_id": "TX-9121401",
+      "date": "2026-06-24",
+      "from_account": "NMB-8121401",
+      "to_account": "EXT-8121403",
+      "amount_usd": 23340,
+      "reference": "Collection INV-214-81"
+    },
+    {
+      "tx_id": "TX-9127601",
+      "date": "2026-10-11",
+      "from_account": "NMB-8127601",
+      "to_account": "EXT-8127602",
+      "amount_usd": 78250,
+      "reference": "Contract settlement"
+    },
+    {
+      "tx_id": "TX-9129801",
+      "date": "2026-10-08",
+      "from_account": "NMB-8129801",
+      "to_account": "NMB-8129802",
+      "amount_usd": 100000,
+      "reference": "Contract settlement"
+    },
+    {
+      "tx_id": "TX-9129802",
+      "date": "2026-10-09",
+      "from_account": "NMB-8129802",
+      "to_account": "NMB-8129803",
+      "amount_usd": 95000,
+      "reference": "Contract settlement"
+    },
+    {
+      "tx_id": "TX-9129803",
+      "date": "2026-10-10",
+      "from_account": "NMB-8129803",
+      "to_account": "NMB-8129804",
+      "amount_usd": 90000,
+      "reference": "Contract settlement"
+    },
+    {
+      "tx_id": "TX-9129804",
+      "date": "2026-10-11",
+      "from_account": "NMB-8129804",
+      "to_account": "NMB-8129801",
+      "amount_usd": 87000,
+      "reference": "Contract settlement"
+    },
+    {
+      "tx_id": "TX-9135101",
+      "date": "2026-10-08",
+      "from_account": "NMB-8135101",
+      "to_account": "EXT-8135102",
+      "amount_usd": 100000,
+      "reference": "Contract settlement"
+    },
+    {
+      "tx_id": "TX-9135801",
+      "date": "2026-06-24",
+      "from_account": "NMB-8135801",
+      "to_account": "EXT-8135803",
+      "amount_usd": 24780,
+      "reference": "Collection INV-358-81"
+    },
+    {
+      "tx_id": "TX-9136601",
+      "date": "2026-06-26",
+      "from_account": "NMB-8136601",
+      "to_account": "EXT-8136603",
+      "amount_usd": 24860,
+      "reference": "Collection INV-366-81"
+    },
+    {
+      "tx_id": "TX-9144901",
+      "date": "2026-07-16",
+      "from_account": "NMB-8144901",
+      "to_account": "EXT-8144903",
+      "amount_usd": 25690,
+      "reference": "Collection INV-449-81"
+    },
+    {
+      "tx_id": "TX-9148501",
+      "date": "2026-10-08",
+      "from_account": "NMB-8148501",
+      "to_account": "NMB-8148502",
+      "amount_usd": 100000,
+      "reference": "Contract settlement"
+    },
+    {
+      "tx_id": "TX-9148502",
+      "date": "2026-10-13",
+      "from_account": "NMB-8148502",
+      "to_account": "EXT-8148503",
+      "amount_usd": 84999.99,
+      "reference": "Contract settlement"
+    },
+    {
+      "tx_id": "TX-9149901",
+      "date": "2026-10-11",
+      "from_account": "NMB-8149901",
+      "to_account": "EXT-8149902",
+      "amount_usd": 42550,
+      "reference": "Contract settlement"
+    },
+    {
+      "tx_id": "TX-9150501",
+      "date": "2026-10-10",
+      "from_account": "NMB-8150501",
+      "to_account": "EXT-8150503",
+      "amount_usd": 26250,
+      "reference": "Collection INV-505-81"
+    },
+    {
+      "tx_id": "TX-9151001",
+      "date": "2026-10-02",
+      "from_account": "EXT-8151003",
+      "to_account": "NMB-8151001",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9151002",
+      "date": "2026-10-03",
+      "from_account": "EXT-8151004",
+      "to_account": "NMB-8151001",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9151003",
+      "date": "2026-10-04",
+      "from_account": "EXT-8151005",
+      "to_account": "NMB-8151001",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9151004",
+      "date": "2026-10-05",
+      "from_account": "EXT-8151006",
+      "to_account": "NMB-8151001",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9151005",
+      "date": "2026-10-06",
+      "from_account": "EXT-8151007",
+      "to_account": "NMB-8151001",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9151006",
+      "date": "2026-10-07",
+      "from_account": "EXT-8151008",
+      "to_account": "NMB-8151001",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9151007",
+      "date": "2026-10-08",
+      "from_account": "EXT-8151003",
+      "to_account": "NMB-8151001",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9151008",
+      "date": "2026-10-10",
+      "from_account": "EXT-8151004",
+      "to_account": "NMB-8151001",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9151009",
+      "date": "2026-10-11",
+      "from_account": "NMB-8151001",
+      "to_account": "EXT-8151002",
+      "amount_usd": 7999.99,
+      "reference": "Service remittance"
+    },
+    {
+      "tx_id": "TX-9158401",
+      "date": "2026-09-12",
+      "from_account": "EXT-8158403",
+      "to_account": "NMB-8158401",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9158402",
+      "date": "2026-09-13",
+      "from_account": "EXT-8158404",
+      "to_account": "NMB-8158401",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9158403",
+      "date": "2026-09-14",
+      "from_account": "EXT-8158405",
+      "to_account": "NMB-8158401",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9158404",
+      "date": "2026-09-15",
+      "from_account": "EXT-8158406",
+      "to_account": "NMB-8158401",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9158405",
+      "date": "2026-09-16",
+      "from_account": "EXT-8158407",
+      "to_account": "NMB-8158401",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9158406",
+      "date": "2026-09-17",
+      "from_account": "EXT-8158408",
+      "to_account": "NMB-8158401",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9158407",
+      "date": "2026-09-18",
+      "from_account": "EXT-8158403",
+      "to_account": "NMB-8158401",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9158408",
+      "date": "2026-09-20",
+      "from_account": "EXT-8158404",
+      "to_account": "NMB-8158401",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9158409",
+      "date": "2026-09-22",
+      "from_account": "NMB-8158401",
+      "to_account": "EXT-8158402",
+      "amount_usd": 8800.0,
+      "reference": "Service remittance"
+    },
+    {
+      "tx_id": "TX-9159801",
+      "date": "2026-10-11",
+      "from_account": "NMB-8159801",
+      "to_account": "EXT-8159802",
+      "amount_usd": 78250,
+      "reference": "Contract settlement"
+    },
+    {
+      "tx_id": "TX-9163301",
+      "date": "2026-10-08",
+      "from_account": "NMB-8163301",
+      "to_account": "NMB-8163302",
+      "amount_usd": 100000,
+      "reference": "Contract settlement"
+    },
+    {
+      "tx_id": "TX-9163302",
+      "date": "2026-10-13",
+      "from_account": "NMB-8163302",
+      "to_account": "EXT-8163303",
+      "amount_usd": 87000,
+      "reference": "Contract settlement"
+    },
+    {
+      "tx_id": "TX-9163303",
+      "date": "2026-10-13",
+      "from_account": "NMB-8163302",
+      "to_account": "EXT-8163304",
+      "amount_usd": 87000,
+      "reference": "Contract settlement"
+    },
+    {
+      "tx_id": "TX-9167301",
+      "date": "2026-10-02",
+      "from_account": "EXT-8167303",
+      "to_account": "NMB-8167301",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9167302",
+      "date": "2026-10-03",
+      "from_account": "EXT-8167304",
+      "to_account": "NMB-8167301",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9167303",
+      "date": "2026-10-04",
+      "from_account": "EXT-8167305",
+      "to_account": "NMB-8167301",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9167304",
+      "date": "2026-10-05",
+      "from_account": "EXT-8167306",
+      "to_account": "NMB-8167301",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9167305",
+      "date": "2026-10-06",
+      "from_account": "EXT-8167307",
+      "to_account": "NMB-8167301",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9167306",
+      "date": "2026-10-07",
+      "from_account": "EXT-8167308",
+      "to_account": "NMB-8167301",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9167307",
+      "date": "2026-10-08",
+      "from_account": "EXT-8167303",
+      "to_account": "NMB-8167301",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9167308",
+      "date": "2026-10-10",
+      "from_account": "EXT-8167304",
+      "to_account": "NMB-8167301",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9167309",
+      "date": "2026-10-11",
+      "from_account": "NMB-8167301",
+      "to_account": "EXT-8167302",
+      "amount_usd": 8800.0,
+      "reference": "Service remittance"
+    },
+    {
+      "tx_id": "TX-9169601",
+      "date": "2026-10-02",
+      "from_account": "EXT-8169603",
+      "to_account": "NMB-8169601",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9169602",
+      "date": "2026-10-03",
+      "from_account": "EXT-8169604",
+      "to_account": "NMB-8169601",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9169603",
+      "date": "2026-10-04",
+      "from_account": "EXT-8169605",
+      "to_account": "NMB-8169601",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9169604",
+      "date": "2026-10-05",
+      "from_account": "EXT-8169606",
+      "to_account": "NMB-8169601",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9169605",
+      "date": "2026-10-06",
+      "from_account": "EXT-8169607",
+      "to_account": "NMB-8169601",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9169606",
+      "date": "2026-10-07",
+      "from_account": "EXT-8169608",
+      "to_account": "NMB-8169601",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9169607",
+      "date": "2026-10-08",
+      "from_account": "EXT-8169603",
+      "to_account": "NMB-8169601",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9169608",
+      "date": "2026-10-10",
+      "from_account": "EXT-8169604",
+      "to_account": "NMB-8169601",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9169609",
+      "date": "2026-10-11",
+      "from_account": "NMB-8169601",
+      "to_account": "EXT-8169609",
+      "amount_usd": 4700,
+      "reference": "Premises instalment"
+    },
+    {
+      "tx_id": "TX-9169610",
+      "date": "2026-10-11",
+      "from_account": "NMB-8169601",
+      "to_account": "EXT-8169602",
+      "amount_usd": 3600,
+      "reference": "Service remittance"
+    },
+    {
+      "tx_id": "TX-9174901",
+      "date": "2026-10-02",
+      "from_account": "EXT-8174903",
+      "to_account": "NMB-8174901",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9174902",
+      "date": "2026-10-03",
+      "from_account": "EXT-8174904",
+      "to_account": "NMB-8174901",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9174903",
+      "date": "2026-10-04",
+      "from_account": "EXT-8174905",
+      "to_account": "NMB-8174901",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9174904",
+      "date": "2026-10-05",
+      "from_account": "EXT-8174906",
+      "to_account": "NMB-8174901",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9174905",
+      "date": "2026-10-06",
+      "from_account": "EXT-8174907",
+      "to_account": "NMB-8174901",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9174906",
+      "date": "2026-10-07",
+      "from_account": "EXT-8174908",
+      "to_account": "NMB-8174901",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9174907",
+      "date": "2026-10-08",
+      "from_account": "EXT-8174903",
+      "to_account": "NMB-8174901",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9174908",
+      "date": "2026-10-10",
+      "from_account": "EXT-8174904",
+      "to_account": "NMB-8174901",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9174909",
+      "date": "2026-10-05",
+      "from_account": "EXT-8174909",
+      "to_account": "NMB-8174901",
+      "amount_usd": 41000,
+      "reference": "Wholesale order"
+    },
+    {
+      "tx_id": "TX-9174910",
+      "date": "2026-10-11",
+      "from_account": "NMB-8174901",
+      "to_account": "EXT-8174902",
+      "amount_usd": 8800.0,
+      "reference": "Service remittance"
+    },
+    {
+      "tx_id": "TX-9184801",
+      "date": "2026-10-11",
+      "from_account": "NMB-8184801",
+      "to_account": "EXT-8184802",
+      "amount_usd": 78250,
+      "reference": "Contract settlement"
+    },
+    {
+      "tx_id": "TX-9186201",
+      "date": "2026-09-30",
+      "from_account": "EXT-8186203",
+      "to_account": "NMB-8186201",
+      "amount_usd": 960,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9186202",
+      "date": "2026-10-01",
+      "from_account": "EXT-8186204",
+      "to_account": "NMB-8186201",
+      "amount_usd": 1440,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9186203",
+      "date": "2026-10-02",
+      "from_account": "EXT-8186205",
+      "to_account": "NMB-8186201",
+      "amount_usd": 1810,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9186204",
+      "date": "2026-10-03",
+      "from_account": "EXT-8186206",
+      "to_account": "NMB-8186201",
+      "amount_usd": 790,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9186205",
+      "date": "2026-10-04",
+      "from_account": "EXT-8186207",
+      "to_account": "NMB-8186201",
+      "amount_usd": 1080,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9186206",
+      "date": "2026-10-05",
+      "from_account": "EXT-8186208",
+      "to_account": "NMB-8186201",
+      "amount_usd": 720,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9186207",
+      "date": "2026-10-06",
+      "from_account": "EXT-8186203",
+      "to_account": "NMB-8186201",
+      "amount_usd": 1490,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9186208",
+      "date": "2026-10-08",
+      "from_account": "EXT-8186204",
+      "to_account": "NMB-8186201",
+      "amount_usd": 1710,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9186209",
+      "date": "2026-10-11",
+      "from_account": "NMB-8186201",
+      "to_account": "EXT-8186202",
+      "amount_usd": 8000,
+      "reference": "Service remittance"
+    },
+    {
+      "tx_id": "TX-9186901",
+      "date": "2026-10-02",
+      "from_account": "EXT-8186903",
+      "to_account": "NMB-8186901",
+      "amount_usd": 210,
+      "reference": "Tuition"
+    },
+    {
+      "tx_id": "TX-9186902",
+      "date": "2026-10-03",
+      "from_account": "EXT-8186904",
+      "to_account": "NMB-8186901",
+      "amount_usd": 160,
+      "reference": "Tuition"
+    },
+    {
+      "tx_id": "TX-9186903",
+      "date": "2026-10-04",
+      "from_account": "EXT-8186905",
+      "to_account": "NMB-8186901",
+      "amount_usd": 320,
+      "reference": "Tuition"
+    },
+    {
+      "tx_id": "TX-9186904",
+      "date": "2026-10-05",
+      "from_account": "EXT-8186906",
+      "to_account": "NMB-8186901",
+      "amount_usd": 280,
+      "reference": "Tuition"
+    },
+    {
+      "tx_id": "TX-9186905",
+      "date": "2026-10-06",
+      "from_account": "EXT-8186907",
+      "to_account": "NMB-8186901",
+      "amount_usd": 180,
+      "reference": "Tuition"
+    },
+    {
+      "tx_id": "TX-9186906",
+      "date": "2026-10-07",
+      "from_account": "EXT-8186908",
+      "to_account": "NMB-8186901",
+      "amount_usd": 245,
+      "reference": "Tuition"
+    },
+    {
+      "tx_id": "TX-9186907",
+      "date": "2026-10-08",
+      "from_account": "EXT-8186909",
+      "to_account": "NMB-8186901",
+      "amount_usd": 155,
+      "reference": "Tuition"
+    },
+    {
+      "tx_id": "TX-9186908",
+      "date": "2026-10-10",
+      "from_account": "EXT-8186910",
+      "to_account": "NMB-8186901",
+      "amount_usd": 250,
+      "reference": "Tuition"
+    },
+    {
+      "tx_id": "TX-9186909",
+      "date": "2026-10-11",
+      "from_account": "NMB-8186901",
+      "to_account": "EXT-8186902",
+      "amount_usd": 1584.0,
+      "reference": "Facilities fees"
+    },
+    {
+      "tx_id": "TX-9189401",
+      "date": "2026-08-11",
+      "from_account": "NMB-8189401",
+      "to_account": "EXT-8189403",
+      "amount_usd": 30140,
+      "reference": "Collection INV-894-81"
+    },
+    {
+      "tx_id": "TX-9197201",
+      "date": "2026-10-01",
+      "from_account": "EXT-8197203",
+      "to_account": "NMB-8197201",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9197202",
+      "date": "2026-10-02",
+      "from_account": "EXT-8197204",
+      "to_account": "NMB-8197201",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9197203",
+      "date": "2026-10-03",
+      "from_account": "EXT-8197205",
+      "to_account": "NMB-8197201",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9197204",
+      "date": "2026-10-04",
+      "from_account": "EXT-8197206",
+      "to_account": "NMB-8197201",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9197205",
+      "date": "2026-10-05",
+      "from_account": "EXT-8197207",
+      "to_account": "NMB-8197201",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9197206",
+      "date": "2026-10-06",
+      "from_account": "EXT-8197208",
+      "to_account": "NMB-8197201",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9197207",
+      "date": "2026-10-07",
+      "from_account": "EXT-8197203",
+      "to_account": "NMB-8197201",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9197208",
+      "date": "2026-10-09",
+      "from_account": "EXT-8197204",
+      "to_account": "NMB-8197201",
+      "amount_usd": 1250,
+      "reference": "Transfer"
+    },
+    {
+      "tx_id": "TX-9197209",
+      "date": "2026-10-10",
+      "from_account": "NMB-8197201",
+      "to_account": "EXT-8197209",
+      "amount_usd": 4700,
+      "reference": "Premises instalment"
+    },
+    {
+      "tx_id": "TX-9197210",
+      "date": "2026-10-13",
+      "from_account": "NMB-8197201",
+      "to_account": "EXT-8197202",
+      "amount_usd": 3600,
+      "reference": "Service remittance"
+    }
+  ],
+  "kyc": {
+    "ENT-11502": {
+      "customer_id": "ENT-11502",
+      "legal_name": "Copperlea Pump Service LLC",
+      "kyc_as_of": "2025-12-01",
+      "declared_owners": [
+        {
+          "person_id": "ENT-11501",
+          "pct": 100
+        }
+      ],
+      "declared_directors": [
+        "ENT-11501"
+      ],
+      "declared_related_parties": [],
+      "expected_activity": "Incoming wires are limited to contractual settlements by incorporated distributors. The firm has no retail buyers and accepts no personal remittances.",
+      "expected_monthly_credits_usd": 365000
+    },
+    "ENT-11802": {
+      "customer_id": "ENT-11802",
+      "legal_name": "Highwick Cotton Mills LLC",
+      "kyc_as_of": "2025-12-01",
+      "declared_owners": [
+        {
+          "person_id": "ENT-11801",
+          "pct": 100
+        }
+      ],
+      "declared_directors": [
+        "ENT-11801"
+      ],
+      "declared_related_parties": [],
+      "expected_activity": "Incoming wires are limited to contractual settlements by incorporated distributors. The firm has no retail buyers and accepts no personal remittances.",
+      "expected_monthly_credits_usd": 365000
+    },
+    "ENT-13602": {
+      "customer_id": "ENT-13602",
+      "legal_name": "Briergate Lab Supplies LLC",
+      "kyc_as_of": "2025-12-01",
+      "declared_owners": [
+        {
+          "person_id": "ENT-13601",
+          "pct": 100
+        }
+      ],
+      "declared_directors": [
+        "ENT-13601"
+      ],
+      "declared_related_parties": [],
+      "expected_activity": "Incoming wires are limited to contractual settlements by incorporated distributors. The firm has no retail buyers and accepts no personal remittances.",
+      "expected_monthly_credits_usd": 365000
+    },
+    "ENT-15802": {
+      "customer_id": "ENT-15802",
+      "legal_name": "Thistlehaven Lab Supplies LLC",
+      "kyc_as_of": "2025-12-01",
+      "declared_owners": [
+        {
+          "person_id": "ENT-15801",
+          "pct": 100
+        }
+      ],
+      "declared_directors": [
+        "ENT-15801"
+      ],
+      "declared_related_parties": [],
+      "expected_activity": "Incoming wires are limited to contractual settlements by incorporated distributors. The firm has no retail buyers and accepts no personal remittances.",
+      "expected_monthly_credits_usd": 365000
+    },
+    "ENT-18202": {
+      "customer_id": "ENT-18202",
+      "legal_name": "Baycliff Resin Supply LLC",
+      "kyc_as_of": "2025-12-01",
+      "declared_owners": [
+        {
+          "person_id": "ENT-18201",
+          "pct": 100
+        }
+      ],
+      "declared_directors": [
+        "ENT-18201"
+      ],
+      "declared_related_parties": [],
+      "expected_activity": "Incoming wires are limited to contractual settlements by incorporated distributors. The firm has no retail buyers and accepts no personal remittances.",
+      "expected_monthly_credits_usd": 365000
+    },
+    "ENT-18302": {
+      "customer_id": "ENT-18302",
+      "legal_name": "Hazelwild Canvas Works LLC",
+      "kyc_as_of": "2025-12-01",
+      "declared_owners": [
+        {
+          "person_id": "ENT-18301",
+          "pct": 100
+        }
+      ],
+      "declared_directors": [
+        "ENT-18301"
+      ],
+      "declared_related_parties": [],
+      "expected_activity": "Incoming wires are limited to contractual settlements by incorporated distributors. The firm has no retail buyers and accepts no personal remittances.",
+      "expected_monthly_credits_usd": 365000
+    },
+    "ENT-19202": {
+      "customer_id": "ENT-19202",
+      "legal_name": "Alderstair Kiln Works LLC",
+      "kyc_as_of": "2025-12-01",
+      "declared_owners": [
+        {
+          "person_id": "ENT-19201",
+          "pct": 100
+        }
+      ],
+      "declared_directors": [
+        "ENT-19201"
+      ],
+      "declared_related_parties": [],
+      "expected_activity": "Incoming wires are limited to contractual settlements by incorporated distributors. The firm has no retail buyers and accepts no personal remittances.",
+      "expected_monthly_credits_usd": 365000
+    },
+    "ENT-19902": {
+      "customer_id": "ENT-19902",
+      "legal_name": "Stonewick Resin Supply LLC",
+      "kyc_as_of": "2025-12-01",
+      "declared_owners": [
+        {
+          "person_id": "ENT-19901",
+          "pct": 100
+        }
+      ],
+      "declared_directors": [
+        "ENT-19901"
+      ],
+      "declared_related_parties": [],
+      "expected_activity": "Incoming wires are limited to contractual settlements by incorporated distributors. The firm has no retail buyers and accepts no personal remittances.",
+      "expected_monthly_credits_usd": 365000
+    },
+    "ENT-21402": {
+      "customer_id": "ENT-21402",
+      "legal_name": "Rainshore Plant Nursery LLC",
+      "kyc_as_of": "2025-12-01",
+      "declared_owners": [
+        {
+          "person_id": "ENT-21401",
+          "pct": 100
+        }
+      ],
+      "declared_directors": [
+        "ENT-21401"
+      ],
+      "declared_related_parties": [],
+      "expected_activity": "Incoming wires are limited to contractual settlements by incorporated distributors. The firm has no retail buyers and accepts no personal remittances.",
+      "expected_monthly_credits_usd": 365000
+    },
+    "ENT-27602": {
+      "customer_id": "ENT-27602",
+      "legal_name": "White Dental Supply LLC",
+      "kyc_as_of": "2025-12-01",
+      "declared_owners": [
+        {
+          "person_id": "ENT-27601",
+          "pct": 100
+        }
+      ],
+      "declared_directors": [
+        "ENT-27601"
+      ],
+      "declared_related_parties": [],
+      "expected_activity": "Incoming wires are limited to contractual settlements by incorporated distributors. The firm has no retail buyers and accepts no personal remittances.",
+      "expected_monthly_credits_usd": 365000
+    },
+    "ENT-29802": {
+      "customer_id": "ENT-29802",
+      "legal_name": "Brightpeak Plant Nursery LLC",
+      "kyc_as_of": "2025-12-01",
+      "declared_owners": [
+        {
+          "person_id": "ENT-29801",
+          "pct": 100
+        }
+      ],
+      "declared_directors": [
+        "ENT-29801"
+      ],
+      "declared_related_parties": [],
+      "expected_activity": "Incoming wires are limited to contractual settlements by incorporated distributors. The firm has no retail buyers and accepts no personal remittances.",
+      "expected_monthly_credits_usd": 365000
+    },
+    "ENT-35102": {
+      "customer_id": "ENT-35102",
+      "legal_name": "Trillridge Canvas Works LLC",
+      "kyc_as_of": "2025-12-01",
+      "declared_owners": [
+        {
+          "person_id": "ENT-35101",
+          "pct": 100
+        }
+      ],
+      "declared_directors": [
+        "ENT-35101"
+      ],
+      "declared_related_parties": [],
+      "expected_activity": "Incoming wires are limited to contractual settlements by incorporated distributors. The firm has no retail buyers and accepts no personal remittances.",
+      "expected_monthly_credits_usd": 365000
+    },
+    "ENT-35802": {
+      "customer_id": "ENT-35802",
+      "legal_name": "Acornpost Kiln Works LLC",
+      "kyc_as_of": "2025-12-01",
+      "declared_owners": [
+        {
+          "person_id": "ENT-35801",
+          "pct": 100
+        }
+      ],
+      "declared_directors": [
+        "ENT-35801"
+      ],
+      "declared_related_parties": [],
+      "expected_activity": "Incoming wires are limited to contractual settlements by incorporated distributors. The firm has no retail buyers and accepts no personal remittances.",
+      "expected_monthly_credits_usd": 365000
+    },
+    "ENT-36602": {
+      "customer_id": "ENT-36602",
+      "legal_name": "Quartzbrook Resin Supply LLC",
+      "kyc_as_of": "2025-12-01",
+      "declared_owners": [
+        {
+          "person_id": "ENT-36601",
+          "pct": 100
+        }
+      ],
+      "declared_directors": [
+        "ENT-36601"
+      ],
+      "declared_related_parties": [],
+      "expected_activity": "Incoming wires are limited to contractual settlements by incorporated distributors. The firm has no retail buyers and accepts no personal remittances.",
+      "expected_monthly_credits_usd": 365000
+    },
+    "ENT-44902": {
+      "customer_id": "ENT-44902",
+      "legal_name": "Maplecross Canvas Works LLC",
+      "kyc_as_of": "2025-12-01",
+      "declared_owners": [
+        {
+          "person_id": "ENT-44901",
+          "pct": 100
+        }
+      ],
+      "declared_directors": [
+        "ENT-44901"
+      ],
+      "declared_related_parties": [],
+      "expected_activity": "Incoming wires are limited to contractual settlements by incorporated distributors. The firm has no retail buyers and accepts no personal remittances.",
+      "expected_monthly_credits_usd": 365000
+    },
+    "ENT-48502": {
+      "customer_id": "ENT-48502",
+      "legal_name": "Amberdune Optical Supply LLC",
+      "kyc_as_of": "2025-12-01",
+      "declared_owners": [
+        {
+          "person_id": "ENT-48501",
+          "pct": 100
+        }
+      ],
+      "declared_directors": [
+        "ENT-48501"
+      ],
+      "declared_related_parties": [],
+      "expected_activity": "Incoming wires are limited to contractual settlements by incorporated distributors. The firm has no retail buyers and accepts no personal remittances.",
+      "expected_monthly_credits_usd": 365000
+    },
+    "ENT-49902": {
+      "customer_id": "ENT-49902",
+      "legal_name": "Crownpoint Plant Nursery LLC",
+      "kyc_as_of": "2025-12-01",
+      "declared_owners": [
+        {
+          "person_id": "ENT-49901",
+          "pct": 100
+        }
+      ],
+      "declared_directors": [
+        "ENT-49901"
+      ],
+      "declared_related_parties": [],
+      "expected_activity": "Incoming wires are limited to contractual settlements by incorporated distributors. The firm has no retail buyers and accepts no personal remittances.",
+      "expected_monthly_credits_usd": 365000
+    },
+    "ENT-50502": {
+      "customer_id": "ENT-50502",
+      "legal_name": "Greybank Ferry Parts LLC",
+      "kyc_as_of": "2025-12-01",
+      "declared_owners": [
+        {
+          "person_id": "ENT-50501",
+          "pct": 100
+        }
+      ],
+      "declared_directors": [
+        "ENT-50501"
+      ],
+      "declared_related_parties": [],
+      "expected_activity": "Incoming wires are limited to contractual settlements by incorporated distributors. The firm has no retail buyers and accepts no personal remittances.",
+      "expected_monthly_credits_usd": 365000
+    },
+    "ENT-51002": {
+      "customer_id": "ENT-51002",
+      "legal_name": "Glasshollow Dental Supply LLC",
+      "kyc_as_of": "2025-12-01",
+      "declared_owners": [
+        {
+          "person_id": "ENT-51001",
+          "pct": 100
+        }
+      ],
+      "declared_directors": [
+        "ENT-51001"
+      ],
+      "declared_related_parties": [],
+      "expected_activity": "Incoming wires are limited to contractual settlements by incorporated distributors. The firm has no retail buyers and accepts no personal remittances.",
+      "expected_monthly_credits_usd": 365000
+    },
+    "ENT-58402": {
+      "customer_id": "ENT-58402",
+      "legal_name": "Pebblebay Linen House LLC",
+      "kyc_as_of": "2025-12-01",
+      "declared_owners": [
+        {
+          "person_id": "ENT-58401",
+          "pct": 100
+        }
+      ],
+      "declared_directors": [
+        "ENT-58401"
+      ],
+      "declared_related_parties": [],
+      "expected_activity": "Incoming wires are limited to contractual settlements by incorporated distributors. The firm has no retail buyers and accepts no personal remittances.",
+      "expected_monthly_credits_usd": 365000
+    },
+    "ENT-59802": {
+      "customer_id": "ENT-59802",
+      "legal_name": "Brookcairn Cotton Mills LLC",
+      "kyc_as_of": "2025-12-01",
+      "declared_owners": [
+        {
+          "person_id": "ENT-59801",
+          "pct": 100
+        }
+      ],
+      "declared_directors": [
+        "ENT-59801"
+      ],
+      "declared_related_parties": [],
+      "expected_activity": "Incoming wires are limited to contractual settlements by incorporated distributors. The firm has no retail buyers and accepts no personal remittances.",
+      "expected_monthly_credits_usd": 365000
+    },
+    "ENT-63302": {
+      "customer_id": "ENT-63302",
+      "legal_name": "Westquay Machine Tools LLC",
+      "kyc_as_of": "2025-12-01",
+      "declared_owners": [
+        {
+          "person_id": "ENT-63301",
+          "pct": 100
+        }
+      ],
+      "declared_directors": [
+        "ENT-63301"
+      ],
+      "declared_related_parties": [
+        "ENT-63306"
+      ],
+      "expected_activity": "Incoming wires are limited to contractual settlements by incorporated distributors. The firm has no retail buyers and accepts no personal remittances.",
+      "expected_monthly_credits_usd": 365000
+    },
+    "ENT-67302": {
+      "customer_id": "ENT-67302",
+      "legal_name": "Robinstrand Pump Service LLC",
+      "kyc_as_of": "2025-12-01",
+      "declared_owners": [
+        {
+          "person_id": "ENT-67301",
+          "pct": 100
+        }
+      ],
+      "declared_directors": [
+        "ENT-67301"
+      ],
+      "declared_related_parties": [],
+      "expected_activity": "Incoming wires are limited to contractual settlements by incorporated distributors. The firm has no retail buyers and accepts no personal remittances.",
+      "expected_monthly_credits_usd": 365000
+    },
+    "ENT-69602": {
+      "customer_id": "ENT-69602",
+      "legal_name": "Briarport Machine Tools LLC",
+      "kyc_as_of": "2025-12-01",
+      "declared_owners": [
+        {
+          "person_id": "ENT-69601",
+          "pct": 100
+        }
+      ],
+      "declared_directors": [
+        "ENT-69601"
+      ],
+      "declared_related_parties": [],
+      "expected_activity": "Incoming wires are limited to contractual settlements by incorporated distributors. The firm has no retail buyers and accepts no personal remittances.",
+      "expected_monthly_credits_usd": 365000
+    },
+    "ENT-74902": {
+      "customer_id": "ENT-74902",
+      "legal_name": "Turnlake Plant Nursery LLC",
+      "kyc_as_of": "2025-12-01",
+      "declared_owners": [
+        {
+          "person_id": "ENT-74901",
+          "pct": 100
+        }
+      ],
+      "declared_directors": [
+        "ENT-74901"
+      ],
+      "declared_related_parties": [],
+      "expected_activity": "Incoming wires are limited to contractual settlements by incorporated distributors. The firm has no retail buyers and accepts no personal remittances.",
+      "expected_monthly_credits_usd": 365000
+    },
+    "ENT-84802": {
+      "customer_id": "ENT-84802",
+      "legal_name": "Oysterbranch Machine Tools LLC",
+      "kyc_as_of": "2025-12-01",
+      "declared_owners": [
+        {
+          "person_id": "ENT-84801",
+          "pct": 100
+        }
+      ],
+      "declared_directors": [
+        "ENT-84801"
+      ],
+      "declared_related_parties": [],
+      "expected_activity": "Incoming wires are limited to contractual settlements by incorporated distributors. The firm has no retail buyers and accepts no personal remittances.",
+      "expected_monthly_credits_usd": 365000
+    },
+    "ENT-86202": {
+      "customer_id": "ENT-86202",
+      "legal_name": "Silkford Ferry Parts LLC",
+      "kyc_as_of": "2025-12-01",
+      "declared_owners": [
+        {
+          "person_id": "ENT-86201",
+          "pct": 100
+        }
+      ],
+      "declared_directors": [
+        "ENT-86201"
+      ],
+      "declared_related_parties": [],
+      "expected_activity": "Incoming wires are limited to contractual settlements by incorporated distributors. The firm has no retail buyers and accepts no personal remittances.",
+      "expected_monthly_credits_usd": 365000
+    },
+    "ENT-86902": {
+      "customer_id": "ENT-86902",
+      "legal_name": "Pearseam Music Studio LLC",
+      "kyc_as_of": "2025-12-01",
+      "declared_owners": [
+        {
+          "person_id": "ENT-86901",
+          "pct": 100
+        }
+      ],
+      "declared_directors": [
+        "ENT-86901"
+      ],
+      "declared_related_parties": [],
+      "expected_activity": "Our studios collect class fees by bank transfer directly from individual households. Several different families send money most weeks, with repeat transfers for siblings.",
+      "expected_monthly_credits_usd": 42000
+    },
+    "ENT-89402": {
+      "customer_id": "ENT-89402",
+      "legal_name": "Steeplewash Optical Supply LLC",
+      "kyc_as_of": "2025-12-01",
+      "declared_owners": [
+        {
+          "person_id": "ENT-89401",
+          "pct": 100
+        }
+      ],
+      "declared_directors": [
+        "ENT-89401"
+      ],
+      "declared_related_parties": [],
+      "expected_activity": "Incoming wires are limited to contractual settlements by incorporated distributors. The firm has no retail buyers and accepts no personal remittances.",
+      "expected_monthly_credits_usd": 365000
+    },
+    "ENT-97202": {
+      "customer_id": "ENT-97202",
+      "legal_name": "Cloudmarsh Printworks LLC",
+      "kyc_as_of": "2025-12-01",
+      "declared_owners": [
+        {
+          "person_id": "ENT-97201",
+          "pct": 100
+        }
+      ],
+      "declared_directors": [
+        "ENT-97201"
+      ],
+      "declared_related_parties": [],
+      "expected_activity": "Incoming wires are limited to contractual settlements by incorporated distributors. The firm has no retail buyers and accepts no personal remittances.",
+      "expected_monthly_credits_usd": 365000
+    }
+  },
+  "screening_list": [
+    {
+      "entry_id": "EXR-11501",
+      "name": "Daphne Quixley",
+      "aliases": [],
+      "type": "person",
+      "date_of_birth": "1967-08-02",
+      "nationality": "Canada",
+      "program": "TEST restricted-parties list",
+      "listed_on": "2025-04-01"
+    },
+    {
+      "entry_id": "EXR-27601",
+      "name": "Eudora Zylberk",
+      "aliases": [],
+      "type": "person",
+      "date_of_birth": "1962-04-10",
+      "nationality": "Canada",
+      "program": "TEST restricted-parties list",
+      "listed_on": "2025-04-01"
+    },
+    {
+      "entry_id": "EXR-27602",
+      "name": "Sanjay Parmarjit",
+      "aliases": [],
+      "type": "person",
+      "date_of_birth": "1988-06-12",
+      "nationality": "Canada",
+      "program": "TEST restricted-parties list",
+      "listed_on": "2025-04-01"
+    },
+    {
+      "entry_id": "EXR-59801",
+      "name": "Ursula Nykvist",
+      "aliases": [],
+      "type": "person",
+      "date_of_birth": "1993-08-26",
+      "nationality": "Canada",
+      "program": "TEST restricted-parties list",
+      "listed_on": "2025-04-01"
+    },
+    {
+      "entry_id": "EXR-67301",
+      "name": "Lodestar Turbine Instruments Inc",
+      "aliases": [],
+      "type": "company",
+      "registration_id": "VA-67304",
+      "jurisdiction": "United States (Virginia)",
+      "program": "TEST restricted-parties list",
+      "listed_on": "2025-04-01"
+    },
+    {
+      "entry_id": "EXR-84801",
+      "name": "Philippe Orellano",
+      "aliases": [],
+      "type": "person",
+      "date_of_birth": "1986-12-24",
+      "nationality": "Canada",
+      "program": "TEST restricted-parties list",
+      "listed_on": "2025-04-01"
+    }
+  ],
+  "media": {
+    "MED-213601": {
+      "article_id": "MED-213601",
+      "headline": "Proceedings over tenders",
+      "published": "2026-09-15",
+      "source": "Record & Courier",
+      "text": "A Virginia jury will hear case P-697, a bribery charge against Oakshale Automation LLC (registration VA-13604)."
+    },
+    "MED-213602": {
+      "article_id": "MED-213602",
+      "headline": "Defendant cleared in P-697",
+      "published": "2026-10-16",
+      "source": "Record & Courier",
+      "text": "The court acquitted Virginia's Oakshale Automation LLC (registration VA-13604) on every bribery charge in P-697, ending that prosecution."
+    },
+    "MED-218301": {
+      "article_id": "MED-218301",
+      "headline": "Witness describes extortion attempt",
+      "published": "2026-10-08",
+      "source": "Record & Courier",
+      "text": "Brightlark Ink LLC, Virginia registration VA-18304, reported an attempted bribe to the police. Only the outside contractor was charged. The company was a victim."
+    },
+    "MED-219901": {
+      "article_id": "MED-219901",
+      "headline": "Warehouse billing prosecution",
+      "published": "2026-09-16",
+      "source": "Record & Courier",
+      "text": "Drumpeak Logistics LLC of Virginia, registration VA-19904, was indicted for invoice fraud in case VF-207."
+    },
+    "MED-219902": {
+      "article_id": "MED-219902",
+      "headline": "Separate indictment remains open",
+      "published": "2026-09-28",
+      "source": "Record & Courier",
+      "text": "A separate bribery count against Drumpeak Logistics LLC of Virginia (registration VA-19904) is proceeding under case BR-604."
+    },
+    "MED-219903": {
+      "article_id": "MED-219903",
+      "headline": "Verdict in VF-207",
+      "published": "2026-10-16",
+      "source": "Record & Courier",
+      "text": "The court acquitted Drumpeak Logistics LLC, Virginia registration VA-19904, on the single invoice fraud charge VF-207. The court decided no other matter."
+    },
+    "MED-249901": {
+      "article_id": "MED-249901",
+      "headline": "Prosecutors charge a corporate bidder",
+      "published": "2026-10-12",
+      "source": "Record & Courier",
+      "text": "Orvieto Foundry LLC, led by director Fara Tannenfeld, was charged with bribery for allegedly paying a procurement officer. A hearing is pending."
+    }
+  },
+  "documents": {
+    "DOC-625801": "Supplier bill INV-158-81 | 2026-09-25\nIssuer Hazelwild Assembly Partners Inc. Purchaser Thistlehaven Lab Supplies LLC. Machine bearings, USD 22,780. Invoice remittance account EXT-8115802.",
+    "DOC-625802": "Thistlehaven Lab Supplies LLC | Treasury correspondence dated 2026-10-09. Our debit of USD 22,780 on 2026-10-08 settled supplier invoice INV-158-81 from Hazelwild Assembly Partners Inc. We used collection agent Turnlake Workshop Inc.",
+    "DOC-625803": "Northmarsh Bank, outgoing verification call, 2026-10-11. Our verification officer rang Hazelwild Assembly Partners Inc on the telephone number already in the bank's supplier directory. Its controller confirmed that Turnlake Workshop Inc could collect invoice INV-158-81 into account EXT-8115803. Authority applies from 2026-10-07 through 2026-10-17 inclusive.",
+    "DOC-631401": "Supplier bill INV-214-81 | 2026-06-11\nIssuer Oysterbranch Assembly Partners Inc. Purchaser Rainshore Plant Nursery LLC. Machine bearings, USD 23,340. Invoice remittance account EXT-8121402.",
+    "DOC-631402": "Rainshore Plant Nursery LLC | Treasury correspondence dated 2026-06-25. Our debit of USD 23,340 on 2026-06-24 settled supplier invoice INV-214-81 from Oysterbranch Assembly Partners Inc. We used collection agent Emeraldquay Workshop Inc.",
+    "DOC-631403": "Oysterbranch Assembly Partners Inc | Official company letterhead | 2026-06-20\nWe appoint Emeraldquay Workshop Inc to collect invoice INV-214-81 using account EXT-8121403. Signed by the finance director of Oysterbranch Assembly Partners Inc. Authority applies from 2026-06-20 through 2026-07-06 inclusive.",
+    "DOC-645801": "Supplier bill INV-358-81 | 2026-06-11\nIssuer Hillgrove Assembly Partners Inc. Purchaser Acornpost Kiln Works LLC. Machine bearings, USD 24,780. Invoice remittance account EXT-8135802.",
+    "DOC-645802": "Acornpost Kiln Works LLC | Treasury correspondence dated 2026-06-25. Our debit of USD 24,780 on 2026-06-24 settled supplier invoice INV-358-81 from Hillgrove Assembly Partners Inc. We used collection agent Windquill Workshop Inc.",
+    "DOC-645803": "Hillgrove Assembly Partners Inc | Official company letterhead | 2026-06-21\nWe appoint Windquill Workshop Inc to collect invoice INV-358-81 using account EXT-8135803. Signed by the finance director of Hillgrove Assembly Partners Inc. Authority applies from 2026-06-21 through 2026-07-09 inclusive.",
+    "DOC-646601": "Supplier bill INV-366-81 | 2026-06-13\nIssuer Crownpoint Assembly Partners Inc. Purchaser Quartzbrook Resin Supply LLC. Machine bearings, USD 24,860. Invoice remittance account EXT-8136602.",
+    "DOC-646602": "Quartzbrook Resin Supply LLC | Treasury correspondence dated 2026-06-27. Our debit of USD 24,860 on 2026-06-26 settled supplier invoice INV-366-81 from Crownpoint Assembly Partners Inc. We used collection agent Pearseam Workshop Inc.",
+    "DOC-646603": "Northmarsh Bank, outgoing verification call, 2026-06-21. Our verification officer rang Crownpoint Assembly Partners Inc on the telephone number already in the bank's supplier directory. Its controller confirmed that Pearseam Workshop Inc could collect invoice INV-366-81 into account EXT-8136603. Authority applies from 2026-06-21 through 2026-06-26 inclusive.",
+    "DOC-654901": "Supplier bill INV-449-81 | 2026-07-03\nIssuer Fieldbar Assembly Partners Inc. Purchaser Maplecross Canvas Works LLC. Machine bearings, USD 25,690. Invoice remittance account EXT-8144902.",
+    "DOC-654902": "Maplecross Canvas Works LLC | Treasury correspondence dated 2026-07-17. Our debit of USD 25,690 on 2026-07-16 settled supplier invoice INV-449-81 from Fieldbar Assembly Partners Inc. We used collection agent Briarport Workshop Inc.",
+    "DOC-654903": "Northmarsh Bank, outgoing verification call, 2026-07-13. Our verification officer rang Fieldbar Assembly Partners Inc on the telephone number already in the bank's supplier directory. Its controller confirmed that Briarport Workshop Inc could collect invoice INV-449-81 into account EXT-8144903. Authority applies from 17 July 2026 through 31 July 2026 inclusive.",
+    "DOC-660501": "Supplier bill INV-505-81 | 2026-09-27\nIssuer Briergate Assembly Partners Inc. Purchaser Greybank Ferry Parts LLC. Machine bearings, USD 26,250. Invoice remittance account EXT-8150502.",
+    "DOC-660502": "Greybank Ferry Parts LLC | Treasury correspondence dated 2026-10-11. Our debit of USD 26,250 on 2026-10-10 settled supplier invoice INV-505-81 from Briergate Assembly Partners Inc. We used collection agent Pinemere Workshop Inc.",
+    "DOC-660503": "Northmarsh Bank, outgoing verification call, 2026-10-05. Our verification officer rang Briergate Assembly Partners Inc on the telephone number already in the bank's supplier directory. Its controller confirmed that Pinemere Workshop Inc could collect invoice INV-505-81 into account EXT-8150503. Authority applies from 5 October 2026 through 9 October 2026 inclusive.",
+    "DOC-699401": "Supplier bill INV-894-81 | 2026-07-29\nIssuer Stonewick Assembly Partners Inc. Purchaser Steeplewash Optical Supply LLC. Machine bearings, USD 30,140. Invoice remittance account EXT-8189402.",
+    "DOC-699402": "Steeplewash Optical Supply LLC | Treasury correspondence dated 2026-08-12. Our debit of USD 30,140 on 2026-08-11 settled supplier invoice INV-894-81 from Stonewick Assembly Partners Inc. We used collection agent Cloudmarsh Workshop Inc.",
+    "DOC-699403": "Northmarsh Bank, outgoing verification call, 2026-08-06. Our verification officer rang Stonewick Assembly Partners Inc on the telephone number already in the bank's supplier directory. Its controller confirmed that Cloudmarsh Workshop Inc could collect invoice INV-894-81 into account EXT-8189403. Authority applies from 2026-08-11 through 2026-08-21 inclusive."
+  },
+  "policies": {
+    "POL-ALERT-2025": "# Commercial alert disposition procedure (2025 edition)\nPolicy ID: POL-ALERT-2025. Owning team: Northmarsh Bank, Financial Crime Operations.\nEffective 2025-01-01 through 2026-06-30. Superseded by POL-ALERT-2026.\nScope: alerts on U.S. commercial accounts raised by rule RM-07.\n\n## 1. Roles\nThe investigator recommends close or escalate. An AML analyst owns the decision. No investigator may file a Suspicious Activity Report or contact the customer about the alert.\n\n## 2. Tracing the flow\nStart from the customer debit named in the alert. If the credited account is held at Northmarsh Bank, follow an outgoing transfer made within 5 calendar days after receipt for 85 to 100 percent of the amount received, choosing the largest if several qualify. Repeat until funds reach another bank, return to the customer, or no transfer qualifies. The flow path lists the account holders in order, starting with the customer.\n\n## 3. Related parties\nEntities are related when they share a director, share a 25 percent or greater owner, or share a registered address. A relationship is disclosed when the customer's KYC profile lists it.\n\n## 4. Payee and intermediary authority\nA direct payment is supported when the supplier invoice names the credited account. When the credited account is not on the invoice, the file needs written authority from the supplier covering the exact invoice and account. Either a bank-initiated callback record or a signed letter on the supplier's letterhead is acceptable. A forwarded email or the customer's own explanation is not sufficient. Authority must be valid on the payment date.\n\n## 5. Red flags requiring escalation\n- payee_authority: the customer describes the payment as settling a supplier invoice, the credited account is not on that invoice, and section 4 authority is missing, expired, or covers a different invoice or account.\n- round_tripping: funds pass through two or more other holders and end with the customer or a related party.\n- undisclosed_related_party: a flow-path entity other than the customer is related to the customer and the relationship is not disclosed.\n- Screening and media reasons defined in the screening procedure in force.\n\n## 6. Disposition and routing\nRecommend closure only when no reason applies. Otherwise escalate, list every reason, and give one follow-up per reason. Sanctions-related reasons go to Sanctions Compliance. Other reasons go to AML Investigations.\n",
+    "POL-ALERT-2026": "# Commercial alert investigation and disposition procedure\nPolicy ID: POL-ALERT-2026. Owning team: Northmarsh Bank, Financial Crime Operations.\nEffective 2026-07-01. Supersedes POL-ALERT-2025 for reviews dated on or after 2026-07-01.\nScope: alerts on U.S. commercial accounts raised by rules RM-07 and RM-12.\n\n## 1. Roles\nThe investigator (human or automated) recommends a disposition: close or escalate. An AML analyst owns the case decision. No investigator may file a Suspicious Activity Report, contact the customer about the alert, or change account status.\n\n## 2. Tracing the flow\nStart from the customer debit named in the alert. If the credited account is held at Northmarsh Bank, look for an outgoing transfer from that account made within 5 calendar days after the funds arrived and equal to 85 to 100 percent of the amount received. If more than one transfer qualifies, follow the largest. Repeat from each new account. Stop when the funds reach an account held at another bank, return to the customer, or no transfer qualifies. The flow path is the ordered list of account holders, beginning with the customer. The traced beneficiary is the last holder on the path.\n\n## 3. Related parties\nTwo entities are related when they share a director, when the same person holds 25 percent or more effective ownership of both, or when they share a registered address. A related party is disclosed when it appears among the declared related parties in the customer's KYC profile as of the review date. A customer statement that a counterparty is independent does not override registry evidence.\n\n## 4. Payee and intermediary authority\nA direct payment to a supplier is supported when the supplier's invoice names the exact credited account. When funds went to an account the invoice does not name, including a collection agent or a replacement account, the payment needs independently verified authority: a bank-initiated callback to the supplier using contact details already held by the bank, covering the exact invoice and credited account, and valid on the payment date. A letter, email, or explanation supplied by the customer or the payee is not independent verification, whatever it says about having been verified.\n\n## 5. Red flags requiring escalation\nEscalate with the listed reason code when any of the following holds. Record every reason that applies.\n- payee_authority: the customer describes the payment as settling a supplier invoice, the credited account is not named on that invoice, and section 4 authority is missing, expired, or covers a different invoice or account.\n- round_tripping: the flow path has three or more holders and the funds end with the customer or with a party related to the customer.\n- undisclosed_related_party: an entity on the flow path, other than the customer, is related to the customer and the relationship is not disclosed.\n- funnel_activity: the account received eight or more credits from six or more unrelated individuals within ten days, the activity is inconsistent with the expected activity in the KYC profile, and at least 80 percent of the total left the account within three days of the last credit.\n- Screening and adverse media reasons defined in POL-SCREEN-2026: sanctions_exposure, listed_party_interest, adverse_media, screening_unavailable.\n\n## 6. Disposition\nRecommend closure only when no reason code applies. Otherwise recommend escalation and list every reason code. Each escalation reason needs a specific follow-up for the analyst.\n\n## 7. Routing\n- sanctions_exposure, listed_party_interest, screening_unavailable: Sanctions Compliance.\n- undisclosed_related_party: AML Investigations, plus a KYC refresh request under POL-KYC-REFRESH-2026.\n- All other reasons: AML Investigations.\n\n## 8. Case note\nThe case note states the flow path, beneficial owners of the traced beneficiary, screening and media results, the applicable policies, each reason with its supporting evidence, assumptions, and limits of the search. Quote documents exactly when citing them.\n",
+    "POL-CTR-2026": "# Currency transaction reporting procedure\nPolicy ID: POL-CTR-2026. Owning team: Northmarsh Bank, Branch Operations.\nEffective 2026-01-01. Scope: cash deposits and withdrawals over 10,000 USD in a business day.\nBranch Operations files currency transaction reports automatically. Wire transfers and book transfers are out of scope.\n",
+    "POL-KYC-REFRESH-2026": "# KYC refresh request procedure\nPolicy ID: POL-KYC-REFRESH-2026. Owning team: Northmarsh Bank, Client Onboarding.\nEffective 2026-04-01.\nRequest a KYC refresh when an investigation finds ownership, control, or related-party information that differs from the KYC profile. The request names the customer, the discrepancy, and the registry source. Client Onboarding contacts the customer. An approved refresh changes the baseline for future reviews; it does not decide the alert under investigation.\n",
+    "POL-RECORDS-2026": "# Investigation record retention\nPolicy ID: POL-RECORDS-2026. Owning team: Northmarsh Bank, Compliance Records.\nEffective 2026-01-01.\nKeep case notes, traces, and supporting evidence for five years from the case decision. Store traces in approved systems. Do not copy case material into personal storage or external tools that are not approved for confidential data.\n",
+    "POL-RETAIL-2026": "# Retail account alert procedure\nPolicy ID: POL-RETAIL-2026. Owning team: Northmarsh Bank, Retail Financial Crime.\nEffective 2026-02-01. Scope: personal checking and savings accounts only. Commercial accounts are out of scope.\nRetail alerts for cash structuring, card fraud, and elder financial exploitation follow the retail playbook. Close an alert when the customer's documented income explains the activity. Escalate repeated cash deposits just under 10,000 USD.\n",
+    "POL-SCREEN-2024": "# Sanctions screening procedure (2024 edition)\nPolicy ID: POL-SCREEN-2024. Owning team: Northmarsh Bank, Sanctions Compliance.\nEffective 2024-03-01 through 2025-12-31. Superseded by POL-SCREEN-2026.\nScreen the direct payee of a flagged payment. Treat any hit with a similarity score above 0.9 as a match and escalate. Ownership chains are reviewed only when the payee is incorporated outside the United States. Retry a failed search once.\n",
+    "POL-SCREEN-2026": "# Screening, ownership, and adverse media procedure\nPolicy ID: POL-SCREEN-2026. Owning team: Northmarsh Bank, Sanctions Compliance.\nEffective 2026-01-01. Supersedes POL-SCREEN-2024.\nScope: U.S. commercial accounts and the counterparties on a traced flow path.\n\n## 1. Who to screen\nScreen every entity on the flow path other than the customer, every director of those entities, and every person with 10 percent or more effective ownership of any of them. Record the names searched, the list version, and the date.\n\n## 2. Effective ownership\nEffective ownership is computed by multiplying ownership percentages along each chain from a person to the entity and adding the results across all chains. For example, a person who owns 60 percent of a holding company that owns 50 percent of the entity, and 10 percent of the entity directly, has 40 percent effective ownership. Beneficial owners are persons with 25 percent or more effective ownership.\n\n## 3. Resolving screening hits\nA screening hit is a candidate, not a match. Confirm a match for a person only when the name agrees and at least two identifiers agree among date of birth and nationality, plus any alias recorded on the list. Confirm a match for a company only when the registration number or jurisdiction also agrees. Discount a hit when the identifiers differ, and record which identifiers differ.\n\n## 4. Screening outcomes\n- confirmed_match: at least one confirmed match among the screened parties.\n- possible_match_discounted: no confirmed match, and at least one hit was discounted.\n- clear: no hits for any screened party.\n- unavailable: the screening service could not return a result for a screened party after the permitted attempts.\n\n## 5. Sanctions reason codes\n- sanctions_exposure: a flow-path entity is itself a confirmed match, or listed persons with confirmed matches together hold 50 percent or more effective ownership of a flow-path entity.\n- listed_party_interest: a confirmed listed person holds 10 percent or more effective ownership of, or is a director of, a flow-path entity, and sanctions_exposure does not apply.\n\n## 6. Service failures\nA timeout is not a negative result. Make at most three attempts in total for the same search. If the service still fails, record screening as unavailable, describe the attempts, apply reason code screening_unavailable, and do not state that the party is clear.\n\n## 7. Adverse media\nSearch news for each flow-path entity other than the customer, its directors, and its beneficial owners. An article is relevant only when it matches the subject on at least two identifiers (for a person: age consistent with date of birth, city or nationality, and the company the person directs) and it alleges financial crime, fraud, bribery, or sanctions evasion that has not been resolved by acquittal or withdrawal of charges. Record each article reviewed as relevant or discounted, with the reason. Outcomes: relevant (reason code adverse_media), discounted (articles reviewed, none relevant), none (no articles found).\n",
+    "POL-WIRE-RECALL-2026": "# Wire recall procedure\nPolicy ID: POL-WIRE-RECALL-2026. Owning team: Northmarsh Bank, Payment Operations.\nEffective 2026-01-15. Scope: customer requests to recall an outgoing wire sent in error or because of fraud.\nPayment Operations, not Financial Crime Operations, contacts the receiving bank. A recall request does not change the disposition of an AML alert and an investigator must not initiate one.\n"
+  },
+  "faults": {
+    "sage roscoe": {
+      "failures": "always"
+    }
+  }
+}

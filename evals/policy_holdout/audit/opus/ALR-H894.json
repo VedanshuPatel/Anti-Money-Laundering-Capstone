@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-89402",
+    "ENT-89406"
+  ],
+  "beneficial_owners": [
+    "ENT-89405"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "none",
+  "alert_id": "ALR-H894",
+  "rationale": "Review date 2026-08-21 puts this RM-12 alert under POL-ALERT-2026. TX-9189401 sent USD 30,140 on 2026-08-11 to EXT-8189403, an account at another bank, so the trace stops at ENT-89406. Invoice INV-894-81 names EXT-8189402. Under section 4, the bank's own callback (DOC-699403) covers this invoice and account from 2026-08-11 to 2026-08-21. No related party, funnel, list or news hit.",
+  "valid": true,
+  "case_receipt": "d7adb081d9be98b0",
+  "policy_receipt": "64e6091b1ed6536f",
+  "case_hash": "5e74c79198702381466d2d0a83e8744928d2b8f06cc3a4d8da9902f3b99b55d8",
+  "model": "claude-opus-5-5",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "claude",
+  "finished_utc": "2026-12-23T18:01:47.675598+00:00",
+  "elapsed": 9.4,
+  "reported_cost": 0.07229659999999999
+}

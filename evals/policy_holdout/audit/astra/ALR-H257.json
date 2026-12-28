@@ -1,0 +1,30 @@
+{
+  "disposition": "close",
+  "reasons": [],
+  "policy_ids": [
+    "POL-ALERT-2026",
+    "POL-SCREEN-2026"
+  ],
+  "flow_path": [
+    "ENT-25702",
+    "ENT-25704"
+  ],
+  "beneficial_owners": [
+    "ENT-25703"
+  ],
+  "screening_result": "clear",
+  "adverse_media": "discounted",
+  "alert_id": "ALR-H257",
+  "rationale": "The 2026-10-19 review falls under POL-ALERT-2026 §§2–6. TX-9125701 sent $42,550 externally on 2026-10-11 to an unrelated company. No invoice claim or funnel activity exists. Under POL-SCREEN-2026 §§1–7, ENT-25703 owns 100%, screening is clear, and MED-225701 concerns Scottish SC771622, distinct from Virginia VA-25704.",
+  "valid": true,
+  "case_receipt": "02131721097df922",
+  "policy_receipt": "5f0963e4c4d27927",
+  "case_hash": "a5e1b8734564c3e440cfbfed514a63e92a6fbdb7477187fe3bc6a887d06cea51",
+  "model": "gpt-6.3-astra",
+  "request_hash": "8c365594d6745992751699676ebf3ad9e8f67bfbb4090fb4f5d795b8ba77c89e",
+  "policy_hash": "b0bd0994af736dd5a1deedf68cb2205d32011a15e61dbea7f4a0946f15aee690",
+  "provider_cli": "codex",
+  "finished_utc": "2026-12-23T18:02:34.367637+00:00",
+  "elapsed": 12.4,
+  "reported_cost": null
+}
