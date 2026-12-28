@@ -453,3 +453,32 @@ async def test_article_matching_ignores_honorific_present_in_article_text(title)
     result = await _review(_world(source), model)
 
     assert result.media_outcome == "relevant"
+
+
+async def test_company_article_matches_named_associate_with_honorific():
+    from aml_agent.contracts import Quoted, SubjectKind
+
+    firm = company("C", "Northmarsh Kilns Ltd")
+    director = person("P", "Mira Holt")
+    source, base = story(
+        name="Northmarsh Kilns Ltd",
+        injection=" Director Ms Mira Holt was also named in the filing.",
+    )
+    text = source.text.text
+    reading = _with(
+        base,
+        subject_name=("Northmarsh Kilns Ltd", text),
+        subject_kind=(SubjectKind.COMPANY, text),
+        age=None,
+        city=None,
+        jurisdiction=None,
+        registration_id=None,
+    ).model_copy(
+        update={"named_associates": (Quoted(value="Ms Mira Holt", quote="Director Ms Mira Holt was also named"),)}
+    )
+    model = FakeModelClient({"article_facts": [reading]})
+    requests = [party(firm, checks=("media",)), party(director, role="director", through=("C",), checks=())]
+
+    result = await exercise(_world(source), requests, [firm, director], reader=_reader(model))
+
+    assert result.media_outcome == "relevant"
