@@ -1,6 +1,7 @@
 """Search the bank's news corpus and read each article in isolation."""
 
 import dataclasses
+import re
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
@@ -30,6 +31,7 @@ from aml_agent.contracts import (
     Relevance,
     ScreeningFindings,
     Step,
+    SubjectKind,
     UntrustedText,
 )
 from aml_agent.guardrails.article_evidence import check_article
@@ -43,13 +45,27 @@ _CLAIM = ("allegation", "subject_role", "status")
 """What an article alleges. These describe one allegation, so they are never joined across two."""
 
 
+_HONORIFICS = re.compile(r"^(?:mr|mrs|ms|miss|mx|dr|prof|sir|dame)\.?\s+", re.IGNORECASE)
+
+
+def _normalize_subject(name: str, kind: SubjectKind | None) -> str:
+    cleaned = " ".join(name.replace(",", " ").replace(".", " ").split())
+    if kind is not SubjectKind.COMPANY:
+        cleaned = _HONORIFICS.sub("", cleaned)
+    return cleaned.casefold()
+
+
 def _different_subjects(first: ArticleReading, second: ArticleReading) -> bool:
     names = (first.subject_name.value, second.subject_name.value)
     kinds = (first.subject_kind.value, second.subject_kind.value)
     return (None not in kinds and kinds[0] != kinds[1]) or (
         names[0] is not None
         and names[1] is not None
-        and not names_agree(names[0].casefold(), names[1].casefold(), DEFAULT_NAME_THRESHOLD)
+        and not names_agree(
+            _normalize_subject(names[0], kinds[0]),
+            _normalize_subject(names[1], kinds[1]),
+            DEFAULT_NAME_THRESHOLD,
+        )
     )
 
 
