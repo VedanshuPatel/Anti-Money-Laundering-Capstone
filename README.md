@@ -59,7 +59,7 @@ The sections above are the original capstone participant package instructions. E
 - **Deterministic investigation & case graph:** Traces fund flows, resolves multi-hop effective beneficial ownership, checks related parties, and runs sanctions screening via a per-alert NetworkX case graph (`src/aml_agent/graph/`).
 - **Edition-aware policy engine:** Selects active alert and screening policies from the review date (`POL-ALERT-2025`, `POL-ALERT-2026`, `POL-SCREEN-2024`, `POL-SCREEN-2026`) and computes disposition and reason codes in deterministic code (`src/aml_agent/policy/`).
 - **Scoped model agents with guardrails:** Document extraction, adverse media extraction, funnel activity comparison, policy gap review, case note writing, and citation/narrative verification run with PII masking (`MaskingModelClient`), independent second reads before closure, and strict schema validation.
-- **Multi-provider failover & resilience:** Configured in [config/run.toml](config/run.toml) with Microsoft Foundry (`claude-sonnet-5-6`, `effort = "medium"`) as primary and Amazon Bedrock (`us.openai.gpt-6.2-sol`) as fallback, backed by per-dependency circuit breakers, bounded retries, SQLite step checkpointing (`journal.sqlite`), and JSONL audit traces (`traces/*.jsonl`).
+- **Multi-provider failover & resilience:** Configured in [config/run.toml](config/run.toml) with Amazon Bedrock (`global.moonshotai.kimi-k3.1`, `effort = "max"`) as primary and Microsoft Foundry (`claude-sonnet-5-6`, `effort = "medium"`) as fallback, backed by per-dependency circuit breakers, bounded retries, SQLite step checkpointing (`journal.sqlite`), and JSONL audit traces (`traces/*.jsonl`).
 
 ## Prerequisites
 
@@ -88,8 +88,8 @@ Store provider secrets in a local, untracked `.env` file (never commit secrets) 
 
 | Platform | Required environment variables |
 | --- | --- |
-| Microsoft Foundry (primary) | `ANTHROPIC_FOUNDRY_RESOURCE`, `ANTHROPIC_FOUNDRY_API_KEY` |
-| Amazon Bedrock (fallback) | `AWS_REGION` and `AWS_BEARER_TOKEN_BEDROCK` (or standard AWS credentials) |
+| Amazon Bedrock (primary) | `AWS_REGION` and `AWS_BEARER_TOKEN_BEDROCK` (or standard AWS credentials) |
+| Microsoft Foundry (fallback) | `ANTHROPIC_FOUNDRY_RESOURCE`, `ANTHROPIC_FOUNDRY_API_KEY` |
 
 ## Running the Agent
 

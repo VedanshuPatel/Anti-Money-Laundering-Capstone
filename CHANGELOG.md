@@ -60,6 +60,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Settings and rulings**
 
+- BD-01 updated in `config/run.toml`, ADR 0002, and `docs/open-points.md`: primary is now Amazon Bedrock `global.moonshotai.kimi-k3.1` (`effort = "max"`) and fallback is Microsoft Foundry `claude-sonnet-5-6` (`effort = "medium"`).
 - `config/run.toml` adds optional per-model `effort` (`low`, `medium`, `high`, `xhigh`, `max`, overridable via `AML_LLM__PRIMARY__EFFORT` / `AML_LLM__FALLBACK__EFFORT`), sets `effort = "xhigh"` on primary Foundry `claude-sonnet-5-6` while keeping Bedrock `us.openai.gpt-6.2-sol` as fallback, and records optional pricing for Bedrock `global.moonshotai.kimi-k3.1` (`4.00` in / `20.00` out per million tokens). Prompt-level `effort` overrides the model default; Kimi on Bedrock passes `additionalModelRequestFields.reasoning_effort`.
 - `[prices]` added in `config/run.toml`, in US dollars per million tokens by model name. `claude-sonnet-5-6` is 2.00 in and 10.00 out, from Anthropic's price page. `us.openai.gpt-6.2-sol` is 2.20 in and 11.00 out, from a third party and not confirmed with AWS (BP-13).
 - BP-09 sets `writing.routing_2025` to `use_2026_routes` (OP-25) and `writing.review_scope` to `all_in_force` (OP-45).

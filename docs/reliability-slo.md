@@ -80,7 +80,7 @@ There is one retry layer. The model SDK's own retries and the HTTP client's are 
 | --- | --- | --- | --- | --- |
 | Bank reads | 20 s | Up to 4 | Timeouts, dropped connections, 5xx. A 429 is retried after the wait the service states, up to 120 s (G-03) | Any other 4xx |
 | Screening search | 20 s | Exactly the attempts the procedure in force allows: 3 under `POL-SCREEN-2026`, 2 under `POL-SCREEN-2024` | Nothing automatically. The agent makes each attempt and records it first | Not applicable |
-| Model call | 120 s | Up to 4 on each platform | Timeouts, dropped connections, 5xx, rate limits, an unreadable Foundry reply | A refusal, a cut-off answer, invalid output |
+| Model call | 120 s | Up to 4 on each platform | Timeouts, dropped connections, 5xx, rate limits, an unreadable model reply | A refusal, a cut-off answer, invalid output |
 | Posting a draft | 60 s | Up to 4 [Assumed] | Only when the connection was never made or the service returned an error other than 502 or 504 | Any other silence, and a 502 or 504, which a proxy can send after the review was queued. The alert is held for the operator |
 | Health probe | 5 s [Assumed] | 1 | Not applicable | Not applicable |
 
@@ -103,7 +103,7 @@ A screening search has fixed waits instead: 2 seconds before the second try and 
 
 **Answers that are not one of these [Assumed].** A bank answer whose body is not a JSON object is retried like a 5xx and does not count toward the breaker. A screening search that was sent and got no usable answer raises `ServiceUnavailable`, and the agent has already recorded its attempt. A review whose receipt can't be read is held for the operator.
 
-**An unreadable Foundry reply.** A success status whose body is not a model message, such as a proxy's web page or JSON that stops halfway, is retried like a 5xx. It counts toward the breaker, and after 4 tries the call moves to the other platform (ADR 0003).
+**An unreadable model reply.** On either Bedrock or Foundry, a success status whose body is not a valid model message, such as a proxy's web page, truncated JSON, or an incomplete object, is retried like a 5xx. It counts toward that platform's breaker, and after 4 tries the call moves to the other platform (ADR 0003).
 
 **A failed read.** A refusal, a cut-off answer or output that doesn't fit the schema is not a platform failure. A primary refusal (`ModelRefused`) is tried on the fallback without counting toward the primary's breaker (ADR 0002); cut-off answers and invalid output stay on the primary. If the call still fails, the agent asks once more, and if the second answer also fails, the read has failed and section 6 applies.
 

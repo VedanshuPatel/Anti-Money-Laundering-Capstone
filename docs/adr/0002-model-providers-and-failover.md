@@ -11,7 +11,7 @@ Models run on Amazon Bedrock and Microsoft Foundry. One platform is the primary 
 5. After five failed requests in a row the primary's breaker opens. Calls then go straight to the fallback, and a probe checks the primary every 30 seconds. When a probe succeeds, calls return to the primary.
 6. If both breakers are open, the queue pauses and no draft is written until a probe succeeds.
 
-Which platform is the primary, and which model each one serves, is build decision BD-01. It is held in run settings (`config/run.toml`), not in code or in a prompt file. **The answer (2026-12-22):** the primary is Foundry with Claude Sonnet 5.6, and the fallback is Bedrock with GPT-6.2 Sol.
+Which platform is the primary, and which model each one serves, is build decision BD-01. It is held in run settings (`config/run.toml`), not in code or in a prompt file. **The answer (updated 2026-12-28):** the primary is Amazon Bedrock with Kimi K3.1 (`global.moonshotai.kimi-k3.1`, `effort = "max"`), and the fallback is Microsoft Foundry with Claude Sonnet 5.6 (`claude-sonnet-5-6`, `effort = "medium"`).
 
 ## Considered Options
 
