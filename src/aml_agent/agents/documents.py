@@ -1,10 +1,11 @@
 """Document and profile agent, plan sections 6.5 and 6.6."""
 
+import operator
 from collections.abc import Callable
 from datetime import date
 from typing import Any
 
-from aml_agent.agents._names import normalize_person_name
+from aml_agent.agents._names import normalize_person_name, person_names_match
 from aml_agent.contracts import (
     ActivityJudgment,
     AlertDetail,
@@ -115,7 +116,7 @@ def _values_conflict(name: str, left: object, right: object) -> bool:
     if left is None or right is None:
         return False
     if name == "confirmed_by" and isinstance(left, str) and isinstance(right, str):
-        return normalize_person_name(left) != normalize_person_name(right)
+        return not person_names_match(left, right, operator.eq)
     return left != right
 
 
@@ -211,6 +212,15 @@ def _missing_values(first: DocReading, second: DocReading) -> set[str]:
     return {name for name in DocReading.model_fields if _values(first, name) - _values(second, name)}
 
 
+def _field_differs(first: DocReading, second: DocReading, name: str) -> bool:
+    if name == "confirmed_by":
+        left, right = first.confirmed_by.value, second.confirmed_by.value
+        if left is not None and right is not None:
+            return not person_names_match(left, right, operator.eq)
+        return left != right
+    return _values(first, name) != _values(second, name)
+
+
 def _differences(first: DocReading | None, second: DocReading | None) -> tuple[str, ...]:
     if first is None or second is None:
         return ("reading",)
@@ -219,7 +229,7 @@ def _differences(first: DocReading | None, second: DocReading | None) -> tuple[s
         if first.kind.value == DocKind.OTHER and second.kind.value == DocKind.OTHER
         else tuple(DocReading.model_fields)
     )
-    return tuple(name for name in fields if _values(first, name) != _values(second, name))
+    return tuple(name for name in fields if _field_differs(first, second, name))
 
 
 async def _compare_activity(

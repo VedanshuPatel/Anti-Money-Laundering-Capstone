@@ -105,6 +105,27 @@ def test_sentence_opener_is_not_part_of_a_known_legal_name(opening):
 
 
 @pytest.mark.parametrize(
+    "starter", ["Did", "Does", "Was", "Were", "Has", "Have", "Could", "Should", "Would", "Verify", "Confirm"]
+)
+def test_question_and_verb_starters_before_a_known_company_pass_review(starter):
+    company = request("X", "path_entity")
+    company["name"]["text"] = "Harbor Timber Company"
+    facts = case(party_requests=(company,))
+
+    result = _review(facts, f"{starter} Harbor Timber Company receive the payment?")
+
+    assert result.passed, result.failures
+
+
+def test_question_starter_still_rejects_an_unrecorded_company_name():
+    facts = case()
+
+    result = _review(facts, "Did Unrecorded Timber Ltd receive the payment?")
+
+    assert any("Unrecorded" in failure.detail for failure in result.failures), result.failures
+
+
+@pytest.mark.parametrize(
     "line",
     [
         "Payment was made on 10 July 2026.",

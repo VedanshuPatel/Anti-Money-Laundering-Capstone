@@ -4,6 +4,7 @@ It goes inside `TracingModelClient`, so our own trace keeps the real names as ev
 platforms and the recordings only get placeholders.
 """
 
+import itertools
 import re
 import unicodedata
 from collections.abc import Iterable, Iterator, Mapping
@@ -12,6 +13,7 @@ from contextvars import ContextVar
 
 from pydantic import ValidationError
 
+from aml_agent.agents._names import fold_text
 from aml_agent.contracts import (
     AlertDetail,
     DataBlock,
@@ -138,12 +140,31 @@ def case_table(
         known = parties.get(kyc.customer_id, ())
         parties[kyc.customer_id] = (*known, *_company_names(kyc.legal_name.text, suffixes))
     readings = [doc.reading for doc in documents.documents if doc.reading] if documents else []
-    confirmers = (reading.confirmed_by.value for reading in readings)
+    confirmers = tuple(dict.fromkeys(reading.confirmed_by.value for reading in readings if reading.confirmed_by.value))
+    known_owner: dict[str, str] = {}
+    for entity_id, names in parties.items():
+        for form in names:
+            known_owner.setdefault(_company_key(form), entity_id)
+    people: list[tuple[str, ...]] = []
+    for name in confirmers:
+        if suffixes.stem(name) is not None:
+            key = _company_key(name)
+            if (existing := known_owner.get(key)) is not None:
+                if name not in parties[existing]:
+                    parties[existing] = (*parties[existing], name)
+            else:
+                label = next(f"PARTY-{n}" for n in itertools.count(1) if f"PARTY-{n}" not in parties)
+                forms = tuple(_company_names(name, suffixes))
+                parties[label] = forms
+                for form in forms:
+                    known_owner.setdefault(_company_key(form), label)
+        elif _is_person_name(name):
+            people.append(tuple(_person_names(name)))
     return PiiTable(
         parties,
         customer_id=alert.customer_id,
         searched={key: normalize_name(entity.name.text) for key, entity in entities.items()},
-        people=[tuple(_person_names(name)) for name in confirmers if name and _is_person_name(name)],
+        people=people,
         accounts=(
             *_ledger_accounts(alert, flow),
             *(item.value for reading in readings for item in reading.account_numbers),
@@ -208,6 +229,11 @@ def _person_names(name: str, *, titles: bool = False) -> Iterator[str]:
         for title in ("Mr", "Mrs", "Ms", "Dr"):
             yield f"{title} {family}"
             yield f"{title}. {family}"
+
+
+def _company_key(name: str) -> str:
+    """Fold case, accents, periods, commas and spacing so punctuation variants match the same company."""
+    return " ".join(fold_text(name).replace(".", "").replace(",", " ").split())
 
 
 def _company_names(name: str, suffixes: CompanySuffixes) -> Iterable[str]:

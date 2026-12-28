@@ -119,6 +119,49 @@ UNREADABLE = [
     pytest.param(httpx2.Response(200, content=b'\xff\xfe{"a":1}', headers=JSON), id="not-text"),
     pytest.param(httpx2.Response(200, json={"ok": True}), id="another-object"),
     pytest.param(httpx2.Response(200, json=[1]), id="a-list"),
+    pytest.param(httpx2.Response(200, json={"content": "oops", "usage": {}}), id="string-content"),
+    pytest.param(
+        httpx2.Response(
+            200, json={"content": [{"type": "text", "text": "{}"}], "stop_reason": "end_turn", "usage": {}}
+        ),
+        id="empty-usage",
+    ),
+    pytest.param(
+        httpx2.Response(
+            200,
+            json={
+                "content": [{"type": "text", "text": "{}"}],
+                "stop_reason": "end_turn",
+                "usage": {"input_tokens": -1, "output_tokens": 2},
+            },
+        ),
+        id="negative-tokens",
+    ),
+    pytest.param(
+        httpx2.Response(
+            200,
+            json={"content": [{"type": "text", "text": "{}"}], "usage": {"input_tokens": 10, "output_tokens": 2}},
+        ),
+        id="missing-stop-reason",
+    ),
+    pytest.param(
+        httpx2.Response(
+            200,
+            json={"content": ["oops"], "stop_reason": "end_turn", "usage": {"input_tokens": 10, "output_tokens": 2}},
+        ),
+        id="non-object-block",
+    ),
+    pytest.param(
+        httpx2.Response(
+            200,
+            json={
+                "content": [{"type": "text", "text": 123}],
+                "stop_reason": "end_turn",
+                "usage": {"input_tokens": 10, "output_tokens": 2},
+            },
+        ),
+        id="non-string-block-text",
+    ),
 ]
 
 
@@ -152,8 +195,9 @@ async def test_foundry_unreadable_replies_count_toward_the_breaker(client, servi
     assert client.breaker.state is BreakerState.OPEN
 
 
-async def test_foundry_rate_limit_waits_as_long_as_it_states(client, service, clock):
-    service.replies = [_error(429, **{"retry-after": "7"}), _message()]
+@pytest.mark.parametrize("header", ["7", " 7 "], ids=["plain", "padded"])
+async def test_foundry_rate_limit_waits_as_long_as_it_states(client, service, clock, header):
+    service.replies = [_error(429, **{"retry-after": header}), _message()]
 
     await client.complete(activity_call())
 

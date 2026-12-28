@@ -559,6 +559,46 @@ async def test_run_retry_keeps_confirmation_when_confirmed_by_differs_only_by_ho
     assert findings.documents[0].reading.result.value == "confirmed"
 
 
+@pytest.mark.parametrize(
+    ("first_name", "retry_name", "line"),
+    [
+        pytest.param(
+            "Celia Kincaid, Finance Director",
+            "Celia Kincaid Finance Director",
+            "Celia Kincaid, Finance Director confirmed supplier collection authority.",
+            id="name-with-role-comma",
+        ),
+        pytest.param(
+            "Acme, Co.",
+            "Acme Co.",
+            "Acme, Co. confirmed supplier collection authority.",
+            id="company-co-comma",
+        ),
+    ],
+)
+async def test_run_retry_keeps_confirmation_when_confirmed_by_differs_only_by_comma(
+    empty_reading: DocReading, first_name: str, retry_name: str, line: str
+):
+    acct = f"Collection confirmed for account {ACCOUNT}."
+    base = {
+        **empty_reading.model_dump(),
+        "result": {"value": "confirmed", "quote": line},
+    }
+    first = DocReading.model_validate({**base, "confirmed_by": {"value": first_name, "quote": line}})
+    retry = DocReading.model_validate(
+        {
+            **base,
+            "confirmed_by": {"value": retry_name, "quote": line},
+            "account_numbers": [{"value": ACCOUNT, "quote": acct}],
+        }
+    )
+    case = await _case(FakeModelClient({"document_facts": [first, retry]}), f"{line} {acct}")
+
+    findings = await case.read()
+
+    assert findings.documents[0].reading.result.value == "confirmed"
+
+
 async def test_run_retry_drops_confirmation_when_confirmed_by_names_a_different_person(empty_reading: DocReading):
     first_text = "Ann Lee confirmed supplier collection authority."
     retry_text = f"Ben Hart confirmed collection for account {ACCOUNT}."
@@ -966,6 +1006,26 @@ async def test_reread_ignores_honorific_and_punctuation_differences_in_confirmed
     first = DocReading.model_validate({**base, "confirmed_by": {"value": "Ann Lee", "quote": "Ms. Ann Lee confirmed"}})
     second = DocReading.model_validate(
         {**base, "confirmed_by": {"value": "Ms. Ann Lee", "quote": "Ms. Ann Lee confirmed"}}
+    )
+    case = await _case(FakeModelClient({"document_facts": [first], "document_second_read": [second]}), text)
+    previous = await case.read()
+
+    result = await case.read(previous=previous, second_read_ids=case.alert.documents)
+
+    assert result.disagreements == ()
+
+
+async def test_reread_ignores_surname_first_difference_in_confirmed_by(empty_reading: DocReading):
+    text = f"Bank callback on 2026-08-12: Mira Holt (listed as Holt, Mira) confirmed payment to account {ACCOUNT}."
+    base = {
+        **empty_reading.model_dump(),
+        "kind": {"value": "callback_record", "quote": "Bank callback on 2026-08-12:"},
+        "result": {"value": "confirmed", "quote": f"confirmed payment to account {ACCOUNT}."},
+        "account_numbers": [{"value": ACCOUNT, "quote": f"account {ACCOUNT}."}],
+    }
+    first = DocReading.model_validate({**base, "confirmed_by": {"value": "Mira Holt", "quote": "Mira Holt (listed as"}})
+    second = DocReading.model_validate(
+        {**base, "confirmed_by": {"value": "Holt, Mira", "quote": "(listed as Holt, Mira)"}}
     )
     case = await _case(FakeModelClient({"document_facts": [first], "document_second_read": [second]}), text)
     previous = await case.read()

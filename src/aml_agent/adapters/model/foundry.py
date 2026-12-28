@@ -63,14 +63,23 @@ class FoundryModelClient(PlatformModelClient):
         try:
             message: object = await self._sdk.messages.create(**body)
         except anthropic.APIStatusError as error:
-            stated = error.response.headers.get("retry-after", "")
+            stated = error.response.headers.get("retry-after", "").strip()
             raise rejected("foundry", error.status_code, float(stated) if stated.isdecimal() else None) from error
         except anthropic.APIError as error:
             raise RequestFailed(f"foundry: {type(error).__name__}") from error
         except (JSONDecodeError, UnicodeDecodeError) as error:
             raise RequestFailed("foundry: unreadable reply") from error
         # The SDK does not check a 200. A proxy's page comes back as text, and other JSON as a message with no fields.
-        if not isinstance(message, Message) or message.content is None or message.usage is None:
+        if (
+            not isinstance(message, Message)
+            or not isinstance(message.content, list)
+            or message.usage is None
+            or type(message.usage.input_tokens) is not int
+            or type(message.usage.output_tokens) is not int
+            or message.usage.input_tokens < 0
+            or message.usage.output_tokens < 0
+            or message.stop_reason is None
+        ):
             raise RequestFailed("foundry: unreadable reply")
 
         reason = message.stop_reason
@@ -78,7 +87,17 @@ class FoundryModelClient(PlatformModelClient):
             raise ModelRefused("foundry: refusal")
         if reason in ("max_tokens", "model_context_window_exceeded"):
             raise ModelTruncated(f"foundry: {reason}")
-        text = "".join(block.text for block in message.content if block.type == "text")
+        parts: list[str] = []
+        for block in message.content:
+            block_type = getattr(block, "type", None)
+            if not isinstance(block_type, str):
+                raise RequestFailed("foundry: unreadable reply")
+            if block_type == "text":
+                block_text = getattr(block, "text", None)
+                if not isinstance(block_text, str):
+                    raise RequestFailed("foundry: unreadable reply")
+                parts.append(block_text)
+        text = "".join(parts)
         if reason not in ("end_turn", "stop_sequence") or not text:
             raise ModelInvalidOutput(f"foundry: no answer, stop reason {reason}")
         usage = Usage(input_tokens=message.usage.input_tokens, output_tokens=message.usage.output_tokens)

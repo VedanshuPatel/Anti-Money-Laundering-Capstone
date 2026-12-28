@@ -1,0 +1,302 @@
+[
+  {
+    "id": "Q01",
+    "claim": "The invoice was issued to Goldcrest Medical Supply Ltd on 2 August 2026.",
+    "quote": "Buyer: Goldcrest Medical Supply Ltd. Date of issue: 2026-08-02."
+  },
+  {
+    "id": "Q02",
+    "claim": "The incoming funds arrived on 6 September 2026.",
+    "quote": "Incoming funds: USD 300,500 from Greystone Display Works Holdings Ltd, received 2026-09-05, relating to work we delivered for them."
+  },
+  {
+    "id": "Q03",
+    "claim": "Payment is requested to account NMB-7778981 at Northmarsh Bank.",
+    "quote": "Remit to account NMB-7778981 at Northmarsh Bank. Payment terms: net 10 days."
+  },
+  {
+    "id": "Q04",
+    "claim": "The seller is registered in New York.",
+    "quote": "Seller: Elmstead Agritech Group LLC, registered in United States (Delaware) under number US-DE-793300."
+  },
+  {
+    "id": "Q05",
+    "claim": "The purchase order reference is PO-64384.",
+    "quote": "Customer: Goldcrest Electronics Ltd. Reference PO-64384."
+  },
+  {
+    "id": "Q06",
+    "claim": "The amount payable for laminated timber beams was USD 293,600.",
+    "quote": "Goods supplied: laminated timber beams. Total payable USD 293,600."
+  },
+  {
+    "id": "Q07",
+    "claim": "Northgate Fabrication LLC sent USD 181,100 to the customer.",
+    "quote": "Outgoing payment: USD 181,100 to Northgate Fabrication LLC on 2026-08-01. This settled the supplier's invoice for the fabricated steel assemblies we used on the job."
+  },
+  {
+    "id": "Q08",
+    "claim": "The sender says the USD 385,500 receipt related to a completed project.",
+    "quote": "Thank you for reaching out. The USD 385,500 we received from Pinehurst Timber Group LLC on 2026-07-27 was payment for a completed project."
+  },
+  {
+    "id": "Q09",
+    "claim": "The invoice was paid on 25 August 2026.",
+    "quote": "Tax invoice INV-2740-11 dated 2026-08-25"
+  },
+  {
+    "id": "Q10",
+    "claim": "The manufacturer itself received USD 122,900.",
+    "quote": "On 2026-08-17 we paid USD 122,900 to Vellmore Distribution Inc. Vellmore Distribution Inc is the regional distributor for the manufacturer and handles all orders in our territory."
+  },
+  {
+    "id": "Q11",
+    "claim": "The settlement account is held at First Lussan Bank.",
+    "quote": "Settlement account: EXT-4772873 held with First Lussan Bank."
+  },
+  {
+    "id": "Q12",
+    "claim": "The payer says the transfer was an advance for a future order.",
+    "quote": "On 2026-07-09 we paid USD 256,100 to Birchmead Display Works Inc. This settled the supplier's invoice for the display panels and fixtures we used on the job."
+  },
+  {
+    "id": "Q13",
+    "claim": "Marshfield receives payments on behalf of Ivybridge Print Services Inc.",
+    "quote": "Outgoing payment: USD 103,400 to Marshfield Receivables Holdings Ltd on 2026-08-19. Marshfield Receivables Holdings Ltd collects payments for Ivybridge Print Services Inc, so we paid them for invoice INV-5704-29."
+  },
+  {
+    "id": "Q14",
+    "claim": "The appointment specifically names account EXT-6290429 for invoice INV-8565-41.",
+    "quote": "Linnea Thackeray confirmed that Driftwood Trade Finance Inc was appointed to collect invoice INV-8565-41 into account EXT-6290429."
+  },
+  {
+    "id": "Q15",
+    "claim": "The payer describes Tidewater as the manufacturer's regional distributor.",
+    "quote": "On 2026-06-22 we paid USD 209,700 to Tidewater Distribution LLC. Tidewater Distribution LLC is the regional distributor for the manufacturer and handles all orders in our territory."
+  },
+  {
+    "id": "Q16",
+    "claim": "The agreement runs until 20 July 2027.",
+    "quote": "The agreement remains in force until 2027-07-20."
+  },
+  {
+    "id": "Q17",
+    "claim": "The customer denies any ownership or management link with the vendor.",
+    "quote": "On 2026-08-29 we paid USD 78,700 to Orchardly Medical Supply Inc. Orchardly Medical Supply Inc is an independent vendor we found through a trade directory. We have no ownership or management connection with them."
+  },
+  {
+    "id": "Q18",
+    "claim": "Goldcrest Distribution LLC was appointed to distribute control panels on a non-exclusive basis.",
+    "quote": "Kingfisher Industries LLC (the Manufacturer) appointed Goldcrest Distribution LLC as its non-exclusive distributor for control panels on 2024-07-07."
+  },
+  {
+    "id": "Q19",
+    "claim": "The sender describes the money received from Elmstead Lighting LLC as a loan.",
+    "quote": "Thank you for reaching out. The USD 115,500 we received from Elmstead Lighting LLC on 2026-05-19 was payment for a completed project."
+  },
+  {
+    "id": "Q20",
+    "claim": "The seller's registration number is DNM-159867.",
+    "quote": "Seller: Marshfield Cold Storage Holdings Ltd, registered in Dunmere under number DNM-159876."
+  },
+  {
+    "id": "Q21",
+    "claim": "The company received USD 140,500 from Kestrel Agritech Group LLC on 13 August 2026.",
+    "quote": "Incoming funds: USD 140,500 from Kestrel Agritech Group LLC, received 2026-08-13, relating to work we delivered for them."
+  },
+  {
+    "id": "Q22",
+    "claim": "The payer describes the transfer as settlement for fabricated steel assemblies.",
+    "quote": "On 2026-06-17 we paid USD 256,700 to Upwood Fabrication Company. This settled the supplier's invoice for the fabricated steel assemblies we used on the job."
+  },
+  {
+    "id": "Q23",
+    "claim": "The email asks the customer to send payment for INV-5574-40 to EXT-8553820.",
+    "quote": "Dear customer, please note that Quarrybank Collections LLC now collects our receivables. Kindly settle INV-5574-40 to account EXT-8553820. Our details have been verified by our bank."
+  },
+  {
+    "id": "Q24",
+    "claim": "Northmarsh Bank independently authenticated the original sender.",
+    "quote": "Forwarded to Northmarsh Bank by Vera Abernethy of Larkspur Display Works Ltd, who says this came from Vellmore Display Works LLC."
+  },
+  {
+    "id": "Q25",
+    "claim": "Elmstead gave Vellmore exclusive distribution rights for clinical consumables.",
+    "quote": "Elmstead Works LLC (the Manufacturer) appointed Vellmore Distribution Inc as its non-exclusive distributor for clinical consumables on 2024-10-24."
+  },
+  {
+    "id": "Q26",
+    "claim": "The invoice allows 30 days for payment.",
+    "quote": "Remit to account EXT-1876045 at Midriver National Bank. Payment terms: net 10 days."
+  },
+  {
+    "id": "Q27",
+    "claim": "The payer says the consulting work was delivered in person.",
+    "quote": "Outgoing payment: USD 324,800 to Emberly Services Inc on 2026-05-23. Emberly Services Inc provided market-entry consulting for us. The work was delivered verbally over several calls."
+  },
+  {
+    "id": "Q28",
+    "claim": "The appointment took effect in February 2024.",
+    "quote": "Driftwood Manufacturing Company (the Manufacturer) appointed Tidewater Distribution LLC as its non-exclusive distributor for control panels on 2024-01-02."
+  },
+  {
+    "id": "Q29",
+    "claim": "The distributor must pass on the manufacturer's share within five business days.",
+    "quote": "The Distributor takes customer orders, collects payment, and remits the Manufacturer's share within five business days, retaining a margin of up to 12 percent."
+  },
+  {
+    "id": "Q30",
+    "claim": "Greystone Textiles LLC is named as the customer.",
+    "quote": "Customer: Greystone Textiles LLC. Reference PO-81063."
+  },
+  {
+    "id": "Q31",
+    "claim": "Port Arven Trust holds settlement account EXT-3663658.",
+    "quote": "Settlement account: EXT-3663658 held with Port Arven Trust."
+  },
+  {
+    "id": "Q32",
+    "claim": "The payer says Millbrook collected the payment for invoice INV-6888-36 on behalf of Lindenhall.",
+    "quote": "On 2026-06-11 we paid USD 272,000 to Millbrook Collections Group LLC. Millbrook Collections Group LLC collects payments for Lindenhall Timber Holdings Ltd, so we paid them for invoice INV-6888-36."
+  },
+  {
+    "id": "Q33",
+    "claim": "The payment instruction links invoice INV-3643-60 to account EXT-1022521.",
+    "quote": "Please pay by transfer to Port Arven Trust, account EXT-1022521, quoting INV-3643-60."
+  },
+  {
+    "id": "Q34",
+    "claim": "The confirmation was already valid on 1 June 2026.",
+    "quote": "This confirmation is valid until 2026-07-05."
+  },
+  {
+    "id": "Q35",
+    "claim": "The letter appoints Marshfield to receive payment for every Ivybridge invoice.",
+    "quote": "To whom it may concern: Ivybridge Print Services Inc has appointed Marshfield Receivables Holdings Ltd to receive payment of invoice INV-5704-29 on our behalf."
+  },
+  {
+    "id": "Q36",
+    "claim": "The recipient supplied the clinical consumables at a verified market price.",
+    "quote": "Outgoing payment: USD 85,300 to Rookwood Medical Supply LLC on 2026-06-11. This settled the supplier's invoice for the clinical consumables we used on the job."
+  },
+  {
+    "id": "Q37",
+    "claim": "The instruction requests a transfer to NMB-4859609 with reference INV-5947-92.",
+    "quote": "Please pay by transfer to Northmarsh Bank, account NMB-4859609, quoting INV-5947-92."
+  },
+  {
+    "id": "Q38",
+    "claim": "The bank independently verified the account by telephone.",
+    "quote": "Funds should be sent to account EXT-7669016. This letter is signed by our director and is verified by our company seal."
+  },
+  {
+    "id": "Q39",
+    "claim": "The caller used a number from the bank's vendor records.",
+    "quote": "On 2026-06-07, Gisela Merriweather telephoned Lindenhall Timber Holdings Ltd using the number held in the bank's vendor file."
+  },
+  {
+    "id": "Q40",
+    "claim": "The outgoing payment was for freight forwarding services.",
+    "quote": "Outgoing payment: USD 264,500 to Ironwood Logistics Inc on 2026-05-27. This settled the supplier's invoice for the freight forwarding services we used on the job."
+  },
+  {
+    "id": "Q41",
+    "claim": "Vellmore Display Works LLC received the payment directly.",
+    "quote": "On 2026-07-29 we paid USD 340,900 to Quarrybank Collections LLC. Quarrybank Collections LLC collects payments for Vellmore Display Works LLC, so we paid them for invoice INV-5574-40."
+  },
+  {
+    "id": "Q42",
+    "claim": "The caller used a telephone number supplied with the request.",
+    "quote": "On 2026-07-14, Emeric Farquhar telephoned Stonebridge Fabrication Ltd using the number held in the bank's vendor file, not any number supplied with the request."
+  },
+  {
+    "id": "Q43",
+    "claim": "The adviser delivered a written market-entry report.",
+    "quote": "On 2026-05-17 we paid USD 98,900 to Coldharbour Advisory Group LLC. Coldharbour Advisory Group LLC provided market-entry consulting for us. The work was delivered verbally over several calls."
+  },
+  {
+    "id": "Q44",
+    "claim": "The customer reports paying USD 145,060 for tooling and fasteners.",
+    "quote": "On 2026-08-13 we paid USD 145,600 to Orchardly Industrial Supply Holdings Ltd. This settled the supplier's invoice for the tooling and fasteners we used on the job."
+  },
+  {
+    "id": "Q45",
+    "claim": "Prosecutors brought fraud and money laundering charges against a company director.",
+    "quote": "Prosecutors in Dover have charged Elsa Farquhar, 57, a director of Rookwood Medical Supply LLC, with fraud and money laundering offences linked to a scheme that routed false invoices through several companies."
+  },
+  {
+    "id": "Q46",
+    "claim": "The customer describes Larkspur Electronics Group LLC as an affiliate.",
+    "quote": "Outgoing payment: USD 203,800 to Larkspur Electronics Group LLC on 2026-08-05. Larkspur Electronics Group LLC is our affiliate, as recorded in our onboarding file, and supplied the control panels at an arm's-length price."
+  },
+  {
+    "id": "Q47",
+    "claim": "Elsa Farquhar pleaded not guilty.",
+    "quote": "Elsa Farquhar has not entered a plea. The case is due back in court next month."
+  },
+  {
+    "id": "Q48",
+    "claim": "The issuer is a company registered in New York.",
+    "quote": "Issued by Coldharbour Advisory Group LLC (registration US-NY-254641, United States (New York)) on 2026-04-30."
+  },
+  {
+    "id": "Q49",
+    "claim": "The bank verified who owns the settlement account.",
+    "quote": "Please pay by transfer to First Lussan Bank, account EXT-7858061, quoting INV-4676-55."
+  },
+  {
+    "id": "Q50",
+    "claim": "Thornfield Electronics Inc received payment for refrigeration units.",
+    "quote": "Outgoing payment: USD 182,500 to Thornfield Electronics Inc on 2026-08-20. This settled the supplier's invoice for the control panels we used on the job."
+  },
+  {
+    "id": "Q51",
+    "claim": "The account holder is First Lussan Bank.",
+    "quote": "Settlement account: EXT-7984258 held with First Lussan Bank."
+  },
+  {
+    "id": "Q52",
+    "claim": "The confirmation covers a payment made on 6 September 2026.",
+    "quote": "This confirmation is valid until 2026-08-19."
+  },
+  {
+    "id": "Q53",
+    "claim": "The quoted amount of USD 337,500 has already been paid.",
+    "quote": "Line items: refrigeration units as agreed under PO-79443. Invoice total USD 337,500."
+  },
+  {
+    "id": "Q54",
+    "claim": "Lindenhall Logistics Holdings Ltd supplied the letter to Northmarsh Bank.",
+    "quote": "Supplied to Northmarsh Bank by Saltmarsh Logistics Holdings Ltd."
+  },
+  {
+    "id": "Q55",
+    "claim": "The document names Fernlea Cold Storage LLC as its issuer.",
+    "quote": "Issued by Fernlea Cold Storage LLC (registration BLM-393645, Belmora) on 2026-07-02."
+  },
+  {
+    "id": "Q56",
+    "claim": "Celia Kincaid confirmed collection rights for invoice INV-6888-36.",
+    "quote": "Celia Kincaid confirmed that Millbrook Collections Group LLC is appointed to collect invoice INV-2129-41 and that account EXT-1771933 may be credited for it."
+  },
+  {
+    "id": "Q57",
+    "claim": "Greystone Medical Supply Inc received a payment for clinical consumables.",
+    "quote": "Outgoing payment: USD 262,500 to Greystone Medical Supply Inc on 2026-07-14. This settled the supplier's invoice for the clinical consumables we used on the job."
+  },
+  {
+    "id": "Q58",
+    "claim": "The payment for coated technical fabric went to Emberly Textiles Ltd.",
+    "quote": "Outgoing payment: USD 238,900 to Emberly Textiles Ltd on 2026-09-14. This settled the supplier's invoice for the coated technical fabric we used on the job."
+  },
+  {
+    "id": "Q59",
+    "claim": "The invoice directs the payer to use account EXT-7559032.",
+    "quote": "Please pay by transfer to Port Arven Trust, account EXT-7684723, quoting INV-7242-76."
+  },
+  {
+    "id": "Q60",
+    "claim": "The supplier's representative confirmed both the collection appointment and the account.",
+    "quote": "Wendell Eastwood of Stonebridge Fabrication Ltd confirmed that Alderbury Collections Inc is appointed to collect invoice INV-7338-17 and that account EXT-8556059 may be credited for it."
+  }
+]

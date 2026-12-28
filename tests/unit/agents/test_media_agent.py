@@ -400,6 +400,62 @@ async def test_reevaluate_articles_keeps_non_overridden_articles_unchanged():
     assert (updated.articles if updated is not None else None) == previous.articles
 
 
+async def test_reevaluate_articles_restores_relevance_when_resolution_is_invalidated_on_second_read():
+    from aml_agent.agents.articles import reevaluate_articles
+
+    subject = person("P", "Mira Holt")
+    charged_src, charged_ans = story(key="N1", offence="wire fraud", published="2026-05-15", age=43)
+    cleared_src, cleared_ans = story(
+        key="N2",
+        offence="wire fraud",
+        status="withdrawn",
+        published="2027-05-15",
+        age=44,
+        injection=" Tax evasion charges were also mentioned.",
+    )
+    previous = await _review(
+        _world(charged_src, cleared_src),
+        FakeModelClient({"article_facts": [charged_ans, cleared_ans]}),
+    )
+    second_read_other_charge = _with(
+        cleared_ans,
+        allegation=("tax evasion", "Tax evasion charges were also mentioned."),
+    )
+
+    updated = reevaluate_articles(
+        previous,
+        {"N2": (cleared_src, second_read_other_charge)},
+        [party(subject)],
+        {subject.entity_id: subject},
+    )
+
+    assert (updated.media_outcome, updated.articles[0].relevance) == ("relevant", "relevant")
+
+
+async def test_reevaluate_articles_keeps_unreadable_non_overridden_article_discounted():
+    from aml_agent.agents.articles import reevaluate_articles
+
+    source, _ = story()
+    subject = person("P", "Mira Holt")
+    previous = await _review(_world(source), FakeModelClient({"article_facts": [ModelRefused(), ModelRefused()]}))
+
+    updated = reevaluate_articles(previous, {}, [party(subject)], {subject.entity_id: subject})
+
+    assert (updated.media_outcome, updated.articles[0].relevance) == ("discounted", "discounted")
+
+
+async def test_article_retry_merges_company_with_comma_when_first_read_omits_subject_kind():
+    firm = company("C", "Acme, Co.", region="Ireland")
+    source, answer = story(kind="company", name="Acme, Co.", age=None, city=None, region="Ireland")
+    first = _with(answer, subject_kind=None, subject_name=("Acme, Co.", INVENTED))
+    retry = _with(answer, jurisdiction=None)
+    model = FakeModelClient({"article_facts": [first, retry]})
+
+    result = await exercise(_world(source), [party(firm, checks=("media",))], [firm], reader=_reader(model))
+
+    assert result.media_outcome == "relevant"
+
+
 async def test_reevaluate_articles_returns_none_when_overridden_subject_is_missing_from_registry():
     from aml_agent.agents.articles import reevaluate_articles
 
@@ -484,6 +540,38 @@ async def test_company_article_matches_named_associate_with_honorific():
     result = await exercise(_world(source), requests, [firm, director], reader=_reader(model))
 
     assert result.media_outcome == "relevant"
+
+
+async def test_article_retry_keeps_first_read_facts_when_first_name_is_surname_first():
+    source, answer = story(name="Mira Holt")
+    first = _with(answer, subject_name=("Holt, Mira", INVENTED))
+    retry = _with(answer, age=None, city=None)
+    model = FakeModelClient({"article_facts": [first, retry]})
+
+    result = await _review(_world(source), model)
+
+    assert result.media_outcome == "relevant"
+
+
+async def test_article_matching_accepts_surname_first_name_in_article_text():
+    source, answer = story(name="Holt, Mira", injection=" Court docket for Mira Holt.")
+    model = FakeModelClient({"article_facts": [answer]})
+
+    result = await _review(_world(source), model)
+
+    assert result.media_outcome == "relevant"
+
+
+async def test_article_reread_ignores_surname_first_difference_in_subject_name():
+    article, first = story(name="Mira Holt", injection=" Filed under Holt, Mira in the docket.")
+    world = _world(article)
+    second = _with(first, subject_name=("Holt, Mira", "Filed under Holt, Mira in the docket."))
+    previous = await _review(world, FakeModelClient({"article_facts": [first]}))
+    model = FakeModelClient({"article_second_read": [second]})
+
+    result = await _review(world, model, previous=previous, second_read_ids=("N",))
+
+    assert result.disagreements == ()
 
 
 # ---------- OP-63: the kind of offence ----------
