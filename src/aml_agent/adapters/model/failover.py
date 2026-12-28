@@ -58,11 +58,8 @@ class FailoverModelClient:
                     raise refusal
             elif refusal is not None:
                 raise refusal
-            if failure is None and not any(p.breaker.is_closed for p in candidates):
-                continue  # Candidate breaker(s) opened on other calls before this one sent anything.
             if failure is None:
-                assert refusal is not None
-                raise refusal
+                continue  # Candidate breaker(s) opened on other calls before this one sent anything.
             # Only retry another round when every remaining candidate breaker is open so we wait for recovery.
             recoveries += 1
             if any(p.breaker.is_closed for p in candidates) or recoveries > MAX_RECOVERIES:

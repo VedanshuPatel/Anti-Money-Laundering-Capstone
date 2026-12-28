@@ -162,6 +162,14 @@ async def test_failover_refusal_by_both_platforms_raises_refusal(client, primary
         await client.complete(activity_call())
 
 
+async def test_failover_primary_open_and_fallback_refuses_raises_refusal(client, primary, fallback):
+    _open(primary)
+    fallback.replies = [ModelRefused("fallback refused")]
+
+    with pytest.raises(ModelRefused, match="fallback refused"):
+        await client.complete(activity_call())
+
+
 async def test_failover_refusal_by_primary_waits_for_open_fallback_breaker_and_completes(client, primary, fallback):
     primary.replies = [ModelRefused("primary refused")]
     _open(fallback)

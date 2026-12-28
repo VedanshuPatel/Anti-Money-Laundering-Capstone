@@ -370,6 +370,46 @@ async def test_article_status_is_not_joined_to_a_different_allegation():
     assert result.articles[0].reading.status.value is None
 
 
+async def test_article_complete_different_allegation_from_retry_replaces_incomplete_claim_atomically():
+    source, answer = story(offence="bribery", injection=" Tax evasion charges were withdrawn.")
+    text = source.text.text.replace("Tax evasion", "tax evasion")
+    source = source.model_copy(update={"text": source.text.model_copy(update={"text": text})})
+    first = _with(answer, status=INVENTED)
+    second = _with(answer, allegation=("tax evasion", text), status=(AllegationStatus.WITHDRAWN, text))
+    model = FakeModelClient({"article_facts": [first, second]})
+
+    result = await _review(_world(source), model)
+
+    assert (result.articles[0].reading.allegation.value, result.articles[0].reading.status.value) == (
+        "tax evasion",
+        AllegationStatus.WITHDRAWN,
+    )
+
+
+async def test_reevaluate_articles_keeps_non_overridden_articles_unchanged():
+    from aml_agent.agents.articles import reevaluate_articles
+
+    source, answer = story()
+    subject = person("P", "Mira Holt")
+    previous = await _review(_world(source), FakeModelClient({"article_facts": [answer]}))
+
+    updated = reevaluate_articles(previous, {}, [party(subject)], {subject.entity_id: subject})
+
+    assert (updated.articles if updated is not None else None) == previous.articles
+
+
+async def test_reevaluate_articles_returns_none_when_overridden_subject_is_missing_from_registry():
+    from aml_agent.agents.articles import reevaluate_articles
+
+    source, answer = story()
+    subject = person("P", "Mira Holt")
+    previous = await _review(_world(source), FakeModelClient({"article_facts": [answer]}))
+
+    updated = reevaluate_articles(previous, {source.article_id: (source, answer)}, [party(subject)], {})
+
+    assert updated is None
+
+
 async def test_independent_read_with_an_unsupported_quote_is_asked_once_more():
     article, first = story()
     world = _world(article)

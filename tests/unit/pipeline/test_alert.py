@@ -183,6 +183,15 @@ async def test_run_escalates_when_second_article_read_changes_decision_to_escala
     assert [draft.disposition for draft in await run.journal.posted_drafts()] == [Disposition.ESCALATE]
 
 
+async def test_run_escalates_when_second_article_read_fails():
+    replies = {**answers(), "article_second_read": [ModelUnavailable("down")]}
+    run = Run(model=FakeModelClient(replies))
+
+    await run.start()
+
+    assert [draft.disposition for draft in await run.journal.posted_drafts()] == [Disposition.ESCALATE]
+
+
 @pytest.mark.parametrize(
     ("threshold", "result"), [(0.9, "confirmed_match"), (1.0, "possible_match_discounted")], ids=["near", "exact-only"]
 )
