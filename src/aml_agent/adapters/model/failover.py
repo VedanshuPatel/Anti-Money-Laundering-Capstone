@@ -30,40 +30,36 @@ class FailoverModelClient:
             nonlocal sent
             sent += 1
 
-        candidates: tuple[PlatformModelClient, ...] = self.platforms
         recoveries = 0
         while True:
-            await self._wait_until_one_is_closed(candidates)
+            await self._wait_until_one_is_closed(self.platforms)
             failure: Exception | None = None
             refusal: ModelRefused | None = None
-            refused_primary = False
-            for index, platform in enumerate(candidates):
+            were_open: list[PlatformModelClient] = []
+            for platform in self.platforms:
                 try:
                     result = await platform.attempt(call, count)
                 except RequestFailed as error:
                     failure = error
                 except BreakerOpen as opened:
-                    failure = opened.__cause__ if isinstance(opened.__cause__, RequestFailed) else failure
+                    if isinstance(opened.__cause__, RequestFailed):
+                        failure = opened.__cause__
+                    were_open.append(platform)
                 except ModelRefused as error:
                     refusal = error
-                    if index == 0 and len(candidates) > 1:
-                        refused_primary = True
                 else:
                     elapsed = round((self._clock.monotonic() - started) * 1000)
                     return result.model_copy(update={"tries": sent, "duration_ms": elapsed})
-            if refused_primary:
-                # Primary already declined this call; any further recovery waits belong to the fallback alone.
-                candidates = candidates[1:]
-                if refusal is not None and failure is None and all(p.breaker.is_closed for p in candidates):
-                    raise refusal
-            elif refusal is not None:
+            if refusal is not None:
                 raise refusal
             if failure is None:
-                continue  # Candidate breaker(s) opened on other calls before this one sent anything.
-            # Only retry another round when every remaining candidate breaker is open so we wait for recovery.
+                continue  # Both breakers opened on other calls before this one sent anything.
             recoveries += 1
-            if any(p.breaker.is_closed for p in candidates) or recoveries > MAX_RECOVERIES:
-                await self._wait_until_one_is_closed(candidates)
+            recovered = any(platform.breaker.is_closed for platform in were_open)
+            if (not recovered and any(platform.breaker.is_closed for platform in self.platforms)) or (
+                recoveries > MAX_RECOVERIES
+            ):
+                await self._wait_until_one_is_closed(self.platforms)
                 raise ModelUnavailable(str(failure)) from failure
 
     async def _wait_until_one_is_closed(self, platforms: Sequence[PlatformModelClient]) -> None:
