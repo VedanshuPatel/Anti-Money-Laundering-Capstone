@@ -78,7 +78,7 @@ There is one retry layer. The model SDK's own retries and the HTTP client's are 
 
 | Call | Timeout | Tries | Retried on | Never retried |
 | --- | --- | --- | --- | --- |
-| Bank reads | 20 s | Up to 4 | Timeouts, dropped connections, 5xx. A 429 is retried after the wait the service states (G-03) | Any other 4xx |
+| Bank reads | 20 s | Up to 4 | Timeouts, dropped connections, 5xx. A 429 is retried after the wait the service states, up to 120 s (G-03) | Any other 4xx |
 | Screening search | 20 s | Exactly the attempts the procedure in force allows: 3 under `POL-SCREEN-2026`, 2 under `POL-SCREEN-2024` | Nothing automatically. The agent makes each attempt and records it first | Not applicable |
 | Model call | 120 s | Up to 4 on each platform | Timeouts, dropped connections, 5xx, rate limits, an unreadable Foundry reply | A refusal, a cut-off answer, invalid output |
 | Posting a draft | 60 s | Up to 4 [Assumed] | Only when the connection was never made or the service returned an error other than 502 or 504 | Any other silence, and a 502 or 504, which a proxy can send after the review was queued. The alert is held for the operator |
@@ -99,13 +99,13 @@ A screening search has fixed waits instead: 2 seconds before the second try and 
 - A dropped connection on a screening search counts as one attempt, because the service may have counted it (plan §9.2). The service counts attempts by name and keeps the count (`tools/runtime.py:290`). A search that could not be sent, because the connection was never made, does not count (OP-48).
 - Random waits stop parallel alerts from retrying at the same instant.
 
-**A long rate limit.** A model platform that asks for more than 20 seconds [Assumed] is given up on at once and the call goes to the other platform. A bank read waits as long as the service states (G-03).
+**A long rate limit.** A model platform that asks for more than 20 seconds [Assumed] is given up on at once and the call goes to the other platform. A bank read waits as long as the service states up to 120 seconds [Assumed] (G-03); a longer stated wait fails at once instead of stalling the alert.
 
 **Answers that are not one of these [Assumed].** A bank answer whose body is not a JSON object is retried like a 5xx and does not count toward the breaker. A screening search that was sent and got no usable answer raises `ServiceUnavailable`, and the agent has already recorded its attempt. A review whose receipt can't be read is held for the operator.
 
 **An unreadable Foundry reply.** A success status whose body is not a model message, such as a proxy's web page or JSON that stops halfway, is retried like a 5xx. It counts toward the breaker, and after 4 tries the call moves to the other platform (ADR 0003).
 
-**A failed read.** A refusal, a cut-off answer or output that doesn't fit the schema is not a platform failure. The agent asks once more. If the second answer also fails, the read has failed and section 6 applies.
+**A failed read.** A refusal, a cut-off answer or output that doesn't fit the schema is not a platform failure. A primary refusal (`ModelRefused`) is tried on the fallback without counting toward the primary's breaker (ADR 0002); cut-off answers and invalid output stay on the primary. If the call still fails, the agent asks once more, and if the second answer also fails, the read has failed and section 6 applies.
 
 **A quote that is not in the source.** Code drops a fact whose quote it can't find in the document or article, and the agent asks once more. This shares the limit of two answers per read. Supported facts from the first answer are kept, and the second fills only what is missing. For an article:
 
@@ -154,6 +154,7 @@ ADR 0002 has the decision.
 | --- | --- |
 | The primary fails one request | The same call is tried again, up to 4 tries |
 | The primary fails all 4 tries | The same call goes to the fallback, with 4 tries of its own |
+| The primary refuses a call (`ModelRefused`) | The same call goes to the fallback without counting toward the primary's breaker (`ModelTruncated` and `ModelInvalidOutput` stay on the primary) |
 | The next call | Starts at the primary again |
 | Five failed requests in a row on the primary | Its breaker opens. Calls go straight to the fallback until a probe of the primary succeeds |
 | Both breakers open | The queue pauses. Nothing is drafted until a probe succeeds |
