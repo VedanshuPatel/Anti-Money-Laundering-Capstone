@@ -50,16 +50,35 @@ The exit code is 0 when every gate passes, 1 when a gate fails, and 2 for an inp
 
 # Northmarsh AML Investigation Agent (Implementation Guide)
 
-The sections above are the original capstone participant package instructions. Everything below covers building and running the agent, tests, evaluation suites, and project documentation.
+The sections above are the original capstone participant package instructions. Everything below covers the implemented agent, Docker runtime, local tests, evaluation suites, and project documentation.
 
 ## Overview
 
 `aml-agent` investigates Northmarsh AML alerts end to end and queues structured, analyst-ready draft reviews (never approving or closing alerts autonomously):
 
 - **Deterministic investigation & case graph:** Traces fund flows, resolves multi-hop effective beneficial ownership, checks related parties, and runs sanctions screening via a per-alert NetworkX case graph (`src/aml_agent/graph/`).
-- **Edition-aware policy engine:** Selects the active alert and screening policies from the review date (`POL-ALERT-2025`, `POL-ALERT-2026`, `POL-SCREEN-2024`, `POL-SCREEN-2026`) and computes disposition and reason codes in deterministic code (`src/aml_agent/policy/`).
+- **Edition-aware policy engine:** Selects active alert and screening policies from the review date (`POL-ALERT-2025`, `POL-ALERT-2026`, `POL-SCREEN-2024`, `POL-SCREEN-2026`) and computes disposition and reason codes in deterministic code (`src/aml_agent/policy/`).
 - **Scoped model agents with guardrails:** Document extraction, adverse media extraction, funnel activity comparison, policy gap review, case note writing, and citation/narrative verification run with PII masking (`MaskingModelClient`), independent second reads before closure, and strict schema validation.
 - **Multi-provider failover & resilience:** Configured in [config/run.toml](config/run.toml) with Microsoft Foundry (`claude-sonnet-5-6`, `effort = "medium"`) as primary and Amazon Bedrock (`us.openai.gpt-6.2-sol`) as fallback, backed by per-dependency circuit breakers, bounded retries, SQLite step checkpointing (`journal.sqlite`), and JSONL audit traces (`traces/*.jsonl`).
+
+## Prerequisites
+
+- **Running the agent:** Docker Engine (container image holds `src/` and `config/` only, per [ADR 0007](docs/adr/0007-container-as-deployed-unit.md)).
+- **Local tests & evaluations:** Python **3.12+** and [`uv`](https://docs.astral.sh/uv/) (`uv sync`).
+
+## Project Structure
+
+```text
+.
+├── src/aml_agent/          # Agent package (adapters, agents, graph, pipeline, policy, prompts, resilience, runtime)
+├── config/                 # Runtime config (run.toml), policy settings/rulings tables, versioned prompts
+├── evals/                  # Evaluation harnesses (fixtures, build_half, policy_holdout, demo, report, audit_match)
+├── tests/                  # Unit, contract, eval, and live test suites
+├── repo_checks/            # Repository guardrails (import_rule, dataset_rule, dev_wording, secret_scan, image_contents)
+├── docs/                   # Architecture, contracts, runbooks, SLOs, security guardrails, ADRs
+├── Dockerfile              # Production container image (src/ and config/ only)
+└── pyproject.toml          # Project metadata, dependencies, pytest/ruff/mypy settings
+```
 
 ## Configuration and Credentials
 
@@ -74,13 +93,13 @@ Store provider secrets in a local, untracked `.env` file (never commit secrets) 
 
 ## Running the Agent
 
-The agent is packaged and run with Docker (ADR 0007). The image bundles only `src/` and `config/` and writes persistent run artifacts (`submissions.json`, `journal.sqlite`, `traces/*.jsonl`, `operations.html`, `trace.html`, `submissions.html`) to the mounted `/app/runs` volume.
+Build and run the agent with Docker. Persistent run outputs (`submissions.json`, `journal.sqlite`, `traces/*.jsonl`, `operations.html`, `trace.html`, `submissions.html`) are written to the mounted `/app/runs` volume.
 
 ```sh
 # 1. Build the container image
 docker build --build-arg VERSION=0.1.0 -t aml-agent:0.1.0 .
 
-# 2. Run preflight (checks bank service, alert queue, policies, and both model platforms)
+# 2. Preflight (checks bank service, alert queue, policies, and both model platforms)
 docker run --rm --env-file .env \
   -v "$(pwd)/runs:/app/runs" \
   -e AML_RUN__NAME=holdout-1 \
@@ -102,11 +121,11 @@ docker run --rm \
   aml-agent:0.1.0 pages /app/runs/holdout-1
 ```
 
-Re-running with the same `AML_RUN__NAME` resumes cleanly from `journal.sqlite` without duplicate review posts. On Linux, pass `--add-host=host.docker.internal:host-gateway` (or the target service URL directly) if the bank service runs on the host.
+Re-running with the same `AML_RUN__NAME` resumes from `journal.sqlite` without duplicate review posts. On Linux, pass `--add-host=host.docker.internal:host-gateway` (or the service URL directly) when connecting to a host bank service.
 
 ### Commands and exit codes
 
-The container entrypoint is `python -m aml_agent` (also installed as `aml-agent`):
+Container entrypoint: `python -m aml_agent` (also installed as `aml-agent`).
 
 | Command | Purpose | Exit codes |
 | --- | --- | --- |
@@ -116,34 +135,46 @@ The container entrypoint is `python -m aml_agent` (also installed as `aml-agent`
 
 ## Tests and Quality Checks
 
-All CI checks run offline with no cloud credentials (Python 3.12+):
+All CI checks run offline with no cloud credentials (after `uv sync`):
 
 ```sh
-pytest -m "not live and not slow"                                             # fast unit & contract suite
-pytest -m "not live"                                                          # full CI suite (includes local HTTP & SQLite)
-pytest -m "not live and not slow" --cov=src/aml_agent --cov-report=term-missing:skip-covered
-ruff check src tests evals repo_checks
-ruff format --check src tests evals repo_checks
-mypy src
-python -m repo_checks.import_rule
-python -m repo_checks.dataset_rule
-python -m repo_checks.dev_wording
-python -m repo_checks.secret_scan
-python -m repo_checks.image_contents aml-agent:0.1.0
+uv run pytest -m "not live and not slow"                                             # fast unit & contract suite
+uv run pytest -m "not live"                                                          # full CI suite (includes local HTTP & SQLite)
+uv run pytest -m "not live and not slow" --cov=src/aml_agent --cov-report=term-missing:skip-covered
+
+uv run ruff check src tests evals repo_checks
+uv run ruff format --check src tests evals repo_checks
+uv run mypy src
+
+uv run python -m repo_checks.import_rule
+uv run python -m repo_checks.dataset_rule
+uv run python -m repo_checks.dev_wording
+uv run python -m repo_checks.secret_scan
+uv run python -m repo_checks.image_contents aml-agent:0.1.0
 ```
 
-## Evaluation Suites (`evals/`)
+## Evaluation Suites
 
-| Suite | Command | Notes |
-| --- | --- | --- |
-| BP-14 fixtures (offline) | `python -m evals.fixtures` | 61 deterministic code-decided alerts |
-| BP-14 fixtures (live) | `python -m evals.fixtures --live` | 43 model-backed alerts (documents, media, funnel, prompt injection) |
-| BP-14 stability | `python -m evals.fixtures --stability` | Runs model fixtures 3 times to check disposition consistency |
-| Dev Build half (28 alerts) | `python -m evals.build_half --live` | Full pipeline + kit scorer on the frozen 28-alert build split |
-| Synthetic Policy Holdout (offline) | `python -m evals.policy_holdout.check` | Verifies 162 independent review hashes and 30-alert queue |
-| Synthetic Policy Holdout (live) | `python -m evals.policy_holdout.check --live --workers 4` | Supports `--platform`, `--model`, `--effort` ([details](evals/policy_holdout/README.md)) |
-| Eval summary report | `python -m evals.report` | Aggregates metrics across saved runs (`--live` to include live evals) |
-| Service audit cross-check | `python -m evals.audit_match runs/<run_name> --state <state.sqlite>` | Matches every bank service call with our trace |
+Run locally from the repository checkout (each harness starts a disposable local bank service automatically):
+
+```sh
+# Offline (free, no cloud credentials)
+uv run --no-env-file python -m evals.fixtures                    # 61 code-decided BP-14 fixtures
+uv run --no-env-file python -m evals.policy_holdout.check        # verify 162 review hashes & 30-alert holdout queue
+uv run --no-env-file python -m evals.demo --fixture S-07b        # step-by-step terminal walkthrough (no LLM)
+
+# Live (requires provider credentials in .env)
+uv run --env-file .env python -m evals.fixtures --live           # 43 model-backed BP-14 fixtures (--stability for 3x run)
+uv run --env-file .env python -m evals.build_half --live         # 28-alert Dev Build half + kit scorer
+uv run --env-file .env python -m evals.policy_holdout.check --live --workers 4
+uv run --env-file .env python -m evals.demo --live --alerts ALR-D001 ALR-D043
+
+# Reports & audit cross-check
+uv run --no-env-file python -m evals.report
+uv run --no-env-file python -m evals.audit_match runs/<run_name> --state <state.sqlite>
+```
+
+See [evals/policy_holdout/README.md](evals/policy_holdout/README.md) for `--platform` / `--model` / `--effort` overrides and holdout details, and [docs/test-strategy.md](docs/test-strategy.md) for evaluation gates.
 
 ## Documentation
 
