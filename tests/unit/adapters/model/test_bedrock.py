@@ -342,3 +342,13 @@ async def test_bedrock_client_error_without_status_code_is_retried(client, servi
     result = await client.complete(activity_call())
 
     assert (result.parsed, result.tries) == (ACTIVITY, 2)
+
+
+def test_bedrock_runtime_sets_read_timeout_to_150_seconds(monkeypatch):
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "id-for-test")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "key-for-test")
+    sdk = bedrock_runtime("us-east-1")
+    try:
+        assert sdk.meta.config.read_timeout == 150
+    finally:
+        sdk.close()
