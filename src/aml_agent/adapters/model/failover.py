@@ -3,7 +3,7 @@
 import asyncio
 
 from aml_agent.adapters.model.platform import MAX_RECOVERIES, PlatformModelClient
-from aml_agent.contracts import ModelCall, ModelOutput, ModelResult, ModelUnavailable
+from aml_agent.contracts import ModelCall, ModelOutput, ModelRefused, ModelResult, ModelUnavailable
 from aml_agent.ports import Clock
 from aml_agent.resilience.breaker import CircuitBreaker
 from aml_agent.resilience.retry import BreakerOpen, RequestFailed
@@ -33,6 +33,7 @@ class FailoverModelClient:
         while True:
             await self._wait_until_one_is_closed()
             failure: Exception | None = None
+            refusal: ModelRefused | None = None
             for platform in self.platforms:
                 try:
                     result = await platform.attempt(call, count)
@@ -40,9 +41,13 @@ class FailoverModelClient:
                     failure = error
                 except BreakerOpen as opened:
                     failure = opened.__cause__ if isinstance(opened.__cause__, RequestFailed) else failure
+                except ModelRefused as error:
+                    refusal = error
                 else:
                     elapsed = round((self._clock.monotonic() - started) * 1000)
                     return result.model_copy(update={"tries": sent, "duration_ms": elapsed})
+            if refusal is not None:
+                raise refusal
             if failure is None:
                 continue  # Both breakers opened on other calls before this one sent anything.
             # With no breaker open the failure belongs to this call. With one open it may be the outage, so try again.
