@@ -559,6 +559,46 @@ async def test_run_retry_keeps_confirmation_when_confirmed_by_differs_only_by_ho
     assert findings.documents[0].reading.result.value == "confirmed"
 
 
+@pytest.mark.parametrize(
+    ("first_name", "retry_name", "line"),
+    [
+        pytest.param(
+            "Celia Kincaid, Finance Director",
+            "Celia Kincaid Finance Director",
+            "Celia Kincaid, Finance Director confirmed supplier collection authority.",
+            id="name-with-role-comma",
+        ),
+        pytest.param(
+            "Acme, Co.",
+            "Acme Co.",
+            "Acme, Co. confirmed supplier collection authority.",
+            id="company-co-comma",
+        ),
+    ],
+)
+async def test_run_retry_keeps_confirmation_when_confirmed_by_differs_only_by_comma(
+    empty_reading: DocReading, first_name: str, retry_name: str, line: str
+):
+    acct = f"Collection confirmed for account {ACCOUNT}."
+    base = {
+        **empty_reading.model_dump(),
+        "result": {"value": "confirmed", "quote": line},
+    }
+    first = DocReading.model_validate({**base, "confirmed_by": {"value": first_name, "quote": line}})
+    retry = DocReading.model_validate(
+        {
+            **base,
+            "confirmed_by": {"value": retry_name, "quote": line},
+            "account_numbers": [{"value": ACCOUNT, "quote": acct}],
+        }
+    )
+    case = await _case(FakeModelClient({"document_facts": [first, retry]}), f"{line} {acct}")
+
+    findings = await case.read()
+
+    assert findings.documents[0].reading.result.value == "confirmed"
+
+
 async def test_run_retry_drops_confirmation_when_confirmed_by_names_a_different_person(empty_reading: DocReading):
     first_text = "Ann Lee confirmed supplier collection authority."
     retry_text = f"Ben Hart confirmed collection for account {ACCOUNT}."

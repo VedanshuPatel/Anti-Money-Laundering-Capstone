@@ -48,6 +48,62 @@ def test_check_article_requires_evidence_in_one_source_field(field, value, quote
     assert (getattr(checked, field) == getattr(reading, field)) is supported
 
 
+@pytest.mark.parametrize(
+    ("field", "value", "quote", "supported"),
+    [
+        pytest.param("age", 48, "48-year-old Mira Holt was charged today.", True, id="age-year-old"),
+        pytest.param("city", "Calgary", "Calgary-based Oakshale LLC faces charges.", True, id="city-based"),
+        pytest.param(
+            "jurisdiction",
+            "Delaware",
+            "Delaware-incorporated Oakshale LLC faces charges.",
+            True,
+            id="jurisdiction-incorporated",
+        ),
+        pytest.param("age", 35, "Account 35-4891 was frozen by investigators.", False, id="numeric-hyphen-prefix"),
+        pytest.param(
+            "jurisdiction", "US", "Registered under US-DE-544136 in the filing.", False, id="uppercase-code-prefix"
+        ),
+        pytest.param(
+            "registration_id",
+            "US-DE",
+            "Registered under US-DE-544136 in the filing.",
+            False,
+            id="registration-id-prefix",
+        ),
+        pytest.param(
+            "registration_id",
+            "REG-1",
+            "Registered under REG-1-based branch records.",
+            False,
+            id="registration-id-compound-rejected",
+        ),
+    ],
+)
+def test_check_article_allows_lowercase_hyphenated_compounds_without_matching_code_prefixes(
+    field, value, quote, supported
+):
+    from aml_agent.contracts import Article
+    from aml_agent.guardrails.article_evidence import check_article
+
+    article = Article.model_validate(
+        {
+            "article_id": "N",
+            "published": "2026-02-10",
+            "headline": "Investigation update",
+            "text": quote,
+        }
+    )
+    facts = {key: {"value": None, "quote": None} for key in ArticleReading.model_fields}
+    facts["named_associates"] = facts["covered_charges"] = []
+    facts[field] = {"value": value, "quote": quote}
+    reading = ArticleReading.model_validate(facts)
+
+    checked = check_article(reading, article)
+
+    assert (getattr(checked, field) == getattr(reading, field)) is supported
+
+
 def _source(field, value, quote):
     from aml_agent.contracts import Article
 

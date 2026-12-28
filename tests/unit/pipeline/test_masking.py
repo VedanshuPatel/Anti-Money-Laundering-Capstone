@@ -723,3 +723,28 @@ def test_case_table_masks_both_orders_of_a_document_only_confirmer(confirmed_by:
     masked = _masked(f"{confirmed_by} signed as {written}.", documents=documents)
 
     assert masked == "[[PERSON-1]] signed as [[PERSON-1#2]]."
+
+
+def test_case_table_masks_company_confirmer_as_party_without_inventing_person_aliases():
+    facts = case("2026-08-09")
+    confirmer = "Bramblecote Timber Group LLC"
+    doc = {"doc_id": "DOC-1", "reading": reading(confirmed_by=confirmer).model_dump(mode="json")}
+    documents = type(facts.documents).model_validate({**facts.documents.model_dump(mode="json"), "documents": [doc]})
+
+    masked = _masked(
+        "Seller: Bramblecote Timber Group LLC (Bramblecote Timber Group), not Bramblecote LLC.",
+        documents=documents,
+    )
+
+    assert masked == "Seller: [[PARTY-1]] ([[PARTY-1#2]]), not Bramblecote LLC."
+
+
+def test_case_table_keeps_existing_entity_id_when_known_company_is_also_confirmer():
+    facts = case("2026-08-09")
+    known = Company.model_validate({"entity_id": "ENT-1", "type": "company", "name": "Bramblecote Timber Group LLC"})
+    doc = {"doc_id": "DOC-1", "reading": reading(confirmed_by=known.name.text).model_dump(mode="json")}
+    documents = type(facts.documents).model_validate({**facts.documents.model_dump(mode="json"), "documents": [doc]})
+
+    masked = _masked("Seller: Bramblecote Timber Group LLC.", [known], documents=documents)
+
+    assert masked == "Seller: [[ENT-1]]."
