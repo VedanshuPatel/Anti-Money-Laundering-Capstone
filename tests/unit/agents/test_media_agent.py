@@ -419,3 +419,15 @@ async def test_independent_read_with_an_unsupported_quote_is_asked_once_more():
     result = await _review(world, model, previous=previous, second_read_ids=("N",))
 
     assert (result.disagreements, len(model.calls)) == ((), 2)
+
+
+@pytest.mark.parametrize("title", ["Ms", "Mr.", "Dr", "Mrs"], ids=["ms", "mr-dot", "dr", "mrs"])
+async def test_article_retry_merges_age_and_city_when_first_name_adds_honorific(title):
+    source, answer = story()
+    first = _with(answer, subject_name=(f"{title} Mira Holt", f"{title} Mira Holt"))
+    second = _with(answer, age=None, city=None)
+    model = FakeModelClient({"article_facts": [first, second]})
+
+    result = await _review(_world(source), model)
+
+    assert (result.articles[0].reading, result.media_outcome) == (answer, "relevant")

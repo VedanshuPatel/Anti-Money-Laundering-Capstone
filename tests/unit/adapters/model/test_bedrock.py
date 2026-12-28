@@ -9,9 +9,12 @@ from botocore.exceptions import ConnectTimeoutError, ReadTimeoutError
 
 from aml_agent.adapters.fakes import FakeClock
 from aml_agent.adapters.model.bedrock import BedrockModelClient, bedrock_runtime
+from aml_agent.adapters.model.failover import FailoverModelClient
 from aml_agent.contracts import ModelInvalidOutput, ModelRefused, ModelTruncated, ModelUnavailable
+from aml_agent.resilience.breaker import BreakerState
+from aml_agent.resilience.retry import BreakerOpen
 from tests.contract.suites.samples import ACTIVITY, activity_call
-from tests.unit.adapters.model._platform import GOOD, PROBE
+from tests.unit.adapters.model._platform import GOOD, PROBE, ScriptedPlatform
 
 
 class _Raw(io.BytesIO):
@@ -52,19 +55,24 @@ class Service:
 
 
 @pytest.fixture
+def clock():
+    return FakeClock()
+
+
+@pytest.fixture
 def service():
     return Service()
 
 
 @pytest.fixture
-async def client(service, monkeypatch):
+async def client(service, clock, monkeypatch):
     monkeypatch.setenv("AWS_ACCESS_KEY_ID", "id-for-test")
     monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "key-for-test")
     monkeypatch.delenv("AWS_BEARER_TOKEN_BEDROCK", raising=False)
     sdk = bedrock_runtime("us-east-1")
     sdk.meta.events.register("before-send.bedrock-runtime.Converse", service)
     client = BedrockModelClient(
-        sdk, "us.model-test", probe_call=PROBE, clock=FakeClock(), breaker_failures=5, probe_seconds=30
+        sdk, "us.model-test", probe_call=PROBE, clock=clock, breaker_failures=5, probe_seconds=30
     )
     yield client
     await client.breaker.aclose()
@@ -242,3 +250,44 @@ async def test_bedrock_non_kimi_model_sends_default_effort_in_output_config(serv
 
     body = json.loads(service.requests[0].body)
     assert (body["outputConfig"].get("effort"), "additionalModelRequestFields" in body) == ("high", False)
+
+
+UNREADABLE = [
+    pytest.param(_response(200, b"<html>Bad gateway</html>", **{"Content-Type": "text/html"}), id="html"),
+    pytest.param(_response(200, b'{"stopReason": "end'), id="cut-off-json"),
+    pytest.param(_response(200, b""), id="empty"),
+    pytest.param(_response(200, b'\xff\xfe{"a":1}'), id="not-text"),
+    pytest.param(_response(200, b'{"ok": true}'), id="another-object"),
+    pytest.param(_response(200, b'{"stopReason": "end_turn"}'), id="missing-output-and-usage"),
+    pytest.param(_response(200, b"[1]"), id="a-list"),
+]
+
+
+@pytest.mark.parametrize("reply", UNREADABLE)
+async def test_bedrock_unreadable_reply_is_tried_again(client, service, reply):
+    service.replies = [reply, _answer()]
+
+    result = await client.complete(activity_call())
+
+    assert (result.parsed, result.tries) == (ACTIVITY, 2)
+
+
+@pytest.mark.parametrize("reply", UNREADABLE)
+async def test_bedrock_that_stays_unreadable_hands_the_call_to_the_fallback(client, service, clock, reply):
+    service.replies = [reply]
+    fallback = ScriptedPlatform("foundry", clock)
+
+    result = await FailoverModelClient(client, fallback, clock=clock).complete(activity_call())
+
+    assert (result.provider, client.breaker.state) == ("foundry", BreakerState.OPEN)
+
+
+async def test_bedrock_unreadable_replies_count_toward_the_breaker(client, service):
+    service.replies = [_response(200, b'{"ok": true}'), _answer()]
+    for _ in range(4):
+        client.breaker.record_failure()
+
+    with pytest.raises(BreakerOpen):
+        await client.attempt(activity_call())
+
+    assert client.breaker.state is BreakerState.OPEN
