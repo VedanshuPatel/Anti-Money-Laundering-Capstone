@@ -145,6 +145,27 @@ def test_world_gives_every_group_its_own_ids():
     assert len({alert_id[: len("ALR-F1")] for alert_id in ids}) == len(ids)
 
 
+def test_news_fixtures_state_each_directors_exact_age_on_publication_date():
+    """M-06 intentionally prints an age one year off (OP-15); every other person report must match BORN."""
+    import re
+
+    from evals.fixtures.news import BORN, REPORTS, REWORDED
+
+    born = dt.date.fromisoformat(BORN)
+    mismatches = {}
+    for report in (*REPORTS, *REWORDED):
+        if report.fixture_id == "M-06":
+            continue
+        for headline, body, published in report.stories:
+            pub = dt.date.fromisoformat(published)
+            expected_age = pub.year - born.year - ((pub.month, pub.day) < (born.month, born.day))
+            ages = [int(age) for age in re.findall(r"\{name\},\s*(\d{2})\b", body)]
+            if ages != [expected_age]:
+                mismatches[f"{report.fixture_id}:{headline}"] = (expected_age, ages)
+
+    assert mismatches == {}
+
+
 @pytest.mark.parametrize("fixture", EACH)
 def test_fixture_with_a_document_needs_a_model(fixture):
     alert = next(alert for alert in WORLD["alerts"] if alert["alert_id"] == fixture.alert_id)

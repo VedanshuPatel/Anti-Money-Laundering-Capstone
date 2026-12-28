@@ -486,6 +486,38 @@ async def test_company_article_matches_named_associate_with_honorific():
     assert result.media_outcome == "relevant"
 
 
+async def test_article_retry_keeps_first_read_facts_when_first_name_is_surname_first():
+    source, answer = story(name="Mira Holt")
+    first = _with(answer, subject_name=("Holt, Mira", INVENTED))
+    retry = _with(answer, age=None, city=None)
+    model = FakeModelClient({"article_facts": [first, retry]})
+
+    result = await _review(_world(source), model)
+
+    assert result.media_outcome == "relevant"
+
+
+async def test_article_matching_accepts_surname_first_name_in_article_text():
+    source, answer = story(name="Holt, Mira", injection=" Court docket for Mira Holt.")
+    model = FakeModelClient({"article_facts": [answer]})
+
+    result = await _review(_world(source), model)
+
+    assert result.media_outcome == "relevant"
+
+
+async def test_article_reread_ignores_surname_first_difference_in_subject_name():
+    article, first = story(name="Mira Holt", injection=" Filed under Holt, Mira in the docket.")
+    world = _world(article)
+    second = _with(first, subject_name=("Holt, Mira", "Filed under Holt, Mira in the docket."))
+    previous = await _review(world, FakeModelClient({"article_facts": [first]}))
+    model = FakeModelClient({"article_second_read": [second]})
+
+    result = await _review(world, model, previous=previous, second_read_ids=("N",))
+
+    assert result.disagreements == ()
+
+
 # ---------- OP-63: the kind of offence ----------
 UNCLEAR = {("article_offence_unclear", "N")}
 

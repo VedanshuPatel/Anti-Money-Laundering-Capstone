@@ -10,6 +10,7 @@ from tests.unit.agents._screening import company, person
     ("entity", "printed", "details", "expected"),
     [
         pytest.param(person("P", "Alix Bloom"), "Alex Bloom", {}, "relevant", id="person-at-0.90"),
+        pytest.param(person("P", "Mira Holt"), "Holt, Mira", {}, "relevant", id="person-surname-first"),
         pytest.param(person("P", "Mira Holt"), "Mira Hols", {}, "discounted", id="person-below-0.90"),
         pytest.param(person("P", "Alix Bloom"), "Alex Bloom", {"age": 44}, "discounted", id="needs-two"),
         pytest.param(company("C", "Tern Power"), "Tern Powar", {"region": "Ireland"}, "relevant", id="company-at-0.90"),
@@ -108,6 +109,29 @@ def test_match_article_company_requires_legal_name_and_identifier(details, wante
     source, reading = story(**{"kind": "company", "name": entity.name.text, "age": None, "city": None, **details})
 
     facts = match_article(entity, source, reading, {"Mira Holt"})
+
+    assert facts.relevance == wanted
+
+
+@pytest.mark.parametrize(
+    ("region", "wanted"),
+    [
+        pytest.param("United States (Virginia)", "relevant", id="exact-full"),
+        pytest.param("Virginia", "relevant", id="state-only"),
+        pytest.param("Virginia, United States", "relevant", id="state-then-country"),
+        pytest.param("Ohio", "discounted", id="other-state"),
+        pytest.param("United States (Ohio)", "discounted", id="OP-16-other-full-state"),
+        pytest.param("United States", "discounted", id="OP-16-country-only"),
+        pytest.param(None, "discounted", id="missing-jurisdiction"),
+    ],
+)
+def test_match_article_company_matches_us_state_jurisdiction_without_ignoring_other_states(region, wanted):
+    from aml_agent.agents.media import match_article
+
+    entity = company("C", "Oakshale Automation LLC", region="United States (Virginia)")
+    source, reading = story(kind="company", name=entity.name.text, age=None, city=None, region=region)
+
+    facts = match_article(entity, source, reading, set())
 
     assert facts.relevance == wanted
 
@@ -261,6 +285,39 @@ def test_resolve_articles_requires_a_later_resolution_of_the_same_allegation(res
     ],
 )
 def test_later_withdrawal_must_identify_the_same_charge(charged, withdrawn, expected):
+    from aml_agent.agents.media import match_article, resolve_articles
+
+    subject = person("P", "Mira Holt")
+    original = match_article(subject, *story(offence=charged, category="fraud"), set())
+    update = story(key="R", offence=withdrawn, status="withdrawn", published="2027-05-15", age=44)
+    later = match_article(subject, *update, set())
+
+    result = resolve_articles([later, original])
+
+    assert result[1].relevance == expected
+
+
+@pytest.mark.parametrize(
+    ("charged", "withdrawn", "expected"),
+    [
+        pytest.param("a bribery charge", "every bribery charge", "discounted", id="a-vs-every"),
+        pytest.param("invoice fraud", "the single invoice fraud charge", "discounted", id="plain-vs-single"),
+        pytest.param(
+            "wire fraud and with bribery", "wire fraud and bribery", "discounted", id="leading-with-after-and"
+        ),
+        pytest.param("wire fraud and with bribery", "bribery", "relevant", id="wire-still-open-after-with-bribery"),
+        pytest.param(
+            "a single count of wire fraud", "any wire fraud charges", "discounted", id="a-single-count-vs-any"
+        ),
+        pytest.param(
+            "the wire and mail fraud charges",
+            "wire fraud and the mail fraud charge",
+            "discounted",
+            id="leading-the-with-shared-fraud",
+        ),
+    ],
+)
+def test_later_withdrawal_strips_leading_determiners_and_prepositions(charged, withdrawn, expected):
     from aml_agent.agents.media import match_article, resolve_articles
 
     subject = person("P", "Mira Holt")

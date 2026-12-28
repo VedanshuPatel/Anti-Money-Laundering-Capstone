@@ -975,6 +975,26 @@ async def test_reread_ignores_honorific_and_punctuation_differences_in_confirmed
     assert result.disagreements == ()
 
 
+async def test_reread_ignores_surname_first_difference_in_confirmed_by(empty_reading: DocReading):
+    text = f"Bank callback on 2026-08-12: Mira Holt (listed as Holt, Mira) confirmed payment to account {ACCOUNT}."
+    base = {
+        **empty_reading.model_dump(),
+        "kind": {"value": "callback_record", "quote": "Bank callback on 2026-08-12:"},
+        "result": {"value": "confirmed", "quote": f"confirmed payment to account {ACCOUNT}."},
+        "account_numbers": [{"value": ACCOUNT, "quote": f"account {ACCOUNT}."}],
+    }
+    first = DocReading.model_validate({**base, "confirmed_by": {"value": "Mira Holt", "quote": "Mira Holt (listed as"}})
+    second = DocReading.model_validate(
+        {**base, "confirmed_by": {"value": "Holt, Mira", "quote": "(listed as Holt, Mira)"}}
+    )
+    case = await _case(FakeModelClient({"document_facts": [first], "document_second_read": [second]}), text)
+    previous = await case.read()
+
+    result = await case.read(previous=previous, second_read_ids=case.alert.documents)
+
+    assert result.disagreements == ()
+
+
 async def test_reread_flags_different_confirmed_by_people(empty_reading: DocReading):
     text = f"Bank callback on 2026-08-12: Ann Lee and Bob Ray discussed account {ACCOUNT}."
     base = {
