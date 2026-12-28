@@ -61,76 +61,79 @@ The sections above are the original capstone participant package instructions. E
 - **Scoped model agents with guardrails:** Document extraction, adverse media extraction, funnel activity comparison, policy gap review, case note writing, and citation/narrative verification run with PII masking (`MaskingModelClient`), independent second reads before closure, and strict schema validation.
 - **Multi-provider failover & resilience:** Configured in [config/run.toml](config/run.toml) with Microsoft Foundry (`claude-sonnet-5-6`, `effort = "medium"`) as primary and Amazon Bedrock (`us.openai.gpt-6.2-sol`) as fallback, backed by per-dependency circuit breakers, bounded retries, SQLite step checkpointing (`journal.sqlite`), and JSONL audit traces (`traces/*.jsonl`).
 
-## Setup
-
-Requires Python **3.12+** and [`uv`](https://docs.astral.sh/uv/).
-
-```sh
-uv sync
-```
-
-### Credentials and configuration
+## Configuration and Credentials
 
 Runtime defaults live in [config/run.toml](config/run.toml). Any setting can be overridden with `AML_<SECTION>__<KEY>` environment variables (for example `AML_RUN__NAME`, `AML_SERVICE__BASE_URL`, `AML_RUN__WORKERS`, `AML_RUN__DEADLINE_MINUTES`, `AML_QUEUE__STOP_WHEN_EMPTY`, `AML_QUEUE__ONLY`, `AML_LLM__PRIMARY__PLATFORM`, `AML_LLM__PRIMARY__MODEL`, `AML_LLM__PRIMARY__EFFORT`).
 
-Store provider secrets in a local, untracked `.env` file (never commit secrets) and pass `--env-file .env` when running live commands:
+Store provider secrets in a local, untracked `.env` file (never commit secrets) and pass `--env-file .env` when running:
 
 | Platform | Required environment variables |
 | --- | --- |
 | Microsoft Foundry (primary) | `ANTHROPIC_FOUNDRY_RESOURCE`, `ANTHROPIC_FOUNDRY_API_KEY` |
 | Amazon Bedrock (fallback) | `AWS_REGION` and `AWS_BEARER_TOKEN_BEDROCK` (or standard AWS credentials) |
 
-## Running the Agent CLI (`aml-agent`)
+## Running the Agent (Docker — Default)
 
-Start the mock bank service (or point `AML_SERVICE__BASE_URL` at the target service), then run preflight and the queue worker:
-
-```sh
-# 1. Start the local mock bank service (terminal 1)
-uv run python tools/runtime.py serve --data data/dev --state .state/dev.sqlite
-
-# 2. Check bank health, queue, policies, and both model platforms (terminal 2)
-AML_RUN__NAME=dev-1 \
-  uv run --env-file .env aml-agent preflight
-
-# 3. Investigate the alert queue and write runs/dev-1/submissions.json
-AML_RUN__NAME=dev-1 \
-AML_QUEUE__STOP_WHEN_EMPTY=true \
-  uv run --env-file .env aml-agent run
-```
-
-`python -m aml_agent` is equivalent to `aml-agent`. Key commands and exit codes:
-
-| Command | Purpose | Exit codes |
-| --- | --- | --- |
-| `aml-agent preflight [--config PATH]` | Verify service, queue, policy library, and model platforms | `0` ready, `1` blocked, `2` invalid config |
-| `aml-agent run [--config PATH]` | Poll queue, investigate alerts, post pending reviews, write outputs | `0` complete, `1` failed/stopped, `2` invalid config |
-| `aml-agent pages runs/<run_name>` | Regenerate `trace.html` and `submissions.html` from a stopped run | `0` written, `2` invalid folder |
-
-Each run creates `runs/<run_name>/` containing `submissions.json`, `journal.sqlite`, `traces/*.jsonl`, `operations.html`, `trace.html`, and `submissions.html`. Re-running with the same `AML_RUN__NAME` resumes cleanly from the last saved step without duplicate review posts.
-
-### Docker
-
-The container image bundles only `src/` and `config/` (verified by `repo_checks.image_contents`):
+Docker is the standard runtime unit (ADR 0007). The image bundles only `src/` and `config/` and writes persistent run artifacts (`submissions.json`, `journal.sqlite`, `traces/*.jsonl`, `operations.html`, `trace.html`, `submissions.html`) to the mounted `/app/runs` volume.
 
 ```sh
+# 1. Build the container image
 docker build --build-arg VERSION=0.1.0 -t aml-agent:0.1.0 .
-uv run python -m repo_checks.image_contents aml-agent:0.1.0
 
+# 2. Run preflight (checks bank service, alert queue, policies, and both model platforms)
 docker run --rm --env-file .env \
   -v "$(pwd)/runs:/app/runs" \
   -e AML_RUN__NAME=holdout-1 \
   -e AML_SERVICE__BASE_URL=http://host.docker.internal:8765 \
   aml-agent:0.1.0 preflight
 
+# 3. Run the investigation queue worker
 docker run --rm --env-file .env \
   -v "$(pwd)/runs:/app/runs" \
   -e AML_RUN__NAME=holdout-1 \
   -e AML_SERVICE__BASE_URL=http://host.docker.internal:8765 \
+  -e AML_QUEUE__STOP_WHEN_EMPTY=true \
   -e AML_RUN__DEADLINE_MINUTES=75 \
   aml-agent:0.1.0 run
+
+# 4. Regenerate trace.html and submissions.html for a stopped run (optional)
+docker run --rm \
+  -v "$(pwd)/runs:/app/runs" \
+  aml-agent:0.1.0 pages /app/runs/holdout-1
 ```
 
-## Interactive Terminal Demo CLI (`python -m evals.demo`)
+Re-running with the same `AML_RUN__NAME` resumes cleanly from `journal.sqlite` without duplicate review posts. On Linux, pass `--add-host=host.docker.internal:host-gateway` (or the target service URL directly) if the bank service runs on the host.
+
+### CLI subcommands and exit codes
+
+The container entrypoint is `python -m aml_agent` (or `aml-agent` in a local dev environment):
+
+| Command | Purpose | Exit codes |
+| --- | --- | --- |
+| `preflight [--config PATH]` | Verify service, queue, policy library, and model platforms | `0` ready, `1` blocked, `2` invalid config |
+| `run [--config PATH]` | Poll queue, investigate alerts, post pending reviews, write outputs | `0` complete, `1` failed/stopped, `2` invalid config |
+| `pages <run_folder>` | Regenerate `trace.html` and `submissions.html` from a stopped run | `0` written, `2` invalid folder |
+
+## Local Development (`uv`)
+
+For local development, debugging, demos, tests, and evaluation harnesses, install dependencies with Python **3.12+** and [`uv`](https://docs.astral.sh/uv/):
+
+```sh
+uv sync
+```
+
+You can also run the agent directly without Docker during development:
+
+```sh
+# Terminal 1: start the mock bank service
+uv run python tools/runtime.py serve --data data/dev --state .state/dev.sqlite
+
+# Terminal 2: preflight and run locally
+AML_RUN__NAME=dev-1 uv run --env-file .env aml-agent preflight
+AML_RUN__NAME=dev-1 AML_QUEUE__STOP_WHEN_EMPTY=true uv run --env-file .env aml-agent run
+```
+
+### Interactive Terminal Demo CLI (`python -m evals.demo`)
 
 [evals/demo.py](evals/demo.py) provides a color-coded terminal walkthrough that streams each investigation step (editions, flow, ownership, documents, screening, adverse media, funnel activity, policy engine decision, citations, reviewer checks, and analyst case note) along with token and cost summaries.
 
@@ -150,7 +153,7 @@ uv run --env-file .env python -m evals.demo --live --fixture A-12a I-01
 
 Useful display flags: `--compact` (omit full narrative prose), `--hide-llm` (hide per-call LLM ticker lines), `--color` / `--no-color`.
 
-## Tests and Quality Checks
+### Tests and Quality Checks
 
 All CI checks run offline with no cloud credentials:
 
@@ -172,9 +175,10 @@ uv run python -m repo_checks.import_rule
 uv run python -m repo_checks.dataset_rule
 uv run python -m repo_checks.dev_wording
 uv run python -m repo_checks.secret_scan
+uv run python -m repo_checks.image_contents aml-agent:0.1.0
 ```
 
-## Evaluation Suites (`evals/`)
+### Evaluation Suites (`evals/`)
 
 | Suite | Command | Notes |
 | --- | --- | --- |
