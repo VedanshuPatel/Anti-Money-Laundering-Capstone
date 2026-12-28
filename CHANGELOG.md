@@ -121,6 +121,7 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 **Other**
 
+- Expanded `README.md` (preserving the original participant package section at the top) with setup, `aml-agent` CLI, Docker, testing, evaluation, and documentation guides, and added the interactive terminal demo CLI (`python -m evals.demo`) with offline unit tests (`tests/evals/test_demo.py`).
 - `FailoverModelClient` now routes a primary `ModelRefused` to the fallback platform without counting toward the primary breaker, while keeping `ModelTruncated` and `ModelInvalidOutput` on the primary; bank `Retry-After` waits are capped at 120 seconds (`BANK_POLICY.longest_stated_wait = 120`).
 - Statement coverage across `src/aml_agent/` reached 100% on the fast test suite (0 missed lines across all 117 modules), and the 30-alert synthetic policy holdout evaluation suite (`evals/policy_holdout/`) and its test suite (`tests/evals/policy_holdout/`) are now tracked in the repository.
 - The trace records the masked text of every model call, noted inside `MaskingModelClient`. Trace files grow by about 60% on the fixtures.
