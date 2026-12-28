@@ -170,26 +170,32 @@ async def test_failover_primary_open_and_fallback_refuses_raises_refusal(client,
         await client.complete(activity_call())
 
 
-async def test_failover_refusal_by_primary_waits_for_open_fallback_breaker_and_completes(client, primary, fallback):
+async def test_failover_refusal_by_primary_with_open_fallback_breaker_raises_refusal_without_waiting(
+    client, primary, fallback, clock
+):
     primary.replies = [ModelRefused("primary refused")]
+    # Simulate an unrecoverable fallback outage (e.g. expired key) so waiting would hang.
+    fallback.probes = failures(50)
     _open(fallback)
 
-    result = await client.complete(activity_call())
+    with pytest.raises(ModelRefused, match="primary refused"):
+        await client.complete(activity_call())
 
-    assert (result.provider, primary.sent, fallback.sent) == ("foundry", 1, 1)
+    assert (fallback.sent, clock.sleeps) == (0, [])
 
 
-async def test_failover_refusal_by_primary_with_fallback_unavailable_raises_unavailable(client, primary, fallback):
+async def test_failover_refusal_by_primary_with_fallback_unavailable_raises_refusal(client, primary, fallback):
     primary.replies = [ModelRefused("primary refused")]
     fallback.replies = failures(4)
 
-    with pytest.raises(ModelUnavailable):
+    with pytest.raises(ModelRefused, match="primary refused"):
         await client.complete(activity_call())
 
     assert (primary.sent, fallback.sent) == (1, 4)
 
 
 async def test_failover_does_not_tight_loop_primary_when_fallback_breaker_is_open(client, primary, fallback):
+    fallback.probes = failures(50)
     _open(fallback)
     primary.replies = [RequestFailed("HTTP 400", retry=False, counts=False)] * 5
 
@@ -197,6 +203,16 @@ async def test_failover_does_not_tight_loop_primary_when_fallback_breaker_is_ope
         await client.complete(activity_call())
 
     assert (primary.sent, fallback.sent) == (1, 0)
+
+
+async def test_failover_retries_primary_when_primary_recovers_while_fallback_fails(client, primary, fallback):
+    _open(primary)
+    # Fallback sleeps between retries, letting primary's recovery probe close its breaker before the round ends.
+    fallback.replies = failures(4)
+
+    result = await client.complete(activity_call())
+
+    assert (result.provider, primary.sent, fallback.sent) == ("bedrock", 1, 4)
 
 
 @pytest.mark.parametrize(
