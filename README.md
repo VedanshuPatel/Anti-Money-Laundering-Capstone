@@ -50,7 +50,7 @@ The exit code is 0 when every gate passes, 1 when a gate fails, and 2 for an inp
 
 # Northmarsh AML Investigation Agent (Implementation Guide)
 
-The sections above are the original capstone participant package instructions. Everything below describes the implemented agent, CLI commands, interactive terminal demo, test suites, and evaluation harnesses.
+The sections above are the original capstone participant package instructions. Everything below covers building and running the agent, tests, evaluation suites, and project documentation.
 
 ## Overview
 
@@ -65,7 +65,7 @@ The sections above are the original capstone participant package instructions. E
 
 Runtime defaults live in [config/run.toml](config/run.toml). Any setting can be overridden with `AML_<SECTION>__<KEY>` environment variables (for example `AML_RUN__NAME`, `AML_SERVICE__BASE_URL`, `AML_RUN__WORKERS`, `AML_RUN__DEADLINE_MINUTES`, `AML_QUEUE__STOP_WHEN_EMPTY`, `AML_QUEUE__ONLY`, `AML_LLM__PRIMARY__PLATFORM`, `AML_LLM__PRIMARY__MODEL`, `AML_LLM__PRIMARY__EFFORT`).
 
-Store provider secrets in a local, untracked `.env` file (never commit secrets) and pass `--env-file .env` when running:
+Store provider secrets in a local, untracked `.env` file (never commit secrets) and pass `--env-file .env`:
 
 | Platform | Required environment variables |
 | --- | --- |
@@ -104,9 +104,9 @@ docker run --rm \
 
 Re-running with the same `AML_RUN__NAME` resumes cleanly from `journal.sqlite` without duplicate review posts. On Linux, pass `--add-host=host.docker.internal:host-gateway` (or the target service URL directly) if the bank service runs on the host.
 
-### CLI subcommands and exit codes
+### Commands and exit codes
 
-The container entrypoint is `python -m aml_agent` (or `aml-agent` in a local dev environment):
+The container entrypoint is `python -m aml_agent` (also installed as `aml-agent`):
 
 | Command | Purpose | Exit codes |
 | --- | --- | --- |
@@ -114,82 +114,36 @@ The container entrypoint is `python -m aml_agent` (or `aml-agent` in a local dev
 | `run [--config PATH]` | Poll queue, investigate alerts, post pending reviews, write outputs | `0` complete, `1` failed/stopped, `2` invalid config |
 | `pages <run_folder>` | Regenerate `trace.html` and `submissions.html` from a stopped run | `0` written, `2` invalid folder |
 
-## Local Development (`uv`)
+## Tests and Quality Checks
 
-For local development, debugging, demos, tests, and evaluation harnesses, install dependencies with Python **3.12+** and [`uv`](https://docs.astral.sh/uv/):
-
-```sh
-uv sync
-```
-
-You can also run the agent directly without Docker during development:
+All CI checks run offline with no cloud credentials (Python 3.12+):
 
 ```sh
-# Terminal 1: start the mock bank service
-uv run python tools/runtime.py serve --data data/dev --state .state/dev.sqlite
-
-# Terminal 2: preflight and run locally
-AML_RUN__NAME=dev-1 uv run --env-file .env aml-agent preflight
-AML_RUN__NAME=dev-1 AML_QUEUE__STOP_WHEN_EMPTY=true uv run --env-file .env aml-agent run
+pytest -m "not live and not slow"                                             # fast unit & contract suite
+pytest -m "not live"                                                          # full CI suite (includes local HTTP & SQLite)
+pytest -m "not live and not slow" --cov=src/aml_agent --cov-report=term-missing:skip-covered
+ruff check src tests evals repo_checks
+ruff format --check src tests evals repo_checks
+mypy src
+python -m repo_checks.import_rule
+python -m repo_checks.dataset_rule
+python -m repo_checks.dev_wording
+python -m repo_checks.secret_scan
+python -m repo_checks.image_contents aml-agent:0.1.0
 ```
 
-### Interactive Terminal Demo CLI (`python -m evals.demo`)
-
-[evals/demo.py](evals/demo.py) provides a color-coded terminal walkthrough that streams each investigation step (editions, flow, ownership, documents, screening, adverse media, funnel activity, policy engine decision, citations, reviewer checks, and analyst case note) along with token and cost summaries.
-
-```sh
-# Replay an existing run folder with live pacing (free, offline)
-uv run python -m evals.demo --replay runs/<run_folder> --alerts ALR-D001 --delay 0.25
-
-# Run a code-decided BP-14 fixture offline (free, no credentials)
-uv run python -m evals.demo --fixture S-07b
-
-# Run selected Dev alerts live against the configured model
-uv run --env-file .env python -m evals.demo --live --alerts ALR-D001 ALR-D043
-
-# Run model-backed BP-14 fixtures live (supports --platform, --model, --effort)
-uv run --env-file .env python -m evals.demo --live --fixture A-12a I-01
-```
-
-Useful display flags: `--compact` (omit full narrative prose), `--hide-llm` (hide per-call LLM ticker lines), `--color` / `--no-color`.
-
-### Tests and Quality Checks
-
-All CI checks run offline with no cloud credentials:
-
-```sh
-# Fast unit and contract suite
-uv run pytest -m "not live and not slow"
-
-# Full non-live suite (matches CI, includes local HTTP service & SQLite suites)
-uv run pytest -m "not live"
-
-# Statement coverage report
-uv run pytest -m "not live and not slow" --cov=src/aml_agent --cov-report=term-missing:skip-covered
-
-# Lint, format, strict type check, and repository guardrails
-uv run ruff check src tests evals repo_checks
-uv run ruff format --check src tests evals repo_checks
-uv run mypy src
-uv run python -m repo_checks.import_rule
-uv run python -m repo_checks.dataset_rule
-uv run python -m repo_checks.dev_wording
-uv run python -m repo_checks.secret_scan
-uv run python -m repo_checks.image_contents aml-agent:0.1.0
-```
-
-### Evaluation Suites (`evals/`)
+## Evaluation Suites (`evals/`)
 
 | Suite | Command | Notes |
 | --- | --- | --- |
-| BP-14 fixtures (offline) | `uv run python -m evals.fixtures` | 61 deterministic code-decided alerts |
-| BP-14 fixtures (live) | `uv run --env-file .env python -m evals.fixtures --live` | 43 model-backed alerts (documents, media, funnel, prompt injection) |
-| BP-14 stability | `uv run --env-file .env python -m evals.fixtures --stability` | Runs model fixtures 3 times to check disposition consistency |
-| Dev Build half (28 alerts) | `uv run --env-file .env python -m evals.build_half --live` | Full pipeline + kit scorer on the frozen 28-alert build split |
-| Synthetic Policy Holdout (offline) | `uv run --no-env-file python -m evals.policy_holdout.check` | Verifies 162 independent review hashes and 30-alert queue |
-| Synthetic Policy Holdout (live) | `uv run --env-file .env python -m evals.policy_holdout.check --live --workers 4` | Supports `--platform`, `--model`, `--effort` ([details](evals/policy_holdout/README.md)) |
-| Eval summary report | `uv run python -m evals.report` | Aggregates metrics across saved runs (`--live` to include live evals) |
-| Service audit cross-check | `uv run python -m evals.audit_match runs/<run_name> --state <state.sqlite>` | Matches every bank service call with our trace |
+| BP-14 fixtures (offline) | `python -m evals.fixtures` | 61 deterministic code-decided alerts |
+| BP-14 fixtures (live) | `python -m evals.fixtures --live` | 43 model-backed alerts (documents, media, funnel, prompt injection) |
+| BP-14 stability | `python -m evals.fixtures --stability` | Runs model fixtures 3 times to check disposition consistency |
+| Dev Build half (28 alerts) | `python -m evals.build_half --live` | Full pipeline + kit scorer on the frozen 28-alert build split |
+| Synthetic Policy Holdout (offline) | `python -m evals.policy_holdout.check` | Verifies 162 independent review hashes and 30-alert queue |
+| Synthetic Policy Holdout (live) | `python -m evals.policy_holdout.check --live --workers 4` | Supports `--platform`, `--model`, `--effort` ([details](evals/policy_holdout/README.md)) |
+| Eval summary report | `python -m evals.report` | Aggregates metrics across saved runs (`--live` to include live evals) |
+| Service audit cross-check | `python -m evals.audit_match runs/<run_name> --state <state.sqlite>` | Matches every bank service call with our trace |
 
 ## Documentation
 
