@@ -748,3 +748,25 @@ def test_case_table_keeps_existing_entity_id_when_known_company_is_also_confirme
     masked = _masked("Seller: Bramblecote Timber Group LLC.", [known], documents=documents)
 
     assert masked == "Seller: [[ENT-1]]."
+
+
+@pytest.mark.parametrize(
+    "confirmer",
+    [
+        pytest.param("Bramblecote Timber Group, LLC", id="comma-before-suffix"),
+        pytest.param("Bramblecote Timber Group, L.L.C.", id="comma-and-dotted-suffix"),
+    ],
+)
+def test_case_table_keeps_existing_entity_id_when_company_confirmer_differs_only_by_punctuation(confirmer: str):
+    facts = case("2026-08-09")
+    known = Company.model_validate({"entity_id": "ENT-1", "type": "company", "name": "Bramblecote Timber Group LLC"})
+    doc = {"doc_id": "DOC-1", "reading": reading(confirmed_by=confirmer).model_dump(mode="json")}
+    documents = type(facts.documents).model_validate({**facts.documents.model_dump(mode="json"), "documents": [doc]})
+
+    masked = _masked(
+        f"Seller: Bramblecote Timber Group LLC, also {confirmer} and Bramblecote Timber Group.",
+        [known],
+        documents=documents,
+    )
+
+    assert masked == "Seller: [[ENT-1]], also [[ENT-1#2]] and [[ENT-1#3]]."
