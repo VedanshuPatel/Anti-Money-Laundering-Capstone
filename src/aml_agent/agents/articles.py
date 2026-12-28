@@ -1,10 +1,10 @@
 """Search the bank's news corpus and read each article in isolation."""
 
 import dataclasses
-import re
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
+from aml_agent.agents._names import normalize_entity_name, normalize_person_name
 from aml_agent.agents.media import match_article, resolve_articles, same_allegation, unmatched_age
 from aml_agent.agents.screening_hits import DEFAULT_NAME_THRESHOLD, name_threshold, names_agree
 from aml_agent.contracts import (
@@ -45,14 +45,8 @@ _CLAIM = ("allegation", "subject_role", "status")
 """What an article alleges. These describe one allegation, so they are never joined across two."""
 
 
-_HONORIFICS = re.compile(r"^(?:mr|mrs|ms|miss|mx|dr|prof|sir|dame)\.?\s+", re.IGNORECASE)
-
-
 def _normalize_subject(name: str, kind: SubjectKind | None) -> str:
-    cleaned = " ".join(name.replace(",", " ").replace(".", " ").split())
-    if kind is not SubjectKind.COMPANY:
-        cleaned = _HONORIFICS.sub("", cleaned)
-    return cleaned.casefold()
+    return normalize_entity_name(name) if kind is SubjectKind.COMPANY else normalize_person_name(name)
 
 
 def _different_subjects(first: ArticleReading, second: ArticleReading) -> bool:

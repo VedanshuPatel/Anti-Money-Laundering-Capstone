@@ -1,10 +1,10 @@
 """Read and compare individual news articles under POL-SCREEN-2026 section 7."""
 
 import re
-import unicodedata
 from collections.abc import Sequence, Set
 from datetime import date
 
+from aml_agent.agents._names import fold_text, normalize_entity_name, normalize_person_name
 from aml_agent.agents.screening_hits import DEFAULT_NAME_THRESHOLD, country, names_agree
 from aml_agent.contracts import (
     AllegationStatus,
@@ -20,18 +20,6 @@ from aml_agent.contracts import (
 )
 from aml_agent.guardrails.article_evidence import check_article
 
-_HONORIFICS = re.compile(r"^(?:mr|mrs|ms|miss|mx|dr|prof|sir|dame)\.?\s+", re.IGNORECASE)
-
-
-def _key(name: str) -> str:
-    letters = unicodedata.normalize("NFD", name.casefold())
-    return " ".join("".join(c for c in letters if not unicodedata.combining(c)).split())
-
-
-def _subject_key(name: str, is_person: bool) -> str:
-    cleaned = _key(name)
-    return _HONORIFICS.sub("", cleaned) if is_person else cleaned
-
 
 def _identifiers(
     entity: Entity,
@@ -44,10 +32,9 @@ def _identifiers(
 ) -> tuple[list[Identifier], int | None]:
     """Return the matches and the age used for comparison, keeping the birth date local."""
     is_person = isinstance(entity, Person)
+    name_key = normalize_person_name if is_person else normalize_entity_name
     if entity.type != reading.subject_kind.value or not names_agree(
-        _subject_key(entity.name.text, is_person),
-        _subject_key(reading.subject_name.value or "", is_person),
-        threshold,
+        name_key(entity.name.text), name_key(reading.subject_name.value or ""), threshold
     ):
         return [], None
     ids = [Identifier.NAME]
@@ -58,7 +45,7 @@ def _identifiers(
             expected_age = published.year - dob.year - ((published.month, published.day) < (dob.month, dob.day))
             if abs(expected_age - reading.age.value) <= age_tolerance:
                 ids.append(Identifier.AGE)
-        if entity.city and _key(entity.city) == _key(reading.city.value or ""):
+        if entity.city and normalize_entity_name(entity.city) == normalize_entity_name(reading.city.value or ""):
             ids.append(Identifier.CITY)
         if country(entity.nationality) and country(entity.nationality) == country(reading.nationality.value):
             ids.append(Identifier.NATIONALITY)
@@ -67,14 +54,17 @@ def _identifiers(
             if entity.registration_id != reading.registration_id.value:
                 return ids, None
             ids.append(Identifier.REGISTRATION_ID)
-        if entity.jurisdiction and _key(entity.jurisdiction) == _key(reading.jurisdiction.value or ""):
+        if entity.jurisdiction and normalize_entity_name(entity.jurisdiction) == normalize_entity_name(
+            reading.jurisdiction.value or ""
+        ):
             ids.append(Identifier.JURISDICTION)
         if entity.registered_address and reading.city.value:
             parts = entity.registered_address.text.split(",")
-            if _key(reading.city.value) in {_key(part) for part in parts}:
+            if normalize_entity_name(reading.city.value) in {normalize_entity_name(part) for part in parts}:
                 ids.append(Identifier.CITY)
-    linked = {_key(a) for a in associates}
-    if any(_key(a.value) in linked for a in reading.named_associates):
+    associate_key = normalize_entity_name if is_person else normalize_person_name
+    linked = {associate_key(a) for a in associates}
+    if any(associate_key(a.value) in linked for a in reading.named_associates):
         ids.append(Identifier.NAMED_ASSOCIATE)
     return ids, expected_age
 
@@ -157,7 +147,7 @@ def same_allegation(first: ArticleReading, second: ArticleReading) -> bool:
     left, right = first.allegation.value, second.allegation.value
     if not left or not right:
         return left == right
-    if _key(left) == _key(right):
+    if fold_text(left) == fold_text(right):
         return True
     first_charges, second_charges = _charges(first), _charges(second)
     if len(first_charges) != 1 or len(second_charges) != 1:
@@ -219,7 +209,7 @@ _FRAUD_MODIFIERS = frozenset(
 
 def _charges(reading: ArticleReading) -> set[str]:
     """A later article must resolve the specific charge. A shared crime category is insufficient."""
-    text = _key((reading.allegation.value or "").replace("-", " "))
+    text = fold_text((reading.allegation.value or "").replace("-", " "))
     # Keep subtypes across articles. A generic fraud withdrawal cannot identify a wire fraud case.
     text = re.sub(r"\b(?:all|(?:charges?|offen[cs]es?|counts?)(?: of)?)\b", "", text)
     charges = set()
