@@ -6,6 +6,7 @@ from collections.abc import Iterator, Mapping
 from pydantic import ValidationError
 
 from aml_agent.agents.case_note import team
+from aml_agent.agents.citations import NEUTRAL_CLAIM
 from aml_agent.agents.narrative_support import NarrativeJudge
 from aml_agent.agents.policy_review import CaseSources
 from aml_agent.agents.quote_support import QuoteJudge
@@ -178,7 +179,13 @@ class Reviewer:
 
     async def _check_citations(self, draft: Draft) -> tuple[ReviewFailure, ...]:
         # Citation equality includes the source, claim and exact passage. A deletion can change every later index.
-        pending = tuple(dict.fromkeys(c for c in draft.citations if (draft.alert_id, c) not in self._supported))
+        # A neutral claim says only that the source holds the quote. Code has checked that, and the judge never sees
+        # the source, so it can't.
+        pending = tuple(
+            dict.fromkeys(
+                c for c in draft.citations if c.claim != NEUTRAL_CLAIM and (draft.alert_id, c) not in self._supported
+            )
+        )
         if not pending and draft.citations:
             return ()
         answer = await self.judge.check(draft.alert_id, pending)

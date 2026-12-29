@@ -5,6 +5,7 @@ from fractions import Fraction
 import pytest
 
 from aml_agent.agents.case_writer import build_draft
+from aml_agent.agents.citations import NEUTRAL_CLAIM
 from aml_agent.agents.media import match_article
 from aml_agent.agents.policy_review import CaseSources
 from aml_agent.contracts import DocFacts, Document, GuardrailViolation, PolicyGap
@@ -231,6 +232,4 @@ def test_article_without_a_supported_specific_quote_gets_a_neutral_citation():
 
     draft = build_draft(facts, answer, review_for(answer), sources)
 
-    assert [(c.quote, c.claim) for c in draft.citations if c.source_id == source.article_id] == [
-        (body, f"This passage appears in article {source.article_id}.")
-    ]
+    assert [(c.quote, c.claim) for c in draft.citations if c.source_id == source.article_id] == [(body, NEUTRAL_CLAIM)]
