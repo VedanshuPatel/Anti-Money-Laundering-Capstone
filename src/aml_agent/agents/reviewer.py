@@ -2,6 +2,7 @@
 
 import dataclasses
 from collections.abc import Iterator, Mapping
+from fractions import Fraction
 
 from pydantic import ValidationError
 
@@ -17,6 +18,7 @@ from aml_agent.contracts import (
     Disposition,
     Draft,
     PolicyReview,
+    ReasonCode,
     ReviewCheck,
     ReviewFailure,
     ReviewResult,
@@ -26,6 +28,7 @@ from aml_agent.guardrails.draft_text import TextEvidence, conduct_failures
 from aml_agent.guardrails.policy_evidence import restore_quote, review_for_note
 from aml_agent.policy import Parameters, decide
 from aml_agent.policy.authority import readable_documents
+from aml_agent.policy.settings_table import Alert2026Parameters, Screen2026Parameters
 
 
 def _failure(check: ReviewCheck, field: str, detail: str) -> ReviewFailure:
@@ -144,6 +147,22 @@ def _facts(draft: Draft, facts: CaseFacts, expected: Decision, evidence: TextEvi
     yield from evidence.failures(draft)
 
 
+def _policy_percentages(decision: Decision, parameters: Parameters) -> tuple[Fraction, ...]:
+    """Allow active escalation rules to cite their own policy thresholds without unlocking others."""
+    reasons = set(decision.reasons)
+    pcts: list[Fraction] = []
+    if ReasonCode.UNDISCLOSED_RELATED_PARTY in reasons:
+        pcts.append(parameters.alert.related_owner_min_pct)
+    if ReasonCode.FUNNEL_ACTIVITY in reasons and isinstance(parameters.alert, Alert2026Parameters):
+        pcts.append(parameters.alert.funnel_outflow_min_pct)
+    if isinstance(parameters.screening, Screen2026Parameters):
+        if ReasonCode.SANCTIONS_EXPOSURE in reasons:
+            pcts.append(parameters.screening.sanctions_exposure_min_pct)
+        if ReasonCode.LISTED_PARTY_INTEREST in reasons:
+            pcts.extend((parameters.screening.listed_party_min_pct, parameters.screening.sanctions_exposure_min_pct))
+    return tuple(pcts)
+
+
 def _verify(draft: Draft, facts: CaseFacts, sources: CaseSources, parameters: Parameters) -> Decision | ReviewResult:
     """Stop at the first failed stage or return the independently recomputed decision."""
     if error := _contract(draft):
@@ -154,7 +173,13 @@ def _verify(draft: Draft, facts: CaseFacts, sources: CaseSources, parameters: Pa
         expected = decide(facts, parameters)
         failures = tuple(_reasons(draft, facts, expected)) or tuple(_questions(draft))
         if not failures:
-            evidence = TextEvidence(facts, expected, library, sources.related_alert_ids(facts))
+            evidence = TextEvidence(
+                facts,
+                expected,
+                library,
+                sources.related_alert_ids(facts),
+                policy_percentages=_policy_percentages(expected, parameters),
+            )
             failures = tuple(_facts(draft, facts, expected, evidence))
         if not failures:
             return expected
