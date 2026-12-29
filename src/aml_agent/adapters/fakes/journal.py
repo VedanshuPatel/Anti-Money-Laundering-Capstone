@@ -60,6 +60,8 @@ class MemoryJournal:
         for field in ("service_url", "dataset"):
             if getattr(run, field) != getattr(self._run, field):
                 raise RunMismatch(f"run {self._run.run_name} belongs to another {field}")
+        if None not in (run.image_digest, self._run.image_digest) and run.image_digest != self._run.image_digest:
+            raise RunMismatch(f"run {self._run.run_name} was started by another image")
 
     async def record_seen(self, row: AlertSummary) -> SeenStatus:
         first = self._seen.get(row.alert_id)

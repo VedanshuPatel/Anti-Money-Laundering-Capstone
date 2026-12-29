@@ -113,11 +113,14 @@ class TraceEntry(Contract):
 
 # ---------- Journal ----------
 class RunInfo(Contract):
-    """What a run folder belongs to. The journal refuses to reopen it against another service or dataset (R-07)."""
+    """What a run folder belongs to. The journal refuses to reopen it against another service or dataset (R-07),
+    or with another image when both are named."""
 
     run_name: str
     service_url: str
     dataset: str
+    image_digest: str | None = None
+    """The image that ran it (ADR 0007). None outside a container, and in a run older than contract 1.13.0."""
 
 
 class SeenStatus(StrEnum):

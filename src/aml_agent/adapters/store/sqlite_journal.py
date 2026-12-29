@@ -198,6 +198,8 @@ class SqliteJournal:
             for field in ("service_url", "dataset"):
                 if getattr(run, field) != getattr(first, field):
                     raise RunMismatch(f"run {first.run_name} belongs to another {field}")
+            if None not in (run.image_digest, first.image_digest) and run.image_digest != first.image_digest:
+                raise RunMismatch(f"run {first.run_name} was started by another image")
 
         await self._run(job)
 

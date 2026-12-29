@@ -210,4 +210,4 @@ ADR 0004 has the decision.
 
 ## 8. The run deadline
 
-`run.deadline_minutes` is unset by default. Set it to 75 for the 90-minute holdout session. The time counts from the start of the command, so a restart begins again. It is a last resort, because BRIEF §3.1 asks for every alert to be investigated. When it is reached, all work stops, also calls that wait on a breaker, and each unfinished alert gets a draft that says so (OP-36). An alert whose record was never read needs the bank for that, so its draft waits until the bank answers.
+`run.deadline_minutes` is unset by default. Set it to 75 for the 90-minute holdout session. The time counts from the end of preflight at each start of the command, so a restart begins again. `docs/launch.md` passes the minutes that are left. It is a last resort, because BRIEF §3.1 asks for every alert to be investigated. When it is reached, all work stops, also calls that wait on a breaker, and each unfinished alert gets a draft that says so (OP-36). An alert whose record was never read needs the bank for that, so its draft waits until the bank answers.

@@ -17,7 +17,7 @@ from aml_agent.guardrails.document_evidence import has_quote, named_role
 from aml_agent.policy.authority import readable_documents
 
 NEUTRAL_CLAIM = "The source contains this statement."
-"""A claim that code can check: the quote is in the source."""
+"""A claim that code can check: the quote is in the source. The reviewer never sends it to the quote judge."""
 
 
 def repair_citations(items: tuple[Citation, ...], failures: tuple[ReviewFailure, ...]) -> tuple[Citation, ...]:
@@ -119,7 +119,7 @@ def _document(doc_id: str, reading: DocReading, text: str) -> Iterator[Citation]
     for quote, claims in by_quote.items():
         yield Citation(source_id=doc_id, claim=" ".join(dict.fromkeys(claims)), quote=quote)
     if not by_quote:
-        yield Citation(source_id=doc_id, claim=f"Document {doc_id} contains this statement.", quote=_excerpt(text))
+        yield Citation(source_id=doc_id, claim=NEUTRAL_CLAIM, quote=_excerpt(text))
 
 
 def citations(
@@ -158,7 +158,7 @@ def citations(
                 included.add(quote)
         if not included:
             quote = _excerpt(body) if len(body.strip()) >= 15 else _excerpt(headline)
-            result.append(Citation(source_id=key, claim=f"This passage appears in article {key}.", quote=quote))
+            result.append(Citation(source_id=key, claim=NEUTRAL_CLAIM, quote=quote))
 
     required = {
         *decision.required_citations,

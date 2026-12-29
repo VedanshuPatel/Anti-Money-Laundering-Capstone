@@ -1,6 +1,6 @@
 # Contracts: agents and adapter interfaces
 
-Contract version: **1.12.0**.
+Contract version: **1.13.0**.
 
 This document fixes what each agent takes and returns, what it may call, what it must never do, and what it does when it fails. It also fixes the five interfaces between our code and the outside world. The data shapes come from `docs/plans/plan.md` §3.1 and are not redesigned here.
 
@@ -283,7 +283,7 @@ Every note has a line headed "Assumptions and limits" (`POL-ALERT-2026` §8). Co
 
 For check 6, `quote_support` receives the zero-based batch index, claim and quote of each distinct citation still awaiting review. Each claim must stand on its own quote. `QuoteSupport` must contain exactly one check per index in input order. A contradiction or insufficient evidence fails the pair. Only the reviewer can produce `ReviewResult`.
 
-Within one alert's draft and repair attempts, the reviewer retains a supported verdict only for the identical source ID, claim and exact passage. It checks every replacement and maps failures back to the current draft's indices. Every candidate still goes through all code checks and, after its citations pass, a full narrative review. A new alert or restart begins with no retained verdicts.
+Within one alert's draft and repair attempts, the reviewer retains a supported verdict only for the identical source ID, claim and exact passage. It checks every citation except one with the neutral claim, "The source contains this statement." Code has already checked that one, and the judge never sees the source. It maps failures back to the current draft's indices. Every candidate still goes through all code checks and, after its citations pass, a full narrative review. A new alert or restart begins with no retained verdicts.
 
 After the citations pass, `narrative_support` receives the final narrative and follow-up questions with the writer's findings, screening dates, recomputed decision, checked policy review and routing teams. The separate `policies` block holds the retrieved text of all policy families in force on the review date. It supports rules and required follow-ups only. The queue cross-reference stays local. The input excludes repair feedback, raw ledger rows and full KYC profiles. Findings and text may contain names and account details.
 
@@ -481,7 +481,7 @@ The journal is the one durable store of the run. Resume and "post once" both dep
 
 | Method | Purpose |
 | --- | --- |
-| `open_run(run)` | Create or reopen the run. Refuses a service URL or dataset name that differs from the stored one (R-07) |
+| `open_run(run)` | Create or reopen the run. Refuses a service URL or dataset name that differs from the stored one (R-07), and another image when both are named (ADR 0007) |
 | `record_seen(row)`, `mark_started(alert_id)` | `first_seen` and `started` |
 | `save_step(alert_id, step, payload, graph_snapshot)` | One finished step, its findings and the graph snapshot, in one transaction |
 | `load_progress(alert_id)` | The last finished step, its saved findings and the latest snapshot, for that alert only |
@@ -502,7 +502,7 @@ The journal is the one durable store of the run. Resume and "post once" both dep
 Every method is a coroutine, because the SQLite journal's one writer task is fed by a queue.
 
 ```text
-RunInfo           run_name, service_url, dataset
+RunInfo           run_name, service_url, dataset, image_digest
 SeenStatus        new | unchanged | changed
 Step              editions | flow | ownership | documents | screening | funnel_activity | decision | policy_review |
                   second_reads | draft

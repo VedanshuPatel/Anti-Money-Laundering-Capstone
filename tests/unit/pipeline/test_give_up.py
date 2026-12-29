@@ -17,6 +17,7 @@ from aml_agent.contracts import (
 )
 from aml_agent.pipeline.alert import AlertPipeline
 from aml_agent.pipeline.posting import Outcome
+from aml_agent.pipeline.unfinished import Refused, without_refused
 from aml_agent.prompts.registry import PromptRegistry
 from tests.contract.suites.samples import alert_row
 from tests.unit.pipeline._cases import ALERT, PROMPTS, Stopped, StoppingJournal, answers, world
@@ -234,19 +235,21 @@ async def _failed_twice(**answers):
 async def test_give_up_after_every_citation_was_refused_submits_none_of_them():
     judge = Judge(_every_pair)
 
-    draft = await _failed_twice(verdict=judge)
+    draft = await _failed_twice(verdict=judge, narrative=_prohibited)
 
     assert judge.refused & {(item.claim, item.quote) for item in draft.citations} == set()
 
 
-async def test_give_up_after_every_citation_was_refused_says_that_citations_are_missing():
-    draft = await _failed_twice(verdict=Judge(_every_pair))
+async def test_unfinished_draft_with_a_refused_citation_says_that_citations_are_missing():
+    _, submitted, _ = await _given_up(Step.DECISION)
+
+    draft = without_refused(submitted, Refused(citations={submitted.citations[0]}))
 
     assert "did not support every citation" in draft.narrative
 
 
 async def test_give_up_after_every_citation_was_refused_keeps_the_findings():
-    draft = await _failed_twice(verdict=Judge(_every_pair))
+    draft = await _failed_twice(verdict=Judge(_every_pair), narrative=_prohibited)
 
     assert len(draft.flow_path) > 1
 

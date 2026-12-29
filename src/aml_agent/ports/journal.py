@@ -21,7 +21,7 @@ class Journal(Protocol):
     """Resume and "post once" both depend on it. Raises only `RunMismatch` and `JournalCorrupt`."""
 
     async def open_run(self, run: RunInfo) -> None:
-        """Create or reopen the run. Refuse a service URL or dataset that differs from the stored one (R-07)."""
+        """Create or reopen the run. Refuse a service URL, dataset or image that differs from the stored one (R-07)."""
         ...
 
     async def record_seen(self, row: AlertSummary) -> SeenStatus:

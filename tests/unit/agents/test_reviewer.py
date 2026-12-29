@@ -42,8 +42,12 @@ def _draft(facts, sources=SOURCES):
 
 
 def _answer(draft, verdict="supported"):
+    """One verdict for each claim the judge is sent. It never gets the neutral claim."""
+    from aml_agent.agents.citations import NEUTRAL_CLAIM
+
+    judged = [item for item in draft.citations if item.claim != NEUTRAL_CLAIM]
     return QuoteSupport.model_validate(
-        {"checks": [{"index": i, "verdict": verdict if i == 0 else "supported"} for i in range(len(draft.citations))]}
+        {"checks": [{"index": i, "verdict": verdict if i == 0 else "supported"} for i in range(len(judged))]}
     )
 
 
@@ -518,6 +522,36 @@ async def test_judge_failure_supplies_a_specific_repair_request(verdict):
     (failure,) = result.failures
 
     assert (failure.check, failure.field, verdict in failure.detail) == ("quote_support", "citations[0].claim", True)
+
+
+def _with_neutral_claim(draft, **updates):
+    from aml_agent.agents.citations import NEUTRAL_CLAIM
+
+    first = draft.citations[0].model_copy(update={"claim": NEUTRAL_CLAIM, **updates})
+    return draft.model_copy(update={"citations": (first, *draft.citations[1:])})
+
+
+async def test_claim_that_only_says_the_source_holds_the_quote_is_not_sent_to_the_judge():
+    facts = outage()
+    draft = _with_neutral_claim(_draft(facts))
+    model = FakeModelClient(
+        {"quote_support": [_answer(draft.model_copy(update={"citations": draft.citations[1:]}))]}
+        | {"narrative_support": [_grounded]}
+    )
+
+    await _review(draft, facts, model=model)
+    pairs = json.loads(model.calls[0].data[0].content.text)
+
+    assert [pair["claim"] for pair in pairs] == [item.claim for item in draft.citations[1:]]
+
+
+async def test_neutral_claim_with_a_quote_the_source_does_not_hold_is_rejected_by_code():
+    facts = outage()
+    draft = _with_neutral_claim(_draft(facts), quote="This sentence is in no source at all.")
+
+    result = await _review(draft, facts)
+
+    assert [(item.check, item.field) for item in result.failures] == [("quotes", "citations[0].quote")]
 
 
 async def test_successful_review_keeps_the_quote_judge_separate_from_the_note():

@@ -5,6 +5,7 @@ import json
 from types import SimpleNamespace
 
 import pytest
+from evals.deployed_run import run_record
 
 from aml_agent.adapters.fakes import FakeBankGateway, FakeClock
 from aml_agent.app import Connections, check, main, trace_sink, work_queue
@@ -129,6 +130,25 @@ async def test_run_that_reaches_its_deadline_still_writes_an_entry(tmp_path):
     )
 
     assert [entry["disposition"] for entry in json.loads(output.read_text(encoding="utf-8"))] == ["escalate"]
+
+
+# ---------- the run record (ADR 0007) ----------
+async def test_run_record_holds_the_digest_of_the_image(tmp_path):
+    digest = "sha256:" + "0a" * 32
+    environ = {"AML_RUN__DEADLINE_MINUTES": "1", "AML_RUN__IMAGE_DIGEST": digest}
+    settings = load_run_settings(_config(tmp_path), environ=environ)
+
+    output = await work_queue(
+        settings,
+        bank=FakeBankGateway(world()),
+        model=NeverAnswers(),
+        clock=FakeClock(),
+        ready=_ready,
+        breakers=(),
+        runs=tmp_path,
+    )
+
+    assert run_record(output.parent).image_digest == digest
 
 
 # ---------- Command line with offline service adapters ----------

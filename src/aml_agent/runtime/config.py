@@ -39,8 +39,13 @@ RunName = Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")]
 """It names the run's folder, so it can't hold a path."""
 
 
+ImageDigest = Annotated[str, Field(pattern=r"^sha256:[0-9a-f]{64}$")]
+"""An image can't read its own digest, so the launch command passes it (ADR 0007)."""
+
+
 class RunSection(Settings):
     name: RunName
+    image_digest: ImageDigest | None = None
     workers: Annotated[int, Field(ge=1, le=4)] = 1
     deadline_minutes: Positive | None = None
     preflight: bool = True

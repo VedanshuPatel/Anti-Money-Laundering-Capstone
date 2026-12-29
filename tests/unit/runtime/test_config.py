@@ -279,3 +279,18 @@ def test_environment_cannot_create_a_section_inside_a_scalar(tmp_path):
 
     with pytest.raises(ConfigInvalid, match="not a section"):
         load_run_settings(_write(tmp_path), environ=environ)
+
+
+# ---------- the image that runs (ADR 0007) ----------
+def test_image_digest_is_read_from_the_environment(tmp_path):
+    digest = "sha256:" + "0a" * 32
+
+    settings = load_run_settings(_write(tmp_path), environ={"AML_RUN__IMAGE_DIGEST": digest})
+
+    assert settings.run.image_digest == digest
+
+
+@pytest.mark.parametrize("digest", ["aml-agent:0.1.0", "sha256:abc", "sha256:" + "0A" * 32])
+def test_image_digest_that_is_not_a_digest_is_refused(tmp_path, digest):
+    with pytest.raises(ConfigInvalid, match="image_digest"):
+        load_run_settings(_write(tmp_path), environ={"AML_RUN__IMAGE_DIGEST": digest})

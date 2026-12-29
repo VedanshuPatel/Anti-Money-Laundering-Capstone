@@ -397,6 +397,16 @@ def test_document_note_omits_reported_invoice_from_payee_authority_reason_when_n
     assert "for the reported invoice." not in draft.narrative
 
 
+def test_document_with_no_checked_fact_gets_the_claim_that_only_code_checks(empty_reading):
+    from aml_agent.agents.citations import NEUTRAL_CLAIM
+
+    text = "From: Ada Stone, Finance Director\n\nWe paid our regional distributor."
+
+    (item,) = _document_citations(empty_reading, text, made_by="customer")
+
+    assert (item.claim, item.quote) == (NEUTRAL_CLAIM, "From: Ada Stone, Finance Director")
+
+
 def test_document_citations_use_supplier_payment_claim_when_no_invoice_is_mentioned(empty_reading):
     text = "Following our supplier's email with replacement bank details, we transferred funds to EXT-2."
 

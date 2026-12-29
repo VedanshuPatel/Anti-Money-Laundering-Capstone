@@ -80,6 +80,16 @@ async def test_foundry_returns_the_answer_and_its_tokens(client):
     assert (result.parsed, result.provider, result.usage.input_tokens) == (ACTIVITY, "foundry", 10)
 
 
+async def test_foundry_thinking_is_left_out_of_the_answer(client, service):
+    body = _message().json()
+    body["content"].insert(0, {"type": "thinking", "thinking": "Not part of the answer.", "signature": "x"})
+    service.replies = [httpx2.Response(200, json=body)]
+
+    result = await client.complete(activity_call())
+
+    assert (result.parsed, len(service.requests)) == (ACTIVITY, 1)
+
+
 async def test_foundry_instructions_are_the_prompt_text_alone(client, service):
     await client.complete(activity_call())
 

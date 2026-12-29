@@ -1,13 +1,15 @@
 """Actual writer, reviewer and posting boundary. Only external calls are scripted."""
 
 import json
+from dataclasses import replace
 
 import pytest
 
 from aml_agent.adapters.fakes import FakeBankGateway, FakeClock, FakeModelClient, MemoryJournal, MemoryTraceSink
+from aml_agent.agents.citations import NEUTRAL_CLAIM
 from aml_agent.agents.writer_fields import WRITER_FIELDS, only
-from aml_agent.contracts import CaseProse, Decision, GuardrailViolation, ModelUnavailable, QuoteSupport
-from aml_agent.pipeline.alert import AlertPipeline
+from aml_agent.contracts import CaseProse, Decision, GuardrailViolation, ModelUnavailable, QuoteSupport, ReviewResult
+from aml_agent.pipeline.alert import AlertPipeline, Parts
 from aml_agent.prompts.registry import PromptRegistry
 from tests.unit.agents._writing import review_for
 from tests.unit.pipeline._cases import ALERT, EXPLANATION, PROMPTS, answers, world
@@ -52,7 +54,7 @@ def _finding(excerpt, kind="unsupported"):
     return answer
 
 
-def _run(prose, judges, *, narratives=None):
+def _run(prose, judges, *, narratives=None, review=None):
     model = FakeModelClient(
         {
             **answers(),
@@ -62,16 +64,18 @@ def _run(prose, judges, *, narratives=None):
             "narrative_support": narratives if narratives is not None else [_grounded] * 2,
         }
     )
-    journal = MemoryJournal()
+    journal, prompts = MemoryJournal(), PromptRegistry(PROMPTS)
+    parts = Parts.from_agents(model, prompts)
     pipeline = AlertPipeline(
         bank=FakeBankGateway(world()),
         model=model,
         journal=journal,
         trace=MemoryTraceSink(),
         clock=FakeClock(),
-        prompts=PromptRegistry(PROMPTS),
+        prompts=prompts,
         settings_table=TABLE,
         rulings=RULINGS,
+        parts=replace(parts, start_review=lambda: review) if review else parts,
     )
     return pipeline, journal, model
 
@@ -227,18 +231,16 @@ async def test_repeated_objection_to_fixed_wording_posts_one_code_note(kind):
 
 
 async def test_narrative_outage_after_accepted_citation_repair_keeps_the_repair():
-    pipeline, journal, model = _run(
+    pipeline, journal, _ = _run(
         [UNSUPPORTED, GOOD],
-        [_verdict("insufficient"), _verdict("supported")],
+        [_verdict("insufficient")],
         narratives=[_finding(UNSUPPORTED), ModelUnavailable("offline")],
     )
 
     await pipeline.run(ALERT)
     (posted,) = await journal.posted_drafts()
-    repairs = [call for call in model.calls if call.prompt.prompt_id == "quote_support"]
-    accepted = json.loads(repairs[-1].data[0].content.text)
 
-    assert [item.claim for item in posted.citations] == [pair["claim"] for pair in accepted]
+    assert {item.claim for item in posted.citations} == {NEUTRAL_CLAIM}
 
 
 @pytest.mark.parametrize("excerpt", [UNSUPPORTED, "Funds followed the path"], ids=["writer", "timeline"])
@@ -308,14 +310,44 @@ async def test_unsuccessful_repairs_trigger_a_reviewed_code_note(invalid, attemp
     )
 
 
-async def test_unsupported_citations_cannot_be_posted_by_the_fallback():
-    pipeline, journal, model = _run([GOOD] * 3, [_verdict("insufficient")] * 4)
+async def test_claims_the_judge_refused_are_never_posted():
+    judge = Refuser()
+    pipeline, journal, _ = _run([GOOD], [judge])
 
-    with pytest.raises(GuardrailViolation):
+    await pipeline.run(ALERT)
+    (posted,) = await journal.posted_drafts()
+
+    assert judge.refused & {(item.claim, item.quote) for item in posted.citations} == set()
+
+
+async def test_replaced_citations_that_are_refused_too_are_never_posted():
+    # Our own reviewer never refuses a replaced citation. The pipeline must not rely on that.
+    seen = []
+
+    async def refuse_every_citation(draft, facts, sources, parameters, opinion):
+        seen.append(draft.citations)
+        failures = [
+            {"check": "quote_support", "field": f"citations[{i}].claim", "detail": "refused"}
+            for i in range(len(draft.citations))
+        ]
+        return ReviewResult.model_validate({"passed": False, "failures": failures})
+
+    pipeline, journal, _ = _run([GOOD], [], review=refuse_every_citation)
+
+    with pytest.raises(GuardrailViolation, match="no draft"):
         await pipeline.run(ALERT)
 
+    first, replaced = seen
+    assert (first != replaced, await journal.posted_drafts()) == (True, ())
+
+
+async def test_refused_claims_are_replaced_without_asking_the_writer_or_the_judge_again():
+    pipeline, _, model = _run([GOOD] * 3, [_verdict("insufficient")] * 4)
+
+    await pipeline.run(ALERT)
     calls = [c.prompt.prompt_id for c in model.calls]
-    assert (await journal.posted_drafts(), calls.count("case_writer"), calls.count("quote_support")) == ((), 1, 2)
+
+    assert (calls.count("case_writer"), calls.count("quote_support")) == (1, 1)
 
 
 async def test_one_insufficient_claim_is_replaced_without_rewriting_or_losing_its_source():
@@ -330,20 +362,44 @@ async def test_one_insufficient_claim_is_replaced_without_rewriting_or_losing_it
             }
         )
 
-    pipeline, journal, model = _run([GOOD] * 2, [reject_document, _verdict("supported")])
+    pipeline, journal, model = _run([GOOD] * 2, [reject_document])
 
     await pipeline.run(ALERT)
     (posted,) = await journal.posted_drafts()
-    first, second = [json.loads(c.data[0].content.text) for c in model.calls if c.prompt.prompt_id == "quote_support"]
-    (original,) = [item for item in first if item["quote"] == EXPLANATION]
     (citation,) = [item for item in posted.citations if item.source_id == "DOC-000001"]
 
     assert (
         sum(c.prompt.prompt_id == "case_writer" for c in model.calls),
-        second,
-        citation.claim != original["claim"],
+        (citation.claim, citation.quote),
         GOOD in posted.narrative,
-    ) == (1, [{"index": 0, "quote": original["quote"], "claim": citation.claim}], True, True)
+    ) == (1, (NEUTRAL_CLAIM, EXPLANATION), True)
+
+
+class Refuser:
+    """Refuses every pair, and keeps the pairs."""
+
+    def __init__(self):
+        self.refused = set()
+
+    def __call__(self, call):
+        self.refused |= {(pair["claim"], pair["quote"]) for pair in json.loads(call.data[0].content.text)}
+        return _verdict("insufficient")(call)
+
+
+async def test_judge_that_would_refuse_the_neutral_claim_too_does_not_stop_the_alert():
+    # ALR-D028, live on 2026-12-28: the judge can't see the source, so it refused the replacement as well.
+    def refuse_the_document(call):
+        pairs = json.loads(call.data[0].content.text)
+        verdicts = {True: "insufficient", False: "supported"}
+        checks = [{"index": p["index"], "verdict": verdicts[p["quote"] == EXPLANATION]} for p in pairs]
+        return QuoteSupport.model_validate({"checks": checks})
+
+    pipeline, journal, _ = _run([GOOD], [refuse_the_document] * 2)
+
+    await pipeline.run(ALERT)
+    (posted,) = await journal.posted_drafts()
+
+    assert GOOD in posted.narrative
 
 
 async def test_judge_outage_uses_a_code_note_after_the_deterministic_checks():
@@ -355,8 +411,8 @@ async def test_judge_outage_uses_a_code_note_after_the_deterministic_checks():
     assert (GOOD in posted.narrative, bool(posted.citations)) == (False, True)
 
 
-async def test_an_outage_does_not_erase_a_rejection_of_the_same_evidence():
-    pipeline, journal, _ = _run([GOOD] * 2, [_verdict("contradicted"), ModelUnavailable("offline")])
+async def test_an_outage_after_a_rejection_posts_nothing_unreviewed():
+    pipeline, journal, _ = _run([GOOD] * 2, [_verdict("contradicted")], narratives=[ModelUnavailable("offline")])
 
     with pytest.raises(GuardrailViolation):
         await pipeline.run(ALERT)

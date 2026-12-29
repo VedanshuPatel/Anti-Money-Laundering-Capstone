@@ -344,6 +344,14 @@ async def test_bedrock_client_error_without_status_code_is_retried(client, servi
     assert (result.parsed, result.tries) == (ACTIVITY, 2)
 
 
+async def test_bedrock_rate_limit_without_headers_is_retried_after_our_own_wait(client, service, clock):
+    service.replies = [ClientError({"ResponseMetadata": {"HTTPStatusCode": 429}}, "Converse"), _answer()]
+
+    result = await client.complete(activity_call())
+
+    assert (result.parsed, len(clock.sleeps)) == (ACTIVITY, 1)
+
+
 def test_bedrock_runtime_sets_read_timeout_to_150_seconds(monkeypatch):
     monkeypatch.setenv("AWS_ACCESS_KEY_ID", "id-for-test")
     monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "key-for-test")
