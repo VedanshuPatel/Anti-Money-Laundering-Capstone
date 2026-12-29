@@ -99,14 +99,14 @@ Build and run the agent with Docker. Persistent run outputs (`submissions.json`,
 
 ```sh
 # 1. Build the container image
-docker build --build-arg VERSION=0.1.0 -t aml-agent:0.1.0 .
+docker build --build-arg VERSION=0.1.1 -t aml-agent:0.1.1 .
 
 # 2. Preflight (checks bank service, alert queue, policies, and both model platforms)
 docker run --rm --env-file .env \
   -v "$(pwd)/runs:/app/runs" \
   -e AML_RUN__NAME=holdout-1 \
   -e AML_SERVICE__BASE_URL=http://host.docker.internal:8765 \
-  aml-agent:0.1.0 preflight
+  aml-agent:0.1.1 preflight
 
 # 3. Run the investigation queue worker
 docker run --rm --env-file .env \
@@ -115,12 +115,12 @@ docker run --rm --env-file .env \
   -e AML_SERVICE__BASE_URL=http://host.docker.internal:8765 \
   -e AML_QUEUE__STOP_WHEN_EMPTY=true \
   -e AML_RUN__DEADLINE_MINUTES=75 \
-  aml-agent:0.1.0 run
+  aml-agent:0.1.1 run
 
 # 4. Regenerate trace.html and submissions.html for a stopped run (optional)
 docker run --rm \
   -v "$(pwd)/runs:/app/runs" \
-  aml-agent:0.1.0 pages /app/runs/holdout-1
+  aml-agent:0.1.1 pages /app/runs/holdout-1
 ```
 
 Re-running with the same `AML_RUN__NAME` resumes from `journal.sqlite` without duplicate review posts. On Linux, pass `--add-host=host.docker.internal:host-gateway` (or the service URL directly) when connecting to a host bank service.
@@ -152,7 +152,7 @@ uv run python -m repo_checks.import_rule
 uv run python -m repo_checks.dataset_rule
 uv run python -m repo_checks.dev_wording
 uv run python -m repo_checks.secret_scan
-uv run python -m repo_checks.image_contents aml-agent:0.1.0
+uv run python -m repo_checks.image_contents aml-agent:0.1.1
 ```
 
 ## Evaluation Suites

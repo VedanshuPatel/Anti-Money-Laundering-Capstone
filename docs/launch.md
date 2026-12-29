@@ -7,7 +7,7 @@ Run every command from the root of the repository, in one shell, in this order.
 ## 1. Set the values for this run
 
 ```sh
-export VERSION=0.1.0                              # the release tag, without the v
+export VERSION=0.1.1                              # the release tag, without the v
 export AML_RUN__NAME=holdout-1                    # a new name for each run
 export AML_SERVICE__BASE_URL=http://HOST:PORT     # the bank service, as the container reaches it
 ```
