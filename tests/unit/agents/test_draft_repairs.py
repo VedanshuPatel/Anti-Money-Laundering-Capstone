@@ -9,7 +9,7 @@ from aml_agent.contracts import Citation, PolicyGap, ReviewCheck, ReviewFailure,
 from aml_agent.policy import parameters_in_force
 from tests.unit.agents._writing import outage, review_for
 from tests.unit.policy._config import RULINGS, TABLE
-from tests.unit.policy._facts import AT, POLICIES, case, decision, owner, party, request, source
+from tests.unit.policy._facts import AT, POLICIES, case, decision, flow, funnel, owner, party, related, request, source
 
 SOURCES = CaseSources(POLICIES)
 
@@ -105,7 +105,22 @@ def test_sentence_opener_is_not_part_of_a_known_legal_name(opening):
 
 
 @pytest.mark.parametrize(
-    "starter", ["Did", "Does", "Was", "Were", "Has", "Have", "Could", "Should", "Would", "Verify", "Confirm"]
+    "starter",
+    [
+        "Did",
+        "Does",
+        "Was",
+        "Were",
+        "Has",
+        "Have",
+        "Could",
+        "Should",
+        "Would",
+        "Verify",
+        "Confirm",
+        "Assume",
+        "Assuming",
+    ],
 )
 def test_question_and_verb_starters_before_a_known_company_pass_review(starter):
     company = request("X", "path_entity")
@@ -121,6 +136,14 @@ def test_question_starter_still_rejects_an_unrecorded_company_name():
     facts = case()
 
     result = _review(facts, "Did Unrecorded Timber Ltd receive the payment?")
+
+    assert any("Unrecorded" in failure.detail for failure in result.failures), result.failures
+
+
+def test_assume_starter_still_rejects_an_unrecorded_company_name():
+    facts = case()
+
+    result = _review(facts, "Assume Unrecorded Timber Ltd received the payment.")
 
     assert any("Unrecorded" in failure.detail for failure in result.failures), result.failures
 
@@ -221,6 +244,57 @@ def test_alert_threshold_is_scoped_to_the_triggering_rule(line, allowed):
     result = _review(facts, line)
 
     assert result.passed is allowed
+
+
+def _listed_interest_case():
+    return case(
+        owners_by_entity={"X": (owner("P1", 22),)},
+        parties=(party("P1", "confirmed_match"),),
+        outcome="confirmed_match",
+    )
+
+
+def _sanctions_exposure_case():
+    return case(
+        owners_by_entity={"X": (owner("P1", 42), owner("P2", 15))},
+        parties=(party("P1", "confirmed_match"), party("P2", "confirmed_match")),
+        outcome="confirmed_match",
+    )
+
+
+def _undisclosed_related_case():
+    return case(related=(related("X", disclosed=False, basis=("owner",)),))
+
+
+def _funnel_case():
+    credits = [(day, f"S{day % 6}", 100) for day in range(8)]
+    debits = [(8, 720)]
+    senders = [{"entity_id": f"S{i}", "type": "person", "related": False} for i in range(6)]
+    return case(
+        flow=flow("CUST", "X", funnel=funnel(credits, debits)),
+        funnel_senders=senders,
+        activity_judgment={"judgment": "inconsistent", "quote": "Commercial client wires only."},
+    )
+
+
+@pytest.mark.parametrize(
+    ("builder", "line", "allowed"),
+    [
+        pytest.param(_listed_interest_case, "Interest of 22% exceeds the 10 percent threshold.", True, id="listed-10"),
+        pytest.param(_listed_interest_case, "Combined listed ownership is below 50 percent.", True, id="listed-50"),
+        pytest.param(_listed_interest_case, "Ownership exceeds the 25 percent threshold.", False, id="listed-other-25"),
+        pytest.param(_sanctions_exposure_case, "Combined holding is above the 50% threshold.", True, id="sanctions-50"),
+        pytest.param(_sanctions_exposure_case, "Ownership exceeds the 25% threshold.", False, id="sanctions-other-25"),
+        pytest.param(_undisclosed_related_case, "Shared holding exceeds the 25 percent threshold.", True, id="rel-25"),
+        pytest.param(_undisclosed_related_case, "Holding is below 50 percent.", False, id="rel-other-50"),
+        pytest.param(_funnel_case, "Outflow of 90% exceeds the 80 percent threshold.", True, id="funnel-80"),
+        pytest.param(_funnel_case, "Outflow exceeds the 50 percent threshold.", False, id="funnel-other-50"),
+    ],
+)
+def test_active_reason_policy_threshold_percentages_are_scoped_to_applicable_reasons(builder, line, allowed):
+    result = _review(builder(), line)
+
+    assert result.passed is allowed, result.failures
 
 
 def test_an_exact_policy_quote_is_distinct_from_an_approval_claim():
