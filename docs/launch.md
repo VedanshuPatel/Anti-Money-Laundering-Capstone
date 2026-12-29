@@ -61,6 +61,7 @@ docker logs -f "aml-$AML_RUN__NAME"               # Ctrl-C stops the log, not th
 docker wait "aml-$AML_RUN__NAME"                  # 0 when the queue is finished
 ```
 
+- **Keep the computer awake.** A computer that sleeps pauses the run, but the deadline may not wait. Plug it in and leave the lid open. On a Mac, also run `caffeinate -i` in a second terminal until the run ends.
 - **Watch it** in `runs/<run name>/operations.html`, which reloads itself. Each signal there names its runbook.
 - **To resume** after a stop, run `docker rm "aml-$AML_RUN__NAME"` and then the same `LEFT=` line and `docker run`, but not the `export STARTED` line. It continues from the last saved step and posts no draft twice. The deadline counts from each start of the container, so the command passes only the minutes that are left. In a new shell, set the values of step 1 and the digest again, and set `STARTED` to the time of the first launch. When no minutes are left, it passes `1`.
 - **To go back a version,** use the previous tag's image with a new run name. A run folder refuses an image other than the one that started it.

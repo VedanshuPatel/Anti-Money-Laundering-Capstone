@@ -14,7 +14,9 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 ## Unreleased
 
-Nothing yet.
+**Other**
+
+- Documents only: the go/no-go list filled in for `v0.1.0` (`docs/go-no-go-v0.1.0.md`), a reminder in `docs/launch.md` to keep the computer awake, and test steps the team doesn't run removed from the test strategy and the go/no-go list.
 
 ## v0.1.0 (2026-12-29)
 
