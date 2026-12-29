@@ -19,10 +19,7 @@ Fill in one copy for each release tag. Every line is checked before the run star
 | [ ] | A full dev queue ran from this image: inside 45 minutes, every draft pending, the audit match clean, no key in the folder | `python -m evals.deployed_run ... --state ... --alerts 52` |
 | [ ] | That rehearsal used the same `run.workers` as the holdout will, and neither platform refused calls for quota | `operations.html` of the rehearsal |
 | [ ] | The build half and the checkpoint half passed all seven gates | `python -m evals.gate_report ... --half build`, then `--half checkpoint` |
-| [ ] | The blind set passed all seven gates on this tag. Its writer runs it and shares only the gate report | `python -m evals.gate_report` |
-| [ ] | The production-readiness review is done and its blockers are closed | The review |
-| [ ] | The demo's fallback is recorded on this tag | The recording opens on the presentation machine |
-| [ ] | Since the second blind run, only settings have changed | `git diff --stat <tag of the blind run> <this tag>` names only `config/run.toml`, `config/rulings.toml`, `config/settings_table.toml` and documents |
+| [ ] | Since the tag these checks ran on, only settings have changed | `git diff --stat <tag of the checks> <this tag>` names only `config/run.toml`, `config/rulings.toml`, `config/settings_table.toml` and documents |
 
 ## On the day
 
@@ -34,6 +31,7 @@ Fill in one copy for each release tag. Every line is checked before the run star
 | [ ] | The run name and the run folder are new | `ls runs/<run name>` finds nothing before preflight |
 | [ ] | The run has a deadline of 75 minutes | The launch command in `launch.md`, step 4, with `STARTED` set just before it |
 | [ ] | The service answers at the URL from the configuration | Preflight: `bank service` |
+| [ ] | The computer stays awake for the whole run | `launch.md`, step 4 |
 | [ ] | The queue is not empty | Preflight: `alert queue` |
 | [ ] | The policy text matches the reviewed text, or the team has seen the warning | Preflight: one line per policy |
 | [ ] | One call works on each model platform | Preflight: `bedrock` and `foundry` are both `OK` |

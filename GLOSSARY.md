@@ -182,10 +182,6 @@ _Avoid_: Train set, dev set
 The half of the dev **Alerts** that is run at checkpoints only.
 _Avoid_: Test set, validation set
 
-**Blind set**:
-Fifteen **Alerts** written by one teammate and shown to nobody else, run twice only.
-_Avoid_: Hidden set, secret set
-
 **Holdout**:
 The hidden **Alerts** the assessors serve, on which the **Gates** are scored.
 _Avoid_: Test set, final set

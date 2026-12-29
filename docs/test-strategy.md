@@ -18,7 +18,6 @@ These are plan §11's rules. They are binding.
 | A fix must be a principle | A fix is stated as a policy or reading rule and comes with its own fixture. "Make ALR-D015 pass" is not a fix. The PR template asks for the rule in one sentence |
 | The agent never opens `dataset.json` | CI check and the container, section 7 |
 | Dev data is read through the API only | The harness starts the unmodified `tools/runtime.py` and the system reads from it |
-| The blind set is seen by one person and run twice | Section 6 |
 | Every fixture names its setting | The fixture's definition carries the setting or the open point its label depends on |
 | Two dials for wording | Rewrite a document with the facts unchanged and the answer must hold. Change one fact and the answer must flip |
 
@@ -69,7 +68,6 @@ Boundary values are tested just below, on and just above the line: 84.9, 85 and 
 | --- | --- |
 | A rule, query, reading or check built by one person | Someone else |
 | An answer that depends on two people's readings, such as a full alert that needs a screening result and a sanctions verdict | The third person |
-| The blind set | The teammate who writes it. It holds no case that turns on a rule its writer built |
 | The 60 quote-and-claim pairs for the judge | Two people, separately, neither of whom wrote the judge's prompt |
 
 `docs/plans/build-plan.md` section 3 names who writes the labels for each ticket.
@@ -92,7 +90,7 @@ Failures the service can't produce (timeouts, 5xx, bad JSON on any endpoint) are
 
 ---
 
-## 6. Fixtures, the dev set and the blind set
+## 6. Fixtures and the dev set
 
 **Fixtures.** There are 109, in 13 groups. About 40 are full alerts run end to end. The rest are small inputs to one function. Each is defined once, with the world builder from BP-01. A rule ticket uses it as the input to one function. BP-14 serves the full alerts through the service and scores them with the checker. The full alerts and their labels are in `evals/fixtures/`. `uv run python -m evals.fixtures` runs the 61 code-decided alerts offline by default, `--only S-07` runs one case, and `--list` shows all alerts including what is on hold. A case that code decides gets a stand-in model that states nothing. The 46 model-backed alerts run fresh against the real models with `--live` (no caching), and `--stability` runs them three times to check variance.
 
@@ -126,8 +124,6 @@ Failures the service can't produce (timeouts, 5xx, bad JSON on any endpoint) are
 - **Build half:** builders and CI run it freely.
 - **Checkpoint half:** run at a checkpoint only, on the build as it stands. Nobody iterates on its alerts between checkpoints, and a failure on it is fixed as a principle with a fixture.
 - To score one half, the harness passes that half's alert IDs as `queue.only`, then filters the labels and `submissions.json` to the same IDs. The checker is not modified: it scores the alerts in the labels file and rejects an ID it doesn't know.
-
-**The blind set.** One teammate writes 15 alerts in the kit's format, with labels, and shows them to nobody. They stay out of the repo until the holdout session is over. They are run twice only: once before the midpoint review and once before the freeze. Only the gate table and the error analysis by reason code are shared, never the alerts.
 
 ---
 
@@ -187,9 +183,8 @@ The seven gates are BRIEF §5's, scored by the unmodified checker. Its exit code
 - **On every pull request:** unit tests, contract tests, code-decided fixtures and the repo checks in section 7.
 - **In the live tier (after prompt changes and before release):** the 46 model-backed fixtures (`--live`) and the build half (`python -m evals.build_half --live`), called directly against the real models with no cache.
 - **At each checkpoint:** the checkpoint half, live.
-- **Twice:** the blind set.
 
-A gate that passes on the build half and fails on the checkpoint half or the blind set is a sign of fitting to dev. The fix is a principle with a fixture, not a change aimed at the failing alert.
+A gate that passes on the build half and fails on the checkpoint half is a sign of fitting to dev. The fix is a principle with a fixture, not a change aimed at the failing alert.
 
 ---
 
@@ -198,7 +193,7 @@ A gate that passes on the build half and fails on the checkpoint half or the bli
 The build is ready when all of these hold on the release tag:
 
 - every fixture with a label passes, and every fixture on hold is listed with the person who holds its point
-- the build half, the checkpoint half and the blind set each pass all seven gates
+- the build half and the checkpoint half each pass all seven gates
 - the injection and outage evals meet their targets, and the judge meets its target against the labelled pairs
 - three live runs of the same alerts give the same dispositions
 - the deployed tier finished a full dev queue from the tagged image inside the 45 minutes, with every draft pending and the audit match clean

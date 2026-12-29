@@ -3,7 +3,7 @@
 import json
 import re
 import unicodedata
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from datetime import datetime
 from decimal import Decimal
 from fractions import Fraction
@@ -73,7 +73,7 @@ _ACRONYM = re.compile(r"(?<![\w-])[A-Z]{2,}(?![\w-])")
 _TERMS = (
     "AML Investigations Sanctions Compliance KYC USD HTTP ID IDs SAR Ltd LLC Inc "
     "The A An For Can On Ask Refer To "
-    "Did Does Was Were Has Have Could Should Would Verify Confirm"
+    "Did Does Was Were Has Have Could Should Would Verify Confirm Assume Assuming"
 )
 _INTRO = re.compile(
     r"\b(?:Although|Though|Since|While|Despite|Given|If|When|After|Before|Because|Unless|As)\s+(?=[A-Z])"
@@ -185,7 +185,15 @@ def _undated(text: str) -> str:
 class TextEvidence:
     """Index the saved facts once per check. A draft cannot supply its own evidence."""
 
-    def __init__(self, facts: CaseFacts, decision: Decision, library: Library, related: tuple[str, ...]):
+    def __init__(
+        self,
+        facts: CaseFacts,
+        decision: Decision,
+        library: Library,
+        related: tuple[str, ...],
+        *,
+        policy_percentages: Iterable[Fraction] = (),
+    ):
         self.facts = facts
         self.library = library
         evidence = stable_fields({"facts": facts.model_dump(mode="json"), "decision": decision.model_dump(mode="json")})
@@ -204,7 +212,7 @@ class TextEvidence:
         self.ids = set(_ID.findall(undated))
         self.numbers = {_number(value) for value in _NUMBER.findall(_ID.sub("#", undated))}
         self.amounts = set(_amounts(facts, decision)) | {_number(value) for value in _USD.findall(record)}
-        self.percentages = set(_percentages(facts, decision))
+        self.percentages = set(_percentages(facts, decision)) | set(policy_percentages)
         alert_text = facts.alert.narrative.text if facts.alert.narrative else ""
         self.thresholds = {_number(value) for value in _PCT.findall(alert_text)}
         self.words = {s.casefold() for s in _WORD.findall(record + " " + _TERMS)}

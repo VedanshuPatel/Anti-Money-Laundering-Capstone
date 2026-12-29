@@ -16,6 +16,14 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 Nothing yet.
 
+## v0.1.1 (2026-12-29)
+
+**Other**
+
+- The reviewer accepts a policy threshold in a note, such as "exceeds the 10 percent threshold", when the reason it belongs to applies: 25 for `undisclosed_related_party`, 80 for `funnel_activity`, 50 for `sanctions_exposure`, and 10 and 50 for `listed_party_interest`. The numbers come from the settings table. Before this, correct notes were refused and code wrote a plainer one. The decision is not affected. The check does not test that the number is used as a threshold.
+- A sentence may start with "Assume" or "Assuming" before a known name.
+- Documents: the go/no-go list filled in for `v0.1.1` (`docs/go-no-go-v0.1.1.md`), a reminder in `docs/launch.md` to keep the computer awake, and test steps the team doesn't run removed from the test strategy and the go/no-go list.
+
 ## v0.1.0 (2026-12-29)
 
 **Contract**

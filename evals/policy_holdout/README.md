@@ -1,6 +1,6 @@
 # Synthetic policy holdout
 
-This is a local, synthetic 30-alert evaluation for the Northmarsh API. It is separate from Dev Build, Dev Checkpoint, the team's 15-case blind exercise and the official supervised holdout.
+This is a local, synthetic 30-alert evaluation for the Northmarsh API. It is separate from Dev Build, Dev Checkpoint and the official supervised holdout.
 
 **December 23, 2026 release.** All 54 candidates received three matching approvals in 162 distinct review sessions. The predeclared priorities selected 30 cases and left 24 in reserve. No AML model prediction influenced selection. The bank and checker were verified offline before any evaluation of the selected cases.
 
