@@ -14,6 +14,10 @@ A pull request adds its lines under "Unreleased". Tagging a release renames that
 
 ## Unreleased
 
+Nothing yet.
+
+## v0.1.0 (2026-12-29)
+
 **Contract**
 
 - Contract version 1.12.0 to 1.13.0, one optional field: `RunInfo.image_digest`, from the new setting `run.image_digest`. A run folder refuses an image other than the one that started it, when both are named. Older run folders still open. The output contract and the reason codes are untouched. The new snapshot is `tests/contract/snapshots/contracts-1.13.0.json` (BP-15).
