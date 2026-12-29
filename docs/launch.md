@@ -51,9 +51,10 @@ It checks the service, the queue, the policy text and one call to each model. It
 ```sh
 export STARTED=$(date +%s)                        # once, at the first launch only
 
+LEFT=$(( 75 - ($(date +%s) - ${STARTED:?set it to the time of the first launch}) / 60 ))
 docker run -d --name "aml-$AML_RUN__NAME" --env-file .env -v "$PWD/runs:/app/runs" \
   -e AML_RUN__NAME -e AML_SERVICE__BASE_URL -e AML_RUN__IMAGE_DIGEST \
-  -e AML_RUN__DEADLINE_MINUTES=$(( 75 - ($(date +%s) - STARTED) / 60 )) -e AML_QUEUE__STOP_WHEN_EMPTY=true \
+  -e AML_RUN__DEADLINE_MINUTES=$(( ${LEFT:?not worked out} > 1 ? LEFT : 1 )) -e AML_QUEUE__STOP_WHEN_EMPTY=true \
   "aml-agent:$VERSION" run
 
 docker logs -f "aml-$AML_RUN__NAME"               # Ctrl-C stops the log, not the run
@@ -61,7 +62,7 @@ docker wait "aml-$AML_RUN__NAME"                  # 0 when the queue is finished
 ```
 
 - **Watch it** in `runs/<run name>/operations.html`, which reloads itself. Each signal there names its runbook.
-- **To resume** after a stop, run `docker rm "aml-$AML_RUN__NAME"` and then the same `docker run`, but not the `export STARTED` line. It continues from the last saved step and posts no draft twice. The deadline counts from each start of the container, so the command passes only the minutes that are left. In a new shell, set the values of step 1 and the digest again, and set `STARTED` to the time of the first launch. When no minutes are left, pass `1`.
+- **To resume** after a stop, run `docker rm "aml-$AML_RUN__NAME"` and then the same `LEFT=` line and `docker run`, but not the `export STARTED` line. It continues from the last saved step and posts no draft twice. The deadline counts from each start of the container, so the command passes only the minutes that are left. In a new shell, set the values of step 1 and the digest again, and set `STARTED` to the time of the first launch. When no minutes are left, it passes `1`.
 - **To go back a version,** use the previous tag's image with a new run name. A run folder refuses an image other than the one that started it.
 
 The results are in `runs/<run name>/`: `submissions.json`, `traces/`, `journal.sqlite` and the three pages.
