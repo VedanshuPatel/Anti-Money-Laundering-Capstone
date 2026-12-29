@@ -93,6 +93,8 @@ Store provider secrets in a local, untracked `.env` file (never commit secrets) 
 
 ## Running the Agent
 
+The exact launch commands for a release, the rehearsal and the demo are in [docs/launch.md](docs/launch.md). In short:
+
 Build and run the agent with Docker. Persistent run outputs (`submissions.json`, `journal.sqlite`, `traces/*.jsonl`, `operations.html`, `trace.html`, `submissions.html`) are written to the mounted `/app/runs` volume.
 
 ```sh
@@ -182,6 +184,8 @@ See [evals/policy_holdout/README.md](evals/policy_holdout/README.md) for `--plat
 | --- | --- |
 | [docs/architecture.md](docs/architecture.md) | Package layout, pipeline stages, and data flow |
 | [docs/contracts.md](docs/contracts.md) | Typed contracts, ports, error taxonomy, and schema versioning |
+| [docs/launch.md](docs/launch.md) | Exact launch commands: release, rehearsal, demo and post-run checks |
+| [docs/go-no-go.md](docs/go-no-go.md) | Checklist for the holdout session |
 | [docs/runbooks.md](docs/runbooks.md) | Operator runbooks for preflight, outages, resume, and incident handling |
 | [docs/reliability-slo.md](docs/reliability-slo.md) | Retry policies, circuit breakers, failover rules, and SLO targets |
 | [docs/security-guardrails.md](docs/security-guardrails.md) | Prompt-injection defenses, PII masking, and read-only enforcement |

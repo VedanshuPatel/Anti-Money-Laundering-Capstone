@@ -1,6 +1,6 @@
 # Contracts: agents and adapter interfaces
 
-Contract version: **1.12.0**.
+Contract version: **1.13.0**.
 
 This document fixes what each agent takes and returns, what it may call, what it must never do, and what it does when it fails. It also fixes the five interfaces between our code and the outside world. The data shapes come from `docs/plans/plan.md` §3.1 and are not redesigned here.
 
@@ -481,7 +481,7 @@ The journal is the one durable store of the run. Resume and "post once" both dep
 
 | Method | Purpose |
 | --- | --- |
-| `open_run(run)` | Create or reopen the run. Refuses a service URL or dataset name that differs from the stored one (R-07) |
+| `open_run(run)` | Create or reopen the run. Refuses a service URL or dataset name that differs from the stored one (R-07), and another image when both are named (ADR 0007) |
 | `record_seen(row)`, `mark_started(alert_id)` | `first_seen` and `started` |
 | `save_step(alert_id, step, payload, graph_snapshot)` | One finished step, its findings and the graph snapshot, in one transaction |
 | `load_progress(alert_id)` | The last finished step, its saved findings and the latest snapshot, for that alert only |
@@ -502,7 +502,7 @@ The journal is the one durable store of the run. Resume and "post once" both dep
 Every method is a coroutine, because the SQLite journal's one writer task is fed by a queue.
 
 ```text
-RunInfo           run_name, service_url, dataset
+RunInfo           run_name, service_url, dataset, image_digest
 SeenStatus        new | unchanged | changed
 Step              editions | flow | ownership | documents | screening | funnel_activity | decision | policy_review |
                   second_reads | draft

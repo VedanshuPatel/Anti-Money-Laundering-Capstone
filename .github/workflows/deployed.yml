@@ -1,5 +1,5 @@
 # The deployed tier (ADR 0006, ADR 0007): builds the image from a release tag and runs it against a service URL.
-# Started by hand only. It fails until `preflight` and `run` are built (BP-12). BP-13 adds the audit match.
+# Started by hand only. With no service URL it serves the dev world here, so it also checks the queue, the audit and the gates.
 name: Deployed tier
 
 on:
@@ -40,6 +40,7 @@ jobs:
           docker build --build-arg VERSION="$version" -t "aml-agent:$version" .
           uv run python -m repo_checks.image_contents "aml-agent:$version"
           echo "IMAGE=aml-agent:$version" >> "$GITHUB_ENV"
+          echo "AML_RUN__IMAGE_DIGEST=$(docker image inspect --format '{{.Id}}' "aml-agent:$version")" >> "$GITHUB_ENV"
       - name: Serve the dev world
         if: ${{ inputs.service_url == '' }}
         run: |
@@ -50,6 +51,7 @@ jobs:
           AML_SERVICE__BASE_URL: ${{ inputs.service_url || 'http://host.docker.internal:8765' }}
           AML_RUN__NAME: deployed-${{ github.run_id }}
           AML_QUEUE__STOP_WHEN_EMPTY: "true"
+          AML_RUN__DEADLINE_MINUTES: "75"
           AWS_BEARER_TOKEN_BEDROCK: ${{ secrets.AWS_BEARER_TOKEN_BEDROCK }}
           AWS_REGION: ${{ vars.AWS_REGION }}
           ANTHROPIC_FOUNDRY_RESOURCE: ${{ vars.ANTHROPIC_FOUNDRY_RESOURCE }}
@@ -59,15 +61,43 @@ jobs:
           for command in preflight run; do
             docker run --rm --add-host host.docker.internal:host-gateway -v "$PWD/runs:/app/runs" \
               -e AML_SERVICE__BASE_URL -e AML_RUN__NAME -e AML_QUEUE__STOP_WHEN_EMPTY \
+              -e AML_RUN__DEADLINE_MINUTES -e AML_RUN__IMAGE_DIGEST \
               -e AWS_BEARER_TOKEN_BEDROCK -e AWS_REGION \
               -e ANTHROPIC_FOUNDRY_RESOURCE -e ANTHROPIC_FOUNDRY_API_KEY \
               "$IMAGE" "$command"
           done
+      - name: Take over the run folder
+        if: ${{ !cancelled() }}
+        # The container's user owns the files, and some are readable by their owner only.
+        run: sudo chown -R "$USER" runs
       - name: No key is in the run folder
+        id: keys
+        if: ${{ !cancelled() }}
         run: uv run python -m repo_checks.secret_scan runs
       - name: Keep the run folder
+        if: ${{ !cancelled() && steps.keys.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: deployed-run
           path: runs/
           if-no-files-found: error
+      - name: Check the run
+        if: ${{ !cancelled() }}
+        env:
+          SERVICE_URL: ${{ inputs.service_url }}
+        run: |
+          # We hold the service's state file only when the dev world was served here.
+          [ -n "$SERVICE_URL" ] || known="--state .state/deployed.sqlite --alerts 52"
+          uv run python -m evals.deployed_run "runs/deployed-$GITHUB_RUN_ID" ${known:-}
+      - name: Gates on the build half
+        if: ${{ !cancelled() && inputs.service_url == '' }}
+        shell: bash  # With pipefail, so a failed gate is not hidden by tee.
+        run: >-
+          uv run python -m evals.gate_report "runs/deployed-$GITHUB_RUN_ID"
+          --data data/dev --labels feedback/dev_labels.json --half build | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Gates on the checkpoint half
+        if: ${{ !cancelled() && inputs.service_url == '' }}
+        shell: bash  # With pipefail, so a failed gate is not hidden by tee.
+        run: >-
+          uv run python -m evals.gate_report "runs/deployed-$GITHUB_RUN_ID"
+          --data data/dev --labels feedback/dev_labels.json --half checkpoint | tee -a "$GITHUB_STEP_SUMMARY"

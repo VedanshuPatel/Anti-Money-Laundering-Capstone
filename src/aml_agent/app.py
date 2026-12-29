@@ -141,7 +141,10 @@ async def work_queue(
     async with open_journal(folder / "journal.sqlite", clock=clock) as journal:
         await journal.open_run(
             RunInfo(
-                run_name=settings.run.name, service_url=settings.service.base_url, dataset=health.dataset or "unnamed"
+                run_name=settings.run.name,
+                service_url=settings.service.base_url,
+                dataset=health.dataset or "unnamed",
+                image_digest=settings.run.image_digest,
             )
         )
         page = OperationsPage(

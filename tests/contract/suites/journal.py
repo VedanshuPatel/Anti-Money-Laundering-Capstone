@@ -30,6 +30,19 @@ class JournalSuite:
         with pytest.raises(RunMismatch):
             await journal.open_run(RunInfo(run_name=RUN.run_name, service_url=RUN.service_url, dataset="other"))
 
+    async def test_journal_refuses_another_image(self, journal):
+        await journal.open_run(RUN.model_copy(update={"image_digest": "sha256:" + "a" * 64}))
+
+        with pytest.raises(RunMismatch):
+            await journal.open_run(RUN.model_copy(update={"image_digest": "sha256:" + "b" * 64}))
+
+    async def test_journal_reopens_a_run_when_no_image_is_named(self, journal):
+        await journal.open_run(RUN.model_copy(update={"image_digest": "sha256:" + "a" * 64}))
+
+        await journal.open_run(RUN)
+
+        assert await journal.unfinished_alerts() == ()
+
     # ---------- seen alerts ----------
     async def test_record_seen_first_time_is_new(self, journal):
         await journal.open_run(RUN)
