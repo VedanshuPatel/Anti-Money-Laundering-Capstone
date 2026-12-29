@@ -9,7 +9,7 @@ from contextlib import closing
 from types import SimpleNamespace
 
 import pytest
-from evals.deployed_run import Outcome, check_run, main
+from evals.deployed_run import Outcome, check_run, main, measures
 
 from aml_agent.runtime.config import RunSettings
 from evals import build_half
@@ -122,3 +122,34 @@ def test_alert_whose_investigation_was_not_finished_fails(run):
     _change(run.folder / "journal.sqlite", "DELETE FROM steps WHERE step = 'draft'")
 
     assert _outcomes(run)["alerts finished"] is Outcome.FAILED
+
+
+def test_run_with_no_confirmed_receipt_fails_the_queue_time(run):
+    _change(run.folder / "journal.sqlite", "DELETE FROM marks WHERE mark = 'receipt_confirmed'")
+
+    assert _outcomes(run)["queue time"] is Outcome.FAILED
+
+
+def test_missing_state_file_is_an_input_error(run):
+    assert main([str(run.folder), "--state", str(run.folder / "missing.sqlite")]) == 2
+
+
+# ---------- the measured inputs of the value case ----------
+def _measured(run):
+    return [line.split(":")[0] for line in measures(run.folder)]
+
+
+def test_good_run_measures_time_cost_and_fallback_share(run):
+    assert _measured(run) == ["Minutes an alert", "Model cost an alert", "Calls answered by the fallback"]
+
+
+def test_time_is_not_measured_without_a_confirmed_receipt(run):
+    _change(run.folder / "journal.sqlite", "DELETE FROM marks WHERE mark = 'receipt_confirmed'")
+
+    assert _measured(run) == ["Model cost an alert", "Calls answered by the fallback"]
+
+
+def test_cost_and_fallback_share_are_not_measured_without_a_trace(run):
+    (run.folder / "traces" / f"{CHOSEN}.jsonl").unlink()
+
+    assert _measured(run) == ["Minutes an alert"]

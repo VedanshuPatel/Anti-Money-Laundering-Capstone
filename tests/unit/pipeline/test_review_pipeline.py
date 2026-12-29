@@ -1,14 +1,15 @@
 """Actual writer, reviewer and posting boundary. Only external calls are scripted."""
 
 import json
+from dataclasses import replace
 
 import pytest
 
 from aml_agent.adapters.fakes import FakeBankGateway, FakeClock, FakeModelClient, MemoryJournal, MemoryTraceSink
 from aml_agent.agents.citations import NEUTRAL_CLAIM
 from aml_agent.agents.writer_fields import WRITER_FIELDS, only
-from aml_agent.contracts import CaseProse, Decision, GuardrailViolation, ModelUnavailable, QuoteSupport
-from aml_agent.pipeline.alert import AlertPipeline
+from aml_agent.contracts import CaseProse, Decision, GuardrailViolation, ModelUnavailable, QuoteSupport, ReviewResult
+from aml_agent.pipeline.alert import AlertPipeline, Parts
 from aml_agent.prompts.registry import PromptRegistry
 from tests.unit.agents._writing import review_for
 from tests.unit.pipeline._cases import ALERT, EXPLANATION, PROMPTS, answers, world
@@ -53,7 +54,7 @@ def _finding(excerpt, kind="unsupported"):
     return answer
 
 
-def _run(prose, judges, *, narratives=None):
+def _run(prose, judges, *, narratives=None, review=None):
     model = FakeModelClient(
         {
             **answers(),
@@ -63,16 +64,18 @@ def _run(prose, judges, *, narratives=None):
             "narrative_support": narratives if narratives is not None else [_grounded] * 2,
         }
     )
-    journal = MemoryJournal()
+    journal, prompts = MemoryJournal(), PromptRegistry(PROMPTS)
+    parts = Parts.from_agents(model, prompts)
     pipeline = AlertPipeline(
         bank=FakeBankGateway(world()),
         model=model,
         journal=journal,
         trace=MemoryTraceSink(),
         clock=FakeClock(),
-        prompts=PromptRegistry(PROMPTS),
+        prompts=prompts,
         settings_table=TABLE,
         rulings=RULINGS,
+        parts=replace(parts, start_review=lambda: review) if review else parts,
     )
     return pipeline, journal, model
 
@@ -315,6 +318,27 @@ async def test_claims_the_judge_refused_are_never_posted():
     (posted,) = await journal.posted_drafts()
 
     assert judge.refused & {(item.claim, item.quote) for item in posted.citations} == set()
+
+
+async def test_replaced_citations_that_are_refused_too_are_never_posted():
+    # Our own reviewer never refuses a replaced citation. The pipeline must not rely on that.
+    seen = []
+
+    async def refuse_every_citation(draft, facts, sources, parameters, opinion):
+        seen.append(draft.citations)
+        failures = [
+            {"check": "quote_support", "field": f"citations[{i}].claim", "detail": "refused"}
+            for i in range(len(draft.citations))
+        ]
+        return ReviewResult.model_validate({"passed": False, "failures": failures})
+
+    pipeline, journal, _ = _run([GOOD], [], review=refuse_every_citation)
+
+    with pytest.raises(GuardrailViolation, match="no draft"):
+        await pipeline.run(ALERT)
+
+    first, replaced = seen
+    assert (first != replaced, await journal.posted_drafts()) == (True, ())
 
 
 async def test_refused_claims_are_replaced_without_asking_the_writer_or_the_judge_again():
